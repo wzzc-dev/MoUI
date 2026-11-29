@@ -116,6 +116,7 @@ are still readable — find the stem here.
 |---|---|---|
 | `tui-output-path` | Existing `@moui.View[Msg]` apps run in a real terminal: S0 cell projection probe → publishable cell buffer → pure-MoonBit `moui_tui_renderer` → terminal backend input → dual-pane split → PTY evidence. | `2e979622` 2026-10-16 |
 | `tui-hardening` | Closed the path into a governed surface: contract-ified projection, theme→ANSI palette, deterministic PTY gate in nightly, `tui_layers` as the only dual-pane gate. | `2e979622` 2026-10-16 |
+| `terminal-domain-split` | Converged the terminal domain on `moui_terminal` (cell model, `TerminalEmulator`, selection, behavioural suites): `examples/terminal/app` consumes the emulator, `moui_tui` is retired with no compatibility façade, and the TTY host is renamed `moui_tui_host`. | `7c962fbed` 2026-11-29 |
 
 ## Tooling, CI, and repo hygiene
 
