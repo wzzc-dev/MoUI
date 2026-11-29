@@ -1,9 +1,10 @@
 ///|
 /// 终端输入解码器:原始字节流 → MoUI 可消费的输入事实。
 ///
-/// 键名词表与 `examples/terminal/addon/input_encoding.mbt` 的编码侧一一对应:
-/// 终端把 `@core.KeyboardEvent` 编成字节,这里把字节编回同名事件。两侧共用一套
-/// 词表,否则同一个键在框架里会出现两种名字。
+/// 键名词表与 `moui_terminal/input.mbt` 的编码侧一一对应:
+/// 终端把 `@core.KeyboardEvent` 编成字节,这里把字节编回同名事件。两侧必须
+/// 保持同一套词表,否则同一个键在框架里会出现两种名字;
+/// `moui_tests/tui_pty_smoke/input_vocabulary_wbtest.mbt` 对命名键做往返断言。
 ///
 /// 解码器只管字节,不管 fd,也不管 cell 尺寸:
 /// - 序列没拼完整就把字节留在缓冲里等下一批,所以「一次按键被分成两次 read

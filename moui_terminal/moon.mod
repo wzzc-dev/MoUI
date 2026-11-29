@@ -4,6 +4,10 @@ version = "0.10.3"
 
 preferred_target = "native"
 
+import {
+  "wzzc-dev/moui@0.10.3",
+}
+
 repository = "https://github.com/wzzc-dev/MoUI.git"
 
 license = "Apache-2.0"

@@ -10,6 +10,7 @@ import {
   "wzzc-dev/moui/views",
   "wzzc-dev/moui/backend/macos" @macos_host,
   "wzzc-dev/moui_skia_renderer" @render_skia,
+  "wzzc-dev/moui_terminal" @terminal,
   "examples/terminal/app",
   "examples/terminal/addon",
   "examples/terminal/pty_host" @pty,

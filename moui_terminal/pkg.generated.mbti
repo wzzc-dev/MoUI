@@ -3,6 +3,7 @@ package "wzzc-dev/moui_terminal"
 
 import {
   "moonbitlang/core/debug",
+  "wzzc-dev/moui/core",
 }
 
 // Values
@@ -13,6 +14,8 @@ pub fn attrs_with_fg(CellAttrs, TermColor) -> CellAttrs
 pub fn blank_cell(CellAttrs) -> Cell
 
 pub fn continuation_cell(CellAttrs) -> Cell
+
+pub fn encode_key(@core.KeyboardEvent) -> String?
 
 pub fn text_word_range_at(String, Int32) -> TermTextRange
 

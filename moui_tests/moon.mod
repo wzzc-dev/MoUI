@@ -13,6 +13,7 @@ import {
   "wzzc-dev/moui_text_providers@0.10.3",
   "wzzc-dev/moui_skia@0.10.3",
   "wzzc-dev/moui_terminal@0.10.3",
+  "wzzc-dev/moui_tui_host@0.10.3",
   "Milky2018/wgpu_mbt@0.16.2",
   "mizchi/pixelmatch@0.6.2",
   "moonbitlang/async@0.22.5",

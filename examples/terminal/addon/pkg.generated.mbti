@@ -6,8 +6,6 @@ import {
 }
 
 // Values
-pub fn encode_key(@core.KeyboardEvent) -> String?
-
 pub fn[Msg] keyboard_input(@core.View[Msg], (@core.KeyboardEvent) -> Msg?, (String) -> Msg?) -> @core.View[Msg]
 
 pub fn[Msg] terminal_selection_input(@core.View[Msg], (Int32, Int32) -> Msg?, (Int32, Int32) -> Msg?, () -> Msg?, cell_width~ : Double, cell_height~ : Double, scroll_offset~ : Int32, total_lines~ : Int32, rows~ : Int32, cols~ : Int32) -> @core.View[Msg]

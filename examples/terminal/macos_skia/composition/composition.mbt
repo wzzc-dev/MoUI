@@ -183,7 +183,7 @@ fn keyboard_to_msg(event : @core.KeyboardEvent) -> @app.Msg? {
       _ => None
     }
   } else {
-    @addon.encode_key(event).map(text => WriteInput(text))
+    @terminal.encode_key(event).map(text => WriteInput(text))
   }
 }
 
