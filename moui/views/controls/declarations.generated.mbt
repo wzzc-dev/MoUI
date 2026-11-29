@@ -92,6 +92,8 @@ impl[Msg] @core.ViewNode for PickerTrigger[Msg] with fn declaration(self) {
           ("selected", @core.DeclarationKey::string(self.selected)),
           ("placeholder", @core.DeclarationKey::string(self.placeholder)),
           ("expanded", @core.DeclarationKey::bool(self.expanded)),
+          ("disabled", @core.DeclarationKey::bool(self.disabled)),
+          ("invalid", @core.DeclarationKey::bool(self.invalid)),
         ]),
         self.theme,
       )
@@ -101,6 +103,9 @@ impl[Msg] @core.ViewNode for PickerTrigger[Msg] with fn declaration(self) {
         ("items", picker_items_key(self.items)),
         ("selected", @core.DeclarationKey::string(self.selected)),
         ("placeholder", @core.DeclarationKey::string(self.placeholder)),
+        ("expanded", @core.DeclarationKey::bool(self.expanded)),
+        ("disabled", @core.DeclarationKey::bool(self.disabled)),
+        ("invalid", @core.DeclarationKey::bool(self.invalid)),
       ]),
     ),
   )
@@ -119,6 +124,7 @@ impl @core.ViewNode for PickerRow with fn declaration(self) {
       @common.view_record_key("PickerRow.semantics", [
         ("label", @core.DeclarationKey::string(self.label)),
         ("is_selected", @core.DeclarationKey::bool(self.is_selected)),
+        ("disabled", @core.DeclarationKey::bool(self.disabled)),
       ]),
     ),
   )

@@ -278,9 +278,9 @@ pub fn[Msg] pagination(page~ : Int32, page_count~ : Int32, on_previous~ : Msg, o
 
 pub fn[Msg] password_field(String, on_input~ : (String) -> Msg, revealed~ : Bool, on_toggle_reveal~ : Msg, placeholder? : String, variant? : @style.TextFieldVariant, theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]
 
-pub fn[Msg] picker(Array[@style.PickerItem], selected~ : String, on_select~ : (String) -> Msg, expanded~ : Bool, on_expanded_change~ : (Bool) -> Msg, placeholder? : String, theme? : @core.Theme, style? : @style.PickerStyle, max_height? : Double) -> @core.View[Msg]
+pub fn[Msg] picker(Array[@style.PickerItem], selected~ : String, on_select~ : (String) -> Msg, expanded~ : Bool, on_expanded_change~ : (Bool) -> Msg, placeholder? : String, disabled? : Bool, invalid? : Bool, theme? : @core.Theme, style? : @style.PickerStyle, max_height? : Double) -> @core.View[Msg]
 
-pub fn picker_item(String, String) -> @style.PickerItem
+pub fn picker_item(String, String, disabled? : Bool) -> @style.PickerItem
 
 pub fn[Msg] place(@core.View[Msg], x~ : Double, y~ : Double, width~ : Double, height~ : Double) -> Placed[Msg]
 

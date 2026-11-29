@@ -236,7 +236,10 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
             )
             if constrained_target != Some(target) {
               ignore(self.move_focus(reverse=event.modifiers.shift))
-            } else if self.element_tree.root.accepts_tab_input(target) {
+            } else {
+              // A focused view may claim Tab (a popup commits and closes), the
+              // same way it claims any other key. Only an unclaimed Tab falls
+              // back to focus traversal; text inputs keep receiving it.
               let result = self.element_tree.root.dispatch_keyboard(
                 target,
                 event,
@@ -244,14 +247,18 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
                 environment=self.environment,
                 text_system=self.text_system,
               )
-              self.apply_event_dispatch_outcome(
-                result.changed,
-                result.activated,
-                result.deliveries,
-                request_activation=result.activated,
-              )
-            } else {
-              ignore(self.move_focus(reverse=event.modifiers.shift))
+              if result.changed || result.activated || result.captured {
+                self.apply_event_dispatch_outcome(
+                  result.changed,
+                  result.activated,
+                  result.deliveries,
+                  request_activation=result.activated,
+                )
+              } else if self.element_tree.root.accepts_tab_input(target) {
+                self.deliver_messages(result.deliveries)
+              } else {
+                ignore(self.move_focus(reverse=event.modifiers.shift))
+              }
             }
           }
           None => ignore(self.move_focus(reverse=event.modifiers.shift))

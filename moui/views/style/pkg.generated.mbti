@@ -517,10 +517,12 @@ pub impl Show for MainAlign
 pub(all) struct PickerItem {
   id : String
   label : String
+  disabled : Bool
 }
+pub fn PickerItem::disabled(Self) -> Bool
 pub fn PickerItem::id(Self) -> String
 pub fn PickerItem::label(Self) -> String
-pub fn PickerItem::new(id~ : String, label~ : String) -> Self
+pub fn PickerItem::new(id~ : String, label~ : String, disabled? : Bool) -> Self
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct PickerStyle {

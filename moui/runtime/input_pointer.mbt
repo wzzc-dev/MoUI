@@ -217,6 +217,25 @@ fn ElementNode::mark_pointer_descendant_paint_dirty(self : ElementNode) -> Unit 
 }
 
 ///|
+/// A captured stream bypasses the ordinary hit-test traversal, so the dirty
+/// hints a target reports must be lifted through its ancestors here too. In
+/// particular a child's layout work invalidates ancestor place caches, which
+/// embed the child's old placed subtree; without this an ancestor replays the
+/// stale placement on the next frame (a dragged/scrolled popup keeps its
+/// pre-scroll row frames). Mirrors the non-captured traversal in
+/// `dispatch_pointer_to_children`.
+fn ElementNode::propagate_captured_child_dirty(
+  self : ElementNode,
+  child : ElementNode,
+) -> Unit {
+  if child.has_dirty_layout() || self.has_dirty_layout() {
+    self.dirty.mark_layout_descendant()
+    self.clear_cached_layout_and_paint()
+  }
+  self.mark_pointer_paint_dirty()
+}
+
+///|
 fn ElementNode::dispatch_pointer_to_children(
   self : ElementNode,
   event : PointerEvent,
@@ -694,7 +713,7 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
                 combined
               }
               if combined.changed {
-                self.mark_pointer_paint_dirty()
+                self.propagate_captured_child_dirty(self.children[index])
               }
               // `bubbled` tracks whether a scroll ancestor has already
               // observed the stream, rather than whether an arbitrary
@@ -706,7 +725,7 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
               )
             }
             if result.changed {
-              self.mark_pointer_paint_dirty()
+              self.propagate_captured_child_dirty(self.children[index])
             }
             return (Some(result), bubbled)
           }

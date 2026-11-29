@@ -1188,6 +1188,16 @@
               "name": "expanded",
               "enc": "bool",
               "path": "expanded"
+            },
+            {
+              "name": "disabled",
+              "enc": "bool",
+              "path": "disabled"
+            },
+            {
+              "name": "invalid",
+              "enc": "bool",
+              "path": "invalid"
             }
           ]
         },
@@ -1210,6 +1220,21 @@
               "name": "placeholder",
               "enc": "string",
               "path": "placeholder"
+            },
+            {
+              "name": "expanded",
+              "enc": "bool",
+              "path": "expanded"
+            },
+            {
+              "name": "disabled",
+              "enc": "bool",
+              "path": "disabled"
+            },
+            {
+              "name": "invalid",
+              "enc": "bool",
+              "path": "invalid"
             }
           ]
         }
@@ -1244,6 +1269,11 @@
               "name": "is_selected",
               "enc": "bool",
               "path": "is_selected"
+            },
+            {
+              "name": "disabled",
+              "enc": "bool",
+              "path": "disabled"
             }
           ]
         }

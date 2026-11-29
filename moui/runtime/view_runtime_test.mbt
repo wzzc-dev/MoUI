@@ -383,14 +383,16 @@ test "virtual node picker dispatches overlay selection without core primitive" {
     fail("expected opening picker to request a repaint")
   }
   ignore(runtime.draw_frame())
-  runtime.dispatch_event(
-    Pointer(
-      @core.PointerEvent::new(
-        position=@core.Point::new(x=12.0, y=84.0),
-        phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    runtime.dispatch_event(
+      Pointer(
+        @core.PointerEvent::new(
+          position=@core.Point::new(x=12.0, y=84.0),
+          phase~,
+        ),
       ),
-    ),
-  )
+    )
+  }
   if received != ["two"] {
     fail("expected picker overlay selection message")
   }
@@ -421,14 +423,16 @@ test "picker overlay receives pointer events before covered siblings" {
   ignore(runtime.draw_frame())
   view_picker_click(runtime, 12.0, 12.0)
   ignore(runtime.draw_frame())
-  runtime.dispatch_event(
-    Pointer(
-      @core.PointerEvent::new(
-        position=@core.Point::new(x=12.0, y=84.0),
-        phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    runtime.dispatch_event(
+      Pointer(
+        @core.PointerEvent::new(
+          position=@core.Point::new(x=12.0, y=84.0),
+          phase~,
+        ),
       ),
-    ),
-  )
+    )
+  }
   if received != ["two"] {
     fail("expected picker overlay to win over the covered sibling")
   }
@@ -491,14 +495,16 @@ test "picker overlay keeps focus off covered text field on pointer down" {
   if runtime.focused_text_input().focused {
     fail("expected picker overlay Down to steal focus from covered text field")
   }
-  runtime.dispatch_event(
-    Pointer(
-      @core.PointerEvent::new(
-        position=@core.Point::new(x=12.0, y=84.0),
-        phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    runtime.dispatch_event(
+      Pointer(
+        @core.PointerEvent::new(
+          position=@core.Point::new(x=12.0, y=84.0),
+          phase~,
+        ),
       ),
-    ),
-  )
+    )
+  }
   if received != ["two"] {
     fail("expected picker overlay selection while covering a text field")
   }

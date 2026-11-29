@@ -295,6 +295,11 @@
       "path": "examples/mo_desktop/app/model.mbt",
       "maxLines": 1275,
       "reason": "Trait-method promotions (Eq/Debug/Hash/Compare/ToJson/Show and package host traits) inlined next to their type definitions during the extends-file migration. Quantized 1250->1275 2026-11-06 (measured 1259) for the formatting-only `#derive` migration to MoonBit 0.10.20."
+    },
+    {
+      "path": "moui/views/controls/picker_control.mbt",
+      "maxLines": 1525,
+      "reason": "Existing picker trigger/popup control. Registered at 1525 2026-11-29 (measured 1513) after the mature-dropdown pass added popup scrolling, active-row keyboard/type-ahead navigation, disabled rows, and trigger state layers to the existing file; splitting the popup into its own source file remains follow-up."
     }
   ],
   "data": [

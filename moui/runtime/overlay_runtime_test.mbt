@@ -382,16 +382,18 @@ test "closing a picker popup retains a fading ghost then prunes it" {
   }
   // Selecting an item closes the popup: the removed subtree replays as a
   // fading ghost until the transition duration elapses.
-  ignore(
-    runtime.dispatch_event(
-      Pointer(
-        @core.PointerEvent::new(
-          position=@core.Point::new(x=12.0, y=84.0),
-          phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    ignore(
+      runtime.dispatch_event(
+        Pointer(
+          @core.PointerEvent::new(
+            position=@core.Point::new(x=12.0, y=84.0),
+            phase~,
+          ),
         ),
       ),
-    ),
-  )
+    )
+  }
   ignore(runtime.draw_frame())
   assert_true(has_fade())
   runtime.advance_time(400.0)
@@ -415,16 +417,18 @@ test "overlay exit ghost follows the theme motion duration" {
       }
     })
   }
-  ignore(
-    runtime.dispatch_event(
-      Pointer(
-        @core.PointerEvent::new(
-          position=@core.Point::new(x=12.0, y=84.0),
-          phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    ignore(
+      runtime.dispatch_event(
+        Pointer(
+          @core.PointerEvent::new(
+            position=@core.Point::new(x=12.0, y=84.0),
+            phase~,
+          ),
         ),
       ),
-    ),
-  )
+    )
+  }
   ignore(runtime.draw_frame())
   assert_true(has_fade())
   // The neutral theme's normal motion tier is 180ms: the ghost must still be
@@ -551,16 +555,18 @@ test "reduced motion completes overlay exits immediately" {
       }
     })
   }
-  ignore(
-    runtime.dispatch_event(
-      Pointer(
-        @core.PointerEvent::new(
-          position=@core.Point::new(x=12.0, y=84.0),
-          phase=Up,
+  for phase in [@core.PointerPhase::Down, @core.PointerPhase::Up] {
+    ignore(
+      runtime.dispatch_event(
+        Pointer(
+          @core.PointerEvent::new(
+            position=@core.Point::new(x=12.0, y=84.0),
+            phase~,
+          ),
         ),
       ),
-    ),
-  )
+    )
+  }
   ignore(runtime.draw_frame())
   // Zero transition duration: the removed popup is pruned in the same frame
   // it is captured instead of replaying a fading ghost.

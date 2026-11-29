@@ -601,11 +601,18 @@ fn tone_style_from_tokens(t : ToneTokens) -> ToneStyle {
 pub(all) struct PickerItem {
   id : String
   label : String
+  /// Disabled rows stay visible and exposed to assistive technology but are
+  /// skipped by pointer and keyboard selection.
+  disabled : Bool
 }
 
 ///|
-pub fn PickerItem::new(id~ : String, label~ : String) -> PickerItem {
-  { id, label, }
+pub fn PickerItem::new(
+  id~ : String,
+  label~ : String,
+  disabled~ : Bool = false,
+) -> PickerItem {
+  { id, label, disabled, }
 }
 
 ///|
@@ -616,4 +623,9 @@ pub fn PickerItem::id(self : PickerItem) -> String {
 ///|
 pub fn PickerItem::label(self : PickerItem) -> String {
   self.label
+}
+
+///|
+pub fn PickerItem::disabled(self : PickerItem) -> Bool {
+  self.disabled
 }
