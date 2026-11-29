@@ -179,8 +179,8 @@
       "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
     },
     {
-      "name": "wzzc-dev/moui_tui",
-      "owner": "terminal/cell-model",
+      "name": "wzzc-dev/moui_terminal",
+      "owner": "terminal/domain",
       "intent": "lab",
       "reviewDate": "2026-11-05",
       "reviewTrigger": "Terminal cell model, PTY smoke, or product-intent change; at least quarterly.",
@@ -269,7 +269,7 @@
       "retirement": "Retire if no supported agent entrypoint imports it for two reviews."
     },
     {
-      "name": "wzzc-dev/moui_terminal_host",
+      "name": "wzzc-dev/moui_tui_host",
       "owner": "addons/terminal-host",
       "intent": "lab",
       "reviewDate": "2026-11-05",
