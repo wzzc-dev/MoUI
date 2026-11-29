@@ -105,16 +105,45 @@ pub fn cell_height(theme : @moui.Theme) -> Double {
 }
 
 ///|
-/// 一行文本的渲染视图:按 run 分段,段间 spacing 0。
-fn[Msg] terminal_row_view(
+/// 一个渲染段:文本、占列数、前景/背景色。
+priv struct TerminalSegment {
+  mut text : String
+  mut width : Int32
+  fg : @graphics.Color
+  bg : @graphics.Color
+}
+
+///|
+/// 相邻同色段合并,避免逐格建 view 节点。
+fn terminal_segment_append(
+  segments : Array[TerminalSegment],
+  text : String,
+  width : Int32,
+  fg : @graphics.Color,
+  bg : @graphics.Color,
+) -> Unit {
+  if segments.length() > 0 {
+    let last = segments[segments.length() - 1]
+    if last.fg == fg && last.bg == bg {
+      last.text = last.text + text
+      last.width = last.width + width
+      return
+    }
+  }
+  segments.push({ text, width, fg, bg, })
+}
+
+///|
+/// 普通行:按 run 分段,末尾补背景段保持整行等宽。
+fn terminal_run_segments(
   row : @terminal.TermRow,
   theme : @moui.Theme,
   cols : Int32,
   selection_range : (Int32, Int32)?,
-) -> @moui.View[Msg] {
+) -> Array[TerminalSegment] {
   let sel_bg = theme.palette.primary_container
   let sel_fg = theme.palette.on_primary_container
-  let segments : Array[@moui.View[Msg]] = []
+  let segments : Array[TerminalSegment] = []
   let mut col = 0
   for run in row.runs() {
     let (text, width, attrs) = run
@@ -132,42 +161,133 @@ fn[Msg] terminal_row_view(
     } else {
       term_color_to_core(attrs.bg, theme)
     }
-    segments.push(
-      @views.text(
-        text,
-        role=Mono,
-        width=width.to_double() * cell_width(theme),
-        height=cell_height(theme),
-        align=TextStart,
-      )
-      .foreground(fg)
-      .background(bg),
-    )
+    terminal_segment_append(segments, text, width, fg, bg)
     col = run_end
   }
-  // 补齐剩余列,保持整行等宽(背景连续)
-  let used = col
-  if used < cols {
-    let gap = cols - used
+  if col < cols {
     let selected = match selection_range {
-      Some((s, e)) => used < e && cols > s
+      Some((s, e)) => col < e && cols > s
       None => false
     }
     let gap_bg = if selected { sel_bg } else { terminal_background(theme) }
-    segments.push(
-      @views.text(
-        "",
-        role=Mono,
-        width=gap.to_double() * cell_width(theme),
-        height=cell_height(theme),
-      ).background(gap_bg),
+    terminal_segment_append(
+      segments,
+      "",
+      cols - col,
+      terminal_foreground(theme),
+      gap_bg,
     )
   }
-  @views.row(segments, spacing=0.0, align=Stretch)
+  segments
+}
+
+///|
+/// 光标行:逐格取色,光标覆盖的整格(含宽字符两格)反白,
+/// 再合并相邻同色格保持 view 节点数与 run 路径接近。
+fn terminal_cursor_segments(
+  row : @terminal.TermRow,
+  theme : @moui.Theme,
+  cols : Int32,
+  selection_range : (Int32, Int32)?,
+  cursor_col : Int32,
+) -> Array[TerminalSegment] {
+  let sel_bg = theme.palette.primary_container
+  let sel_fg = theme.palette.on_primary_container
+  let segments : Array[TerminalSegment] = []
+  let mut col = 0
+  for cell in row.cells {
+    if cell.width == 0 {
+      continue
+    }
+    let cell_end = col + cell.width
+    let selected = match selection_range {
+      Some((s, e)) => cell_end > s && col < e
+      None => false
+    }
+    let fg = if selected {
+      sel_fg
+    } else {
+      term_color_to_core(cell.attrs.fg, theme)
+    }
+    let bg = if selected {
+      sel_bg
+    } else if cell.attrs.bg == @terminal.TermColor::Default {
+      terminal_background(theme)
+    } else {
+      term_color_to_core(cell.attrs.bg, theme)
+    }
+    let on_cursor = cursor_col >= col && cursor_col < cell_end
+    let (seg_fg, seg_bg) = if on_cursor { (bg, fg) } else { (fg, bg) }
+    terminal_segment_append(segments, cell.ch, cell.width, seg_fg, seg_bg)
+    col = cell_end
+  }
+  if col < cols {
+    terminal_segment_append(
+      segments,
+      "",
+      cols - col,
+      terminal_foreground(theme),
+      terminal_background(theme),
+    )
+  }
+  segments
+}
+
+///|
+fn[Msg] terminal_segments_view(
+  segments : Array[TerminalSegment],
+  theme : @moui.Theme,
+) -> @moui.View[Msg] {
+  let views : Array[@moui.View[Msg]] = []
+  for segment in segments {
+    views.push(
+      @views.text(
+        segment.text,
+        role=Mono,
+        width=segment.width.to_double() * cell_width(theme),
+        height=cell_height(theme),
+        align=TextStart,
+      )
+      .foreground(segment.fg)
+      .background(segment.bg),
+    )
+  }
+  @views.row(views, spacing=0.0, align=Stretch)
+}
+
+///|
+/// 一行文本的渲染视图:普通行按 run 分段;光标行把光标所在的格反白。
+fn[Msg] terminal_row_view(
+  row : @terminal.TermRow,
+  theme : @moui.Theme,
+  cols : Int32,
+  selection_range : (Int32, Int32)?,
+  cursor_col : Int32?,
+) -> @moui.View[Msg] {
+  let segments = match cursor_col {
+    Some(cursor) =>
+      terminal_cursor_segments(row, theme, cols, selection_range, cursor)
+    None => terminal_run_segments(row, theme, cols, selection_range)
+  }
+  terminal_segments_view(segments, theme)
+}
+
+///|
+/// 光标只画在跟随最新输出的视图里;滚进回看或 DECTCEM 隐藏时返回 None。
+fn terminal_live_cursor_row(
+  screen : @terminal.TermScreen,
+  scroll_offset : Int32,
+) -> Int32? {
+  if scroll_offset == 0 && screen.cursor_visible() {
+    Some(screen.cursor_row())
+  } else {
+    None
+  }
 }
 
 ///|
 /// 终端主视图:显示从回看偏移处起的可视行。
+/// 光标只画在跟随最新输出的视图里(滚进回看时隐藏)。
 pub fn[Msg] terminal_view(
   screen : @terminal.TermScreen,
   theme : @moui.Theme,
@@ -177,13 +297,25 @@ pub fn[Msg] terminal_view(
   let rows : Array[@moui.View[Msg]] = []
   let cols = screen.cols()
   let start = screen.total_lines() - screen.rows() - scroll_offset
+  let cursor_row = terminal_live_cursor_row(screen, scroll_offset)
   for r in 0..<screen.rows() {
     let row_idx = start + r
     let range = match selection {
       Some(sel) => sel.col_range_at(row_idx)
       None => None
     }
-    rows.push(terminal_row_view(screen.line_at(row_idx), theme, cols, range))
+    let cursor_col = match cursor_row {
+      Some(visible_row) =>
+        if visible_row == r {
+          Some(screen.cursor_col())
+        } else {
+          None
+        }
+      None => None
+    }
+    rows.push(
+      terminal_row_view(screen.line_at(row_idx), theme, cols, range, cursor_col),
+    )
   }
   @views.column(rows, spacing=0.0, align=Stretch)
 }
