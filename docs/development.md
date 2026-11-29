@@ -564,8 +564,11 @@ Every `--moonbit-unstable-prebuild` hook in this repository is a `build.mbtx`
 MoonBit script (`moui`, `moui_webview`, `moui_text_providers`,
 `moui_metal_renderer`, `moui_tests`, `moui_skia`, `moui_skia_renderer`, and
 `examples/pdf_workbench`); there is no Node `build.js` hook left. The hooks read
-the build config JSON from stdin and print one JSON object with `vars` and
-`link_configs`, so they run without Node on every host. `scripts/test-moui-prebuild.mjs`
+`MOON_*`/`MOUI_*` from the process environment (the legacy stdin JSON is no
+longer read) and print one JSON object with `vars` and `link_configs`, so they
+run without Node on every host; the toolchain still prints its unconditional
+legacy-stdin migration notice for each module that declares a hook, which is not
+a compiler warning. `scripts/test-moui-prebuild.mjs`
 runs all of them and asserts their flag contracts.
 
 Pass `--enable-skshaper` when the selected Skia library directory includes the
