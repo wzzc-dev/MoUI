@@ -1,11 +1,13 @@
 ///|
 /// 终端应用模型:终端模拟器(屏幕/解析/回看/选择)+ 主题偏好。
 /// 终端域状态全部由 `@terminal.TerminalEmulator` 持有,app 只做消息映射。
+///
+/// 单元格宽度不放在 Model 里:它必须跟随主题(字号/字体)的当前值,
+/// 由组合根在构建视图时实测并传入(`mono_cell_width`),避免主题切换后
+/// 沿用启动时的冻结宽度。
 pub(all) struct Model {
   emulator : @terminal.TerminalEmulator
   mut theme_pref : ThemePreference
-  /// 宿主实测的等宽单元格宽度(px)。0 表示未提供,渲染时退回主题估算。
-  cell_width : Double
 }
 
 ///|
@@ -22,26 +24,8 @@ pub(all) enum Msg {
 }
 
 ///|
-pub fn Model::new(
-  cols : Int32,
-  rows : Int32,
-  cell_width~ : Double = 0.0,
-) -> Model {
-  {
-    emulator: @terminal.TerminalEmulator::new(cols, rows),
-    theme_pref: System,
-    cell_width,
-  }
-}
-
-///|
-/// 单元格宽度:优先用宿主实测值(`mono_cell_width`),未提供时按主题估算。
-pub fn Model::resolved_cell_width(self : Model, theme : @moui.Theme) -> Double {
-  if self.cell_width > 0.0 {
-    self.cell_width
-  } else {
-    cell_width(theme)
-  }
+pub fn Model::new(cols : Int32, rows : Int32) -> Model {
+  { emulator: @terminal.TerminalEmulator::new(cols, rows), theme_pref: System, }
 }
 
 ///|
@@ -111,13 +95,15 @@ pub fn update(model : Model, msg : Msg) -> Model {
 }
 
 ///|
-pub fn view(model : Model) -> @moui.View[Msg] {
+/// 组合根在构建视图时传入当前主题的实测单元格宽度:主题(字号/字体)一变,
+/// 文本、光标覆盖层和选择命中就一起换网格,不会沿用冻结值。
+pub fn view(model : Model, cell_width~ : Double) -> @moui.View[Msg] {
   let theme = theme_for_pref(model.theme_pref)
   terminal_view(
     model.emulator.screen(),
     theme,
     scroll_offset=model.emulator.scroll_offset(),
     selection=model.emulator.selection(),
-    cell_width=model.resolved_cell_width(theme),
+    cell_width~,
   )
 }

@@ -194,32 +194,50 @@ fn terminal_cursor_marker_rect(
 priv struct TerminalSegment {
   mut text : String
   mut width : Int32
+  /// 最后一次追加的单元格列宽(1 或 2)。宽字符之后不能再合并:渲染器
+  /// 对宽字符的 advance 未必等于 2×窄字符,同一节点内继续排字会偏离网格。
+  mut last_cell_width : Int32
   fg : @graphics.Color
   bg : @graphics.Color
 }
 
 ///|
 /// 相邻同色段合并,避免逐格建 view 节点。
+///
+/// 只有两侧都是窄格(列宽 1)时才合并;空文本段(补齐行宽)不受限,
+/// 因为它不产生字形。
 fn terminal_segment_append(
   segments : Array[TerminalSegment],
   text : String,
   width : Int32,
+  cell_width : Int32,
   fg : @graphics.Color,
   bg : @graphics.Color,
 ) -> Unit {
   if segments.length() > 0 {
     let last = segments[segments.length() - 1]
-    if last.fg == fg && last.bg == bg {
+    let mergeable = last.fg == fg &&
+      last.bg == bg &&
+      (text == "" || (last.last_cell_width == 1 && cell_width == 1))
+    if mergeable {
       last.text = last.text + text
       last.width = last.width + width
+      if cell_width == 1 {
+        last.last_cell_width = 1
+      }
       return
     }
   }
-  segments.push({ text, width, fg, bg, })
+  segments.push({ text, width, last_cell_width: cell_width, fg, bg, })
 }
 
 ///|
-/// 普通行:按 run 分段,末尾补背景段保持整行等宽。
+/// 普通行:按单元格分段,末尾补背景段保持整行等宽。
+///
+/// 宽字符(占两列)必须单独成段:渲染器按字体 advance 摆放字形,宽字符
+/// 的 advance 未必等于 2×窄字符(本机 mono 16px:窄 10px、宽 16px)。
+/// 若把宽字符和后续窄字符塞进同一个文本节点,后续字形会按 16px 而非
+/// 20px 前进,逐字偏离网格。分段后每个节点都从自己的网格列起点排版。
 fn terminal_run_segments(
   row : @terminal.TermRow,
   theme : @moui.Theme,
@@ -229,36 +247,57 @@ fn terminal_run_segments(
   let sel_bg = theme.palette.primary_container
   let sel_fg = theme.palette.on_primary_container
   let segments : Array[TerminalSegment] = []
+  // 先找最后需要落墨的列:默认背景的空格不渲染(与 TermRow::runs 一致)。
+  let mut content_end = 0
+  let mut scan_col = 0
+  for cell in row.cells {
+    if cell.width == 0 {
+      continue
+    }
+    scan_col = scan_col + cell.width
+    if cell.ch != " " || cell.attrs.bg != @terminal.TermColor::Default {
+      content_end = scan_col
+    }
+  }
   let mut col = 0
-  for run in row.runs() {
-    let (text, width, attrs) = run
-    let run_start = col
-    let run_end = col + width
+  for cell in row.cells {
+    if cell.width == 0 {
+      continue
+    }
+    let cell_end = col + cell.width
+    if cell_end > content_end {
+      break
+    }
     let selected = match selection_range {
-      Some((s, e)) => run_end > s && run_start < e
+      Some((s, e)) => cell_end > s && col < e
       None => false
     }
-    let fg = if selected { sel_fg } else { term_color_to_core(attrs.fg, theme) }
+    let fg = if selected {
+      sel_fg
+    } else {
+      term_color_to_core(cell.attrs.fg, theme)
+    }
     let bg = if selected {
       sel_bg
-    } else if attrs.bg == @terminal.TermColor::Default {
+    } else if cell.attrs.bg == @terminal.TermColor::Default {
       terminal_background(theme)
     } else {
-      term_color_to_core(attrs.bg, theme)
+      term_color_to_core(cell.attrs.bg, theme)
     }
-    terminal_segment_append(segments, text, width, fg, bg)
-    col = run_end
+    terminal_segment_append(segments, cell.ch, cell.width, cell.width, fg, bg)
+    col = cell_end
   }
-  if col < cols {
+  if content_end < cols {
     let selected = match selection_range {
-      Some((s, e)) => col < e && cols > s
+      Some((s, e)) => content_end < e && cols > s
       None => false
     }
     let gap_bg = if selected { sel_bg } else { terminal_background(theme) }
     terminal_segment_append(
       segments,
       "",
-      cols - col,
+      cols - content_end,
+      1,
       terminal_foreground(theme),
       gap_bg,
     )
@@ -268,7 +307,8 @@ fn terminal_run_segments(
 
 ///|
 /// 光标行:逐格取色,光标覆盖的整格(含宽字符两格)反白,
-/// 再合并相邻同色格保持 view 节点数与 run 路径接近。
+/// 再合并相邻同色格保持 view 节点数可控。宽字符格始终单独成段,
+/// 避免后续窄字按宽字体的 advance 排版而偏离单元格网格。
 fn terminal_cursor_segments(
   row : @terminal.TermRow,
   theme : @moui.Theme,
@@ -303,7 +343,14 @@ fn terminal_cursor_segments(
     }
     let on_cursor = cursor_col >= col && cursor_col < cell_end
     let (seg_fg, seg_bg) = if on_cursor { (bg, fg) } else { (fg, bg) }
-    terminal_segment_append(segments, cell.ch, cell.width, seg_fg, seg_bg)
+    terminal_segment_append(
+      segments,
+      cell.ch,
+      cell.width,
+      cell.width,
+      seg_fg,
+      seg_bg,
+    )
     col = cell_end
   }
   if col < cols {
@@ -311,6 +358,7 @@ fn terminal_cursor_segments(
       segments,
       "",
       cols - col,
+      1,
       terminal_foreground(theme),
       terminal_background(theme),
     )

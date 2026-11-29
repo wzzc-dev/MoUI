@@ -14,7 +14,7 @@ import {
 // Values
 pub async fn run_terminal() -> Unit
 
-pub fn terminal_program(@pty_host.Pty, @ref.Ref[((@app.Msg) -> Unit)?], @aqueue.Queue[InputWork], @ref.Ref[@runtime.AppRuntime?], cell_width? : Double) -> @core.Program[@app.Model, @app.Msg]
+pub fn terminal_program(@pty_host.Pty, @ref.Ref[((@app.Msg) -> Unit)?], @aqueue.Queue[InputWork], @ref.Ref[@runtime.AppRuntime?]) -> @core.Program[@app.Model, @app.Msg]
 
 pub fn terminal_view_wrapped(@app.Model) -> @core.View[@app.Msg]
 

@@ -17,9 +17,7 @@ async test "thin cursor marker sits on the measured cell grid" {
     None => return
   }
   let runtime = @runtime.AppRuntime::new_program(
-    program=terminal_program(
-      pty, dispatch_ref, input_queue, runtime_ref, cell_width~,
-    ),
+    program=terminal_program(pty, dispatch_ref, input_queue, runtime_ref),
     size=@core.Size::new(
       width=90.0 * cell_width,
       height=26.0 * @app.cell_height(theme),

@@ -82,13 +82,51 @@ test "thin cursor geometry follows the shape and the measured cell width" {
 }
 
 ///|
-test "measured mono width feeds the model cell grid" {
+test "mono_cell_width uses the host measurement and falls back to the estimate" {
   let theme = @moui.Theme::neutral()
-  let app_model = Model::new(4, 1, cell_width=10.0)
-  assert_true(app_model.resolved_cell_width(theme) == 10.0)
-  // 未提供实测值时退回主题估算,不把 0 当网格宽度。
-  let fallback_model = Model::new(4, 1)
-  assert_true(fallback_model.resolved_cell_width(theme) == cell_width(theme))
+  // 宿主实测 10px:即便主题估算(0.6em)是别的值,也以实测为准。
+  let measured = @core.TextSystem::new(id="stub-measured", measure=_input => {
+    size: @geometry.Size::new(width=10.0, height=20.0),
+    baseline: 12.0,
+    caret_positions: [0.0, 10.0],
+  })
+  assert_true(mono_cell_width(measured, theme) == 10.0)
+  assert_true(mono_cell_width(measured, theme) != cell_width(theme))
+  // 文本系统不可用(measured 0)时退回主题估算,不把 0 当网格宽度。
+  let unavailable = @core.TextSystem::new(id="stub-unavailable", measure=_input => {
+    size: @geometry.Size::new(width=0.0, height=20.0),
+    baseline: 12.0,
+    caret_positions: [],
+  })
+  assert_true(mono_cell_width(unavailable, theme) == cell_width(theme))
+}
+
+///|
+test "wide glyphs are isolated so later text stays on the cell grid" {
+  let theme = @moui.Theme::neutral()
+  let screen = @terminal.TermScreen::new(6, 1)
+  screen.print_char("a", 1)
+  screen.print_char("中", 2)
+  screen.print_char("b", 1)
+  let segments = terminal_run_segments(screen.line_at(0), theme, 6, None)
+  // "a" | "中"(宽字单独成段) | "b" + 尾部背景(空文本可并入)
+  inspect(segments.length(), content="3")
+  inspect(segments[0].text, content="a")
+  inspect(segments[1].text, content="中")
+  inspect(segments[1].width, content="2")
+  inspect(segments[2].text, content="b")
+  inspect(segments[2].width, content="3")
+  // 光标行同样隔离宽字:后续窄字不会被排进宽字节点。
+  let cursor_segments = terminal_cursor_segments(
+    screen.line_at(0),
+    theme,
+    6,
+    None,
+    screen.cursor_col(),
+  )
+  inspect(cursor_segments[1].text, content="中")
+  inspect(cursor_segments[1].width, content="2")
+  inspect(cursor_segments[2].text, content="b")
 }
 
 ///|

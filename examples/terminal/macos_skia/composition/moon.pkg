@@ -7,6 +7,7 @@ import {
   "wzzc-dev/moui/core",
   "wzzc-dev/moui/runtime",
   "wzzc-dev/moui/services",
+  "wzzc-dev/moui/views",
   "wzzc-dev/moui/backend/macos" @macos_host,
   "wzzc-dev/moui_skia_renderer" @render_skia,
   "examples/terminal/app",

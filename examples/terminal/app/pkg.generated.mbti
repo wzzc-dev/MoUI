@@ -23,7 +23,7 @@ pub fn theme_for_pref(ThemePreference) -> @core.Theme
 
 pub fn update(Model, Msg) -> Model
 
-pub fn view(Model) -> @core.View[Msg]
+pub fn view(Model, cell_width~ : Double) -> @core.View[Msg]
 
 // Errors
 
@@ -31,10 +31,8 @@ pub fn view(Model) -> @core.View[Msg]
 pub(all) struct Model {
   emulator : @moui_terminal.TerminalEmulator
   mut theme_pref : ThemePreference
-  cell_width : Double
 }
-pub fn Model::new(Int32, Int32, cell_width? : Double) -> Self
-pub fn Model::resolved_cell_width(Self, @core.Theme) -> Double
+pub fn Model::new(Int32, Int32) -> Self
 pub fn Model::screen(Self) -> @moui_terminal.TermScreen
 pub fn Model::scroll_offset(Self) -> Int32
 pub fn Model::selected_text(Self) -> String

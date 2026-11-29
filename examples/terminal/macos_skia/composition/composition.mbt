@@ -20,6 +20,25 @@ fn terminal_size() -> (Int32, Int32) {
 }
 
 ///|
+/// 当前主题的等宽单元格宽度缓存:(mono FontSpec, 实测宽度)。
+/// 主题的字号/字体一变,FontSpec 不再相等,下一次构建视图就重新实测;
+/// 未变化时直接复用,避免每帧重复排一次字形。
+let mono_cell_width_cache : Ref[(@core.FontSpec, Double)?] = Ref(None)
+
+///|
+/// 按当前主题实测等宽单元格宽度。文本节点、光标覆盖层、选择命中都用它,
+/// 所以主题切换(含字号变化)后网格会自动跟随,不需要重启或改 Model。
+fn measured_cell_width(theme : @moui.Theme) -> Double {
+  let font = @views.TextRole::Mono.font(theme)
+  let width = match mono_cell_width_cache.val {
+    Some((cached, width)) if cached == font => width
+    _ => @app.mono_cell_width(@render_skia.skia_text_system(), theme)
+  }
+  mono_cell_width_cache.val = Some((font, width))
+  width
+}
+
+///|
 /// 主题偏好 → 菜单/命令共用的 ActionCommand。
 /// 菜单安装与 Program commands 注册共用此构造,保证 dispatch 匹配
 /// (ActionCommandMap 按全等比较)。
@@ -55,16 +74,11 @@ pub fn terminal_program(
   dispatch_ref : Ref[((@app.Msg) -> Unit)?],
   input_queue : @async.Queue[InputWork],
   runtime_ref : Ref[@runtime.AppRuntime?],
-  cell_width~ : Double = 0.0,
 ) -> @moui.Program[@app.Model, @app.Msg] {
   let program = @moui.Program::new(
     init=() => {
       (
-        @app.Model::new(
-          terminal_size().0,
-          terminal_size().1,
-          cell_width~,
-        ),
+        @app.Model::new(terminal_size().0, terminal_size().1),
         @moui.Effect::run(
           key="capture-dispatch",
           kind="terminal",
@@ -176,14 +190,16 @@ fn keyboard_to_msg(event : @core.KeyboardEvent) -> @app.Msg? {
 ///|
 pub fn terminal_view_wrapped(model : @app.Model) -> @moui.View[@app.Msg] {
   let theme = @app.theme_for_pref(model.theme_pref)
-  let cell_width = model.resolved_cell_width(theme)
+  // 宽度按当前主题实测(带 FontSpec 缓存):主题字号/字体变化时自动重测,
+  // 文本、光标覆盖层、选择命中三处共用同一个网格。
+  let cell_width = measured_cell_width(theme)
   let screen = model.screen()
   let selection_view = @addon.terminal_selection_input(
-    @app.view(model),
+    @app.view(model, cell_width~),
     (row, col) => Some(SelectionBegin(row, col)),
     (row, col) => Some(SelectionMove(row, col)),
     () => Some(SelectionEnd),
-    cell_width=cell_width,
+    cell_width~,
     cell_height=@app.cell_height(theme),
     scroll_offset=model.scroll_offset(),
     total_lines=screen.total_lines(),
@@ -243,13 +259,12 @@ pub async fn run_terminal() -> Unit {
   let theme = @app.theme_for_pref(System)
   // 单元格网格取渲染器实测 advance(0.6em 只是兜底估算):字形按字体自身
   // advance 摆放且量化到整像素,网格若用理论值,细光标会随列数累积错位。
-  let cell_width = @app.mono_cell_width(@render_skia.skia_text_system(), theme)
+  // 这里与 view 共用 `measured_cell_width`,保证首帧和后续帧同一网格。
+  let cell_width = measured_cell_width(theme)
   let (cols, rows) = terminal_size()
   let runtime_ref : Ref[@runtime.AppRuntime?] = Ref(None)
   let runtime = @runtime.new_program_with_dimensions(
-    program=terminal_program(
-      pty, dispatch_ref, input_queue, runtime_ref, cell_width~,
-    ),
+    program=terminal_program(pty, dispatch_ref, input_queue, runtime_ref),
     width=cols.to_double() * cell_width,
     height=rows.to_double() * @app.cell_height(theme),
   )
