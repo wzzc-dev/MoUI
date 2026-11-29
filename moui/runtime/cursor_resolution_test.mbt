@@ -243,3 +243,41 @@ test "cursor resolution skips overlay prepass over large non-overlay bases" {
   let elapsed_ms = @async.now() - started
   assert_true(elapsed_ms < 500L)
 }
+
+///|
+/// Regression for the Showcase picker freeze: an outside-tap barrier covers the
+/// viewport, so every ancestor of the popup host reports a hit overlay
+/// descendant. Once the overlay subtree returns no declaration, the old in-flow
+/// pass re-entered that same ancestor and recursed again, doubling the walk per
+/// level (2^depth). The pointer sits on the trigger, not the popup surface, so
+/// the overlay path alone finds nothing and the duplicate only shows up in the
+/// fallback walk.
+test "cursor resolution does not re-enter overlay-bearing ancestors" {
+  let base = @views.frame(@views.text("Trigger"), width=300.0, height=40.0)
+  let popup = @views.PresentationSpec::new(
+    id="picker",
+    kind=Popover,
+    anchor=HostBase,
+    dismiss=@views.PresentationDismissPolicy::new(outside_tap=true),
+    content=@views.frame(@views.text("Item"), width=80.0, height=20.0),
+  )
+  let mut root : @core.View[Unit] = @views.popup_host(base, [popup])
+  for _ in 0..<21 {
+    root = @views.column([root], spacing=0.0)
+  }
+  let root = root.cursor(cursor_runtime_hand())
+  let runtime = @runtime.AppRuntime::new_view(
+    root~,
+    size=@core.Size::new(width=400.0, height=1200.0),
+  )
+  ignore(runtime.layout())
+  // The pointer is over the trigger base, under the viewport-covering barrier.
+  ignore(runtime.dispatch_event(cursor_runtime_pointer(Move, 2.0, 2.0)))
+  let started = @async.now()
+  for _ in 0..<3 {
+    ignore(runtime.pointer_cursor())
+  }
+  let elapsed_ms = @async.now() - started
+  assert_true(elapsed_ms < 500L)
+  assert_eq(runtime.pointer_cursor(), cursor_runtime_hand())
+}

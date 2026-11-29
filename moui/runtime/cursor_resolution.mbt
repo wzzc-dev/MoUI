@@ -28,6 +28,10 @@ fn ElementNode::resolve_cursor_at(
   // Hoisted overlay surfaces win over in-flow content painted underneath them,
   // top-most first — the same precedence pointer dispatch applies. Without it a
   // popup opened over a splitter would inherit the splitter's resize cursor.
+  let is_overlay_owner : Array[Bool] = []
+  for _ in self.children {
+    is_overlay_owner.push(false)
+  }
   let mut overlay_index = self.children.length() - 1
   while overlay_index >= 0 {
     if overlay_index < render.children.length() {
@@ -48,6 +52,7 @@ fn ElementNode::resolve_cursor_at(
             point, child_to_screen,
           )
         if overlay_hit {
+          is_overlay_owner[overlay_index] = true
           match
             self.children[overlay_index].resolve_cursor_at(
               point,
@@ -63,15 +68,16 @@ fn ElementNode::resolve_cursor_at(
     }
     overlay_index = overlay_index - 1
   }
-  // In-flow children, front-to-back (reverse paint order). An overlay child has
-  // already been offered the point above; visiting it here as well would let a
-  // popup owner fall back to its own in-flow frame after the popup itself said
-  // "no declaration".
+  // In-flow children, front-to-back (reverse paint order). Anything the overlay
+  // prepass already offered — a hoisted overlay child, or an in-flow ancestor
+  // that owns one — is skipped here: re-entering it would let the subtree fall
+  // back to in-flow content after the overlay said "no declaration", and would
+  // duplicate the whole walk at every level above the popup host.
   let mut index = self.children.length() - 1
   while index >= 0 {
     if index < render.children.length() {
       let child_render = render.children[index]
-      if !child_render.is_overlay_child {
+      if !child_render.is_overlay_child && !is_overlay_owner[index] {
         let child_to_screen = render.child_to_screen(
           node_to_screen, child_render,
         )
