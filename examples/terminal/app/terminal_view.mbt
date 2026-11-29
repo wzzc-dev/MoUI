@@ -88,14 +88,34 @@ pub fn term_color_to_core(
 }
 
 ///|
-/// 等宽单元格宽度:等宽字体 advance 为标准 0.6em,随主题字号推导。
+/// 等宽单元格宽度的**估算值**:按 0.6em 推导,仅在宿主无法实测时兜底。
 ///
-/// 不能用固定像素常量:TextRole::Mono 字号取自 theme.typography.body.size
-/// (默认 16px),实际字符宽 ≈ 0.6em = 9.6px;若像旧实现那样固定 8.4
-/// (14px 字号的经验值),文本绘制宽度会大于节点 frame 宽度,渲染器按
-/// frame 裁剪(clip_rect),表现为行尾字符——单词的最后一个字母丢失。
+/// 不要用它当渲染网格:文本渲染器按字体自身 advance 摆放字形,而且会
+/// 量化到整像素(本机 Menlo 16px 实测 10px/字,不是 9.6)。网格用理论值
+/// 时行内字形逐字右移,29 列处已累计约一格,细光标/选择映射都会偏。
+/// 正确来源是 `mono_cell_width(宿主 text_system, theme)` 的实测值。
 pub fn cell_width(theme : @moui.Theme) -> Double {
   theme.typography.body.size * 0.6
+}
+
+///|
+/// 宿主实测的等宽单元格宽度:用渲染器同一套字体度量测一个字符的
+/// advance。文本行、光标覆盖层、选择命中和窗口列数网格都应以它为准。
+///
+/// 实测为 0(文本系统不可用)时退回 `cell_width` 的 0.6em 估算。
+pub fn mono_cell_width(
+  text_system : @core.TextSystem,
+  theme : @moui.Theme,
+) -> Double {
+  let font = @views.TextRole::Mono.font(theme)
+  let measured = text_system.measure_text(
+    @core.TextLayoutInput::new(text="0", font~),
+  )
+  if measured.size.width > 0.0 {
+    measured.size.width
+  } else {
+    cell_width(theme)
+  }
 }
 
 ///|
@@ -137,13 +157,15 @@ fn terminal_cursor_cell_cols(
 
 ///|
 /// 细光标在行内的矩形(相对行左上角):下划线横跨光标格列宽,竖线贴格左缘。
+/// `cw` 必须是文本实际使用的单元格宽度(见 `mono_cell_width`),否则覆盖层
+/// 与字形会错位。
 fn terminal_cursor_marker_rect(
   style : @terminal.TermCursorStyle,
   theme : @moui.Theme,
   cursor_col : Int32,
   cell_cols : Int32,
+  cw : Double,
 ) -> @geometry.Rect {
-  let cw = cell_width(theme)
   let ch = cell_height(theme)
   let thickness = terminal_cursor_thickness(theme)
   let x = cursor_col.to_double() * cw
@@ -300,6 +322,7 @@ fn terminal_cursor_segments(
 fn[Msg] terminal_segments_view(
   segments : Array[TerminalSegment],
   theme : @moui.Theme,
+  cw : Double,
 ) -> @moui.View[Msg] {
   let views : Array[@moui.View[Msg]] = []
   for segment in segments {
@@ -307,7 +330,7 @@ fn[Msg] terminal_segments_view(
       @views.text(
         segment.text,
         role=Mono,
-        width=segment.width.to_double() * cell_width(theme),
+        width=segment.width.to_double() * cw,
         height=cell_height(theme),
         align=TextStart,
       )
@@ -326,9 +349,10 @@ fn[Msg] terminal_cursor_marker_view(
   cols : Int32,
   cursor_col : Int32,
   cell_cols : Int32,
+  cw : Double,
 ) -> @moui.View[Msg] {
   let color = terminal_foreground(theme)
-  let row_width = cols.to_double() * cell_width(theme)
+  let row_width = cols.to_double() * cw
   let row_height = cell_height(theme)
   @views.canvas(
     measure=fn(_constraints) {
@@ -337,7 +361,7 @@ fn[Msg] terminal_cursor_marker_view(
     draw=fn(ctx, _frame) {
       @views.fill_rect(
         ctx,
-        terminal_cursor_marker_rect(style, theme, cursor_col, cell_cols),
+        terminal_cursor_marker_rect(style, theme, cursor_col, cell_cols, cw),
         color,
       )
     },
@@ -353,6 +377,7 @@ fn[Msg] terminal_row_view(
   selection_range : (Int32, Int32)?,
   cursor_col : Int32?,
   cursor_style : @terminal.TermCursorStyle,
+  cw : Double,
 ) -> @moui.View[Msg] {
   match cursor_col {
     Some(cursor) =>
@@ -361,13 +386,14 @@ fn[Msg] terminal_row_view(
           let segments = terminal_cursor_segments(
             row, theme, cols, selection_range, cursor,
           )
-          terminal_segments_view(segments, theme)
+          terminal_segments_view(segments, theme, cw)
         }
         style =>
           @views.stack([
             terminal_segments_view(
               terminal_run_segments(row, theme, cols, selection_range),
               theme,
+              cw,
             ),
             terminal_cursor_marker_view(
               style,
@@ -375,6 +401,7 @@ fn[Msg] terminal_row_view(
               cols,
               cursor,
               terminal_cursor_cell_cols(row, cursor),
+              cw,
             ),
           ])
       }
@@ -382,6 +409,7 @@ fn[Msg] terminal_row_view(
       terminal_segments_view(
         terminal_run_segments(row, theme, cols, selection_range),
         theme,
+        cw,
       )
   }
 }
@@ -402,11 +430,14 @@ fn terminal_live_cursor_row(
 ///|
 /// 终端主视图:显示从回看偏移处起的可视行。
 /// 光标只画在跟随最新输出的视图里(滚进回看时隐藏)。
+/// `cell_width` 用宿主实测值(`mono_cell_width`),保证文本网格、光标覆盖层
+/// 和选择命中一致。
 pub fn[Msg] terminal_view(
   screen : @terminal.TermScreen,
   theme : @moui.Theme,
   scroll_offset~ : Int32 = 0,
   selection~ : @terminal.TerminalSelection? = None,
+  cell_width~ : Double,
 ) -> @moui.View[Msg] {
   let rows : Array[@moui.View[Msg]] = []
   let cols = screen.cols()
@@ -435,6 +466,7 @@ pub fn[Msg] terminal_view(
         range,
         cursor_col,
         screen.cursor_style(),
+        cell_width,
       ),
     )
   }

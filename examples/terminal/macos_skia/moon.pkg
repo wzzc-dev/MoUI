@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/async",
   "examples/terminal/macos_skia/composition",
 }
 

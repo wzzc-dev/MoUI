@@ -55,11 +55,16 @@ pub fn terminal_program(
   dispatch_ref : Ref[((@app.Msg) -> Unit)?],
   input_queue : @async.Queue[InputWork],
   runtime_ref : Ref[@runtime.AppRuntime?],
+  cell_width~ : Double = 0.0,
 ) -> @moui.Program[@app.Model, @app.Msg] {
   let program = @moui.Program::new(
     init=() => {
       (
-        @app.Model::new(terminal_size().0, terminal_size().1),
+        @app.Model::new(
+          terminal_size().0,
+          terminal_size().1,
+          cell_width~,
+        ),
         @moui.Effect::run(
           key="capture-dispatch",
           kind="terminal",
@@ -171,13 +176,14 @@ fn keyboard_to_msg(event : @core.KeyboardEvent) -> @app.Msg? {
 ///|
 pub fn terminal_view_wrapped(model : @app.Model) -> @moui.View[@app.Msg] {
   let theme = @app.theme_for_pref(model.theme_pref)
+  let cell_width = model.resolved_cell_width(theme)
   let screen = model.screen()
   let selection_view = @addon.terminal_selection_input(
     @app.view(model),
     (row, col) => Some(SelectionBegin(row, col)),
     (row, col) => Some(SelectionMove(row, col)),
     () => Some(SelectionEnd),
-    cell_width=@app.cell_width(theme),
+    cell_width=cell_width,
     cell_height=@app.cell_height(theme),
     scroll_offset=model.scroll_offset(),
     total_lines=screen.total_lines(),
@@ -187,6 +193,37 @@ pub fn terminal_view_wrapped(model : @app.Model) -> @moui.View[@app.Msg] {
   @addon.keyboard_input(selection_view, keyboard_to_msg, text => {
     Some(WriteInput(text))
   })
+}
+
+///|
+/// 关闭 PTY 的安全顺序:先发 SIGHUP 让 shell 退出,读循环因此读到 EOF;
+/// 只有读到 EOF 后才 close master fd。
+///
+/// macOS 上 close(master) 与阻塞中的 read 并发会互等在内核里,进程变成
+/// uninterruptible(SIGKILL 也不响应)。等不到 EOF 就不 close,把 fd 交给
+/// 进程退出回收(进程退出会终结阻塞的读线程,不会卡住)。
+async fn close_pty_after_reader(
+  pty : @pty.Pty,
+  reader_done : Ref[Bool],
+  timeout_ms~ : Int32 = 2000,
+) -> Unit {
+  pty.signal(1) // SIGHUP:让 shell 正常退出
+  let kill_at = timeout_ms / 2
+  let mut killed = false
+  let mut waited = 0
+  while !reader_done.val && waited < timeout_ms {
+    if !killed && waited >= kill_at {
+      // 有的 shell(如无控制终端的 /bin/sh)不响应 HUP:兜底强杀,
+      // 否则读循环永远等不到 EOF,close 只能跳过。
+      pty.signal(9) // SIGKILL
+      killed = true
+    }
+    @async.sleep(10)
+    waited = waited + 10
+  }
+  if reader_done.val {
+    pty.close()
+  }
 }
 
 ///|
@@ -204,14 +241,22 @@ pub async fn run_terminal() -> Unit {
   // 窗口画布尺寸与等宽单元格度量联动:列数 × cell_width × 行数 × cell_height
   // (构建期度量;终端文本/按钮渲染色由 runtime environment 驱动)。
   let theme = @app.theme_for_pref(System)
+  // 单元格网格取渲染器实测 advance(0.6em 只是兜底估算):字形按字体自身
+  // advance 摆放且量化到整像素,网格若用理论值,细光标会随列数累积错位。
+  let cell_width = @app.mono_cell_width(@render_skia.skia_text_system(), theme)
   let (cols, rows) = terminal_size()
   let runtime_ref : Ref[@runtime.AppRuntime?] = Ref(None)
   let runtime = @runtime.new_program_with_dimensions(
-    program=terminal_program(pty, dispatch_ref, input_queue, runtime_ref),
-    width=cols.to_double() * @app.cell_width(theme),
+    program=terminal_program(
+      pty, dispatch_ref, input_queue, runtime_ref, cell_width~,
+    ),
+    width=cols.to_double() * cell_width,
     height=rows.to_double() * @app.cell_height(theme),
   )
   runtime_ref.val = Some(runtime)
+  // 读循环是否已自然结束(EOF/读错误)。关闭窗口时必须等它结束再 close
+  // master fd,否则 close 与阻塞 read 并发会在内核里互相等待。
+  let reader_done : Ref[Bool] = Ref(false)
   let window_task : async () -> Unit = async fn() {
     @apphost.run_app("MoUI Terminal", runtime)
     .render_all(@render_skia.from_env(platform=MacOS))
@@ -228,7 +273,9 @@ pub async fn run_terminal() -> Unit {
       ),
     )
     .run_async_pump()
-    // 窗口关闭后通知 worker 退出并关闭 PTY
+    // 窗口已关闭:PTY 按“SIGHUP → 读循环 EOF → close”顺序收尾
+    close_pty_after_reader(pty, reader_done)
+    // 通知 worker 退出;PTY 已在上面的顺序里收尾
     ignore(input_queue.try_put(Shutdown) catch { _ => false })
   }
   let worker_task : async () -> Unit = async fn() {
@@ -244,20 +291,22 @@ pub async fn run_terminal() -> Unit {
     }
     // 读循环与输入写入循环并行
     @async.with_task_group(group => {
-      let reader_task = group.spawn(no_wait=true, allow_failure=true) <| () => {
-        @pty.pty_read_loop(pty, emit)
-      }
+      ignore(
+        group.spawn(no_wait=true, allow_failure=true) <| () => {
+          @pty.pty_read_loop(pty, emit) catch {
+            _ => () // 读错误与 EOF 同样视为读循环结束
+          }
+          reader_done.val = true
+        },
+      )
       while true {
         let work = input_queue.get()
         match work {
           Write(text) =>
             ignore(pty.write_input(@utf8.encode(text)) catch { _ => 0 })
-          Shutdown => {
-            // 先取消读循环(避免与 close 竞争同一 fd),再关闭 PTY
-            reader_task.cancel()
-            pty.close()
+          Shutdown =>
+            // PTY 的关闭顺序在 window_task 里(等读循环 EOF 后再 close)
             break
-          }
         }
       }
     })

@@ -50,9 +50,10 @@ test "cursor hides in scrollback and under DECTCEM" {
 }
 
 ///|
-test "thin cursor geometry follows the shape" {
+test "thin cursor geometry follows the shape and the measured cell width" {
   let theme = @moui.Theme::neutral()
-  let cw = cell_width(theme)
+  // 用与主题估算(9.6)不同的实测宽度,证明几何取参数而不是内部估算。
+  let cw = 10.0
   let ch = cell_height(theme)
   let thickness = terminal_cursor_thickness(theme)
   assert_true(thickness >= 1.0)
@@ -61,6 +62,7 @@ test "thin cursor geometry follows the shape" {
     theme,
     2,
     1,
+    cw,
   )
   assert_true(bar.origin.x == 2.0 * cw)
   assert_true(bar.origin.y == 0.0)
@@ -71,11 +73,22 @@ test "thin cursor geometry follows the shape" {
     theme,
     3,
     2,
+    cw,
   )
   assert_true(underline.origin.x == 3.0 * cw)
   assert_true(underline.origin.y == ch - thickness)
   assert_true(underline.size.width == 2.0 * cw)
   assert_true(underline.size.height == thickness)
+}
+
+///|
+test "measured mono width feeds the model cell grid" {
+  let theme = @moui.Theme::neutral()
+  let app_model = Model::new(4, 1, cell_width=10.0)
+  assert_true(app_model.resolved_cell_width(theme) == 10.0)
+  // 未提供实测值时退回主题估算,不把 0 当网格宽度。
+  let fallback_model = Model::new(4, 1)
+  assert_true(fallback_model.resolved_cell_width(theme) == cell_width(theme))
 }
 
 ///|

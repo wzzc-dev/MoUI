@@ -133,6 +133,11 @@ pub fn Pty::signal(self : Pty, sig : Int32) -> Unit {
 }
 
 ///|
+/// 关闭 master 并回收子进程。
+///
+/// ⚠️ 不能在读循环仍阻塞在 `read_output` 时调用:macOS 上 close(fd) 与阻塞
+/// read 并发会在内核里互等,进程变成 uninterruptible(SIGKILL 也不响应)。
+/// 先让子进程退出(如 `signal(1)`),等读循环读到 EOF 后再 close。
 pub fn Pty::close(self : Pty) -> Unit {
   self.raw.close()
   // 非阻塞回收已退出的子进程,避免僵尸(重试数次覆盖回收竞争窗口);

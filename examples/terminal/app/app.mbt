@@ -4,6 +4,8 @@
 pub(all) struct Model {
   emulator : @terminal.TerminalEmulator
   mut theme_pref : ThemePreference
+  /// 宿主实测的等宽单元格宽度(px)。0 表示未提供,渲染时退回主题估算。
+  cell_width : Double
 }
 
 ///|
@@ -20,8 +22,26 @@ pub(all) enum Msg {
 }
 
 ///|
-pub fn Model::new(cols : Int32, rows : Int32) -> Model {
-  { emulator: @terminal.TerminalEmulator::new(cols, rows), theme_pref: System, }
+pub fn Model::new(
+  cols : Int32,
+  rows : Int32,
+  cell_width~ : Double = 0.0,
+) -> Model {
+  {
+    emulator: @terminal.TerminalEmulator::new(cols, rows),
+    theme_pref: System,
+    cell_width,
+  }
+}
+
+///|
+/// 单元格宽度:优先用宿主实测值(`mono_cell_width`),未提供时按主题估算。
+pub fn Model::resolved_cell_width(self : Model, theme : @moui.Theme) -> Double {
+  if self.cell_width > 0.0 {
+    self.cell_width
+  } else {
+    cell_width(theme)
+  }
 }
 
 ///|
@@ -98,5 +118,6 @@ pub fn view(model : Model) -> @moui.View[Msg] {
     theme,
     scroll_offset=model.emulator.scroll_offset(),
     selection=model.emulator.selection(),
+    cell_width=model.resolved_cell_width(theme),
   )
 }

@@ -50,12 +50,12 @@ test "scroll offset re-clamped when scrollback shrinks" {
 ///|
 test "cell metrics follow theme mono size" {
   let theme = @moui.Theme::neutral()
-  // 默认字号 body=16px:等宽 advance 0.6em → 9.6px,行高 1.25em → 20px。
-  // 旧实现固定 8.4(14px 经验值)导致文本绘制宽度超过节点 frame,
-  // 渲染器按 frame 裁剪 → 行尾字符(单词最后一个字母)丢失。
+  // `cell_width` 只是无法实测时的 0.6em 兜底:行高 1.25em → 20px。
+  // 真正的渲染网格由宿主文本系统的实测 advance 决定(`mono_cell_width`),
+  // 因为字体 advance 会被量化到整像素(本机 mono 16px 实测 10px/字)。
   inspect(@app.cell_width(theme), content="9.6")
   inspect(@app.cell_height(theme), content="20")
-  // 自定义字号跟随缩放,度量不是魔法常量
+  // 兜底估算也跟随字号缩放,度量不是魔法常量
   let t2 = theme.with_typography({
     ..theme.typography,
     body: @core.FontSpec::new(size=14.0, weight=400),

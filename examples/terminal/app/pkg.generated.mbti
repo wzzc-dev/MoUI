@@ -11,11 +11,13 @@ pub fn cell_height(@core.Theme) -> Double
 
 pub fn cell_width(@core.Theme) -> Double
 
+pub fn mono_cell_width(@core.TextSystem, @core.Theme) -> Double
+
 pub fn term_color_to_core(@moui_terminal.TermColor, @core.Theme) -> @core.Color
 
 pub fn terminal_background(@core.Theme) -> @core.Color
 
-pub fn[Msg] terminal_view(@moui_terminal.TermScreen, @core.Theme, scroll_offset? : Int32, selection? : @moui_terminal.TerminalSelection?) -> @core.View[Msg]
+pub fn[Msg] terminal_view(@moui_terminal.TermScreen, @core.Theme, scroll_offset? : Int32, selection? : @moui_terminal.TerminalSelection?, cell_width~ : Double) -> @core.View[Msg]
 
 pub fn theme_for_pref(ThemePreference) -> @core.Theme
 
@@ -29,8 +31,10 @@ pub fn view(Model) -> @core.View[Msg]
 pub(all) struct Model {
   emulator : @moui_terminal.TerminalEmulator
   mut theme_pref : ThemePreference
+  cell_width : Double
 }
-pub fn Model::new(Int32, Int32) -> Self
+pub fn Model::new(Int32, Int32, cell_width? : Double) -> Self
+pub fn Model::resolved_cell_width(Self, @core.Theme) -> Double
 pub fn Model::screen(Self) -> @moui_terminal.TermScreen
 pub fn Model::scroll_offset(Self) -> Int32
 pub fn Model::selected_text(Self) -> String

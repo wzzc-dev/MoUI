@@ -42,6 +42,11 @@ fn allowed_shared_app_core_imports() -> Array[String] {
     // `WindowControlSource` observed state, so it consumes `wzzc-dev/moui/core`
     // directly by design, like the rich-text kernel consumers above.
      "examples/chrome_demo/app/moon.pkg",
+    // Terminal example: the cell grid must equal the renderer's measured
+    // monospace advance, so the app consumes `@core.TextSystem` /
+    // `TextLayoutInput` (the text-measurement kernel) directly; a 0.6em
+    // estimate drifts one cell by column 29 and misplaces the thin cursor.
+     "examples/terminal/app/moon.pkg",
   ]
 }
 
