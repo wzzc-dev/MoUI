@@ -1,8 +1,8 @@
 # Archived plans — index
 
-- **Status**: done (archive index; the individual plan files were retired through 2026-11-24)
+- **Status**: done (archive index; the individual plan files were retired through 2026-11-29)
 - **What this is**: one row per plan that finished in `docs/plans/done/`. The plan bodies
-  (77 rows, ~12k lines) were replaced by this index during the 2026-11 docs diet; the
+  (78 rows, ~12k lines) were replaced by this index during the 2026-11 docs diet; the
   original text is still reachable from git history.
 - **Where the knowledge lives now**: landed behavior in code, standing decisions in
   `docs/decisions/`, narrative + pitfalls in `docs/ai-sessions/`, open work in
@@ -117,6 +117,12 @@ are still readable — find the stem here.
 | `tui-output-path` | Existing `@moui.View[Msg]` apps run in a real terminal: S0 cell projection probe → publishable cell buffer → pure-MoonBit `moui_tui_renderer` → terminal backend input → dual-pane split → PTY evidence. | `2e979622` 2026-10-16 |
 | `tui-hardening` | Closed the path into a governed surface: contract-ified projection, theme→ANSI palette, deterministic PTY gate in nightly, `tui_layers` as the only dual-pane gate. | `2e979622` 2026-10-16 |
 | `terminal-domain-split` | Converged the terminal domain on `moui_terminal` (cell model, `TerminalEmulator`, selection, behavioural suites): `examples/terminal/app` consumes the emulator, `moui_tui` is retired with no compatibility façade, and the TTY host is renamed `moui_tui_host`. | `7c962fbed` 2026-11-29 |
+
+## Controls and interaction
+
+| Plan | Outcome | Landed |
+|---|---|---|
+| `mature-picker` | Built-in picker matured: scrollable popup (wheel/drag/reveal/scrollbar), active-row Arrow/Home/End/Page navigation and type-ahead, disabled rows, trigger hover/pressed/focus/disabled/invalid states, ComboBox/expanded/invalid semantics, popup focus trap with Tab-claim dispatch, and captured-pointer layout-dirty propagation so dragged popups re-place; released as `0.10.4`. | `0ea12be5` 2026-11-29 |
 
 ## Tooling, CI, and repo hygiene
 
