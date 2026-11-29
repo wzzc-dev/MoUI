@@ -12,26 +12,26 @@ test "quantize maps primaries, white, black and greys onto the 256 palette" {
   // 6x6x6 立方角点:red 的经典 256 索引是 196。
   assert_eq(
     @moui_tui_renderer.quantize_color(color(1.0, 0.0, 0.0)),
-    @tui.Indexed(196),
+    @tui.TermColor::Indexed(196),
   )
   // 灰阶走 232..255:纯黑、纯白、中灰各钉一档。
   assert_eq(
     @moui_tui_renderer.quantize_color(color(0.0, 0.0, 0.0)),
-    @tui.Indexed(232),
+    @tui.TermColor::Indexed(232),
   )
   assert_eq(
     @moui_tui_renderer.quantize_color(color(1.0, 1.0, 1.0)),
-    @tui.Indexed(255),
+    @tui.TermColor::Indexed(255),
   )
   assert_eq(
     @moui_tui_renderer.quantize_color(color(0.5, 0.5, 0.5)),
-    @tui.Indexed(244),
+    @tui.TermColor::Indexed(244),
   )
   // 通道接近但非灰(0.9,0.86,0.86):差 0.04 < 0.06 走灰阶 —— 视觉上是米白,
   // 量化进灰阶比进立方更接近原色。
   let near_grey = @moui_tui_renderer.quantize_color(color(0.9, 0.86, 0.86))
   match near_grey {
-    @tui.Indexed(i) => assert_true(i >= 232 && i <= 255)
+    @tui.TermColor::Indexed(i) => assert_true(i >= 232 && i <= 255)
     _ => fail("expected a grey-ramp index")
   }
 }
@@ -55,11 +55,11 @@ test "from_theme routes the palette families to the right cell roles" {
 ///|
 test "the default palette is the S2–S7 constants" {
   let d = @moui_tui_renderer.TuiPalette::default()
-  assert_eq(d.primary, @tui.Indexed(4))
-  assert_eq(d.interactive, @tui.Indexed(5))
-  assert_eq(d.content, @tui.Indexed(2))
-  assert_eq(d.focus, @tui.Indexed(3))
-  assert_eq(d.neutral, @tui.Indexed(6))
+  assert_eq(d.primary, @tui.TermColor::Indexed(4))
+  assert_eq(d.interactive, @tui.TermColor::Indexed(5))
+  assert_eq(d.content, @tui.TermColor::Indexed(2))
+  assert_eq(d.focus, @tui.TermColor::Indexed(3))
+  assert_eq(d.neutral, @tui.TermColor::Indexed(6))
   assert_eq(d.heading, @tui.TermColor::Default)
 }
 
@@ -82,14 +82,14 @@ test "set_palette forces a full rebuild on the next frame" {
   assert_true(out.text().contains("38;5;4"))
   out.chunks.clear()
   let themed : @moui_tui_renderer.TuiPalette = {
-    primary: @tui.Indexed(196),
-    interactive: @tui.Indexed(5),
-    content: @tui.Indexed(2),
-    status: @tui.Indexed(2),
-    alert: @tui.Indexed(1),
+    primary: @tui.TermColor::Indexed(196),
+    interactive: @tui.TermColor::Indexed(5),
+    content: @tui.TermColor::Indexed(2),
+    status: @tui.TermColor::Indexed(2),
+    alert: @tui.TermColor::Indexed(1),
     heading: @tui.TermColor::Default,
-    neutral: @tui.Indexed(7),
-    focus: @tui.Indexed(6),
+    neutral: @tui.TermColor::Indexed(7),
+    focus: @tui.TermColor::Indexed(6),
   }
   renderer.set_palette(themed)
   ignore(renderer.render_frame(semantics_frame(nodes=[button], root=button)))

@@ -4,7 +4,7 @@
 /// 一个 app 同时压住八条:双栏(左图层右文件树)、Tab 跨面板、带边框列表、
 /// 树折叠、方向键选中、点击 + 滚轮、不提交的即时输入、resize 重排。
 /// 键位全在 `examples/tui_layers/app` 的 `program_commands` 里,入口不碰它们;
-/// raw mode、SGR 鼠标与 `tui-ansi` 渲染器在 `moui_terminal_host` 里,入口也不碰。
+/// raw mode、SGR 鼠标与 `tui-ansi` 渲染器在 `moui_tui_host` 里,入口也不碰。
 ///
 /// `--theme dark` 是主题接线演示:app 不知道颜色,入口把 `@core.Theme`
 /// 交给宿主,宿主量化进 cell。PTY 门用这个开关证明主题能走完

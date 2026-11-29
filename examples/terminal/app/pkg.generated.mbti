@@ -2,9 +2,8 @@
 package "examples/terminal/app"
 
 import {
-  "moonbitlang/core/debug",
   "wzzc-dev/moui/core",
-  "wzzc-dev/moui_tui",
+  "wzzc-dev/moui_terminal",
 }
 
 // Values
@@ -12,13 +11,11 @@ pub fn cell_height(@core.Theme) -> Double
 
 pub fn cell_width(@core.Theme) -> Double
 
-pub fn selection_text(@moui_tui.TermScreen, Selection?) -> String
-
-pub fn term_color_to_core(@moui_tui.TermColor, @core.Theme) -> @core.Color
+pub fn term_color_to_core(@moui_terminal.TermColor, @core.Theme) -> @core.Color
 
 pub fn terminal_background(@core.Theme) -> @core.Color
 
-pub fn[Msg] terminal_view(@moui_tui.TermScreen, @core.Theme, scroll_offset? : Int32, selection? : Selection?) -> @core.View[Msg]
+pub fn[Msg] terminal_view(@moui_terminal.TermScreen, @core.Theme, scroll_offset? : Int32, selection? : @moui_terminal.TerminalSelection?) -> @core.View[Msg]
 
 pub fn theme_for_pref(ThemePreference) -> @core.Theme
 
@@ -30,17 +27,14 @@ pub fn view(Model) -> @core.View[Msg]
 
 // Types and methods
 pub(all) struct Model {
-  screen : @moui_tui.TermScreen
-  parser : VtParser
-  mut scroll_offset : Int32
+  emulator : @moui_terminal.TerminalEmulator
   mut theme_pref : ThemePreference
-  mut selection : Selection?
-  mut selection_dragging : Bool
 }
 pub fn Model::new(Int32, Int32) -> Self
-pub fn Model::screen(Self) -> @moui_tui.TermScreen
+pub fn Model::screen(Self) -> @moui_terminal.TermScreen
 pub fn Model::scroll_offset(Self) -> Int32
-pub fn Model::selection(Self) -> Selection?
+pub fn Model::selected_text(Self) -> String
+pub fn Model::selection(Self) -> @moui_terminal.TerminalSelection?
 pub fn Model::theme_pref(Self) -> ThemePreference
 
 pub(all) enum Msg {
@@ -55,29 +49,6 @@ pub(all) enum Msg {
   Copy
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) enum ParseState {
-  Ground
-  Escape
-  Csi
-  Osc
-  OscEscape
-}
-pub fn ParseState::equal(Self, Self) -> Bool
-pub fn ParseState::not_equal(Self, Self) -> Bool
-pub fn ParseState::to_repr(Self) -> @debug.Repr
-
-pub(all) struct Selection {
-  anchor_row : Int32
-  anchor_col : Int32
-  active_row : Int32
-  active_col : Int32
-}
-pub fn Selection::col_range_at(Self, Int32) -> (Int32, Int32)?
-pub fn Selection::contains_row(Self, Int32) -> Bool
-pub fn Selection::new(Int32, Int32, Int32, Int32) -> Self
-pub fn Selection::normalized(Self) -> (Int32, Int32, Int32, Int32)
-
 pub(all) enum ThemePreference {
   System
   Light
@@ -85,22 +56,6 @@ pub(all) enum ThemePreference {
 }
 pub fn ThemePreference::id(Self) -> String
 pub fn ThemePreference::label(Self) -> String
-
-pub(all) struct VtParser {
-  mut screen : @moui_tui.TermScreen
-  mut state : ParseState
-  mut params : Array[Int32]
-  mut param_buf : String
-  mut private_marker : Bool
-  mut osc_buf : String
-  mut utf8_buf : Array[Byte]
-  mut utf8_need : Int32
-  mut ignore_next : Bool
-}
-pub fn VtParser::feed(Self, String) -> Unit
-pub fn VtParser::feed_bytes(Self, Bytes) -> Unit
-pub fn VtParser::new(@moui_tui.TermScreen) -> Self
-pub fn VtParser::screen(Self) -> @moui_tui.TermScreen
 
 // Type aliases
 

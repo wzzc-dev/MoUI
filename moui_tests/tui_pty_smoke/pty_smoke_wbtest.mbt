@@ -258,7 +258,7 @@ async test "S7 mouse, per-keystroke filter, wheel and resize drive the layers de
         typed.has("focus: filter"),
       )
       // 终端解码器对一个可打印字节会同时发 Keyboard 和 TextInput
-      // (`moui_terminal_host/decode.mbt::emit_text_key`),所以这条门同时证明
+      // (`moui_tui_host/decode.mbt::emit_text_key`),所以这条门同时证明
       // 「没松开时是命令」和「松开时是字符」:Space 在过滤态被释放,
       // 于是 hide= 不动,而那一个空格进了框,把最后一行也滤掉。
       session.send(" ")
@@ -796,7 +796,7 @@ async test "H4 a themed launch repaints cells with theme colors" {
       )
       let palette = @tui_renderer.TuiPalette::from_theme(theme)
       let expected = match palette.primary {
-        @tui.Indexed(n) => "idx:" + n.to_string()
+        @terminal.TermColor::Indexed(n) => "idx:" + n.to_string()
         _ => fail("dark primary must quantize to a 256-palette index")
       }
       let screen = session.screen()

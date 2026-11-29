@@ -13,9 +13,9 @@ fn ascii(s : String) -> Bytes {
 
 ///|
 fn one(
-  dec~ : @moui_terminal_host.TerminalDecoder,
+  dec~ : @moui_tui_host.TerminalDecoder,
   s : String,
-) -> @moui_terminal_host.TerminalEvent {
+) -> @moui_tui_host.TerminalEvent {
   let events = dec.feed_bytes(ascii(s))
   if events.length() != 1 {
     abort(
@@ -26,29 +26,25 @@ fn one(
 }
 
 ///|
-fn key_of(ev : @moui_terminal_host.TerminalEvent) -> @core.KeyboardEvent {
+fn key_of(ev : @moui_tui_host.TerminalEvent) -> @core.KeyboardEvent {
   match ev {
-    @moui_terminal_host.Key(k) => k
+    @moui_tui_host.Key(k) => k
     _ => abort("期望 Keyboard 事件")
   }
 }
 
 ///|
-fn mouse_of(
-  ev : @moui_terminal_host.TerminalEvent,
-) -> @moui_terminal_host.MouseReport {
+fn mouse_of(ev : @moui_tui_host.TerminalEvent) -> @moui_tui_host.MouseReport {
   match ev {
-    @moui_terminal_host.Mouse(m) => m
+    @moui_tui_host.Mouse(m) => m
     _ => abort("期望 Mouse 事件")
   }
 }
 
 ///|
-fn wheel_of(
-  ev : @moui_terminal_host.TerminalEvent,
-) -> @moui_terminal_host.WheelReport {
+fn wheel_of(ev : @moui_tui_host.TerminalEvent) -> @moui_tui_host.WheelReport {
   match ev {
-    @moui_terminal_host.Wheel(w) => w
+    @moui_tui_host.Wheel(w) => w
     _ => abort("期望 Wheel 事件")
   }
 }
@@ -57,33 +53,31 @@ fn wheel_of(
 fn pressed(
   key : String,
   modifiers~ : @core.KeyModifiers = @core.KeyModifiers::none(),
-) -> @moui_terminal_host.TerminalEvent {
-  @moui_terminal_host.Key(
-    @core.KeyboardEvent::new(key~, pressed=true, modifiers~),
-  )
+) -> @moui_tui_host.TerminalEvent {
+  @moui_tui_host.Key(@core.KeyboardEvent::new(key~, pressed=true, modifiers~))
 }
 
 ///|
 test "可打印字符同时给出按键与文本插入" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   let events = dec.feed_bytes(ascii("a"))
   assert_eq(events.length(), 2)
   assert_eq(
     events[0],
-    @moui_terminal_host.Key(
+    @moui_tui_host.Key(
       @core.KeyboardEvent::new(key="a", pressed=true, text=Some("a")),
     ),
   )
   assert_eq(
     events[1],
-    @moui_terminal_host.Text(@core.TextInputEvent::InsertText("a")),
+    @moui_tui_host.Text(@core.TextInputEvent::InsertText("a")),
   )
   assert_eq(dec.pending_bytes(), 0)
 }
 
 ///|
 test "控制字节用与编码侧同名的键表" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(one(dec~, "\r"), pressed("Enter"))
   assert_eq(one(dec~, "\n"), pressed("Enter"))
   assert_eq(one(dec~, "\t"), pressed("Tab"))
@@ -94,7 +88,7 @@ test "控制字节用与编码侧同名的键表" {
   assert_eq(ctrl_a.modifiers, @core.KeyModifiers::new(control=true))
   assert_eq(
     one(dec~, "\u{0}"),
-    @moui_terminal_host.Key(
+    @moui_tui_host.Key(
       @core.KeyboardEvent::new(
         key="Space",
         pressed=true,
@@ -107,7 +101,7 @@ test "控制字节用与编码侧同名的键表" {
 
 ///|
 test "一条序列被拆成两次读取" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(dec.feed_bytes(ascii("\u{1b}[")).length(), 0)
   assert_eq(dec.pending_bytes(), 2)
   let events = dec.feed_bytes(ascii("A"))
@@ -118,7 +112,7 @@ test "一条序列被拆成两次读取" {
 
 ///|
 test "裸 ESC 等流停才结算,同批次的前缀立即消歧" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   // 只有 ESC:feed 不派发,否则会打断 ESC x / ESC [ A。
   assert_eq(dec.feed_bytes(ascii("\u{1b}")).length(), 0)
   assert_eq(dec.pending_bytes(), 1)
@@ -145,7 +139,7 @@ test "裸 ESC 等流停才结算,同批次的前缀立即消歧" {
 
 ///|
 test "修饰键码与 Shift-Tab" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(
     key_of(one(dec~, "\u{1b}[1;5A")),
     @core.KeyboardEvent::new(
@@ -178,7 +172,7 @@ test "修饰键码与 Shift-Tab" {
 
 ///|
 test "编号表与 SS3 表" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(one(dec~, "\u{1b}[3~"), pressed("Delete"))
   assert_eq(
     one(dec~, "\u{1b}[5;2~"),
@@ -199,7 +193,7 @@ test "编号表与 SS3 表" {
 
 ///|
 test "kitty 的按下/重复/释放可区分" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(one(dec~, "\u{1b}[57352;1:1u"), pressed("ArrowUp"))
   // 重复:同一段文本内容,repeat=true。
   let rep = key_of(one(dec~, "\u{1b}[97;5:2u"))
@@ -220,36 +214,36 @@ test "kitty 的按下/重复/释放可区分" {
   assert_eq(plain.length(), 2)
   assert_eq(
     plain[0],
-    @moui_terminal_host.Key(
+    @moui_tui_host.Key(
       @core.KeyboardEvent::new(key="b", pressed=true, text=Some("b")),
     ),
   )
   assert_eq(
     plain[1],
-    @moui_terminal_host.Text(@core.TextInputEvent::InsertText("b")),
+    @moui_tui_host.Text(@core.TextInputEvent::InsertText("b")),
   )
 }
 
 ///|
 test "SGR 鼠标按下拖动释放" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(mouse_of(one(dec~, "\u{1b}[<0;12;4M")), {
     position: { col: 11, row: 3, },
     button: 0,
-    phase: @moui_terminal_host.Press,
+    phase: @moui_tui_host.Press,
     modifiers: @core.KeyModifiers::none(),
   })
   let drag = mouse_of(one(dec~, "\u{1b}[<32;12;4M"))
-  assert_eq(drag.phase, @moui_terminal_host.Drag)
+  assert_eq(drag.phase, @moui_tui_host.Drag)
   assert_eq(drag.button, 0)
   assert_eq(
     mouse_of(one(dec~, "\u{1b}[<0;12;4m")).phase,
-    @moui_terminal_host.Release,
+    @moui_tui_host.Release,
   )
   // 1003 无键移动:button=3 表示当前没有键按下,不是第 4 个按钮。
   let hover = mouse_of(one(dec~, "\u{1b}[<35;20;10M"))
   assert_eq(hover.button, 3)
-  assert_eq(hover.phase, @moui_terminal_host.Drag)
+  assert_eq(hover.phase, @moui_tui_host.Drag)
   assert_eq(hover.position, { col: 19, row: 9, })
   // shift 位是 4,不是 legacy 修饰码的 1。
   assert_eq(
@@ -264,7 +258,7 @@ test "SGR 鼠标按下拖动释放" {
 
 ///|
 test "滚轮给出一格事实与位置" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   assert_eq(wheel_of(one(dec~, "\u{1b}[<64;5;9M")), {
     position: { col: 4, row: 8, },
     up: true,
@@ -280,7 +274,7 @@ test "滚轮给出一格事实与位置" {
 
 ///|
 test "多字节字符跨读取拼接" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   // "中" = E4 B8 AD:前两字节不该产出替换符。
   assert_eq(dec.feed_bytes(Bytes::from_array([b'\xe4', b'\xb8'])).length(), 0)
   assert_eq(dec.pending_bytes(), 2)
@@ -288,19 +282,19 @@ test "多字节字符跨读取拼接" {
   assert_eq(events.length(), 2)
   assert_eq(
     events[0],
-    @moui_terminal_host.Key(
+    @moui_tui_host.Key(
       @core.KeyboardEvent::new(key="中", pressed=true, text=Some("中")),
     ),
   )
   assert_eq(
     events[1],
-    @moui_terminal_host.Text(@core.TextInputEvent::InsertText("中")),
+    @moui_tui_host.Text(@core.TextInputEvent::InsertText("中")),
   )
 }
 
 ///|
 test "非法字节序列不会锁死解码" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   // 孤立的连续字节(0xA0 不是合法起始字节)按替换符消费掉一格。
   let events = dec.feed_bytes(Bytes::from_array([b'\xa0', b'a']))
   assert_eq(events.length(), 4)
@@ -311,7 +305,7 @@ test "非法字节序列不会锁死解码" {
 
 ///|
 test "无法识别的序列被消费掉而不是卡住缓冲" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   // 终端自检回复(DA1)与光标位置报告不是用户输入。
   assert_eq(dec.feed_bytes(ascii("\u{1b}[?1;2c")).length(), 0)
   assert_eq(dec.pending_bytes(), 0)
@@ -324,7 +318,7 @@ test "无法识别的序列被消费掉而不是卡住缓冲" {
 
 ///|
 test "拼不出的垃圾字节超过上限时缓冲清空" {
-  let dec = @moui_terminal_host.TerminalDecoder::new()
+  let dec = @moui_tui_host.TerminalDecoder::new()
   let arr : Array[Byte] = [b'\x1b', b'[']
   for _ in 0..<5000 {
     arr.push(b'0')

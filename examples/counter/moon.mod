@@ -10,5 +10,5 @@ import {
   "wzzc-dev/moui_skia_renderer@0.10.3",
   "wzzc-dev/moui_devtools@0.10.3",
   "wzzc-dev/moui_web_renderer@0.10.3",
-  "wzzc-dev/moui_terminal_host@0.10.3",
+  "wzzc-dev/moui_tui_host@0.10.3",
 }

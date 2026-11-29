@@ -10,15 +10,15 @@ fn make_input(
   cols~ : Int32,
   rows~ : Int32,
   cell~ : @tui_renderer.CellBox = @tui_renderer.CellBox::default(),
-) -> @moui_terminal_host.TerminalInput {
-  @moui_terminal_host.TerminalInput::new(cols~, rows~, cell~)
+) -> @moui_tui_host.TerminalInput {
+  @moui_tui_host.TerminalInput::new(cols~, rows~, cell~)
 }
 
 ///|
 /// 通道吞掉事实时直接失败,而不是让断言对着 `None` 报一个看不出原因的差异。
 fn delivered(
-  input : @moui_terminal_host.TerminalInput,
-  event : @moui_terminal_host.TerminalEvent,
+  input : @moui_tui_host.TerminalInput,
+  event : @moui_tui_host.TerminalEvent,
 ) -> @backend_host.Event {
   match input.to_host(event) {
     Some(event) => event
@@ -55,8 +55,8 @@ fn key_event(
   pressed~ : Bool = true,
   repeat~ : Bool = false,
   modifiers~ : @core.KeyModifiers = @core.KeyModifiers::none(),
-) -> @moui_terminal_host.TerminalEvent {
-  @moui_terminal_host.Key(
+) -> @moui_tui_host.TerminalEvent {
+  @moui_tui_host.Key(
     @core.KeyboardEvent::new(key~, text~, pressed~, repeat~, modifiers~),
   )
 }
@@ -66,15 +66,10 @@ fn mouse_event(
   col~ : Int32,
   row~ : Int32,
   button~ : Int32,
-  phase~ : @moui_terminal_host.MousePhase,
+  phase~ : @moui_tui_host.MousePhase,
   modifiers~ : @core.KeyModifiers = @core.KeyModifiers::none(),
-) -> @moui_terminal_host.TerminalEvent {
-  @moui_terminal_host.Mouse({
-    position: { col, row, },
-    button,
-    phase,
-    modifiers,
-  })
+) -> @moui_tui_host.TerminalEvent {
+  @moui_tui_host.Mouse({ position: { col, row, }, button, phase, modifiers, })
 }
 
 ///|
@@ -83,8 +78,8 @@ fn wheel_event(
   row~ : Int32,
   up~ : Bool,
   modifiers~ : @core.KeyModifiers = @core.KeyModifiers::none(),
-) -> @moui_terminal_host.TerminalEvent {
-  @moui_terminal_host.Wheel({ position: { col, row, }, up, modifiers, })
+) -> @moui_tui_host.TerminalEvent {
+  @moui_tui_host.Wheel({ position: { col, row, }, up, modifiers, })
 }
 
 ///|
@@ -100,10 +95,7 @@ test "按键通道不携带文本,插入只由文本通道报一次" {
   // 两边都带文本会让焦点文本框把同一个字符插两遍(它读 event.text)。
   assert_eq(press.text, None)
   assert_eq(
-    delivered(
-      input,
-      @moui_terminal_host.Text(@core.TextInputEvent::InsertText("a")),
-    ),
+    delivered(input, @moui_tui_host.Text(@core.TextInputEvent::InsertText("a"))),
     @backend_host.TextInput(@core.TextInputEvent::InsertText("a")),
   )
 }
@@ -153,7 +145,7 @@ test "cell 坐标换算成格心,末行末列仍在视口内" {
   let click = pointer_of(
     delivered(
       input,
-      mouse_event(col=11, row=3, button=0, phase=@moui_terminal_host.Press),
+      mouse_event(col=11, row=3, button=0, phase=@moui_tui_host.Press),
     ),
     "点击",
   )
@@ -180,7 +172,7 @@ test "SGR 按钮号与核心按钮号对照" {
   let left = pointer_of(
     delivered(
       input,
-      mouse_event(col=1, row=1, button=0, phase=@moui_terminal_host.Press),
+      mouse_event(col=1, row=1, button=0, phase=@moui_tui_host.Press),
     ),
     "左键按下",
   )
@@ -188,7 +180,7 @@ test "SGR 按钮号与核心按钮号对照" {
   let middle = pointer_of(
     delivered(
       input,
-      mouse_event(col=1, row=1, button=1, phase=@moui_terminal_host.Press),
+      mouse_event(col=1, row=1, button=1, phase=@moui_tui_host.Press),
     ),
     "中键按下",
   )
@@ -196,7 +188,7 @@ test "SGR 按钮号与核心按钮号对照" {
   let right = pointer_of(
     delivered(
       input,
-      mouse_event(col=1, row=1, button=2, phase=@moui_terminal_host.Press),
+      mouse_event(col=1, row=1, button=2, phase=@moui_tui_host.Press),
     ),
     "右键按下",
   )
@@ -204,7 +196,7 @@ test "SGR 按钮号与核心按钮号对照" {
   let release = pointer_of(
     delivered(
       input,
-      mouse_event(col=1, row=1, button=0, phase=@moui_terminal_host.Release),
+      mouse_event(col=1, row=1, button=0, phase=@moui_tui_host.Release),
     ),
     "左键释放",
   )
@@ -217,7 +209,7 @@ test "SGR 按钮号与核心按钮号对照" {
         col=1,
         row=1,
         button=0,
-        phase=@moui_terminal_host.Release,
+        phase=@moui_tui_host.Release,
         modifiers=@core.KeyModifiers::new(shift=true),
       ),
     ),
@@ -232,7 +224,7 @@ test "拖动报位置变化,无键移动不报按下或释放" {
   let drag = pointer_of(
     delivered(
       input,
-      mouse_event(col=5, row=6, button=0, phase=@moui_terminal_host.Drag),
+      mouse_event(col=5, row=6, button=0, phase=@moui_tui_host.Drag),
     ),
     "拖动",
   )
@@ -243,7 +235,7 @@ test "拖动报位置变化,无键移动不报按下或释放" {
   let hover = pointer_of(
     delivered(
       input,
-      mouse_event(col=5, row=6, button=3, phase=@moui_terminal_host.Drag),
+      mouse_event(col=5, row=6, button=3, phase=@moui_tui_host.Drag),
     ),
     "无键移动",
   )
@@ -252,13 +244,13 @@ test "拖动报位置变化,无键移动不报按下或释放" {
   // 但 button=3 配按下/释放是矛盾事实:报成按下会让控件凭空进入按下态。
   assert_eq(
     input.to_host(
-      mouse_event(col=5, row=6, button=3, phase=@moui_terminal_host.Press),
+      mouse_event(col=5, row=6, button=3, phase=@moui_tui_host.Press),
     ),
     None,
   )
   assert_eq(
     input.to_host(
-      mouse_event(col=5, row=6, button=3, phase=@moui_terminal_host.Release),
+      mouse_event(col=5, row=6, button=3, phase=@moui_tui_host.Release),
     ),
     None,
   )
@@ -329,7 +321,7 @@ test "resize 产出完整视口事实并按新栅格换算" {
   let click = pointer_of(
     delivered(
       input,
-      mouse_event(col=39, row=9, button=0, phase=@moui_terminal_host.Press),
+      mouse_event(col=39, row=9, button=0, phase=@moui_tui_host.Press),
     ),
     "resize 后的末格点击",
   )

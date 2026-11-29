@@ -1,12 +1,12 @@
 import {
-  "moonbitlang/core/encoding/utf8",
   "wzzc-dev/moui/views",
   "wzzc-dev/moui",
   "wzzc-dev/moui/graphics",
-  "wzzc-dev/moui_tui" @tui,
+  "wzzc-dev/moui_terminal" @terminal,
 }
 
 import {
+  "moonbitlang/core/encoding/utf8",
   "wzzc-dev/moui/core",
 } for "test"
 

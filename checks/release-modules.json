@@ -30,8 +30,8 @@
       "releaseStage": "base-bindings"
     },
     {
-      "name": "wzzc-dev/moui_tui",
-      "directory": "moui_tui",
+      "name": "wzzc-dev/moui_terminal",
+      "directory": "moui_terminal",
       "publication": "public",
       "role": "binding",
       "releaseStage": "base-bindings"
@@ -93,8 +93,8 @@
       "releaseStage": "addons"
     },
     {
-      "name": "wzzc-dev/moui_terminal_host",
-      "directory": "moui_terminal_host",
+      "name": "wzzc-dev/moui_tui_host",
+      "directory": "moui_tui_host",
       "publication": "public",
       "role": "addon",
       "releaseStage": "addons"

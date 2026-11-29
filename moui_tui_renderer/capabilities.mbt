@@ -35,7 +35,7 @@ pub fn tui_feature_note(feature : @render.RendererFeature) -> String {
     TextShaping =>
       "There is no shaper: advance is one or two cells per code point, and CJK/emoji double width is honored by the cell buffer."
     EmojiText =>
-      "Emoji are emitted as-is with width from `moui_tui.unicode_width`; presentation depends on the host terminal font."
+      "Emoji are emitted as-is with width from `moui_terminal.unicode_width`; presentation depends on the host terminal font."
     Opacity =>
       "Opacity has exactly two visible levels in a terminal: normal and the SGR dim attribute."
     LayerCompositing =>

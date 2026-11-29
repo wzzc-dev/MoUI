@@ -85,7 +85,7 @@ not promote `checks/platforms/linux.json` or the Linux Wayland runtime claim.
 
 ### Terminal Output Route (non-windowed, `experimental`)
 
-The ANSI cell path (`moui_tui` + `moui_tui_renderer` + `moui_terminal_host`) is
+The ANSI cell path (`moui_terminal` + `moui_tui_renderer` + `moui_tui_host`) is
 deliberately **not** added as a fifteenth canonical route in
 `checks/platform-matrix.json`. Every column of that matrix describes a host
 window: a Showcase package, a per-platform evidence file, an entrypoint line

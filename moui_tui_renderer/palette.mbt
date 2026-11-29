@@ -36,14 +36,14 @@ pub(all) struct TuiPalette {
 /// S2–S7 的固定颜色:这就是默认,任何改动都会撞两条 golden 帧。
 pub fn TuiPalette::default() -> TuiPalette {
   {
-    primary: @tui.Indexed(4),
-    interactive: @tui.Indexed(5),
-    content: @tui.Indexed(2),
-    status: @tui.Indexed(2),
-    alert: @tui.Indexed(2),
+    primary: @tui.TermColor::Indexed(4),
+    interactive: @tui.TermColor::Indexed(5),
+    content: @tui.TermColor::Indexed(2),
+    status: @tui.TermColor::Indexed(2),
+    alert: @tui.TermColor::Indexed(2),
     heading: @tui.TermColor::Default,
-    neutral: @tui.Indexed(6),
-    focus: @tui.Indexed(3),
+    neutral: @tui.TermColor::Indexed(6),
+    focus: @tui.TermColor::Indexed(3),
   }
 }
 
@@ -101,9 +101,11 @@ pub fn quantize_color(color : @core.Color) -> @tui.TermColor {
     // 232..255 灰阶:亮度 8 + 10i,取最近一级。
     let level = ((r + g + b) * 255.0 / 3.0 - 8.0) / 10.0
     let idx = level.round().to_int().clamp(min=0, max=23)
-    @tui.Indexed(232 + idx)
+    @tui.TermColor::Indexed(232 + idx)
   } else {
-    @tui.Indexed(16 + 36 * cube_step(r) + 6 * cube_step(g) + cube_step(b))
+    @tui.TermColor::Indexed(
+      16 + 36 * cube_step(r) + 6 * cube_step(g) + cube_step(b),
+    )
   }
 }
 

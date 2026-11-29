@@ -23,7 +23,7 @@ This file is generated from repository manifests and validator reports.
 | ./moui_metal_renderer |
 | ./moui_sun_renderer |
 | ./moui_tui_renderer |
-| ./moui_terminal_host |
+| ./moui_tui_host |
 | ./moui_tests |
 | ./moui_i18n |
 | ./moui_richtext |
@@ -40,7 +40,7 @@ This file is generated from repository manifests and validator reports.
 | ./moui_skia |
 | ./moui_theme |
 | ./moui_sun |
-| ./moui_tui |
+| ./moui_terminal |
 | ./moui_text_providers |
 | ./examples/chrome_demo |
 | ./moui_devhost |

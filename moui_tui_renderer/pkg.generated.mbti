@@ -6,15 +6,15 @@ import {
   "wzzc-dev/moui/core",
   "wzzc-dev/moui/render",
   "wzzc-dev/moui/render/common",
-  "wzzc-dev/moui_tui",
+  "wzzc-dev/moui_terminal",
 }
 
 // Values
 pub fn ansi(sink~ : TuiSink, cell? : CellBox, diagnostics? : DegradeLog, palette? : TuiPalette) -> @render.RendererProvider
 
-pub fn ansi_runs(Array[(String, Int32, @moui_tui.CellAttrs)]) -> String
+pub fn ansi_runs(Array[(String, Int32, @moui_terminal.CellAttrs)]) -> String
 
-pub fn attrs_for(@core.SemanticsRole, @core.SemanticsState) -> @moui_tui.CellAttrs
+pub fn attrs_for(@core.SemanticsRole, @core.SemanticsState) -> @moui_terminal.CellAttrs
 
 pub fn cell_text_system(CellBox, cache? : @common.TextParagraphCache) -> @core.TextSystem
 
@@ -22,7 +22,7 @@ pub fn cell_units(String) -> Int32
 
 pub fn clips_in_tree(Array[@core.SemanticsNode], @core.SemanticsNodeId?, CellBox, Int32, Int32) -> Array[Clip]
 
-pub fn frame_update(@moui_tui.TermScreen, @moui_tui.Damage) -> String
+pub fn frame_update(@moui_terminal.TermScreen, @moui_terminal.Damage) -> String
 
 pub fn node_text(@core.SemanticsNode) -> String
 
@@ -32,7 +32,7 @@ pub fn paint_order(Array[@core.SemanticsNode], @core.SemanticsNodeId?) -> Array[
 
 pub fn quantize(@core.Rect, CellBox, Int32, Int32) -> (Int32, Int32, Int32, Int32)
 
-pub fn quantize_color(@core.Color) -> @moui_tui.TermColor
+pub fn quantize_color(@core.Color) -> @moui_terminal.TermColor
 
 pub fn role_kind(@core.SemanticsRole) -> RoleKind
 
@@ -40,7 +40,7 @@ pub fn role_priority(RoleKind) -> Int32
 
 pub fn role_tag(@core.SemanticsRole) -> String
 
-pub fn sgr(@moui_tui.CellAttrs) -> String
+pub fn sgr(@moui_terminal.CellAttrs) -> String
 
 pub fn tui_feature_capabilities() -> Array[@render.RendererBackendFeatureCapability]
 
@@ -102,16 +102,16 @@ pub fn RoleKind::not_equal(Self, Self) -> Bool
 pub fn RoleKind::to_repr(Self) -> @debug.Repr
 
 pub(all) struct TuiPalette {
-  primary : @moui_tui.TermColor
-  interactive : @moui_tui.TermColor
-  content : @moui_tui.TermColor
-  status : @moui_tui.TermColor
-  alert : @moui_tui.TermColor
-  heading : @moui_tui.TermColor
-  neutral : @moui_tui.TermColor
-  focus : @moui_tui.TermColor
+  primary : @moui_terminal.TermColor
+  interactive : @moui_terminal.TermColor
+  content : @moui_terminal.TermColor
+  status : @moui_terminal.TermColor
+  alert : @moui_terminal.TermColor
+  heading : @moui_terminal.TermColor
+  neutral : @moui_terminal.TermColor
+  focus : @moui_terminal.TermColor
 }
-pub fn TuiPalette::attrs_for(Self, @core.SemanticsRole, @core.SemanticsState) -> @moui_tui.CellAttrs
+pub fn TuiPalette::attrs_for(Self, @core.SemanticsRole, @core.SemanticsState) -> @moui_terminal.CellAttrs
 pub fn TuiPalette::default() -> Self
 pub fn TuiPalette::from_theme(@core.Theme) -> Self
 

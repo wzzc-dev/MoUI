@@ -19,17 +19,17 @@ pub fn sgr(attrs : @tui.CellAttrs) -> String {
     codes.push("7")
   }
   match attrs.fg {
-    @tui.Default => ()
-    @tui.Indexed(i) => codes.push("38;5;" + i.to_string())
-    @tui.Rgb(r, g, b) =>
+    @tui.TermColor::Default => ()
+    @tui.TermColor::Indexed(i) => codes.push("38;5;" + i.to_string())
+    @tui.TermColor::Rgb(r, g, b) =>
       codes.push(
         "38;2;" + r.to_string() + ";" + g.to_string() + ";" + b.to_string(),
       )
   }
   match attrs.bg {
-    @tui.Default => ()
-    @tui.Indexed(i) => codes.push("48;5;" + i.to_string())
-    @tui.Rgb(r, g, b) =>
+    @tui.TermColor::Default => ()
+    @tui.TermColor::Indexed(i) => codes.push("48;5;" + i.to_string())
+    @tui.TermColor::Rgb(r, g, b) =>
       codes.push(
         "48;2;" + r.to_string() + ";" + g.to_string() + ";" + b.to_string(),
       )

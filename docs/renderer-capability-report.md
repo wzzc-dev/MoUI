@@ -485,12 +485,12 @@ frame emits zero bytes, a removed node repaints only the row it vacated, and a
 resize starts from a blank grid so no cell from the old width can be encoded
 into the new frame.
 
-`moui_tui` provides the cell buffer underneath it (damage/revision tracking and
+`moui_terminal` provides the renderer-independent cell buffer and VT parser underneath it (damage/revision tracking and
 CJK/emoji double-width cells with a filled right half), and the byte sink is
 supplied by the composition root: the terminal backend wires it to stdout,
 tests capture it. Cell-level text coverage is one or two cells per code point
 with no shaper, which is why `Text shaping` and `Emoji text` are `partial`:
-`moui_tui.unicode_width` decides advance, the host terminal font decides glyphs.
+`moui_terminal.unicode_width` decides advance, the host terminal font decides glyphs.
 
 Colors enter through `TuiPalette`: the default palette is the fixed xterm
 16-color mapping the terminal path shipped with (unchanged bytes; two inline

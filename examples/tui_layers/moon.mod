@@ -6,5 +6,5 @@ preferred_target = "native"
 
 import {
   "wzzc-dev/moui@0.10.3",
-  "wzzc-dev/moui_terminal_host@0.10.3",
+  "wzzc-dev/moui_tui_host@0.10.3",
 }

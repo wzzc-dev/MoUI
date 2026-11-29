@@ -105,7 +105,7 @@ test "every drawn row is hittable and every hittable row is drawn" {
 
 ///|
 /// 视觉盒必须等于命中盒。宿主把一次鼠标点击换成「格中心」那一个点
-/// (`y = (row + 0.5) * cell.height`,见 `moui_terminal_host/input_channel.mbt`),
+/// (`y = (row + 0.5) * cell.height`,见 `moui_tui_host/input_channel.mbt`),
 /// 所以标签画在哪一行,那一行的中心就必须落在控件帧里。
 /// 帧取 counter 在 54x11 下的真实几何(y=110 h=36):帧顶边落在第 6 格的下半格,
 /// 外扩规则把 `[-]` 画在第 6 行,而要点第 7 行才点得着 —— 就是实测到的错位。

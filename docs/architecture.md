@@ -81,7 +81,7 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui` | `framework/core` | product | `base-bindings` |
 | `moui_skia` | `bindings/skia` | product | `base-bindings` |
 | `moui_sun` | `bindings/sun` | lab | `base-bindings` |
-| `moui_tui` | `terminal/cell-model` | lab | `base-bindings` |
+| `moui_terminal` | `terminal/domain` | lab | `base-bindings` |
 | `moui_text_providers` | `text/providers` | product | `base-bindings` |
 | `moui_skia_renderer` | `renderers/skia` | product | `renderers` |
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
@@ -90,7 +90,7 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_sun_renderer` | `renderers/sun` | lab | `renderers` |
 | `moui_tui_renderer` | `renderers/tui` | lab | `renderers` |
 | `moui_agent` | `addons/agent` | lab | `addons` |
-| `moui_terminal_host` | `addons/terminal-host` | lab | `addons` |
+| `moui_tui_host` | `addons/terminal-host` | lab | `addons` |
 | `moui_devtools` | `addons/devtools` | product | `addons` |
 | `moui_i18n` | `addons/i18n` | product | `addons` |
 | `moui_richtext` | `addons/richtext` | product | `addons` |

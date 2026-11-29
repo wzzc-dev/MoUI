@@ -17,7 +17,7 @@ pub fn program() -> @moui.Program[Model, Msg] {
 /// into:
 /// - **no plain letter is claimed.** The terminal decoder emits a `Keyboard` *and*
 ///   a `TextInput` event for every printable byte
-///   (`moui_terminal_host/decode.mbt::emit_text_key`), so claiming `n` would both
+///   (`moui_tui_host/decode.mbt::emit_text_key`), so claiming `n` would both
 ///   fire a command and steal the character. Structural keys are `Ctrl` chords,
 ///   which arrive as `Keyboard` only.
 /// - **`Space` and `Enter` are released once the model is in the filter pane.**

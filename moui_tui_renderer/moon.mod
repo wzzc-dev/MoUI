@@ -8,7 +8,7 @@ supported_targets = "native"
 
 import {
   "wzzc-dev/moui@0.10.3",
-  "wzzc-dev/moui_tui@0.10.3",
+  "wzzc-dev/moui_terminal@0.10.3",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"

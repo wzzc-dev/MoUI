@@ -1,4 +1,5 @@
 ///|
+/// One terminal row and its run/text projection helpers.
 /// 屏幕上一行。
 pub(all) struct TermRow {
   mut cells : Array[Cell]

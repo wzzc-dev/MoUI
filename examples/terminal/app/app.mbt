@@ -1,12 +1,9 @@
 ///|
-/// 终端应用模型:屏幕缓冲区 + 解析器 + 回看滚动偏移 + 主题偏好。
+/// 终端应用模型:终端模拟器(屏幕/解析/回看/选择)+ 主题偏好。
+/// 终端域状态全部由 `@terminal.TerminalEmulator` 持有,app 只做消息映射。
 pub(all) struct Model {
-  screen : @tui.TermScreen
-  parser : VtParser
-  mut scroll_offset : Int32
+  emulator : @terminal.TerminalEmulator
   mut theme_pref : ThemePreference
-  mut selection : Selection?
-  mut selection_dragging : Bool
 }
 
 ///|
@@ -24,26 +21,17 @@ pub(all) enum Msg {
 
 ///|
 pub fn Model::new(cols : Int32, rows : Int32) -> Model {
-  let screen = @tui.TermScreen::new(cols, rows)
-  let parser = VtParser::new(screen)
-  {
-    screen,
-    parser,
-    scroll_offset: 0,
-    theme_pref: System,
-    selection: None,
-    selection_dragging: false,
-  }
+  { emulator: @terminal.TerminalEmulator::new(cols, rows), theme_pref: System, }
 }
 
 ///|
-pub fn Model::screen(self : Model) -> @tui.TermScreen {
-  self.screen
+pub fn Model::screen(self : Model) -> @terminal.TermScreen {
+  self.emulator.screen()
 }
 
 ///|
 pub fn Model::scroll_offset(self : Model) -> Int32 {
-  self.scroll_offset
+  self.emulator.scroll_offset()
 }
 
 ///|
@@ -52,44 +40,34 @@ pub fn Model::theme_pref(self : Model) -> ThemePreference {
 }
 
 ///|
-pub fn Model::selection(self : Model) -> Selection? {
-  self.selection
+pub fn Model::selection(self : Model) -> @terminal.TerminalSelection? {
+  self.emulator.selection()
 }
 
 ///|
-/// 把回看偏移限制在合法范围。
-fn Model::clamp_scroll(self : Model) -> Unit {
-  let max_offset = self.screen.total_lines() - self.screen.rows()
-  if self.scroll_offset > max_offset {
-    self.scroll_offset = max_offset
-  }
-  if self.scroll_offset < 0 {
-    self.scroll_offset = 0
-  }
+/// 选中文本(宿主复制用)。
+pub fn Model::selected_text(self : Model) -> String {
+  self.emulator.selected_text()
 }
 
 ///|
 pub fn update(model : Model, msg : Msg) -> Model {
   match msg {
     Feed(bytes) => {
-      model.parser.feed_bytes(bytes)
-      // ESC c / ED 3 等会清空回看,偏移需重新收敛到合法范围
-      model.clamp_scroll()
+      model.emulator.feed_bytes(bytes)
       model
     }
     Resize(cols, rows) => {
-      model.screen.resize(cols, rows)
-      model.clamp_scroll()
+      model.emulator.resize(cols, rows)
       model
     }
     WriteInput(_) => {
       // 输入时回到最新输出(滚动回底部)
-      model.scroll_offset = 0
+      model.emulator.scroll_to_bottom()
       model
     }
     ScrollBy(delta) => {
-      model.scroll_offset = model.scroll_offset + delta
-      model.clamp_scroll()
+      model.emulator.scroll_by(delta)
       model
     }
     SetTheme(pref) => {
@@ -97,27 +75,18 @@ pub fn update(model : Model, msg : Msg) -> Model {
       model
     }
     SelectionBegin(row, col) => {
-      model.selection = Some(Selection::new(row, col, row, col))
-      model.selection_dragging = true
+      model.emulator.begin_selection(row, col)
       model
     }
     SelectionMove(row, col) => {
-      if model.selection_dragging {
-        match model.selection {
-          Some(sel) =>
-            model.selection = Some(
-              Selection::new(sel.anchor_row, sel.anchor_col, row, col),
-            )
-          None => model.selection = Some(Selection::new(row, col, row, col))
-        }
-      }
+      model.emulator.move_selection(row, col)
       model
     }
     SelectionEnd => {
-      model.selection_dragging = false
+      model.emulator.end_selection()
       model
     }
-    Copy => model // 复制动作由宿主(平台)处理,app 只提供 selection_text
+    Copy => model // 复制动作由宿主(平台)处理,app 只提供 selected_text
   }
 }
 
@@ -125,9 +94,9 @@ pub fn update(model : Model, msg : Msg) -> Model {
 pub fn view(model : Model) -> @moui.View[Msg] {
   let theme = theme_for_pref(model.theme_pref)
   terminal_view(
-    model.screen,
+    model.emulator.screen(),
     theme,
-    scroll_offset=model.scroll_offset,
-    selection=model.selection,
+    scroll_offset=model.emulator.scroll_offset(),
+    selection=model.emulator.selection(),
   )
 }

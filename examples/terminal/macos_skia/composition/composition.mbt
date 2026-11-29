@@ -83,7 +83,7 @@ pub fn terminal_program(
             ),
           )
         Copy => {
-          let text = @app.selection_text(model.screen, model.selection)
+          let text = model.selected_text()
           (
             @app.update(model, msg),
             if text.is_empty() {

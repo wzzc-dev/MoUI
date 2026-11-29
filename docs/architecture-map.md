@@ -65,9 +65,9 @@ semantics                input/service protocols   protocols and DTOs
 moui_skia_renderer  moui_wgpu_renderer  moui_sun_renderer  moui_web_renderer  moui_tui_renderer
         │               │               │               │               │
         ▼               ▼               ▼               ├─ root:        ▼
-   moui_skia        wgpu_mbt        moui_sun            │  WebGPU host  moui_tui
-                    (diagnostic)    (experimental)      └─ canvas2d:    (experimental)
-                                                        fallback        (ANSI bytes)
+   moui_skia        wgpu_mbt        moui_sun            │  WebGPU host  moui_terminal
+                    (diagnostic)    (experimental)      └─ canvas2d:    (VT cell model)
+                                                        fallback
 ```
 
 The direct-GPU route (`moui_metal_renderer`, ADR 0045) binds the same
@@ -93,7 +93,7 @@ recorded as a degrade diagnostic.
 
 **Non-windowed output paths** is the category name for hosts that run a MoUI
 program on a surface that is neither a window nor a pixel device. Two members
-exist today: the terminal path (`moui_terminal_host` + `moui_tui_renderer`,
+exist today: the terminal path (`moui_tui_host` + `moui_tui_renderer`,
 whose output is an ANSI byte stream through a composition-root sink) and the
 agent path (`moui_agent`, an apphost `HostRuntimeDriver` pump with no present
 target at all). Both share the shape — drive the runtime through `HostRuntimeDriver`,
@@ -169,8 +169,8 @@ renderers consume `DrawCommand` only.
 | Provider selection, fallback, workers, image lifecycle, shared drawing algorithms | `moui/render/common` |
 | Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,sun,web,tui}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D) |
 | Renderer-neutral native text providers and their shared payload protocol | `moui_text_providers` (`coretext`, `directwrite`, `fontconfig`, `cosmic_text`, `text_protocol`) |
-| Cell buffer underneath the ANSI path (damage/revision, CJK double width) | `moui_tui` |
-| TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | `moui_terminal_host` (experimental) |
+| Renderer-independent terminal domain (cell buffer, VT/ANSI parser, damage, selection, CJK double width) | `moui_terminal` |
+| TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | `moui_tui_host` (experimental) |
 | Application/platform composition | `examples/*/<platform>/main.mbt` through `@apphost.run_app` |
 | Skia FFI / native capability | `moui_skia` |
 | CPU raster stack (experimental) | `moui_sun` |
@@ -188,7 +188,7 @@ renderers consume `DrawCommand` only.
 | Native WGPU | **Experimental** (engineering gate: `diagnostic` — runnable and testable, no product commitment) |
 | Native direct GPU (`moui_metal_renderer`) | **Experimental** (ADR 0045) — the no-Skia, no-wgpu route. All 26 `DrawCommand` variants carry a draw arm (a new variant is a compile error here, not a silent gap): rects, rounded rects and strokes, gradient brushes, shadows, tessellated paths, glyph runs through the injected platform text engine, decoded images with the async request/completion lifecycle, and layer, filter, retained-layer and shader-effect scopes. Text fidelity, Overlay blending, Gaussian-quality blur and retained-layer caching stay `Partial` in the capability report. No product commitment, not on default composition roots |
 | Sun CPU raster (`moui_sun_renderer` + `moui_sun`) | **Experimental** (ADR 0023) — no product commitment, not on default composition roots, capability freeze by default |
-| Terminal cell ANSI (`moui_tui_renderer` + `moui_tui` + `moui_terminal_host`) | **Experimental** (`ready=false`) — no pixel claim; semantics-only projection, non-projectable controls degrade to named placeholders; interaction proof is the PTY smoke gate, not a host-window route |
+| Terminal cell ANSI (`moui_terminal` + `moui_tui_renderer` + `moui_tui_host`) | **Experimental** (`ready=false`) — no pixel claim; semantics-only projection, non-projectable controls degrade to named placeholders; interaction proof is the PTY smoke gate, not a host-window route |
 | Web `wasm-gc` + browser WebGPU imports | Main web path, with Canvas2D provider fallback |
 | Embedded runtime backend routes | Android/iOS/HarmonyOS are `committed` on recorded matching-target R6 evidence (ADR 0066 / ADR 0067 / ADR 0046); iOS records device rotation as an evidence limitation, not an R6 gap |
 | Product `auto` renderer | Prefer `SkiaGpuNative` when host GPU surface exists; `SkiaRasterNative` explicit/recovery |

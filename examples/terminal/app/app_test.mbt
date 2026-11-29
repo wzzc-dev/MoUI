@@ -79,21 +79,23 @@ test "terminal colors follow theme" {
   )
   // 默认前景跟随主题前景色(与面板底色保持对比)
   inspect(
-    @app.term_color_to_core(@tui.Default, light) == light.palette.foreground,
+    @app.term_color_to_core(@terminal.TermColor::Default, light) ==
+    light.palette.foreground,
     content="true",
   )
   inspect(
-    @app.term_color_to_core(@tui.Default, dark) == dark.palette.foreground,
+    @app.term_color_to_core(@terminal.TermColor::Default, dark) ==
+    dark.palette.foreground,
     content="true",
   )
   // ANSI 16 色/256 色/RGB 色板固定,不随主题变化
   inspect(
-    @app.term_color_to_core(@tui.Indexed(1), dark) ==
+    @app.term_color_to_core(@terminal.TermColor::Indexed(1), dark) ==
     @graphics.Color::rgba(r=0.80, g=0.0, b=0.0),
     content="true",
   )
   inspect(
-    @app.term_color_to_core(@tui.Rgb(0, 128, 255), dark) ==
+    @app.term_color_to_core(@terminal.TermColor::Rgb(0, 128, 255), dark) ==
     @graphics.Color::rgba(r=0.0, g=128.0 / 255.0, b=1.0),
     content="true",
   )
@@ -129,32 +131,26 @@ test "theme_for_pref resolves the matching scheme" {
 
 ///|
 test "selection normalized and column ranges" {
-  let sel = @app.Selection::new(5, 10, 3, 2)
+  let sel = @terminal.TerminalSelection::new(5, 10, 3, 2)
   let (top, left, bottom, right) = sel.normalized()
   inspect(top, content="3")
   inspect(left, content="2")
   inspect(bottom, content="5")
   inspect(right, content="10")
-  inspect(sel.contains_row(3), content="true")
-  inspect(sel.contains_row(5), content="true")
-  inspect(sel.contains_row(4), content="true")
-  inspect(sel.contains_row(2), content="false")
-  // 首行从 left 开始,末行到 right(含)
+  // 首行从 left 开始,末行到 right(含);中间整行,区间外无范围
   let (s1, e1) = match sel.col_range_at(3) {
     Some(range) => range
     None => fail("expected range")
   }
   inspect(s1, content="2")
-  // top 行是首行:end 为无穷(延伸到行尾)
   inspect(e1, content="2147483647")
   let (s2, e2) = match sel.col_range_at(5) {
     Some(range) => range
     None => fail("expected range")
   }
-  // bottom 行从列 0 开始,到 right(含)
   inspect(s2, content="0")
   inspect(e2, content="11")
-  match sel.col_range_at(6) {
+  match sel.col_range_at(2) {
     Some(_) => fail("out of range row")
     None => ()
   }
@@ -163,36 +159,35 @@ test "selection normalized and column ranges" {
 ///|
 test "selection text extraction" {
   let model = @app.Model::new(20, 3)
-  model.parser.feed_bytes(@utf8.encode("hello world\r\nsecond\r\nthird"))
+  model.emulator.feed_bytes(@utf8.encode("hello world\r\nsecond\r\nthird"))
   // 选择第一行第 6..10 列(world)
-  let sel = @app.Selection::new(0, 6, 0, 10)
-  inspect(@app.selection_text(model.screen, Some(sel)), content="world")
-  // 跨行:第 0 行从 anchor 到行尾 + 第 1 行 0..6(second 含第 5 列)
-  let sel2 = @app.Selection::new(0, 0, 1, 5)
-  inspect(
-    @app.selection_text(model.screen, Some(sel2)),
-    content="hello world\nsecond",
-  )
+  let m = @app.update(model, SelectionBegin(0, 6))
+  let m = @app.update(m, SelectionMove(0, 10))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="world")
+  // 跨行:第 0 行从 anchor 到行尾 + 第 1 行 0..5
+  let m = @app.update(m, SelectionBegin(0, 0))
+  let m = @app.update(m, SelectionMove(1, 5))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="hello world\nsecond")
   // 全选第二行
-  let sel3 = @app.Selection::new(1, 0, 1, 9)
-  inspect(@app.selection_text(model.screen, Some(sel3)), content="second")
+  let m = @app.update(m, SelectionBegin(1, 0))
+  let m = @app.update(m, SelectionMove(1, 9))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="second")
   // 无选择
-  inspect(@app.selection_text(model.screen, None), content="")
+  inspect(@app.Model::new(20, 3).selected_text(), content="")
 }
 
 ///|
 test "selection messages update model" {
   let model = @app.Model::new(10, 3)
   let m1 = @app.update(model, SelectionBegin(2, 4))
-  match m1.selection {
-    Some(sel) => {
-      inspect(sel.anchor_row, content="2")
-      inspect(sel.anchor_col, content="4")
-    }
-    None => fail("selection should exist")
-  }
+  // 按下只记锚点,拖动后才产生区间
+  inspect(m1.selection() is None, content="true")
+  inspect(m1.emulator.selection_dragging(), content="true")
   let m2 = @app.update(m1, SelectionMove(5, 8))
-  match m2.selection {
+  match m2.selection() {
     Some(sel) => {
       inspect(sel.active_row, content="5")
       inspect(sel.active_col, content="8")
@@ -203,7 +198,7 @@ test "selection messages update model" {
   }
   // Copy 不改模型
   let m3 = @app.update(m2, Copy)
-  match m3.selection {
+  match m3.selection() {
     Some(sel) => inspect(sel.active_col, content="8")
     None => fail("copy keeps selection")
   }
@@ -212,24 +207,32 @@ test "selection messages update model" {
 ///|
 test "selection text preserves leading spaces" {
   let model = @app.Model::new(20, 2)
-  model.parser.feed_bytes(@utf8.encode("  indented\r\n"))
-  let sel = @app.Selection::new(0, 0, 0, 11)
-  inspect(@app.selection_text(model.screen, Some(sel)), content="  indented")
+  model.emulator.feed_bytes(@utf8.encode("  indented\r\n"))
+  let m = @app.update(model, SelectionBegin(0, 0))
+  let m = @app.update(m, SelectionMove(0, 11))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="  indented")
   // 行尾空格裁剪
   let model2 = @app.Model::new(20, 2)
-  model2.parser.feed_bytes(@utf8.encode("trail   \r\n"))
-  let sel2 = @app.Selection::new(0, 0, 0, 9)
-  inspect(@app.selection_text(model2.screen, Some(sel2)), content="trail")
+  model2.emulator.feed_bytes(@utf8.encode("trail   \r\n"))
+  let m2 = @app.update(model2, SelectionBegin(0, 0))
+  let m2 = @app.update(m2, SelectionMove(0, 9))
+  let m2 = @app.update(m2, SelectionEnd)
+  inspect(m2.selected_text(), content="trail")
 }
 
 ///|
 test "wide characters in selection text" {
   let model = @app.Model::new(12, 2)
   // "中" 占 2 列
-  model.parser.feed_bytes(@utf8.encode("ab中c\r\n"))
-  let sel = @app.Selection::new(0, 0, 0, 11)
-  inspect(@app.selection_text(model.screen, Some(sel)), content="ab中c")
-  // 选中第 2..4 列(中)
-  let sel2 = @app.Selection::new(0, 2, 0, 3)
-  inspect(@app.selection_text(model.screen, Some(sel2)), content="中")
+  model.emulator.feed_bytes(@utf8.encode("ab中c\r\n"))
+  let m = @app.update(model, SelectionBegin(0, 0))
+  let m = @app.update(m, SelectionMove(0, 11))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="ab中c")
+  // 选中第 2..3 列(中)
+  let m = @app.update(m, SelectionBegin(0, 2))
+  let m = @app.update(m, SelectionMove(0, 3))
+  let m = @app.update(m, SelectionEnd)
+  inspect(m.selected_text(), content="中")
 }

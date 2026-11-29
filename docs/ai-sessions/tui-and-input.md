@@ -6,44 +6,21 @@ Canonical: `docs/renderer-capability-report.md` (Terminal column),
 
 ## 2026-10-15 — TUI output path (S0–S7)
 
-Outcome: S0–S7 landed, all static gates green. Terminal path is `experimental` /
-`ready=false`: interaction fidelity proven, pixel fidelity not claimed.
+Outcome: S0–S7 landed, all static gates green. Terminal path is `experimental` / `ready=false`: interaction fidelity proven, pixel fidelity not claimed.
 
-- Terminal is an *output path*, not a platform route: five surfaces —
-  `moui_tui` (cell buffer with damage and CJK double-width), `moui_tui_renderer`
-  (semantics-only ANSI provider, no native/GPU link), `moui_terminal_host` (raw
-  mode, SGR(1006) mouse, byte→event decode, `tui-ansi` composition),
-  `examples/tui_split` (acceptance app), `moui_tests/tui_pty_smoke` (real PTY gate).
-- `DrawFrame` carries the semantics payload; a cell renderer that went through the
-  pixel protocol would have to invent a fake frame.
-- Projection policy lives in the renderer (`role`→cell, ownership/avoidance z-order,
-  degrade placeholders + diagnostics for non-projectable controls); colors reach
-  cells only through `TuiPalette`/theme, never `SemanticsNode`.
-- PTY gate is content-anchored; `resize` clears and rebuilds the sent grid;
-  write-time dirtying was mis-sending unchanged rows.
-- Text fields on the terminal route panicked until caret indexing went through
-  `caret_offset` (empty array → box origin).
-- Selection bands: focused bands first, selected bands second — a click moves focus
-  before selection, so the single paint-order band pass let an inner button's focus
-  band overwrite the row band (left-list flash on the previous row, right-tree front
-  sliver). Unscoped "no reversed cell in this row" assertions are impossible because
-  two panes share a terminal row; scope to column ranges.
-- Capability report gained a fourth self-report column (`provider_id: "tui-ansi"`);
-  68 cells machine-checked.
+- Terminal is an *output path*, not a platform route: `moui_terminal` (cell buffer, VT parser, damage, selection, CJK double-width), `moui_tui_renderer` (semantics-only ANSI provider, no native/GPU link), `moui_tui_host` (raw mode, SGR(1006) mouse, byte→event decode, `tui-ansi` composition), `examples/tui_split` (acceptance app, since retired), `moui_tests/tui_pty_smoke` (real PTY gate).
+- `DrawFrame` carries the semantics payload; a cell renderer going through the pixel protocol would have to invent a fake frame. Projection policy lives in the renderer (`role`→cell, ownership/avoidance z-order, degrade placeholders); colors reach cells only through `TuiPalette`/theme, never `SemanticsNode`.
+- PTY gate is content-anchored; `resize` clears and rebuilds the sent grid; write-time dirtying was mis-sending unchanged rows. Text fields on the terminal route panicked until caret indexing went through `caret_offset` (empty array → box origin).
+- Selection bands: focused bands first, selected bands second — a click moves focus before selection, so a single paint-order pass let an inner button's focus band overwrite the row band. Row assertions must be scoped to column ranges because two panes share a terminal row.
+- Capability report gained a fourth self-report column (`provider_id: "tui-ansi"`); 68 cells machine-checked.
 
 ## 2026-10-16 — TUI hardening (H1–H5)
 
-- Gate criterion changed from a 250 ms quiet window to content anchors:
-  `await_frame(needle)` / `await_reply()` + a 60 ms confirmation flush; nightly CI
-  in `moui-runtime-gates.yml` on macos-14 with two binaries.
-- `moui_tui_renderer/AGENTS.md` is the projection contract (R1–F5); changing a
-  projection rule means citing its id and, for golden frames, a dated reason.
-- `examples/tui_layers` (16 layers, s-free tail names) is the sole two-pane terminal
-  acceptance app after `tui_split` retired with all its PTY proofs ported.
-- Rejected pinning the 100×30 split demo as a whole-frame golden; the planned Ctrl-T
-  live theme toggle became a `--theme dark` launch flag (mid-session reload is debt).
-- Field-bearing two-pane apps cannot claim bare-letter commands: the decoder emits
-  Keyboard+TextInput per printable byte.
+- Gate criterion changed from a 250 ms quiet window to content anchors (`await_frame(needle)` / `await_reply()` + a 60 ms confirmation flush); nightly CI runs two binaries.
+- `moui_tui_renderer/AGENTS.md` is the projection contract (R1–F5); changing a projection rule means citing its id and, for golden frames, a dated reason.
+- 2026-11-29: the former cell-model package `moui_tui` is retired (no compatibility façade); terminal apps depend on `moui_terminal`, and the TTY host is `moui_tui_host`.
+- `examples/tui_layers` (16 layers, s-free tail names) is the sole two-pane acceptance app after `tui_split` retired with all PTY proofs ported. A 100×30 whole-frame golden was rejected; the planned Ctrl-T live theme toggle became a `--theme dark` launch flag (mid-session reload is debt).
+- Field-bearing two-pane apps cannot claim bare-letter commands: the decoder emits Keyboard+TextInput per printable byte.
 
 ## 2026-10-23 — pointer/input parity (S0–S6, S8, S9)
 

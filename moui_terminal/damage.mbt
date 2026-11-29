@@ -1,4 +1,5 @@
 ///|
+/// Minimal damage record produced by the terminal screen.
 /// 一次呈现所需的最小脏信息:整屏重建,或按行增量。
 /// `rows` 升序去重;由 `TermScreen::take_damage` 产出并随即清零。
 #derive(Eq, Debug)

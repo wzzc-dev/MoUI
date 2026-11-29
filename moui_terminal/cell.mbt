@@ -1,4 +1,6 @@
 ///|
+/// Terminal cell model shared by the terminal emulator, TUI projection and
+/// host-owned terminal surfaces. This module has no renderer dependency.
 /// 终端颜色:默认色、256 索引色、真彩色 RGB。
 #derive(Eq, Debug)
 pub(all) enum TermColor {

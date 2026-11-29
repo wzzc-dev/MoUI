@@ -1,4 +1,6 @@
 ///|
+/// Terminal screen model: viewport, scrollback, cursor, scroll region and
+/// damage-tracked writes. This is the terminal domain model, not a renderer.
 /// 终端屏幕模型:可视区 + 回看缓冲 + 光标 + 滚动区域 + 脏行增量。
 /// 只有单元格内容变化才标脏;光标移动、SGR 属性与滚动区域设置不算画面变化,
 /// 因此呈现器按 `take_damage` 输出即可覆盖残影,又不会重绘未变的行。

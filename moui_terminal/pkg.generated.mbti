@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "wzzc-dev/moui_tui"
+package "wzzc-dev/moui_terminal"
 
 import {
   "moonbitlang/core/debug",
@@ -13,6 +13,8 @@ pub fn attrs_with_fg(CellAttrs, TermColor) -> CellAttrs
 pub fn blank_cell(CellAttrs) -> Cell
 
 pub fn continuation_cell(CellAttrs) -> Cell
+
+pub fn text_word_range_at(String, Int32) -> TermTextRange
 
 pub fn trim_trailing_spaces(String) -> String
 
@@ -123,6 +125,84 @@ pub fn TermScreen::tab(Self) -> Unit
 pub fn TermScreen::take_damage(Self) -> Damage
 pub fn TermScreen::title(Self) -> String
 pub fn TermScreen::total_lines(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TermTextRange {
+  start : Int32
+  end : Int32
+}
+pub fn TermTextRange::equal(Self, Self) -> Bool
+pub fn TermTextRange::not_equal(Self, Self) -> Bool
+pub fn TermTextRange::to_repr(Self) -> @debug.Repr
+
+pub(all) struct TerminalEmulator {
+  // private fields
+}
+pub fn TerminalEmulator::application_cursor_mode(Self) -> Bool
+pub fn TerminalEmulator::begin_selection(Self, Int32, Int32) -> Unit
+pub fn TerminalEmulator::bracketed_paste_mode(Self) -> Bool
+pub fn TerminalEmulator::clear(Self) -> Unit
+pub fn TerminalEmulator::clear_selection(Self) -> Unit
+pub fn TerminalEmulator::end_selection(Self) -> Unit
+pub fn TerminalEmulator::feed(Self, String) -> Unit
+pub fn TerminalEmulator::feed_bytes(Self, Bytes) -> Unit
+pub fn TerminalEmulator::line_range_at(Self, Int32) -> (Int32, Int32)?
+pub fn TerminalEmulator::move_selection(Self, Int32, Int32) -> Unit
+pub fn TerminalEmulator::new(Int32, Int32) -> Self
+pub fn TerminalEmulator::resize(Self, Int32, Int32) -> Unit
+pub fn TerminalEmulator::screen(Self) -> TermScreen
+pub fn TerminalEmulator::scroll_by(Self, Int32) -> Unit
+pub fn TerminalEmulator::scroll_max(Self) -> Int32
+pub fn TerminalEmulator::scroll_offset(Self) -> Int32
+pub fn TerminalEmulator::scroll_to_bottom(Self) -> Unit
+pub fn TerminalEmulator::select_all(Self) -> Unit
+pub fn TerminalEmulator::select_range(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn TerminalEmulator::selected_text(Self) -> String
+pub fn TerminalEmulator::selection(Self) -> TerminalSelection?
+pub fn TerminalEmulator::selection_dragging(Self) -> Bool
+pub fn TerminalEmulator::take_responses(Self) -> String
+pub fn TerminalEmulator::word_range_at(Self, Int32, Int32) -> (Int32, Int32)?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TerminalParseState {
+  TerminalGround
+  TerminalEscape
+  TerminalCsi
+  TerminalOsc
+  TerminalOscEscape
+}
+
+pub(all) struct TerminalSelection {
+  anchor_row : Int32
+  anchor_col : Int32
+  active_row : Int32
+  active_col : Int32
+}
+pub fn TerminalSelection::col_range_at(Self, Int32) -> (Int32, Int32)?
+pub fn TerminalSelection::new(Int32, Int32, Int32, Int32) -> Self
+pub fn TerminalSelection::normalized(Self) -> (Int32, Int32, Int32, Int32)
+
+pub(all) struct TerminalVtParser {
+  mut screen : TermScreen
+  mut state : TerminalParseState
+  mut params : Array[Int32]
+  mut param_buf : String
+  mut private_marker : Bool
+  mut osc_bytes : Array[Byte]
+  mut utf8_buf : Array[Byte]
+  mut utf8_need : Int32
+  mut ignore_next : Bool
+  mut saved_screen : TermScreen?
+  mut screen_epoch : Int32
+  mut application_cursor : Bool
+  mut bracketed_paste : Bool
+  mut secondary_marker : Bool
+  mut responses : String
+}
+pub fn TerminalVtParser::feed(Self, String) -> Unit
+pub fn TerminalVtParser::feed_bytes(Self, Bytes) -> Unit
+pub fn TerminalVtParser::new(TermScreen) -> Self
+pub fn TerminalVtParser::take_responses(Self) -> String
 
 // Type aliases
 

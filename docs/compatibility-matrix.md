@@ -20,7 +20,7 @@ module.
 |---|---|---|---|
 | `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.7.3` | base-bindings |
 | `wzzc-dev/moui_sun` | lab | `wzzc-dev/moui@0.7.3` | base-bindings |
-| `wzzc-dev/moui_tui` | lab | `wzzc-dev/moui@0.7.3` | base-bindings |
+| `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.7.3` | base-bindings |
 | `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.7.3` | base-bindings |
 
 ## Renderers
@@ -39,7 +39,7 @@ module.
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
 | `wzzc-dev/moui_agent` | lab | `wzzc-dev/moui@0.7.3` | addons |
-| `wzzc-dev/moui_terminal_host` | lab | `wzzc-dev/moui@0.7.3` | addons |
+| `wzzc-dev/moui_tui_host` | lab | `wzzc-dev/moui@0.7.3` | addons |
 | `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.7.3` | addons |
 | `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.7.3` | addons |
 | `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.7.3` | addons |
