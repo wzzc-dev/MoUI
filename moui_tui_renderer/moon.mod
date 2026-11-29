@@ -1,14 +1,14 @@
 name = "wzzc-dev/moui_tui_renderer"
 
-version = "0.10.3"
+version = "0.10.4"
 
 preferred_target = "native"
 
 supported_targets = "native"
 
 import {
-  "wzzc-dev/moui@0.10.3",
-  "wzzc-dev/moui_terminal@0.10.3",
+  "wzzc-dev/moui@0.10.4",
+  "wzzc-dev/moui_terminal@0.10.4",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"
