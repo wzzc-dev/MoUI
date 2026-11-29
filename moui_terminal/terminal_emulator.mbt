@@ -28,6 +28,7 @@ pub(all) struct TerminalVtParser {
   mut application_cursor : Bool
   mut bracketed_paste : Bool
   mut secondary_marker : Bool
+  mut csi_intermediate : Int32
   mut responses : String
 }
 
@@ -48,6 +49,7 @@ pub fn TerminalVtParser::new(screen : TermScreen) -> TerminalVtParser {
     application_cursor: false,
     bracketed_paste: false,
     secondary_marker: false,
+    csi_intermediate: 0,
     responses: "",
   }
 }
@@ -165,6 +167,7 @@ fn TerminalVtParser::escape(self : TerminalVtParser, byte : Byte) -> Unit {
       self.param_buf = ""
       self.private_marker = false
       self.secondary_marker = false
+      self.csi_intermediate = 0
       self.state = TerminalCsi
     }
     0x5D => {
@@ -235,6 +238,9 @@ fn TerminalVtParser::csi(self : TerminalVtParser, byte : Byte) -> Unit {
     self.private_marker = true
   } else if value == 0x3E {
     self.secondary_marker = true
+  } else if value >= 0x20 && value <= 0x2F {
+    // 中间字节:目前只有 DECSCUSR 的 `SP q` 消费它,其余序列按最近一个中间字节处理。
+    self.csi_intermediate = value
   } else if value >= 0x40 && value <= 0x7E {
     self.push_param()
     self.dispatch(value)
@@ -296,6 +302,19 @@ fn TerminalVtParser::dispatch(
       screen.set_scroll_region(top, bottom)
     }
     0x6D => self.sgr()
+    0x71 =>
+      if self.csi_intermediate == 0x20 {
+        // DECSCUSR `CSI Ps SP q`:0/1/2 方块、3/4 下划线、5/6 竖线。
+        // 闪烁变体(1/3/5)按稳定形状落地——域模型不驱动重绘时钟。
+        let ps = self.param0(0)
+        if ps <= 2 {
+          screen.set_cursor_style(TermCursorStyle::Block)
+        } else if ps == 3 || ps == 4 {
+          screen.set_cursor_style(TermCursorStyle::Underline)
+        } else if ps == 5 || ps == 6 {
+          screen.set_cursor_style(TermCursorStyle::Bar)
+        }
+      }
     0x68 | 0x6C =>
       if self.private_marker {
         let value = self.param0(0)
@@ -359,6 +378,8 @@ fn TerminalVtParser::set_alternate_screen(
       let alternate = TermScreen::new(main.cols(), main.rows())
       alternate.set_scrollback_limit(0)
       alternate.set_title(main.title())
+      // DECSCUSR 是终端级偏好,切换备用屏时随屏幕状态一起带走。
+      alternate.set_cursor_style(main.cursor_style())
       self.saved_screen = Some(main)
       self.screen = alternate
       self.screen_epoch = self.screen_epoch + 1
@@ -367,6 +388,7 @@ fn TerminalVtParser::set_alternate_screen(
     match self.saved_screen {
       Some(main) => {
         main.set_title(self.screen.title())
+        main.set_cursor_style(self.screen.cursor_style())
         self.screen = main
         self.saved_screen = None
         self.screen_epoch = self.screen_epoch + 1

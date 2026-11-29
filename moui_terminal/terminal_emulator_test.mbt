@@ -143,3 +143,44 @@ test "RIS clears scrollback scroll and selection" {
   assert_eq(emulator.selected_text(), "")
   assert_eq(emulator.screen().total_lines(), 2)
 }
+
+///|
+test "DECSCUSR maps cursor shapes and survives alternate screen switches" {
+  let emulator = @moui_terminal.TerminalEmulator::new(10, 2)
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Block,
+  )
+  emulator.feed("\u{1b}[4 q")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Underline,
+  )
+  // 备用屏继承终端级光标偏好,屏内改形状在回到主屏后保留。
+  emulator.feed("\u{1b}[?1049h")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Underline,
+  )
+  emulator.feed("\u{1b}[6 q")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Bar,
+  )
+  emulator.feed("\u{1b}[?1049l")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Bar,
+  )
+  // 省略参数(0)回到默认方块;RIS 也回到默认。
+  emulator.feed("\u{1b}[ q")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Block,
+  )
+  emulator.feed("\u{1b}[4 q\u{1b}c")
+  assert_eq(
+    emulator.screen().cursor_style(),
+    @moui_terminal.TermCursorStyle::Block,
+  )
+}

@@ -19,6 +19,7 @@ pub struct TermScreen {
   priv mut wrap_pending : Bool
   priv mut auto_wrap : Bool
   priv mut cursor_visible : Bool
+  priv mut cursor_style : TermCursorStyle
   priv mut title : String
   priv mut attrs : CellAttrs
   priv mut dirty_rows : Array[Bool]
@@ -57,6 +58,7 @@ pub fn TermScreen::new(cols : Int32, rows : Int32) -> TermScreen {
     wrap_pending: false,
     auto_wrap: true,
     cursor_visible: true,
+    cursor_style: TermCursorStyle::Block,
     title: "",
     attrs,
     dirty_rows: dirty_mask(rows),
@@ -176,6 +178,20 @@ pub fn TermScreen::set_cursor_visible(self : TermScreen, v : Bool) -> Unit {
 }
 
 ///|
+/// DECSCUSR:光标形状,渲染器据此在方块反白与细线覆盖之间切换。
+pub fn TermScreen::cursor_style(self : TermScreen) -> TermCursorStyle {
+  self.cursor_style
+}
+
+///|
+pub fn TermScreen::set_cursor_style(
+  self : TermScreen,
+  style : TermCursorStyle,
+) -> Unit {
+  self.cursor_style = style
+}
+
+///|
 /// DECAWM:关闭自动换行后,超宽字符停在最后一列而不是滚到新行。
 pub fn TermScreen::set_auto_wrap(self : TermScreen, v : Bool) -> Unit {
   self.auto_wrap = v
@@ -230,6 +246,7 @@ pub fn TermScreen::reset(self : TermScreen) -> Unit {
   self.wrap_pending = false
   self.auto_wrap = true
   self.cursor_visible = true
+  self.cursor_style = TermCursorStyle::Block
   self.attrs = CellAttrs::default()
   self.title = ""
 }

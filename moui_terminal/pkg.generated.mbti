@@ -68,6 +68,13 @@ pub fn TermColor::equal(Self, Self) -> Bool
 pub fn TermColor::not_equal(Self, Self) -> Bool
 pub fn TermColor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) enum TermCursorStyle {
+  Block
+  Underline
+  Bar
+}
+
 pub(all) struct TermRow {
   mut cells : Array[Cell]
 }
@@ -91,6 +98,7 @@ pub fn TermScreen::cursor_line(Self, Int32) -> Unit
 pub fn TermScreen::cursor_position(Self, Int32, Int32) -> Unit
 pub fn TermScreen::cursor_right(Self, Int32) -> Unit
 pub fn TermScreen::cursor_row(Self) -> Int32
+pub fn TermScreen::cursor_style(Self) -> TermCursorStyle
 pub fn TermScreen::cursor_up(Self, Int32) -> Unit
 pub fn TermScreen::cursor_visible(Self) -> Bool
 pub fn TermScreen::delete_chars(Self, Int32) -> Unit
@@ -117,6 +125,7 @@ pub fn TermScreen::scroll_down(Self, Int32) -> Unit
 pub fn TermScreen::scroll_up(Self, Int32) -> Unit
 pub fn TermScreen::set_auto_wrap(Self, Bool) -> Unit
 pub fn TermScreen::set_current_attrs(Self, CellAttrs) -> Unit
+pub fn TermScreen::set_cursor_style(Self, TermCursorStyle) -> Unit
 pub fn TermScreen::set_cursor_visible(Self, Bool) -> Unit
 pub fn TermScreen::set_scroll_region(Self, Int32, Int32) -> Unit
 pub fn TermScreen::set_scrollback_limit(Self, Int32) -> Unit
@@ -197,6 +206,7 @@ pub(all) struct TerminalVtParser {
   mut application_cursor : Bool
   mut bracketed_paste : Bool
   mut secondary_marker : Bool
+  mut csi_intermediate : Int32
   mut responses : String
 }
 pub fn TerminalVtParser::feed(Self, String) -> Unit

@@ -105,6 +105,69 @@ pub fn cell_height(theme : @moui.Theme) -> Double {
 }
 
 ///|
+/// 细光标(下划线/竖线)的笔画粗细:随正文字号缩放,至少 1px。
+fn terminal_cursor_thickness(theme : @moui.Theme) -> Double {
+  let thickness = theme.typography.body.size * 0.125
+  if thickness < 1.0 {
+    1.0
+  } else {
+    thickness
+  }
+}
+
+///|
+/// 光标所在格占的列数(宽字符=2);光标落在尾部空白时按 1 列算。
+fn terminal_cursor_cell_cols(
+  row : @terminal.TermRow,
+  cursor_col : Int32,
+) -> Int32 {
+  let mut col = 0
+  for cell in row.cells {
+    if cell.width == 0 {
+      continue
+    }
+    let cell_end = col + cell.width
+    if cursor_col >= col && cursor_col < cell_end {
+      return cell.width
+    }
+    col = cell_end
+  }
+  1
+}
+
+///|
+/// 细光标在行内的矩形(相对行左上角):下划线横跨光标格列宽,竖线贴格左缘。
+fn terminal_cursor_marker_rect(
+  style : @terminal.TermCursorStyle,
+  theme : @moui.Theme,
+  cursor_col : Int32,
+  cell_cols : Int32,
+) -> @geometry.Rect {
+  let cw = cell_width(theme)
+  let ch = cell_height(theme)
+  let thickness = terminal_cursor_thickness(theme)
+  let x = cursor_col.to_double() * cw
+  match style {
+    @terminal.TermCursorStyle::Underline =>
+      @geometry.Rect::new(
+        x~,
+        y=ch - thickness,
+        width=cell_cols.to_double() * cw,
+        height=thickness,
+      )
+    @terminal.TermCursorStyle::Bar =>
+      @geometry.Rect::new(x~, y=0.0, width=thickness, height=ch)
+    @terminal.TermCursorStyle::Block =>
+      @geometry.Rect::new(
+        x~,
+        y=0.0,
+        width=cell_cols.to_double() * cw,
+        height=ch,
+      )
+  }
+}
+
+///|
 /// 一个渲染段:文本、占列数、前景/背景色。
 priv struct TerminalSegment {
   mut text : String
@@ -256,6 +319,32 @@ fn[Msg] terminal_segments_view(
 }
 
 ///|
+/// 细光标覆盖层:画在文本之上,不改字符颜色;按整行尺寸测量以便与文本行叠放。
+fn[Msg] terminal_cursor_marker_view(
+  style : @terminal.TermCursorStyle,
+  theme : @moui.Theme,
+  cols : Int32,
+  cursor_col : Int32,
+  cell_cols : Int32,
+) -> @moui.View[Msg] {
+  let color = terminal_foreground(theme)
+  let row_width = cols.to_double() * cell_width(theme)
+  let row_height = cell_height(theme)
+  @views.canvas(
+    measure=fn(_constraints) {
+      @geometry.Size::new(width=row_width, height=row_height)
+    },
+    draw=fn(ctx, _frame) {
+      @views.fill_rect(
+        ctx,
+        terminal_cursor_marker_rect(style, theme, cursor_col, cell_cols),
+        color,
+      )
+    },
+  )
+}
+
+///|
 /// 一行文本的渲染视图:普通行按 run 分段;光标行把光标所在的格反白。
 fn[Msg] terminal_row_view(
   row : @terminal.TermRow,
@@ -263,13 +352,38 @@ fn[Msg] terminal_row_view(
   cols : Int32,
   selection_range : (Int32, Int32)?,
   cursor_col : Int32?,
+  cursor_style : @terminal.TermCursorStyle,
 ) -> @moui.View[Msg] {
-  let segments = match cursor_col {
+  match cursor_col {
     Some(cursor) =>
-      terminal_cursor_segments(row, theme, cols, selection_range, cursor)
-    None => terminal_run_segments(row, theme, cols, selection_range)
+      match cursor_style {
+        @terminal.TermCursorStyle::Block => {
+          let segments = terminal_cursor_segments(
+            row, theme, cols, selection_range, cursor,
+          )
+          terminal_segments_view(segments, theme)
+        }
+        style =>
+          @views.stack([
+            terminal_segments_view(
+              terminal_run_segments(row, theme, cols, selection_range),
+              theme,
+            ),
+            terminal_cursor_marker_view(
+              style,
+              theme,
+              cols,
+              cursor,
+              terminal_cursor_cell_cols(row, cursor),
+            ),
+          ])
+      }
+    None =>
+      terminal_segments_view(
+        terminal_run_segments(row, theme, cols, selection_range),
+        theme,
+      )
   }
-  terminal_segments_view(segments, theme)
 }
 
 ///|
@@ -314,7 +428,14 @@ pub fn[Msg] terminal_view(
       None => None
     }
     rows.push(
-      terminal_row_view(screen.line_at(row_idx), theme, cols, range, cursor_col),
+      terminal_row_view(
+        screen.line_at(row_idx),
+        theme,
+        cols,
+        range,
+        cursor_col,
+        screen.cursor_style(),
+      ),
     )
   }
   @views.column(rows, spacing=0.0, align=Stretch)
