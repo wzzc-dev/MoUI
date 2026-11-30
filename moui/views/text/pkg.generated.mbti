@@ -9,11 +9,13 @@ import {
 // Values
 pub fn[Msg] controlled_search_bar_control(query~ : String, on_input~ : (String) -> Msg, placeholder~ : String, theme? : @core.Theme, variant? : @style.TextFieldVariant, style? : @style.TextFieldStyle, on_submit? : Msg?, on_clear? : Msg?, kind? : String, key? : String?) -> @core.View[Msg]
 
-pub fn[Msg] text(String, role? : @style.TextRole, theme? : @core.Theme, width? : Double, height? : Double, align? : @core.TextAlign, wrap? : Bool) -> @core.View[Msg]
+pub fn[Msg] text(String, role? : @style.TextRole, theme? : @core.Theme, width? : Double, height? : Double, align? : @core.TextAlign, wrap? : Bool, ellipsis? : Bool) -> @core.View[Msg]
 
 pub fn[Msg] text_area(String, on_input~ : (String) -> Msg, placeholder? : String, lines? : Int32, variant? : @style.TextFieldVariant, theme? : @core.Theme, width? : Double, line_height? : Double, on_submit? : Msg?) -> @core.View[Msg]
 
 pub fn[Msg] text_field(String, on_input~ : (String) -> Msg, on_submit? : Msg?, on_cancel? : Msg, key? : String, placeholder? : String, variant? : @style.TextFieldVariant, theme? : @core.Theme, style? : @style.TextFieldStyle, width? : Double, height? : Double) -> @core.View[Msg]
+
+pub fn text_fit_ellipsis(@core.TextSystem, String, @core.FontSpec, Double, direction? : @core.LayoutDirection) -> String
 
 // Errors
 

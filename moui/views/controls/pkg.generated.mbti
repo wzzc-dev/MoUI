@@ -101,11 +101,11 @@ pub fn[Msg] responsive_grid(Array[@core.View[Msg]], width? : Double, min_column_
 
 pub fn[Msg] rounded_clip(@core.View[Msg], radius? : Double) -> @core.View[Msg]
 
-pub fn[Msg] scroll_container(child~ : @core.View[Msg], offset? : @core.Point, viewport? : @core.Size?, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool, kind? : String, key? : String?) -> @core.View[Msg]
+pub fn[Msg] scroll_container(child~ : @core.View[Msg], offset? : @core.Point, viewport? : @core.Size?, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool, indicator_inset? : Double, indicator_width? : Double, kind? : String, key? : String?) -> @core.View[Msg]
 
 pub fn scroll_to_index(request_id~ : Int32, index~ : Int32, item_height? : Double, spacing? : Double) -> @core.ScrollRequest
 
-pub fn[Msg] scroll_view(@core.View[Msg], offset? : @core.Point, width? : Double, height? : Double, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool) -> @core.View[Msg]
+pub fn[Msg] scroll_view(@core.View[Msg], offset? : @core.Point, width? : Double, height? : Double, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool, indicator_inset? : Double, indicator_width? : Double) -> @core.View[Msg]
 
 pub fn[Msg] searchbar(query~ : String, on_input~ : (String) -> Msg, placeholder? : String, variant? : @style.TextFieldVariant, theme? : @core.Theme, on_submit? : Msg?, on_clear? : Msg?) -> @core.View[Msg]
 

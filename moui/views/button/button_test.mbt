@@ -190,3 +190,33 @@ test "button hover transition blends between resting and hovered" {
   )
   assert_true(reduced_color == hovered_color)
 }
+
+///|
+test "button ellipsis shortens a label that overflows its frame" {
+  let label = "A deliberately long button label that cannot fit"
+  let state = button_test_rest_state()
+  let plain : @core.View[Unit] = @button.button(label, on_click=())
+  let mut plain_drawn = ""
+  for command in plain.paint(button_test_paint_context(state, 0.0)).commands {
+    match command {
+      DrawText(run) if plain_drawn == "" => plain_drawn = run.text
+      _ => ()
+    }
+  }
+  assert_eq(plain_drawn, label)
+  let fitted : @core.View[Unit] = @button.button(
+    label,
+    on_click=(),
+    ellipsis=true,
+  )
+  assert_eq(fitted.semantics().label, Some(label))
+  let mut fitted_drawn = ""
+  for command in fitted.paint(button_test_paint_context(state, 0.0)).commands {
+    match command {
+      DrawText(run) if fitted_drawn == "" => fitted_drawn = run.text
+      _ => ()
+    }
+  }
+  assert_true(fitted_drawn != label)
+  assert_true(fitted_drawn.contains("…"))
+}

@@ -1008,3 +1008,50 @@ test "fling physics: decay, stop threshold, and edge band hand-off" {
     ),
   )
 }
+
+///|
+test "scrollbar honours a custom edge inset and thumb width" {
+  let frame = @core.Rect::new(x=20.0, y=10.0, width=100.0, height=200.0)
+  let child_size = @core.Size::new(width=100.0, height=500.0)
+  let thumb = scroll_indicator_thumb(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+    indicator_inset=1.0,
+    indicator_width=8.0,
+  ).unwrap()
+  // 20 + 100 - 1 (edge inset) - 8 (thumb width)
+  assert_true(thumb.origin.x == 111.0)
+  assert_true(thumb.size.width == 8.0)
+  // The track starts one pixel below the frame top.
+  assert_true(thumb.origin.y == 11.0)
+  let view : @core.View[Unit] = scroll_container(
+    child=scroll_test_rect(width=100.0, height=500.0),
+    viewport=Some(@core.Size::new(width=100.0, height=100.0)),
+    shows_indicator=true,
+    indicator_inset=1.0,
+    indicator_width=8.0,
+  )
+  let layout = view.layout(
+    scroll_test_layout_context(
+      child_size=@core.Size::new(width=100.0, height=500.0),
+    ),
+  )
+  // Track x is 91, so the 9px grab region starts at 82.
+  let on_bar = view.event(
+    scroll_test_event_context(
+      event=scroll_test_pointer(x=82.0, y=50.0, phase=Down),
+      child_frames=layout.child_frames,
+    ),
+  )
+  assert_true(on_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()))
+  let left_of_bar = view.event(
+    scroll_test_event_context(
+      event=scroll_test_pointer(x=81.0, y=50.0, phase=Down),
+      child_frames=layout.child_frames,
+    ),
+  )
+  assert_false(
+    left_of_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()),
+  )
+}

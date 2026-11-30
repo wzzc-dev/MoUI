@@ -49,6 +49,7 @@ impl @core.ViewNode for Text with fn declaration(self) {
         ("role", role),
         ("align", align),
         ("wrap", wrap),
+        ("ellipsis", @core.DeclarationKey::bool(self.ellipsis)),
       ]),
       self.theme,
     ),

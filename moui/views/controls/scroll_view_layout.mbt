@@ -6,6 +6,8 @@ pub fn[Msg] scroll_container(
   on_scroll~ : ((@core.Point) -> Msg)? = None,
   request? : @core.ScrollRequest,
   shows_indicator~ : Bool = false,
+  indicator_inset~ : Double = 4.0,
+  indicator_width~ : Double = 3.0,
   kind~ : String = "Scroll",
   key~ : String? = None,
 ) -> @core.View[Msg] {
@@ -16,6 +18,8 @@ pub fn[Msg] scroll_container(
       viewport,
       request,
       shows_indicator,
+      indicator_inset,
+      indicator_width,
       scrollable,
       kind,
       key,
@@ -42,6 +46,8 @@ priv struct ScrollContainer {
   viewport : @core.Size?
   request : @core.ScrollRequest?
   shows_indicator : Bool
+  indicator_inset : Double
+  indicator_width : Double
   scrollable : Bool
   kind : String
   key : String?
@@ -223,7 +229,13 @@ impl @core.ViewNode for ScrollContainer with fn paint(self, ctx) {
     child_layers: [],
     post_commands,
     overlay_commands: if self.shows_indicator {
-      scroll_indicator_commands(ctx.frame, child_size, surface_offset)
+      scroll_indicator_commands(
+        ctx.frame,
+        child_size,
+        surface_offset,
+        indicator_inset=self.indicator_inset,
+        indicator_width=self.indicator_width,
+      )
     } else {
       []
     },
@@ -257,7 +269,13 @@ fn[Msg] scroll_container_event(
 ) -> @core.ViewEventResult[Msg] {
   match ctx.event {
     Pointer(event) =>
-      if node.shows_indicator && scroll_indicator_handles_event(ctx, event) {
+      if node.shows_indicator &&
+        scroll_indicator_handles_event(
+          ctx,
+          event,
+          indicator_inset=node.indicator_inset,
+          indicator_width=node.indicator_width,
+        ) {
         scroll_indicator_event_result(
           ctx,
           event,
@@ -806,21 +824,14 @@ fn[Msg] scroll_container_semantics_action(
 /// A vertical scrollbar rides the trailing cross-axis edge of the viewport.
 /// Both the thumb and its hit region derive from here, so they cannot drift
 /// apart and mirroring the bar for a right-to-left surface is one change.
-fn scroll_indicator_track_x(frame : @core.Rect) -> Double {
-  frame.origin.x +
-  frame.size.width -
-  scroll_indicator_edge_inset() -
-  scroll_indicator_thumb_width()
-}
-
-///|
-fn scroll_indicator_thumb_width() -> Double {
-  3.0
-}
-
-///|
-fn scroll_indicator_edge_inset() -> Double {
-  4.0
+/// `indicator_inset` is the gap to the viewport edge; `indicator_width` is the
+/// thumb's thickness, so a host can pull the bar flush or widen it for touch.
+fn scroll_indicator_track_x(
+  frame : @core.Rect,
+  indicator_inset~ : Double = 4.0,
+  indicator_width~ : Double = 3.0,
+) -> Double {
+  frame.origin.x + frame.size.width - indicator_inset - indicator_width
 }
 
 ///|
@@ -830,11 +841,11 @@ fn scroll_indicator_hit_inset() -> Double {
 }
 
 ///|
-fn scroll_indicator_track_height(viewport_axis : Double) -> Double {
-  @common.view_max_double(
-    1.0,
-    viewport_axis - 2.0 * scroll_indicator_edge_inset(),
-  )
+fn scroll_indicator_track_height(
+  viewport_axis : Double,
+  indicator_inset~ : Double = 4.0,
+) -> Double {
+  @common.view_max_double(1.0, viewport_axis - 2.0 * indicator_inset)
 }
 
 ///|
@@ -842,13 +853,18 @@ fn scroll_indicator_thumb(
   frame : @core.Rect,
   child_size : @core.Size,
   offset : @core.Point,
+  indicator_inset~ : Double = 4.0,
+  indicator_width~ : Double = 3.0,
 ) -> @core.Rect? {
   let viewport_height = frame.size.height
   if viewport_height <= 0.0 || child_size.height <= viewport_height {
     return None
   }
-  let track_top = frame.origin.y + scroll_indicator_edge_inset()
-  let track_height = scroll_indicator_track_height(viewport_height)
+  let track_top = frame.origin.y + indicator_inset
+  let track_height = scroll_indicator_track_height(
+    viewport_height,
+    indicator_inset~,
+  )
   let thumb_height = @common.view_max_double(
     28.0,
     track_height * viewport_height / child_size.height,
@@ -861,9 +877,9 @@ fn scroll_indicator_thumb(
   let clamped = scroll_clamp_offset(offset, frame.size, child_size)
   Some(
     @core.Rect::new(
-      x=scroll_indicator_track_x(frame),
+      x=scroll_indicator_track_x(frame, indicator_inset~, indicator_width~),
       y=track_top + travel * clamped.y / max_offset,
-      width=scroll_indicator_thumb_width(),
+      width=indicator_width,
       height=thumb_height,
     ),
   )
@@ -874,12 +890,21 @@ fn scroll_indicator_commands(
   frame : @core.Rect,
   child_size : @core.Size,
   offset : @core.Point,
+  indicator_inset~ : Double = 4.0,
+  indicator_width~ : Double = 3.0,
 ) -> Array[@core.DrawCommand] {
-  match scroll_indicator_thumb(frame, child_size, offset) {
+  match
+    scroll_indicator_thumb(
+      frame,
+      child_size,
+      offset,
+      indicator_inset~,
+      indicator_width~,
+    ) {
     Some(thumb) =>
       [
         FillRoundedRectBrush(
-          @core.RoundedRect::new(rect=thumb, radius=1.5),
+          @core.RoundedRect::new(rect=thumb, radius=indicator_width / 2.0),
           @core.Brush::solid(@core.Color::rgba(r=0.15, g=0.18, b=0.22, a=0.48)),
         ),
       ]
@@ -891,12 +916,15 @@ fn scroll_indicator_commands(
 fn scroll_indicator_handles_event(
   ctx : @core.ViewEventContext,
   event : @core.PointerEvent,
+  indicator_inset~ : Double = 4.0,
+  indicator_width~ : Double = 3.0,
 ) -> Bool {
   ctx.state.read_slot(scroll_indicator_drag_slot()) ||
   (
     ctx.frame.contains(event.position) &&
     event.position.x >=
-    scroll_indicator_track_x(ctx.frame) - scroll_indicator_hit_inset() &&
+    scroll_indicator_track_x(ctx.frame, indicator_inset~, indicator_width~) -
+    scroll_indicator_hit_inset() &&
     event.phase == Down
   )
 }
@@ -933,7 +961,10 @@ fn[Msg] scroll_indicator_event_result(
   }
   let should_move = event.phase == Down || event.phase == Move
   let next_y = if should_move {
-    let track_height = scroll_indicator_track_height(viewport_size.height)
+    let track_height = scroll_indicator_track_height(
+      viewport_size.height,
+      indicator_inset=node.indicator_inset,
+    )
     let thumb_height = @common.view_max_double(
       28.0,
       track_height *
@@ -945,7 +976,7 @@ fn[Msg] scroll_indicator_event_result(
       (
         event.position.y -
         ctx.frame.origin.y -
-        scroll_indicator_edge_inset() -
+        node.indicator_inset -
         thumb_height / 2.0
       ) /
       travel,

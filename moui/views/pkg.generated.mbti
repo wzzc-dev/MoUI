@@ -46,7 +46,7 @@ pub fn[Msg] breadcrumb(Array[@navigation.BreadcrumbItem[Msg]], theme? : @core.Th
 
 pub fn[Msg] breadcrumb_item(id~ : String, label~ : String, message? : Msg?) -> @navigation.BreadcrumbItem[Msg]
 
-pub fn[Msg] button(String, on_click? : Msg, variant? : @style.ButtonVariant, theme? : @core.Theme, style? : @style.ButtonStyle, icon? : @style.IconName?, width? : Double, height? : Double, label_align? : @core.TextAlign) -> @core.View[Msg]
+pub fn[Msg] button(String, on_click? : Msg, variant? : @style.ButtonVariant, theme? : @core.Theme, style? : @style.ButtonStyle, icon? : @style.IconName?, width? : Double, height? : Double, label_align? : @core.TextAlign, ellipsis? : Bool) -> @core.View[Msg]
 
 pub fn[Msg] button_group(Array[@controls.ActionItem[Msg]], selected? : String, theme? : @core.Theme, button_width? : Double, height? : Double) -> @core.View[Msg]
 
@@ -356,7 +356,7 @@ pub fn scroll_to_index(request_id~ : Int32, index~ : Int32, item_height? : Doubl
 
 pub fn scroll_to_key(request_id~ : Int32, metrics~ : @data.VariableListMetrics, key~ : String, inset? : Double) -> @core.ScrollRequest?
 
-pub fn[Msg] scroll_view(@core.View[Msg], offset? : @core.Point, width? : Double, height? : Double, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool) -> @core.View[Msg]
+pub fn[Msg] scroll_view(@core.View[Msg], offset? : @core.Point, width? : Double, height? : Double, on_scroll? : ((@core.Point) -> Msg)?, request? : @core.ScrollRequest, shows_indicator? : Bool, indicator_inset? : Double, indicator_width? : Double) -> @core.View[Msg]
 
 pub fn[Msg] searchbar(query~ : String, on_input~ : (String) -> Msg, placeholder? : String, variant? : @style.TextFieldVariant, theme? : @core.Theme, on_submit? : Msg?, on_clear? : Msg?) -> @core.View[Msg]
 
@@ -422,7 +422,7 @@ pub fn table_column(id~ : String, label~ : String, width? : Double) -> @data.Tab
 
 pub fn[Msg] tag(String, theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]
 
-pub fn[Msg] text(String, role? : @style.TextRole, theme? : @core.Theme, width? : Double, height? : Double, align? : @core.TextAlign, wrap? : Bool) -> @core.View[Msg]
+pub fn[Msg] text(String, role? : @style.TextRole, theme? : @core.Theme, width? : Double, height? : Double, align? : @core.TextAlign, wrap? : Bool, ellipsis? : Bool) -> @core.View[Msg]
 
 pub fn[Msg] text_area(String, on_input~ : (String) -> Msg, placeholder? : String, lines? : Int32, variant? : @style.TextFieldVariant, theme? : @core.Theme, width? : Double, line_height? : Double, on_submit? : Msg?) -> @core.View[Msg]
 

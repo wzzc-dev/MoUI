@@ -37,6 +37,7 @@ impl @core.ViewNode for Button with fn declaration(self) {
               },
             ),
           ),
+          ("ellipsis", @core.DeclarationKey::bool(self.ellipsis)),
           (
             "variant",
             @core.DeclarationKey::int(
