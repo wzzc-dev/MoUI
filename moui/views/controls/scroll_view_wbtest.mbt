@@ -821,6 +821,39 @@ test "scrollbar thumb and hit region derive from one track" {
 }
 
 ///|
+test "scrollbar idles lighter and darkens while grabbed" {
+  let idle = scroll_indicator_color(false)
+  let active = scroll_indicator_color(true)
+  assert_true(idle.r > active.r)
+  assert_true(idle.g > active.g)
+  assert_true(idle.b > active.b)
+  assert_true(idle.a < active.a)
+  let frame = @core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0)
+  let child_size = @core.Size::new(width=100.0, height=500.0)
+  let idle_commands = scroll_indicator_commands(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+  )
+  let active_commands = scroll_indicator_commands(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+    active=true,
+  )
+  match (idle_commands[0], active_commands[0]) {
+    (
+      @core.FillRoundedRectBrush(_, @core.Brush::Solid(idle_color)),
+      @core.FillRoundedRectBrush(_, @core.Brush::Solid(active_color)),
+    ) => {
+      assert_true(idle_color.r > active_color.r)
+      assert_true(idle_color.a < active_color.a)
+    }
+    _ => fail("expected solid scrollbar brushes")
+  }
+}
+
+///|
 test "scroll drag and motion codecs reject a corrupt sample" {
   let drag = ScrollDragState::{
     active: true,

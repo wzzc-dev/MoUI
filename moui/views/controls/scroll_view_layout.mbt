@@ -235,6 +235,7 @@ impl @core.ViewNode for ScrollContainer with fn paint(self, ctx) {
         surface_offset,
         indicator_inset=self.indicator_inset,
         indicator_width=self.indicator_width,
+        active=ctx.state.read_slot(scroll_indicator_drag_slot()),
       )
     } else {
       []
@@ -886,12 +887,24 @@ fn scroll_indicator_thumb(
 }
 
 ///|
+/// Idle scrollbars sit back as a light gray; grabbing the thumb deepens it so
+/// the active target stays legible without a separate hover animation.
+fn scroll_indicator_color(active : Bool) -> @core.Color {
+  if active {
+    @core.Color::rgba(r=0.15, g=0.18, b=0.22, a=0.48)
+  } else {
+    @core.Color::rgba(r=0.58, g=0.60, b=0.64, a=0.34)
+  }
+}
+
+///|
 fn scroll_indicator_commands(
   frame : @core.Rect,
   child_size : @core.Size,
   offset : @core.Point,
   indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
+  active~ : Bool = false,
 ) -> Array[@core.DrawCommand] {
   match
     scroll_indicator_thumb(
@@ -905,7 +918,7 @@ fn scroll_indicator_commands(
       [
         FillRoundedRectBrush(
           @core.RoundedRect::new(rect=thumb, radius=indicator_width / 2.0),
-          @core.Brush::solid(@core.Color::rgba(r=0.15, g=0.18, b=0.22, a=0.48)),
+          @core.Brush::solid(scroll_indicator_color(active)),
         ),
       ]
     None => []
