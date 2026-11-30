@@ -7,8 +7,8 @@ preferred_target = "wasm-gc"
 supported_targets = "wasm-gc"
 
 import {
-  "wzzc-dev/moui@0.10.4",
-  "wzzc-dev/moui_3d@0.10.4",
+  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui_3d@0.10.5",
 }
 
 license = "Apache-2.0"

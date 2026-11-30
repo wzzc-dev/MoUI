@@ -1,13 +1,13 @@
 name = "wzzc-dev/moui_web_renderer"
 
-version = "0.10.4"
+version = "0.10.5"
 
 preferred_target = "wasm-gc"
 
 supported_targets = "+wasm-gc+wasm"
 
 import {
-  "wzzc-dev/moui@0.10.4",
+  "wzzc-dev/moui@0.10.5",
 }
 
 readme = "README.md"

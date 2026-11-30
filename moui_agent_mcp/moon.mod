@@ -2,13 +2,13 @@ name = "wzzc-dev/moui_agent_mcp"
 
 preferred_target = "native"
 
-version = "0.10.4"
+version = "0.10.5"
 
 license = "Apache-2.0"
 
 import {
-  "wzzc-dev/moui@0.10.4",
-  "wzzc-dev/moui_agent@0.10.4",
+  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui_agent@0.10.5",
   "moonbitlang/async@0.22.5",
 }
 

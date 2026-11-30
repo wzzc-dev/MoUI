@@ -5,6 +5,6 @@ version = "0.1.0"
 preferred_target = "native"
 
 import {
-  "wzzc-dev/moui@0.10.4",
+  "wzzc-dev/moui@0.10.5",
   "examples/hot_reload_widgets@0.1.0",
 }

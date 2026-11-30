@@ -7,8 +7,8 @@ preferred_target = "native"
 supported_targets = "native"
 
 import {
-  "wzzc-dev/moui@0.10.4",
-  "wzzc-dev/moui_3d@0.10.4",
+  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui_3d@0.10.5",
   "Milky2018/wgpu_mbt@0.16.2",
 }
 

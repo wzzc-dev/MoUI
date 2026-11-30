@@ -1,13 +1,13 @@
 name = "wzzc-dev/moui_wgpu_renderer"
 
-version = "0.10.4"
+version = "0.10.5"
 
 preferred_target = "native"
 
 supported_targets = "native"
 
 import {
-  "wzzc-dev/moui@0.10.4",
+  "wzzc-dev/moui@0.10.5",
   "Milky2018/wgpu_mbt@0.16.2",
   "mizchi/image@0.5.0",
   "moonbitlang/x@0.5.6",

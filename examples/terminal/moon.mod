@@ -6,7 +6,7 @@ preferred_target = "native"
 
 import {
   "moonbitlang/async@0.22.5",
-  "wzzc-dev/moui@0.10.4",
-  "wzzc-dev/moui_terminal@0.10.4",
-  "wzzc-dev/moui_skia_renderer@0.10.4",
+  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui_terminal@0.10.5",
+  "wzzc-dev/moui_skia_renderer@0.10.5",
 }

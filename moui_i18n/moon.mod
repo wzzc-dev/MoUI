@@ -2,7 +2,7 @@ name = "wzzc-dev/moui_i18n"
 
 preferred_target = "native"
 
-version = "0.10.4"
+version = "0.10.5"
 
 repository = "https://github.com/wzzc-dev/MoUI.git"
 
