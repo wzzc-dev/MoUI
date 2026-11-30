@@ -43,6 +43,11 @@
               ]
             },
             {
+              "name": "ellipsis",
+              "enc": "bool",
+              "path": "ellipsis"
+            },
+            {
               "name": "variant",
               "enc": "enum",
               "path": "variant",
@@ -233,6 +238,11 @@
             {
               "name": "wrap",
               "expr": "wrap"
+            },
+            {
+              "name": "ellipsis",
+              "enc": "bool",
+              "path": "ellipsis"
             }
           ]
         },
@@ -1087,10 +1097,24 @@
         },
         "paint": {
           "kind": "exact",
-          "bare": {
-            "enc": "bool",
-            "path": "shows_indicator"
-          }
+          "record": "ScrollContainer.paint",
+          "fields": [
+            {
+              "name": "shows_indicator",
+              "enc": "bool",
+              "path": "shows_indicator"
+            },
+            {
+              "name": "indicator_inset",
+              "enc": "double",
+              "path": "indicator_inset"
+            },
+            {
+              "name": "indicator_width",
+              "enc": "double",
+              "path": "indicator_width"
+            }
+          ]
         },
         "semantics": {
           "kind": "exact",

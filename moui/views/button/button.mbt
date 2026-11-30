@@ -5,6 +5,10 @@
 /// center, the usual button look; a list row that has to read as a column of
 /// left-aligned labels (a tree row, a menu row) passes `TextStart`.
 ///
+/// `ellipsis=true` shortens a label that does not fit the button frame at a
+/// grapheme boundary and appends `…`, instead of letting the renderer clip it.
+/// The semantics label still carries the full text.
+///
 /// `width`/`height` are optional overrides. Omitted, the button hugs its
 /// content horizontally and takes `theme.layout_scale.control_height`
 /// vertically, so a preset (Minimal 40, Desktop 32) moves every control
@@ -19,6 +23,7 @@ pub fn[Msg] button(
   width? : Double,
   height? : Double,
   label_align~ : @core.TextAlign = TextCenter,
+  ellipsis~ : Bool = false,
 ) -> @core.View[Msg] {
   button_control(
     text~,
@@ -32,6 +37,7 @@ pub fn[Msg] button(
     leading_icon=icon,
     on_click~,
     label_align~,
+    ellipsis~,
   )
 }
 
@@ -47,6 +53,7 @@ fn[Msg] button_control(
   kind~ : String = "Button",
   key~ : String? = None,
   label_align~ : @core.TextAlign = TextCenter,
+  ellipsis~ : Bool = false,
 ) -> @core.View[Msg] {
   @core.View::from_node(
     Button::{
@@ -57,6 +64,7 @@ fn[Msg] button_control(
       style,
       leading_icon,
       label_align,
+      ellipsis,
       has_on_click: on_click is Some(_),
       kind,
       key,
@@ -85,6 +93,7 @@ priv struct Button {
   style : @style.ButtonStyle?
   leading_icon : @style.IconName?
   label_align : @core.TextAlign
+  ellipsis : Bool
   has_on_click : Bool
   kind : String
   key : String?
@@ -317,10 +326,21 @@ impl @core.ViewNode for Button with fn paint(self, ctx) {
     }
     None => ()
   }
+  let rendered = if self.ellipsis {
+    @text.text_fit_ellipsis(
+      ctx.text_system,
+      self.text,
+      font,
+      text_frame.size.width,
+      direction=ctx.environment.layout_direction,
+    )
+  } else {
+    self.text
+  }
   commands.push(
     DrawText(
       @core.TextRun::new(
-        text=self.text,
+        text=rendered,
         frame=text_frame,
         font~,
         color=foreground,

@@ -7,8 +7,9 @@
 /// clipping. An explicit `width~`/`height~` is a minimum box, not a clamp —
 /// text that does not fit still grows it.
 ///
-/// Single line (default): the string never breaks; renderers clip glyphs to the
-/// run frame.
+/// Single line (default): the string never breaks. With `ellipsis=true`, a
+/// string wider than its frame is shortened at a grapheme boundary and ends
+/// with `…`; otherwise renderers clip glyphs to the run frame.
 ///
 /// `wrap=true`: the line width is the incoming layout constraint, or the
 /// explicit `width~` when given (the constraint may only narrow it). The string
@@ -24,9 +25,18 @@ pub fn[Msg] text(
   height~ : Double = 0.0,
   align~ : @core.TextAlign = TextCenter,
   wrap~ : Bool = false,
+  ellipsis~ : Bool = false,
 ) -> @core.View[Msg] {
   let size = @core.Size::new(width~, height~)
-  @core.View::from_node(Text::{ text, role, theme, size, align, wrap, })
+  @core.View::from_node(Text::{
+    text,
+    role,
+    theme,
+    size,
+    align,
+    wrap,
+    ellipsis,
+  })
 }
 
 ///|
@@ -37,6 +47,7 @@ priv struct Text {
   size : @core.Size
   align : @core.TextAlign
   wrap : Bool
+  ellipsis : Bool
 }
 
 ///|
@@ -158,10 +169,21 @@ impl @core.ViewNode for Text with fn paint(self, context) {
     commands.push(PopClip)
     @core.ViewPaintPlan::commands(commands)
   } else {
+    let rendered = if self.ellipsis {
+      text_fit_ellipsis(
+        context.text_system,
+        self.text,
+        font,
+        context.frame.size.width,
+        direction=context.environment.layout_direction,
+      )
+    } else {
+      self.text
+    }
     @core.ViewPaintPlan::commands([
       DrawText(
         @core.TextRun::new(
-          text=self.text,
+          text=rendered,
           frame=context.frame,
           font~,
           color~,

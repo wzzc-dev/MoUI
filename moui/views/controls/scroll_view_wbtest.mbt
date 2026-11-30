@@ -769,11 +769,11 @@ test "scrollbar thumb and hit region derive from one track" {
     child_size,
     scroll_test_band_point(y=0.0),
   ).unwrap()
-  // 20 + 100 - 4 (edge inset) - 3 (thumb width)
-  assert_true(thumb.origin.x == 113.0)
+  // 20 + 100 - 1 (edge inset) - 3 (thumb width)
+  assert_true(thumb.origin.x == 116.0)
   assert_true(thumb.size.width == 3.0)
-  assert_true(thumb.origin.y == 14.0)
-  assert_true(scroll_test_close(left=thumb.size.height, right=76.8))
+  assert_true(thumb.origin.y == 11.0)
+  assert_true(scroll_test_close(left=thumb.size.height, right=79.2))
   let at_tail = scroll_indicator_thumb(
     frame,
     child_size,
@@ -782,12 +782,12 @@ test "scrollbar thumb and hit region derive from one track" {
   // The thumb spans the track: its bottom lands on the track end, which is the
   // frame bottom minus the same edge inset the track starts from.
   assert_true(
-    scroll_test_close(left=at_tail.origin.y + at_tail.size.height, right=206.0),
+    scroll_test_close(left=at_tail.origin.y + at_tail.size.height, right=209.0),
   )
   // The grab region still reaches 9px left of the track, reproducing the
   // previous hardcoded 16px hit box without restating the thumb geometry.
   assert_true(
-    scroll_indicator_track_x(frame) - scroll_indicator_hit_inset() == 104.0,
+    scroll_indicator_track_x(frame) - scroll_indicator_hit_inset() == 107.0,
   )
   let view : @core.View[Unit] = scroll_container(
     child=scroll_test_rect(width=100.0, height=500.0),
@@ -801,14 +801,14 @@ test "scrollbar thumb and hit region derive from one track" {
   )
   let on_bar = view.event(
     scroll_test_event_context(
-      event=scroll_test_pointer(x=84.0, y=50.0, phase=Down),
+      event=scroll_test_pointer(x=87.0, y=50.0, phase=Down),
       child_frames=layout.child_frames,
     ),
   )
   assert_true(on_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()))
   let left_of_bar = view.event(
     scroll_test_event_context(
-      event=scroll_test_pointer(x=83.0, y=50.0, phase=Down),
+      event=scroll_test_pointer(x=86.0, y=50.0, phase=Down),
       child_frames=layout.child_frames,
     ),
   )
@@ -818,6 +818,42 @@ test "scrollbar thumb and hit region derive from one track" {
   assert_true(
     left_of_bar.state.unwrap().read_slot(scroll_drag_state_slot()).active,
   )
+}
+
+///|
+test "scrollbar idles lighter and darkens while grabbed" {
+  let theme = @core.Theme::neutral()
+  let idle = scroll_indicator_color(theme, false)
+  let active = scroll_indicator_color(theme, true)
+  assert_true(idle.r > active.r)
+  assert_true(idle.g > active.g)
+  assert_true(idle.b > active.b)
+  assert_true(idle.a < active.a)
+  let frame = @core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0)
+  let child_size = @core.Size::new(width=100.0, height=500.0)
+  let idle_commands = scroll_indicator_commands(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+    theme~,
+  )
+  let active_commands = scroll_indicator_commands(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+    active=true,
+    theme~,
+  )
+  match (idle_commands[0], active_commands[0]) {
+    (
+      @core.FillRoundedRectBrush(_, @core.Brush::Solid(idle_color)),
+      @core.FillRoundedRectBrush(_, @core.Brush::Solid(active_color)),
+    ) => {
+      assert_true(idle_color.r > active_color.r)
+      assert_true(idle_color.a < active_color.a)
+    }
+    _ => fail("expected solid scrollbar brushes")
+  }
 }
 
 ///|
@@ -1006,5 +1042,52 @@ test "fling physics: decay, stop threshold, and edge band hand-off" {
       @core.Point::new(x=0.0, y=50.0),
       now_ms=100.0 + scroll_fling_max_duration_ms() + 1.0,
     ),
+  )
+}
+
+///|
+test "scrollbar honours a custom edge inset and thumb width" {
+  let frame = @core.Rect::new(x=20.0, y=10.0, width=100.0, height=200.0)
+  let child_size = @core.Size::new(width=100.0, height=500.0)
+  let thumb = scroll_indicator_thumb(
+    frame,
+    child_size,
+    scroll_test_band_point(y=0.0),
+    indicator_inset=1.0,
+    indicator_width=8.0,
+  ).unwrap()
+  // 20 + 100 - 1 (edge inset) - 8 (thumb width)
+  assert_true(thumb.origin.x == 111.0)
+  assert_true(thumb.size.width == 8.0)
+  // The track starts one pixel below the frame top.
+  assert_true(thumb.origin.y == 11.0)
+  let view : @core.View[Unit] = scroll_container(
+    child=scroll_test_rect(width=100.0, height=500.0),
+    viewport=Some(@core.Size::new(width=100.0, height=100.0)),
+    shows_indicator=true,
+    indicator_inset=1.0,
+    indicator_width=8.0,
+  )
+  let layout = view.layout(
+    scroll_test_layout_context(
+      child_size=@core.Size::new(width=100.0, height=500.0),
+    ),
+  )
+  // Track x is 91, so the 9px grab region starts at 82.
+  let on_bar = view.event(
+    scroll_test_event_context(
+      event=scroll_test_pointer(x=82.0, y=50.0, phase=Down),
+      child_frames=layout.child_frames,
+    ),
+  )
+  assert_true(on_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()))
+  let left_of_bar = view.event(
+    scroll_test_event_context(
+      event=scroll_test_pointer(x=81.0, y=50.0, phase=Down),
+      child_frames=layout.child_frames,
+    ),
+  )
+  assert_false(
+    left_of_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()),
   )
 }

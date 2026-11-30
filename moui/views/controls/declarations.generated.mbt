@@ -28,7 +28,11 @@ impl @core.ViewNode for ScrollContainer with fn declaration(self) {
       ]),
     ),
     paint=@common.view_exact_channel(
-      @core.DeclarationKey::bool(self.shows_indicator),
+      @common.view_record_key("ScrollContainer.paint", [
+        ("shows_indicator", @core.DeclarationKey::bool(self.shows_indicator)),
+        ("indicator_inset", @core.DeclarationKey::double(self.indicator_inset)),
+        ("indicator_width", @core.DeclarationKey::double(self.indicator_width)),
+      ]),
     ),
     semantics=@common.view_exact_channel(
       @core.DeclarationKey::bool(self.scrollable),
