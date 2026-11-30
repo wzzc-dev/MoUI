@@ -822,8 +822,9 @@ test "scrollbar thumb and hit region derive from one track" {
 
 ///|
 test "scrollbar idles lighter and darkens while grabbed" {
-  let idle = scroll_indicator_color(false)
-  let active = scroll_indicator_color(true)
+  let theme = @core.Theme::neutral()
+  let idle = scroll_indicator_color(theme, false)
+  let active = scroll_indicator_color(theme, true)
   assert_true(idle.r > active.r)
   assert_true(idle.g > active.g)
   assert_true(idle.b > active.b)
@@ -834,12 +835,14 @@ test "scrollbar idles lighter and darkens while grabbed" {
     frame,
     child_size,
     scroll_test_band_point(y=0.0),
+    theme~,
   )
   let active_commands = scroll_indicator_commands(
     frame,
     child_size,
     scroll_test_band_point(y=0.0),
     active=true,
+    theme~,
   )
   match (idle_commands[0], active_commands[0]) {
     (
