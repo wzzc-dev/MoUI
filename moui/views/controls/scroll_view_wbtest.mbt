@@ -769,11 +769,11 @@ test "scrollbar thumb and hit region derive from one track" {
     child_size,
     scroll_test_band_point(y=0.0),
   ).unwrap()
-  // 20 + 100 - 4 (edge inset) - 3 (thumb width)
-  assert_true(thumb.origin.x == 113.0)
+  // 20 + 100 - 1 (edge inset) - 3 (thumb width)
+  assert_true(thumb.origin.x == 116.0)
   assert_true(thumb.size.width == 3.0)
-  assert_true(thumb.origin.y == 14.0)
-  assert_true(scroll_test_close(left=thumb.size.height, right=76.8))
+  assert_true(thumb.origin.y == 11.0)
+  assert_true(scroll_test_close(left=thumb.size.height, right=79.2))
   let at_tail = scroll_indicator_thumb(
     frame,
     child_size,
@@ -782,12 +782,12 @@ test "scrollbar thumb and hit region derive from one track" {
   // The thumb spans the track: its bottom lands on the track end, which is the
   // frame bottom minus the same edge inset the track starts from.
   assert_true(
-    scroll_test_close(left=at_tail.origin.y + at_tail.size.height, right=206.0),
+    scroll_test_close(left=at_tail.origin.y + at_tail.size.height, right=209.0),
   )
   // The grab region still reaches 9px left of the track, reproducing the
   // previous hardcoded 16px hit box without restating the thumb geometry.
   assert_true(
-    scroll_indicator_track_x(frame) - scroll_indicator_hit_inset() == 104.0,
+    scroll_indicator_track_x(frame) - scroll_indicator_hit_inset() == 107.0,
   )
   let view : @core.View[Unit] = scroll_container(
     child=scroll_test_rect(width=100.0, height=500.0),
@@ -801,14 +801,14 @@ test "scrollbar thumb and hit region derive from one track" {
   )
   let on_bar = view.event(
     scroll_test_event_context(
-      event=scroll_test_pointer(x=84.0, y=50.0, phase=Down),
+      event=scroll_test_pointer(x=87.0, y=50.0, phase=Down),
       child_frames=layout.child_frames,
     ),
   )
   assert_true(on_bar.state.unwrap().read_slot(scroll_indicator_drag_slot()))
   let left_of_bar = view.event(
     scroll_test_event_context(
-      event=scroll_test_pointer(x=83.0, y=50.0, phase=Down),
+      event=scroll_test_pointer(x=86.0, y=50.0, phase=Down),
       child_frames=layout.child_frames,
     ),
   )

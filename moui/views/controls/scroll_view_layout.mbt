@@ -6,7 +6,7 @@ pub fn[Msg] scroll_container(
   on_scroll~ : ((@core.Point) -> Msg)? = None,
   request? : @core.ScrollRequest,
   shows_indicator~ : Bool = false,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
   kind~ : String = "Scroll",
   key~ : String? = None,
@@ -828,7 +828,7 @@ fn[Msg] scroll_container_semantics_action(
 /// thumb's thickness, so a host can pull the bar flush or widen it for touch.
 fn scroll_indicator_track_x(
   frame : @core.Rect,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
 ) -> Double {
   frame.origin.x + frame.size.width - indicator_inset - indicator_width
@@ -843,7 +843,7 @@ fn scroll_indicator_hit_inset() -> Double {
 ///|
 fn scroll_indicator_track_height(
   viewport_axis : Double,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
 ) -> Double {
   @common.view_max_double(1.0, viewport_axis - 2.0 * indicator_inset)
 }
@@ -853,7 +853,7 @@ fn scroll_indicator_thumb(
   frame : @core.Rect,
   child_size : @core.Size,
   offset : @core.Point,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
 ) -> @core.Rect? {
   let viewport_height = frame.size.height
@@ -890,7 +890,7 @@ fn scroll_indicator_commands(
   frame : @core.Rect,
   child_size : @core.Size,
   offset : @core.Point,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
 ) -> Array[@core.DrawCommand] {
   match
@@ -916,7 +916,7 @@ fn scroll_indicator_commands(
 fn scroll_indicator_handles_event(
   ctx : @core.ViewEventContext,
   event : @core.PointerEvent,
-  indicator_inset~ : Double = 4.0,
+  indicator_inset~ : Double = 1.0,
   indicator_width~ : Double = 3.0,
 ) -> Bool {
   ctx.state.read_slot(scroll_indicator_drag_slot()) ||
