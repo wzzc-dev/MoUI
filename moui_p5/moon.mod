@@ -1,11 +1,11 @@
 name = "wzzc-dev/moui_p5"
 
-version = "0.10.5"
+version = "0.10.6"
 
 preferred_target = "native"
 
 import {
-  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui@0.10.6",
   "moonbitlang/async@0.22.5",
 }
 

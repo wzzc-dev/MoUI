@@ -1,11 +1,11 @@
 name = "wzzc-dev/moui_terminal"
 
-version = "0.10.5"
+version = "0.10.6"
 
 preferred_target = "native"
 
 import {
-  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui@0.10.6",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"

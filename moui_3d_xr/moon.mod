@@ -1,14 +1,14 @@
 name = "wzzc-dev/moui_3d_xr"
 
-version = "0.10.5"
+version = "0.10.6"
 
 preferred_target = "native"
 
 supported_targets = "+native+wasm-gc+wasm"
 
 import {
-  "wzzc-dev/moui@0.10.5",
-  "wzzc-dev/moui_3d@0.10.5",
+  "wzzc-dev/moui@0.10.6",
+  "wzzc-dev/moui_3d@0.10.6",
 }
 
 license = "Apache-2.0"

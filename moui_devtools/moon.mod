@@ -1,12 +1,12 @@
 name = "wzzc-dev/moui_devtools"
 
-version = "0.10.5"
+version = "0.10.6"
 
 license = "Apache-2.0"
 
 import {
   "moonbitlang/x@0.5.6",
-  "wzzc-dev/moui@0.10.5",
+  "wzzc-dev/moui@0.10.6",
 }
 
 description = "Repo-local MoUI inspector snapshot summaries and debug formatters"
