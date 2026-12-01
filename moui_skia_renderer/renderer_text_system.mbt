@@ -161,12 +161,11 @@ fn skia_native_paragraph_layout_result(
     ) {
     None => None
     Some(paragraph) => {
-      let offsets = skia_utf8_char_offsets(input.text)
-      let lines = skia_paragraph_line_metrics(
-        input.text,
-        paragraph,
-        skia_utf16_char_offsets(input.text),
-      )
+      // `getRectsForRange` indexes UTF-16 code units: passing UTF-8 byte
+      // offsets makes every range that starts past the first multi-byte
+      // character empty, which pins the caret of CJK text to the line origin.
+      let offsets = skia_utf16_char_offsets(input.text)
+      let lines = skia_paragraph_line_metrics(input.text, paragraph, offsets)
       if lines.is_empty() {
         return None
       }
@@ -179,7 +178,10 @@ fn skia_native_paragraph_layout_result(
       if caret_rects.length() != input.text.to_array().length() + 1 {
         return None
       }
-      let all_text_boxes = paragraph.text_boxes_utf8(0, text_bytes.length())
+      let all_text_boxes = paragraph.text_boxes_utf8(
+        0,
+        offsets[offsets.length() - 1],
+      )
       if all_text_boxes.is_empty() {
         return None
       }
@@ -239,8 +241,8 @@ fn skia_primary_paragraph_family(font : @core.FontSpec) -> Bytes {
 fn skia_paragraph_line_metrics(
   text : String,
   paragraph : @skia_native.Paragraph,
-  // SkParagraph line metric indices are UTF-16 code units, not the UTF-8
-  // byte offsets the rect/hit APIs use; callers must pass
+  // SkParagraph reports line metrics and rect ranges in UTF-16 code units,
+  // while the paragraph is built from UTF-8 bytes; callers must pass
   // `skia_utf16_char_offsets(text)`.
   line_offsets : Array[Int32],
 ) -> Array[@core.TextParagraphLineMetrics] {
@@ -313,22 +315,22 @@ fn skia_paragraph_caret_rect_at(
   index : Int32,
 ) -> @core.Rect {
   let line = skia_paragraph_line_for_char_index(lines, index)
-  let start_byte = offsets[index.clamp(min=0, max=offsets.length() - 1)]
-  let end_byte = if index + 1 < offsets.length() {
+  let start_offset = offsets[index.clamp(min=0, max=offsets.length() - 1)]
+  let end_offset = if index + 1 < offsets.length() {
     offsets[index + 1]
   } else {
-    start_byte
+    start_offset
   }
-  let boxes = if end_byte > start_byte {
-    paragraph.text_boxes_utf8(start_byte, end_byte)
-  } else if start_byte > 0 {
-    paragraph.text_boxes_utf8(offsets[(index - 1).max(0)], start_byte)
+  let boxes = if end_offset > start_offset {
+    paragraph.text_boxes_utf8(start_offset, end_offset)
+  } else if start_offset > 0 {
+    paragraph.text_boxes_utf8(offsets[(index - 1).max(0)], start_offset)
   } else {
     []
   }
   let x = if boxes.is_empty() {
     line.origin.x
-  } else if end_byte > start_byte {
+  } else if end_offset > start_offset {
     boxes[0].left.to_double()
   } else {
     boxes[boxes.length() - 1].right.to_double()
