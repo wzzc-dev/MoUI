@@ -1,0 +1,81 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/design"
+
+// Values
+pub fn apply_control_patch(String, ControlSpans, Double, Double, Double, Double) -> String
+
+pub fn apply_number_patch(String, Int32, Int32, String) -> String
+
+pub fn apply_text_patch(String, Int32, Int32, String) -> String
+
+pub fn double_literal(Double) -> String
+
+pub fn form_model_eq(FormModel, FormModel) -> Bool
+
+pub fn number_len(String, Int32) -> Int32
+
+pub fn parse_form(String) -> Result[ParsedForm, String]
+
+pub fn render_form(FormModel) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct ControlProps {
+  font_size : Int32
+  bold : Bool
+  text_color : String
+  back_color : String
+  align : String
+  visible : Bool
+  disabled : Bool
+  multiline : Bool
+  placeholder : String
+  password : Bool
+}
+pub fn ControlProps::default() -> Self
+pub fn ControlProps::equal(Self, Self) -> Bool
+pub fn ControlProps::not_equal(Self, Self) -> Bool
+
+pub(all) struct ControlSpans {
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+  text : Int32
+}
+
+pub(all) struct FormControl {
+  kind : FormKind
+  text : String
+  handler : String?
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+  props : ControlProps
+}
+
+pub(all) enum FormKind {
+  FkText
+  FkButton
+  FkTextField
+  FkCheckBox
+  FkImage
+}
+
+pub(all) struct FormModel {
+  stage_width : Double
+  stage_height : Double
+  controls : Array[FormControl]
+}
+
+pub(all) struct ParsedForm {
+  model : FormModel
+  spans : Array[ControlSpans]
+}
+
+// Type aliases
+
+// Traits

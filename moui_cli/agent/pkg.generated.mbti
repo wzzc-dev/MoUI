@@ -1,0 +1,284 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/agent"
+
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli",
+  "wzzc-dev/moui_cli/project",
+}
+
+// Values
+pub fn agent_capabilities_outcome() -> @moui_cli.CliOutcome
+
+pub fn agent_check_failure_code(AgentCheck) -> AgentErrorCode
+
+pub fn agent_check_from_doctor(@project.DoctorCheck) -> AgentCheck
+
+pub fn agent_check_json(AgentCheck) -> @json.Json
+
+pub fn agent_check_status_from_doctor(@project.DoctorStatus) -> String
+
+pub fn agent_copy_generated_files(String, Array[String], String) -> Result[Unit, String]
+
+pub fn agent_describe_error_from_inspect(@moui_cli.CliOutcome, Bool) -> @moui_cli.CliOutcome
+
+pub fn agent_describe_label_counts(Array[@json.Json]) -> Map[String, Int32]
+
+pub fn agent_describe_node_json(@json.Json) -> @json.Json
+
+pub fn agent_describe_summary_json(@json.Json, Int32, Int32) -> @json.Json
+
+pub fn agent_describe_target_json(@json.Json, Map[String, Int32]) -> @json.Json?
+
+pub fn agent_describe_usage() -> String
+
+pub fn agent_drive_error_for(String) -> AgentErrorCode
+
+pub fn agent_drive_error_message(@json.Json) -> String
+
+pub fn agent_drive_failure_with_report(@json.Json, String, @json.Json?, Bool) -> @moui_cli.CliOutcome
+
+pub fn agent_drive_is_object(@json.Json) -> Bool
+
+pub fn agent_drive_node_id_valid(String) -> Bool
+
+pub fn agent_drive_number(@json.Json, String) -> Double?
+
+pub fn agent_drive_screenshot_name_valid(String) -> Bool
+
+pub fn agent_drive_semantic_id_valid(String) -> Bool
+
+pub fn agent_drive_usage() -> String
+
+pub fn agent_drive_validate_action(@json.Json, String) -> Result[Unit, String]
+
+pub fn agent_drive_validate_assert(@json.Json, String) -> Result[Unit, String]
+
+pub fn agent_drive_validate_screenshot(@json.Json, String) -> Result[Unit, String]
+
+pub fn agent_drive_validate_script(@json.Json) -> Result[Unit, String]
+
+pub fn agent_drive_validate_step(@json.Json, Int32) -> Result[Unit, String]
+
+pub fn agent_drive_validate_target(@json.Json, String) -> Result[Unit, String]
+
+pub fn agent_drive_validate_wait(@json.Json, String) -> Result[Unit, String]
+
+pub fn agent_error_code_from_name(String) -> AgentErrorCode
+
+pub fn agent_error_code_names() -> Array[String]
+
+pub fn agent_failure(String, AgentErrorCode, String, Bool, String, hint? : String) -> @moui_cli.CliOutcome
+
+pub fn agent_failure_with_body(String, AgentErrorCode, String, String, Map[String, @json.Json]) -> @moui_cli.CliOutcome
+
+pub fn agent_init_dir_entries(String) -> Result[Array[String], String]
+
+pub fn agent_inspect_drop_nodes(@json.Json) -> @json.Json
+
+pub fn agent_inspect_error_for(String) -> AgentErrorCode
+
+pub fn agent_inspect_filter_report(@json.Json, AgentInspectOptions) -> Result[@json.Json, String]
+
+pub fn agent_inspect_pick_fields(@json.Json, Array[String]) -> @json.Json
+
+pub fn agent_inspect_report_summary(@json.Json) -> String
+
+pub fn agent_inspect_section_selected(String, Array[String]) -> Bool
+
+pub fn agent_inspect_semantics_subtree(@json.Json, String) -> Result[@json.Json, String]
+
+pub fn agent_inspect_usage() -> String
+
+pub fn agent_json_error_message(String) -> String?
+
+pub fn agent_json_field(@json.Json, String) -> @json.Json?
+
+pub fn agent_json_int_field(@json.Json, String) -> Int32?
+
+pub fn agent_json_int_or(@json.Json, String, Int32) -> Int32
+
+pub fn agent_json_nested_int(@json.Json, String, String) -> Int32?
+
+pub fn agent_json_nested_int_or(@json.Json, String, String, Int32) -> Int32
+
+pub fn agent_json_string_field(@json.Json, String) -> String?
+
+pub fn agent_process_check(String, String, Array[String], String, Int32) -> Result[AgentCheck, String]
+
+pub fn agent_project_json(String, String?, String?) -> @json.Json
+
+pub fn agent_screenshot_usage() -> String
+
+pub fn agent_success(String, @json.Json, Map[String, @json.Json]) -> @moui_cli.CliOutcome
+
+pub fn agent_test_collect_failures(String) -> (AgentTestSummary, Array[AgentTestFailure])
+
+pub fn agent_test_failure_json(AgentTestFailure) -> @json.Json
+
+pub fn agent_test_failure_line(String) -> AgentTestFailure?
+
+pub fn agent_test_parse_digits(String) -> Int32
+
+pub fn agent_test_summary_json(AgentTestSummary) -> @json.Json
+
+pub fn agent_test_summary_line(String) -> AgentTestSummary?
+
+pub fn agent_test_usage() -> String
+
+pub fn agent_truncate_detail(String, Int32) -> String
+
+pub fn agent_usage() -> String
+
+pub fn agent_validate_check_name(String) -> Bool
+
+pub fn agent_validate_check_selected(String, Array[String]) -> Bool
+
+pub fn agent_validate_error_for(String) -> AgentErrorCode
+
+pub fn agent_validate_outcome(ParsedAgentValidate, String, String, String?, Array[AgentCheck]) -> @moui_cli.CliOutcome
+
+pub fn agent_validate_usage() -> String
+
+pub fn agent_wrap_failure(String, AgentErrorCode, @moui_cli.CliOutcome, Bool) -> @moui_cli.CliOutcome
+
+pub fn parse_agent_drive_args(Array[String], String) -> Result[ParsedAgentDrive, String]
+
+pub fn parse_agent_inspect_args(Array[String], String) -> Result[ParsedAgentInspect, String]
+
+pub fn parse_agent_test_args(Array[String], String) -> Result[ParsedAgentTest, String]
+
+pub fn parse_agent_validate_args(Array[String], String) -> Result[ParsedAgentValidate, String]
+
+pub fn run_agent_command(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_describe(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_drive(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_init(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_inspect(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_screenshot(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_test(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_agent_validate(Array[String], String) -> @moui_cli.CliOutcome
+
+// Errors
+
+// Types and methods
+pub(all) struct AgentCheck {
+  id : String
+  status : String
+  required : Bool
+  summary : String
+  detail : String
+  remediation : String
+}
+
+pub(all) struct AgentDriveOptions {
+  project_root : String
+  app_package : String
+  script : String
+  out : String
+  width : Int32
+  height : Int32
+  scale : Double
+  scheme : String
+  renderer : String
+  keep_temp : Bool
+}
+
+pub(all) enum AgentErrorCode {
+  InvalidArguments
+  ProjectNotFound
+  ProjectExists
+  MoonModMissing
+  AppPackageMissing
+  ProgramMissing
+  RendererDependencyMissing
+  ToolchainMissing
+  BuildFailed
+  TestFailed
+  InspectFailed
+  ScreenshotFailed
+  BaselineMismatch
+  DriveFailed
+  InternalError
+}
+pub fn AgentErrorCode::docs(Self) -> Array[String]
+pub fn AgentErrorCode::exit_code(Self) -> Int32
+pub fn AgentErrorCode::name(Self) -> String
+
+pub(all) struct AgentInspectOptions {
+  project_root : String
+  app_package : String
+  width : Int32
+  height : Int32
+  scale : Double
+  scheme : String
+  renderer : String
+  keep_temp : Bool
+  only : Array[String]
+  compact : Bool
+  node : String?
+}
+
+pub(all) struct AgentTestFailure {
+  package_name : String
+  file : String
+  line : Int32
+  name : String
+  detail : String
+}
+
+pub(all) struct AgentTestOptions {
+  project_root : String
+  app_package : String?
+  app_explicit : Bool
+  target : String
+  filter : String?
+}
+
+pub(all) struct AgentTestSummary {
+  total : Int32
+  passed : Int32
+  failed : Int32
+}
+
+pub(all) struct AgentValidateOptions {
+  project_root : String
+  app_package : String
+  platforms : Array[String]
+  checks : Array[String]
+}
+
+pub(all) struct ParsedAgentDrive {
+  help : Bool
+  json : Bool
+  options : AgentDriveOptions
+}
+
+pub(all) struct ParsedAgentInspect {
+  help : Bool
+  json : Bool
+  options : AgentInspectOptions
+}
+
+pub(all) struct ParsedAgentTest {
+  help : Bool
+  json : Bool
+  options : AgentTestOptions
+}
+
+pub(all) struct ParsedAgentValidate {
+  help : Bool
+  json : Bool
+  options : AgentValidateOptions
+}
+
+// Type aliases
+
+// Traits

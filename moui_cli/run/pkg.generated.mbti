@@ -1,0 +1,167 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/run"
+
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli",
+  "wzzc-dev/moui_cli/build",
+  "wzzc-dev/moui_cli/project",
+  "wzzc-dev/moui_cli/scaffold_plan",
+}
+
+// Values
+pub fn apply_config_overrides_run(RunOptions, @project.CliConfig) -> RunOptions
+
+pub fn build_options_from_run_options(RunOptions, String, String?) -> @build.BuildCommandOptions
+
+pub fn config_usage() -> String
+
+pub fn dev_hot_conflicts_with_web(Array[String]) -> Bool
+
+pub fn dev_hot_host_supported(@scaffold_plan.HostPlatform) -> Bool
+
+pub fn dev_int_option(String, String) -> Result[String, String]
+
+pub fn dev_runner_candidates(String, String?) -> Array[String]
+
+pub fn dev_runner_value(Array[String], String) -> String?
+
+pub fn dev_usage() -> String
+
+pub fn find_build_artifact(String, String, String) -> String
+
+pub fn follow_logs(String, @project.Device, String?, @scaffold_plan.HostPlatform) -> Result[Unit, String]
+
+pub fn inspect_default_path(String) -> String
+
+pub fn inspect_default_port(String) -> Int32?
+
+pub fn inspect_document_text(String) -> String
+
+pub fn inspect_read_file(String) -> String?
+
+pub fn inspect_source_text(ParsedInspect, String) -> String?
+
+pub fn inspect_usage() -> String
+
+pub fn install_on_device(String, @project.Device, String, @scaffold_plan.HostPlatform) -> Result[Unit, String]
+
+pub fn ios_simctl_launch(String, String, String, Array[String]) -> Result[Unit, String]
+
+pub fn is_hex_char(Char) -> Bool
+
+pub fn is_ios_simulator_udid(String) -> Bool
+
+pub fn launch_on_device(String, @project.Device, @project.MobileApp, @scaffold_plan.HostPlatform, Array[String]) -> Result[String, String]
+
+pub fn macos_dev_bundle_component(String) -> String
+
+pub fn macos_dev_bundle_dir(@build.DesktopFlow, String) -> String
+
+pub fn macos_dev_bundle_id(@build.DesktopFlow, String) -> String
+
+pub fn macos_dev_bundle_name(@build.DesktopFlow) -> String
+
+pub fn parse_config_args(Array[String]) -> Result[ParsedConfig, String]
+
+pub fn parse_dev_args(Array[String], String) -> Result[ParsedDev, String]
+
+pub fn parse_inspect_args(Array[String], String) -> Result[ParsedInspect, String]
+
+pub fn parse_run_args(Array[String], String, @scaffold_plan.HostPlatform) -> Result[ParsedRun, String]
+
+pub fn parse_test_args(Array[String], String) -> Result[ParsedTest, String]
+
+pub fn prepare_macos_dev_bundle(@build.DesktopFlow, String) -> Result[String, String]
+
+pub fn resolve_ios_sdk_override(String, @project.Device) -> String?
+
+pub fn resolve_target_device(RunOptions, String, @scaffold_plan.HostPlatform) -> Result[@project.Device, String]
+
+pub fn run_config(ParsedConfig, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_dev(ParsedDev) -> @moui_cli.CliOutcome
+
+pub fn run_inspect(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_result_to_json(String, String, @project.Device, String, String, @project.ProbeResult?) -> @json.Json
+
+pub fn run_result_to_text(String, String, @project.Device, String, String, @project.ProbeResult?) -> String
+
+pub fn run_run(ParsedRun, String, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_run_desktop(ParsedRun, String, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_run_desktop_web(ParsedRun, @build.DesktopFlow) -> @moui_cli.CliOutcome
+
+pub fn run_test(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_usage() -> String
+
+pub fn test_default_package(String) -> String?
+
+pub fn test_usage() -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct ParsedConfig {
+  help : Bool
+  json : Bool
+  action : String
+  key : String?
+  value : String?
+}
+
+pub(all) struct ParsedDev {
+  help : Bool
+  json : Bool
+  hot : Bool
+  project_root : String
+  runner : String?
+  runner_args : Array[String]
+}
+
+pub(all) struct ParsedInspect {
+  help : Bool
+  json : Bool
+  file : String?
+  port : Int32?
+  request_method : String
+}
+
+pub(all) struct ParsedRun {
+  help : Bool
+  json : Bool
+  platform : String
+  app : String
+  options : RunOptions?
+}
+
+pub(all) struct ParsedTest {
+  help : Bool
+  json : Bool
+  package_path : String?
+  target : String
+  project_root : String
+}
+
+pub(all) struct RunOptions {
+  app_config_path : String?
+  device : String?
+  renderer : String?
+  fallback_skia : Bool
+  prepare_only : Bool
+  build_only : Bool
+  no_build : Bool
+  no_install : Bool
+  no_launch : Bool
+  debug : Bool
+  filter : String?
+  verify : Bool
+  custom_args : Array[String]
+}
+
+// Type aliases
+
+// Traits

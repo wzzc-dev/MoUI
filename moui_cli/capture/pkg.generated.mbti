@@ -1,0 +1,148 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/capture"
+
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli",
+}
+
+// Values
+pub fn parse_screenshot_args(Array[String], String) -> Result[ParsedScreenshot, String]
+
+pub fn png_chunk_matches(Bytes, Int32, Bytes) -> Bool
+
+pub fn png_crc32(Bytes) -> UInt32
+
+pub fn png_decode_rgba(Bytes) -> Result[PngImage, String]
+
+pub fn png_encode_rgba(Int32, Int32, Int32, Bytes) -> Bytes raise
+
+pub fn png_paeth(Int32, Int32, Int32) -> Int32
+
+pub fn png_read_u32_be(Bytes, Int32) -> Int32
+
+pub fn png_unfilter_scanlines(Int32, Int32, Bytes) -> Result[Bytes, String]
+
+pub fn png_write_chunk(@buffer.Buffer, Bytes, Bytes) -> Unit
+
+pub fn png_write_signature(@buffer.Buffer) -> Unit
+
+pub fn run_screenshot(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn screenshot_app_exposes_program(String) -> Result[Bool, String]
+
+pub fn screenshot_cleanup(String, Bool) -> Unit
+
+pub fn screenshot_diff_from_images(PngImage, PngImage, Int32) -> ScreenshotDiffOutcome
+
+pub fn screenshot_diff_image(PngImage, PngImage) -> Bytes?
+
+pub fn screenshot_diff_json(ScreenshotDiff, String, String, String?) -> @json.Json
+
+pub fn screenshot_diff_message(ScreenshotDiff) -> String
+
+pub fn screenshot_diff_path(String) -> String
+
+pub fn screenshot_drive_helper_source() -> String
+
+pub fn screenshot_drive_script_source(String) -> String
+
+pub fn screenshot_find_module_root(String) -> String?
+
+pub fn screenshot_has_dependency(String, String) -> Bool
+
+pub fn screenshot_module_name(String) -> String?
+
+pub fn screenshot_moonbit_string_source(String) -> String
+
+pub fn screenshot_optional_double_json(Double?) -> @json.Json
+
+pub fn screenshot_optional_int_json(Int64?) -> @json.Json
+
+pub fn screenshot_output_png_path(String) -> String
+
+pub fn screenshot_package_c_stub() -> String
+
+pub fn screenshot_package_dir(String) -> String
+
+pub fn screenshot_package_main(String, drive? : Bool) -> String
+
+pub fn screenshot_package_moon_pkg(String) -> String
+
+pub fn screenshot_parse_double(StringView) -> Double?
+
+pub fn screenshot_parse_int(StringView) -> Int32?
+
+pub fn screenshot_read_meta(String) -> Result[(Int32, Int32, Int32), String]
+
+pub fn screenshot_resolve_target(String, String) -> Result[ScreenshotTarget, String]
+
+pub fn screenshot_usage() -> String
+
+pub fn screenshot_write_package(ScreenshotTarget, String, drive_script? : String?) -> Result[String, String]
+
+// Errors
+
+// Types and methods
+pub(all) struct ParsedScreenshot {
+  help : Bool
+  json : Bool
+  options : ScreenshotOptions
+}
+
+pub(all) struct PngImage {
+  width : Int32
+  height : Int32
+  pixels : Bytes
+}
+
+pub(all) struct ScreenshotDiff {
+  baseline_width : Int32
+  baseline_height : Int32
+  current_width : Int32
+  current_height : Int32
+  dimensions_match : Bool
+  matched : Bool
+  changed_pixels : Int64?
+  total_pixels : Int64?
+  changed_ratio : Double?
+  max_changed_pixels : Int32
+}
+
+pub(all) struct ScreenshotDiffOutcome {
+  diff : ScreenshotDiff
+  diff_png : Bytes?
+}
+
+pub(all) struct ScreenshotOptions {
+  project_root : String
+  app_package : String
+  out : String
+  width : Int32
+  height : Int32
+  scale : Double
+  scheme : String
+  renderer : String
+  keep_temp : Bool
+}
+
+pub(all) struct ScreenshotResult {
+  out : String
+  width : Int32
+  height : Int32
+  renderer : String
+  scheme : String
+}
+
+pub(all) struct ScreenshotTarget {
+  module_root : String
+  module_name : String
+  app_dir : String
+  app_relative : String
+  app_import : String
+}
+
+// Type aliases
+
+// Traits

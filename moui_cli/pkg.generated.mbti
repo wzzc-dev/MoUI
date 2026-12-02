@@ -1,13 +1,158 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "wzzc-dev/moui_cli"
 
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli/scaffold_plan",
+}
+
 // Values
-pub fn run_cli(Array[String], String) -> CliOutcome
+pub fn ancestor_holding_file(String, String) -> String?
+
+pub fn base_name(String) -> String
+
+pub fn basename(String) -> String
+
+pub fn canonical_path(String) -> String?
+
+pub fn cli_version() -> String
+
+pub fn cli_version_from_manifest(String) -> String
+
+pub fn collect_template_files(String, relative? : String) -> Result[Array[@scaffold_plan.PlannedFile], String]
+
+pub fn commit_staged_file_plan(String, String) -> Result[Unit, String]
+
+pub fn create_dir_if_missing(String) -> Result[Unit, String]
+
+pub fn detect_host_platform() -> @scaffold_plan.HostPlatform
+
+pub fn executable_names(String, @scaffold_plan.HostPlatform) -> Array[String]
+
+pub fn failed_outcome(String, Bool, String, exit_code? : Int32) -> CliOutcome
+
+pub fn find_executable_in_home(String, String?, @scaffold_plan.HostPlatform) -> String?
+
+pub fn find_in_path(String, @scaffold_plan.HostPlatform) -> String?
+
+pub fn first_executable(Array[String]) -> String?
+
+pub fn first_existing(Array[String]) -> String?
+
+pub fn flag_without_value(String?, String) -> Result[Unit, String]
+
+pub fn join_path(String, String) -> String
+
+pub fn json_exact_object(@json.Json, Array[String], Array[String], String) -> Result[Map[String, @json.Json], String]
+
+pub fn json_requested(Array[String]) -> Bool
+
+pub fn json_required_int(Map[String, @json.Json], String, String) -> Result[Int32, String]
+
+pub fn json_required_string(Map[String, @json.Json], String, String) -> Result[String, String]
+
+pub fn log_command(String, Array[String]) -> Unit
+
+pub fn log_info(String) -> Unit
+
+pub fn log_warn(String) -> Unit
+
+pub fn make_absolute(String, String) -> String
+
+pub fn make_executable(String) -> Result[Unit, String]
+
+pub fn mkdir_p(String) -> Result[Unit, String]
+
+pub fn moon_module_root(String) -> String?
+
+pub fn moon_workspace_root(String) -> String?
+
+pub fn normalized_path(String) -> String
+
+pub fn nul_terminated(String) -> Bytes
+
+pub fn option_parts(String) -> (String, String?)
+
+pub fn option_value(Array[String], Int32, String?, String) -> Result[(String, Int32), String]
+
+pub fn parent_dir(String) -> String
+
+pub fn path_entries(@scaffold_plan.HostPlatform) -> Array[String]
+
+pub fn path_is_absolute(String) -> Bool
+
+pub fn path_is_dir(String) -> Bool
+
+pub fn path_is_executable(String) -> Bool
+
+pub fn path_is_file(String) -> Bool
+
+pub fn path_is_nonempty_file(String) -> Bool
+
+pub fn path_is_symlink(String) -> Bool
+
+pub fn process_argv_to_bytes(Array[String]) -> FixedArray[Bytes]
+
+pub fn process_capture_path(String) -> String
+
+pub fn process_env_to_bytes(Array[(String, String)]) -> FixedArray[Bytes]
+
+pub fn process_exec_argv(Array[String], cwd? : String, env? : Array[(String, String)], timeout_ms? : Int32, capture? : Bool) -> Result[ProcessResult, String]
+
+pub fn process_nul_terminated_or_empty(String) -> Bytes
+
+pub fn process_tmp_dir() -> String
+
+pub fn project_search_roots(String) -> Array[String]
+
+pub fn read_file_bytes_optional(String) -> Bytes?
+
+pub fn read_file_string_optional(String) -> String?
+
+pub fn read_int32_le_from_bytes(Bytes, Int32) -> Int32
+
+pub fn relative_path_under(String, String) -> String
+
+pub fn remove_tree(String) -> Unit
+
+pub fn rename_path(String, String) -> Result[Unit, String]
+
+pub fn replace_file_atomic(String, Bytes) -> Result[Unit, String]
+
+pub fn resolve_path(String, String) -> String
+
+pub fn stage_file_plan(String, Array[@scaffold_plan.PlannedFile]) -> Result[String, String]
+
+pub fn stdout_outcome(String) -> CliOutcome
+
+pub fn test_temp_path(String) -> String
+
+pub fn validate_file_plan(Array[@scaffold_plan.PlannedFile]) -> Result[Unit, String]
+
+pub fn validate_relative_path(String) -> Result[Unit, String]
+
+pub fn window_package_root(String) -> String
+
+pub fn window_platform_root(String, String) -> String
+
+pub fn window_template_root(String, String) -> String
+
+pub fn write_file_bytes_result(String, Bytes) -> Result[Unit, String]
+
+pub fn write_file_plan_atomic(String, Array[@scaffold_plan.PlannedFile]) -> Result[Unit, String]
+
+pub fn write_stderr(String) -> Unit
 
 // Errors
 
 // Types and methods
 pub(all) struct CliOutcome {
+  exit_code : Int32
+  stdout : String
+  stderr : String
+}
+
+pub(all) struct ProcessResult {
   exit_code : Int32
   stdout : String
   stderr : String

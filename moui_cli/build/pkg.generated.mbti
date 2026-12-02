@@ -1,0 +1,371 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/build"
+
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli",
+  "wzzc-dev/moui_cli/project",
+  "wzzc-dev/moui_cli/scaffold_plan",
+}
+
+// Values
+pub fn android_libcxx_shared_path(String, String) -> String
+
+pub fn android_release_signing_block() -> String
+
+pub fn android_sdk_home() -> String
+
+pub fn apply_android_window_hosted_identity(String, @project.MobileApp, Int32, Int32, Bool, String) -> Result[Unit, String]
+
+pub fn apply_env_overrides(Array[(String, String)], Array[EnvOverride]) -> Array[(String, String)]
+
+pub fn apply_harmonyos_window_hosted_identity(String, @project.MobileApp, String) -> Result[Unit, String]
+
+pub fn apply_ios_window_hosted_identity(String, @project.MobileApp, String, String) -> Result[Unit, String]
+
+pub fn build_android(BuildAndroidOptions, @scaffold_plan.HostPlatform) -> Result[BuildResult, String]
+
+pub fn build_android_options_from_command(BuildCommandOptions, @project.MobileApp, @project.CliConfig) -> BuildAndroidOptions
+
+pub fn build_harmonyos(BuildHarmonyosOptions, @scaffold_plan.HostPlatform) -> Result[BuildResult, String]
+
+pub fn build_harmonyos_options_from_command(BuildCommandOptions, @project.MobileApp, @project.CliConfig) -> BuildHarmonyosOptions
+
+pub fn build_ios(BuildIosOptions, @scaffold_plan.HostPlatform) -> Result[BuildResult, String]
+
+pub fn build_ios_options_from_command(BuildCommandOptions, @project.MobileApp, @project.CliConfig) -> BuildIosOptions
+
+pub fn build_result_to_json(String, String, BuildResult) -> @json.Json
+
+pub fn build_result_to_text(String, String, BuildResult) -> String
+
+pub fn build_usage() -> String
+
+pub fn compile_ios_object(String, Array[String], String, String, String, Array[String]) -> Result[Unit, String]
+
+pub fn contains_flag(String, String) -> Bool
+
+pub fn copy_android_shared_libs(String, String, String, String) -> Result[Unit, String]
+
+pub fn copy_file(String, String) -> Result[Unit, String]
+
+pub fn copy_file_atomic(String, String) -> Result[Unit, String]
+
+pub fn copy_tree(String, String) -> Result[Unit, String]
+
+pub fn default_build_dir(String, String) -> String
+
+pub fn desktop_artifact_path(String, String, String, release? : Bool) -> String
+
+pub fn desktop_build_base(String) -> String
+
+pub fn desktop_build_once(DesktopFlow, @scaffold_plan.HostPlatform, release? : Bool) -> Result[String, String]
+
+pub fn desktop_build_result_json(String, String, String) -> @json.Json
+
+pub fn desktop_build_result_text(String, String, String) -> String
+
+pub fn desktop_entrypoint_candidates(String, renderer? : String) -> Result[Array[String], String]
+
+pub fn desktop_entrypoint_exists(String, String) -> Bool
+
+pub fn desktop_moon_invocation_for_root(String, DesktopTarget) -> (String, String)
+
+pub fn desktop_platform_supported(String) -> Bool
+
+pub fn find_deveco_hvigorw() -> String
+
+pub fn find_deveco_ohpm() -> String
+
+pub fn find_deveco_sdk_home(String) -> String
+
+pub fn find_existing_file(Array[String]) -> String?
+
+pub fn find_file_under(String, String, Int32) -> String?
+
+pub fn find_first_file_with_suffix(String, String) -> String
+
+pub fn find_harmonyos_sdk_home() -> String
+
+pub fn find_icudtl_data(DesktopFlow) -> String?
+
+pub fn find_ohos_toolchain(String) -> String
+
+pub fn first_link_dir(String) -> String
+
+pub fn generate_moonbit_c(String, String, String, String) -> Result[String, String]
+
+pub fn inject_harmonyos_signing_config(String, String) -> Result[Unit, String]
+
+pub fn ios_codesign_args(identity~ : String, entitlements~ : String?, app~ : String) -> Array[String]
+
+pub fn ios_common_compile_flags(String, String, String, String, String, release? : Bool) -> Array[String]
+
+pub fn ios_find_tool(String, String) -> String
+
+pub fn ios_sdk_path(String) -> String
+
+pub fn locate_manifest_validator(String) -> String?
+
+pub fn locate_vcvarsall() -> Result[String, String]
+
+pub fn lookup_static_map(Array[(String, String)], String) -> String?
+
+pub fn moon_build_env() -> Array[(String, String)]
+
+pub fn moonbit_c_path(String, String, String) -> String
+
+pub fn msvc_build_overrides(String?, String?, wgpu_native_root? : String?) -> Result[Array[EnvOverride], String]
+
+pub fn msvc_capture_environment(String, arch? : String) -> Result[Array[(String, String)], String]
+
+pub fn msvc_resolve_zlib(String) -> Result[(String, String), String]
+
+pub fn msvc_zlib_lib_file(String) -> String?
+
+pub fn msvc_zlib_runtime_dll(String) -> String?
+
+pub fn normalize_moon_build_env(Array[(String, String)]) -> Array[(String, String)]
+
+pub fn options_fallback_allows_stub_link(Bool, String, String) -> Bool
+
+pub fn package_build_outcome(String, String, String, String, Bool) -> @moui_cli.CliOutcome
+
+pub fn package_build_requested(Array[String]) -> Bool
+
+pub fn package_build_usage() -> String
+
+pub fn package_linux_bundle(DesktopFlow, PackageBuildOptions, String, String, String, Bool) -> @moui_cli.CliOutcome
+
+pub fn package_macos_bundle(DesktopFlow, PackageBuildOptions, String, String, String, Bool) -> @moui_cli.CliOutcome
+
+pub fn package_web_bundle(DesktopFlow, PackageBuildOptions, String, String, Bool, String) -> @moui_cli.CliOutcome
+
+pub fn package_web_bundle_fallback(DesktopFlow, PackageBuildOptions, String, String, Bool) -> @moui_cli.CliOutcome
+
+pub fn package_windows_portable(DesktopFlow, PackageBuildOptions, String, String, String, Bool) -> @moui_cli.CliOutcome
+
+pub fn parse_build_args(Array[String], String, @scaffold_plan.HostPlatform) -> Result[ParsedBuild, String]
+
+pub fn parse_dotted_version(String) -> Array[Int32]
+
+pub fn parse_env_output(String) -> Array[(String, String)]
+
+pub fn parse_int(String) -> Result[Int32, String]
+
+pub fn parse_package_build_args(Array[String], String) -> Result[ParsedPackageBuild, String]
+
+pub fn patch_android_build_gradle(String, String, String, Int32, Int32, Int32, String) -> String
+
+pub fn patch_android_label_inline(String, String) -> String
+
+pub fn patch_android_manifest_label(String, String) -> String
+
+pub fn patch_android_release_signing(String) -> String
+
+pub fn patch_plist_string_value(String, String, String) -> String
+
+pub fn path_basename(String) -> String
+
+pub fn read_json5_object(String) -> Result[Map[String, @json.Json], String]
+
+pub fn resolve_android_ndk_home(String) -> String
+
+pub fn resolve_build_roots(BuildCommandOptions, @project.CliConfig) -> (String, String)
+
+pub fn resolve_desktop_flow(String, String, String, renderer? : String) -> Result[DesktopFlow, String]
+
+pub fn resolve_desktop_root(String, String, String, renderer? : String) -> Result[String, String]
+
+pub fn resolve_desktop_target(String, String, renderer? : String) -> Result[DesktopTarget, String]
+
+pub fn resolve_gradle_command(String) -> Result[(String, Array[String]), String]
+
+pub fn resolve_skia(String, String, String, String, Bool, Array[(String, String)]) -> Result[SkiaLink, String]
+
+pub fn run_build(ParsedBuild, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_build_desktop(ParsedBuild, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_build_internal(BuildCommandOptions, String, @scaffold_plan.HostPlatform, @project.MobileApp, @project.CliConfig) -> Result[BuildResult, String]
+
+pub fn run_package_build(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn runtime_extra_flags() -> Array[String]
+
+pub fn skia_resolve_env() -> Array[(String, String)]
+
+pub fn split_flags(String) -> Array[String]
+
+pub fn stage_android_window_hosted_project(String, String) -> Result[Unit, String]
+
+pub fn stage_harmonyos_window_hosted_project(String, String) -> Result[Unit, String]
+
+pub fn stage_ios_window_hosted_project(String, String) -> Result[Unit, String]
+
+pub fn strip_json5(String) -> String
+
+pub fn strip_native_artifact(String) -> Result[Unit, String]
+
+pub fn strip_trailing_cr(String) -> String
+
+pub fn update_json5_string_resource(String, String, String) -> Result[Unit, String]
+
+pub fn validate_package_manifest(String, String, String) -> String
+
+pub fn version_at_least(String, String) -> Bool
+
+pub fn vswhere_path() -> String
+
+pub fn windows_moon_env(String, @scaffold_plan.HostPlatform, wgpu_native_root? : String?) -> Result[Array[(String, String)], String]
+
+pub fn write_build_manifest(String, @project.MobileApp, BuildCommandOptions, BuildResult) -> Unit
+
+pub fn write_json_file(String, @json.Json) -> Result[Unit, String]
+
+pub fn write_rsp(String, String) -> Result[Unit, String]
+
+pub fn xcode_version_string() -> String
+
+pub fn xcrun_value(Array[String]) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct BuildAndroidOptions {
+  app : @project.MobileApp
+  workspace_root : String
+  skia_root : String
+  abi : String
+  compile_sdk : Int32
+  target_sdk : Int32
+  renderer : String
+  build_dir : String
+  output_apk : String
+  fallback_skia : Bool
+  prepare_only : Bool
+  release : Bool
+}
+
+pub(all) struct BuildCommandOptions {
+  app_config_path : String?
+  workspace_root : String
+  moui_root : String
+  skia_root : String
+  build_dir : String
+  output : String?
+  renderer : String?
+  fallback_skia : Bool
+  prepare_only : Bool
+  release : Bool
+  product_name : String?
+  abi : String?
+  compile_sdk : Int32?
+  target_sdk : Int32?
+  sdk : String?
+  arch : String?
+  deployment_target : String?
+  sdk_home : String?
+  hvigorw : String?
+  ohpm : String?
+  signing_config_file : String?
+  signing_identity : String?
+  provisioning_profile : String?
+  entitlements : String?
+}
+
+pub(all) struct BuildHarmonyosOptions {
+  app : @project.MobileApp
+  workspace_root : String
+  skia_root : String
+  arch : String
+  renderer : String
+  build_dir : String
+  output_hap : String
+  sdk_home : String?
+  hvigorw : String?
+  ohpm : String?
+  fallback_skia : Bool
+  prepare_only : Bool
+  signing_config_file : String?
+}
+
+pub(all) struct BuildIosOptions {
+  app : @project.MobileApp
+  product_name : String?
+  workspace_root : String
+  sdk : String
+  arch : String
+  deployment_target : String?
+  renderer : String
+  build_dir : String
+  output_app : String
+  fallback_skia : Bool
+  prepare_only : Bool
+  release : Bool
+  signing_identity : String?
+  provisioning_profile : String?
+  entitlements : String?
+}
+
+pub(all) struct BuildResult {
+  build_dir : String
+  output_artifact : String
+}
+
+pub(all) struct DesktopFlow {
+  app_root : String
+  build_base : String
+  package_path : String
+  target : DesktopTarget
+}
+
+pub(all) struct DesktopTarget {
+  platform : String
+  package_path : String
+  target : String
+}
+
+pub(all) enum EnvOverride {
+  SetEnv(String, String)
+  PrependPath(String, String)
+}
+
+pub(all) struct PackageBuildOptions {
+  output_dir : String?
+  name : String?
+  version : String
+  build_number : String
+  bundle_id : String?
+  icon : String?
+  renderer : String
+  release : Bool
+  allow_cross : Bool
+  no_build : Bool
+  dry_run : Bool
+}
+
+pub(all) struct ParsedBuild {
+  help : Bool
+  json : Bool
+  platform : String
+  app : String
+  options : BuildCommandOptions?
+}
+
+pub(all) struct ParsedPackageBuild {
+  help : Bool
+  json : Bool
+  platform : String
+  app : String
+  options : PackageBuildOptions
+}
+
+pub(all) struct SkiaLink {
+  stub_flags : String
+  link_flags : String
+}
+
+// Type aliases
+
+// Traits

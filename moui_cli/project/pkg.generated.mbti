@@ -1,0 +1,543 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_cli/project"
+
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_cli",
+  "wzzc-dev/moui_cli/scaffold_plan",
+}
+
+// Values
+pub fn add_platforms_to_project(AddPlatformOptions) -> Result[(Array[String], Array[String]), String]
+
+pub fn add_usage() -> String
+
+pub fn android_config_from_json(@json.Json) -> Result[AndroidConfig, String]
+
+pub fn android_config_to_json(AndroidConfig) -> @json.Json
+
+pub fn android_doctor_check(String, @scaffold_plan.HostPlatform, Bool) -> DoctorCheck
+
+pub fn android_gradle_command(String, @scaffold_plan.HostPlatform) -> (String, String)
+
+pub let android_window_hosted_activity : String
+
+pub fn apply_doctor_fixes(DoctorOptions) -> Result[Array[String], String]
+
+pub fn build_probe_result(Array[Observation]) -> ProbeResult
+
+pub fn check_evidence_ready(String, Array[String], @scaffold_plan.HostPlatform) -> Map[String, EvidenceStatus]
+
+pub fn cleanup_generated_project_validation(String) -> Unit
+
+pub fn cli_config_from_json(@json.Json) -> Result[CliConfig, String]
+
+pub fn cli_config_to_json(CliConfig) -> @json.Json
+
+pub fn config_dir(@scaffold_plan.HostPlatform) -> String
+
+pub fn config_get(CliConfig, String) -> Result[String, String]
+
+pub fn config_list_lines(CliConfig) -> Array[String]
+
+pub fn config_path(@scaffold_plan.HostPlatform) -> String
+
+pub fn config_set(CliConfig, String, String) -> Result[CliConfig, String]
+
+pub fn dedupe_observations(Array[Observation]) -> Array[Observation]
+
+pub fn default_android_config() -> AndroidConfig
+
+pub fn default_cli_config() -> CliConfig
+
+pub fn default_harmonyos_config() -> HarmonyosConfig
+
+pub fn default_ios_config() -> IosConfig
+
+pub fn default_paths_config() -> PathsConfig
+
+pub fn desktop_host_devices(String, @scaffold_plan.HostPlatform) -> Array[Device]
+
+pub fn detected_version(String, String) -> Array[Int32]?
+
+pub fn devices_usage() -> String
+
+pub fn doctor_check(String, DoctorStatus, Bool, String, detail? : String, remediation? : String) -> DoctorCheck
+
+pub fn doctor_check_json(DoctorCheck) -> @json.Json
+
+pub fn doctor_platforms(DoctorOptions, @scaffold_plan.HostPlatform) -> Result[Array[String], String]
+
+pub fn doctor_report_outcome(DoctorReport, Bool, fixes? : Array[String]) -> @moui_cli.CliOutcome
+
+pub fn doctor_usage() -> String
+
+pub fn ensure_readme_file(String) -> Result[String?, String]
+
+pub fn ensure_workspace_file(String) -> Result[String?, String]
+
+pub fn env_directory(Array[String]) -> String?
+
+pub fn evidence_status_to_text(Map[String, EvidenceStatus]) -> String
+
+pub fn find_executable(String, @scaffold_plan.HostPlatform) -> String?
+
+pub fn find_verify_artifact(String, String, String) -> String
+
+pub fn first_existing_file(Array[String]) -> String?
+
+pub fn first_numeric_version(String, start? : Int32) -> Array[Int32]?
+
+pub fn generate_project(@scaffold_plan.ProjectOptions) -> Result[Array[String], String]
+
+pub fn generate_project_with_validator(@scaffold_plan.ProjectOptions, (String) -> Result[Unit, String]) -> Result[Array[String], String]
+
+pub fn gradle_declared_version_floor(Array[Int32], String) -> Result[String, String]
+
+pub fn gradle_version_floor(String, String, @scaffold_plan.HostPlatform) -> Result[String, String]?
+
+pub fn gradle_wrapper_version(String) -> Array[Int32]?
+
+pub fn harmony_project_contract(String) -> Result[String, String]
+
+pub fn harmony_project_contract_text(String, String, String) -> Result[String, String]
+
+pub fn harmony_sdk_metadata(String) -> Result[(Int32, String, String), String]
+
+pub fn harmony_sdk_metadata_text(String) -> Result[(Int32, String), String]
+
+pub fn harmonyos_config_from_json(@json.Json) -> Result[HarmonyosConfig, String]
+
+pub fn harmonyos_config_to_json(HarmonyosConfig) -> @json.Json
+
+pub fn harmonyos_doctor_check(String, @scaffold_plan.HostPlatform, Bool) -> DoctorCheck
+
+pub fn has_valid_apple_sdk(String) -> Bool
+
+pub fn ios_config_from_json(@json.Json) -> Result[IosConfig, String]
+
+pub fn ios_config_to_json(IosConfig) -> @json.Json
+
+pub fn is_accepted_generated_by(String) -> Bool
+
+pub fn is_known_observation(String) -> Bool
+
+pub fn java_major_version(String) -> Int32?
+
+pub fn json_int(@json.Json?) -> Int32?
+
+pub fn last_paren_pair(String) -> (Int32, String)?
+
+pub fn list_all_devices(@scaffold_plan.HostPlatform) -> Array[Device]
+
+pub fn list_android_devices(@scaffold_plan.HostPlatform) -> Result[Array[Device], String]
+
+pub fn list_harmonyos_devices(@scaffold_plan.HostPlatform) -> Result[Array[Device], String]
+
+pub fn list_ios_devices(@scaffold_plan.HostPlatform) -> Result[Array[Device], String]
+
+pub fn merge_mobile_config_for_platforms(String?, @scaffold_plan.ProjectOptions) -> Result[String, String]
+
+pub fn merge_platform_lists(Array[String], Array[String]) -> Result[(Array[String], Array[String]), String]
+
+pub fn mobile_entrypoint_package(String, String, String) -> Result[String, String]
+
+pub fn mobile_numeric_dotted_version_at_least(String, Int32, Int32) -> Bool
+
+pub fn mobile_optional_string(Map[String, @json.Json], String, String) -> Result[String?, String]
+
+pub fn mobile_path_relative_to(String, String) -> Result[String, String]
+
+pub fn mobile_relative_path_from_normalized(String, String) -> Result[String, String]
+
+pub fn moonbit_doctor_check(@scaffold_plan.HostPlatform) -> DoctorCheck
+
+pub fn msvc_doctor_check(String, @scaffold_plan.HostPlatform, Bool) -> DoctorCheck
+
+pub fn msvc_zlib_root(String) -> String?
+
+pub fn ndk_revision(String) -> Array[Int32]?
+
+pub fn new_usage() -> String
+
+pub fn numeric_version_after(String, String) -> Array[Int32]?
+
+pub fn numeric_version_at(String, Int32) -> Array[Int32]?
+
+pub fn numeric_version_at_least(Array[Int32], Array[Int32]) -> Bool
+
+pub fn numeric_version_has_prefix(Array[Int32], Array[Int32]) -> Bool
+
+pub fn numeric_version_text(Array[Int32]) -> String
+
+pub fn optional_int(Map[String, @json.Json], String) -> Result[Int32?, String]
+
+pub fn optional_string(Map[String, @json.Json], String) -> Result[String?, String]
+
+pub fn package_manifest_json(PackageReportOptions) -> Result[@json.Json, String]
+
+pub fn package_manifest_outcome(PackageReportOptions, Bool) -> Result[@moui_cli.CliOutcome, String]
+
+pub fn package_output_kind(String) -> String
+
+pub fn package_platform_is_supported(String) -> Bool
+
+pub fn package_report_json(PackageReportOptions) -> Result[String, String]
+
+pub fn package_report_text(PackageReportOptions) -> Result[String, String]
+
+pub fn package_usage() -> String
+
+pub fn parse_adb_devices(String) -> Array[Device]
+
+pub fn parse_add_platform_args(Array[String], String) -> Result[ParsedAddPlatform, String]
+
+pub fn parse_devices_args(Array[String]) -> Result[ParsedDevices, String]
+
+pub fn parse_doctor_args(Array[String], String) -> Result[ParsedDoctor, String]
+
+pub fn parse_hdc_targets(String) -> Array[Device]
+
+pub fn parse_hilog_observations(String) -> Array[Observation]
+
+pub fn parse_log_line(String) -> Observation?
+
+pub fn parse_log_lines(String) -> Array[Observation]
+
+pub fn parse_logcat_observations(String) -> Array[Observation]
+
+pub fn parse_mobile_android(@json.Json, String) -> Result[MobileAndroid, String]
+
+pub fn parse_mobile_harmonyos(@json.Json, String) -> Result[MobileHarmonyos, String]
+
+pub fn parse_mobile_ios(@json.Json, String) -> Result[MobileIos, String]
+
+pub fn parse_new_args(Array[String], String, @scaffold_plan.HostPlatform) -> Result[ParsedNew, String]
+
+pub fn parse_oslog_observations(String) -> Array[Observation]
+
+pub fn parse_package_args(Array[String], String) -> Result[ParsedPackage, String]
+
+pub fn parse_simctl_list(String) -> Array[Device]
+
+pub fn parse_verify_args(Array[String], String, @scaffold_plan.HostPlatform) -> Result[ParsedVerify, String]
+
+pub fn paths_config_from_json(@json.Json) -> Result[PathsConfig, String]
+
+pub fn paths_config_to_json(PathsConfig) -> @json.Json
+
+pub fn platform_entrypoint_directory(String) -> String
+
+pub fn platform_files_for(@scaffold_plan.ProjectOptions, String) -> Result[Array[@scaffold_plan.PlannedFile], String]
+
+pub fn probe_android(Device, String, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
+
+pub fn probe_harmonyos(Device, String, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
+
+pub fn probe_ios(Device, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
+
+pub fn probe_java_floor(String) -> Result[String, String]
+
+pub fn probe_result_to_json(ProbeResult) -> @json.Json
+
+pub fn probe_result_to_text(ProbeResult) -> String
+
+pub fn probe_version_floor(String, DoctorProbeKind, String, Array[Int32], String) -> Result[String, String]
+
+pub fn probe_wait_after_launch(String, Device, Int32) -> Unit
+
+pub fn project_entrypoint_checks(String, Array[String]) -> Array[DoctorCheck]
+
+pub fn project_validation_stage(Int32) -> String
+
+pub fn property_version(String, String) -> Array[Int32]?
+
+pub fn read_build_provenance(String, String) -> (Bool?, String)
+
+pub fn read_config(@scaffold_plan.HostPlatform) -> Result[CliConfig, String]
+
+pub fn read_evidence_manifest(String, String, String) -> EvidenceStatus?
+
+pub fn read_mobile_app(String) -> Result[MobileApp, String]
+
+pub fn read_mobile_app_at(String) -> Result[MobileApp, String]
+
+pub fn read_project_manifest(String) -> Result[@scaffold_plan.ProjectManifest, String]
+
+pub fn required_string_array(Map[String, @json.Json], String) -> Result[Array[String], String]
+
+pub fn resolve_verify_device(VerifyOptions, String, @scaffold_plan.HostPlatform) -> Result[Device, String]
+
+pub fn run_add_platform(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_devices(ParsedDevices, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn run_doctor(DoctorOptions) -> Result[DoctorReport, String]
+
+pub fn run_doctor_command(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_doctor_probe(String, DoctorProbeKind) -> DoctorProbeResult
+
+pub fn run_generated_project_validation_stage(String, String, Int32) -> Result[Unit, String]
+
+pub fn run_new(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_package_command(Array[String], String) -> @moui_cli.CliOutcome
+
+pub fn run_verify(ParsedVerify, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn skia_doctor_check(String, Bool) -> DoctorCheck
+
+pub fn skipped_check(String, String) -> DoctorCheck
+
+pub fn stage_local_moui_validation_override(String) -> Result[Unit, String]
+
+pub fn stage_local_validation_package(String, String, String) -> Result[Unit, String]
+
+pub fn try_parse_int(String) -> Int32?
+
+pub fn valid_android_ndk(String) -> Bool
+
+pub fn valid_msvc_zlib_root(String) -> Bool
+
+pub fn valid_skia_root(String) -> Bool
+
+pub fn validate_cli_config(CliConfig) -> Result[Unit, String]
+
+pub fn validate_generated_project(String) -> Result[Unit, String]
+
+pub fn verify_manifest_to_json(String, String, String, String, ProbeResult, Bool?, String) -> @json.Json
+
+pub fn verify_status_from_probe(ProbeResult) -> String
+
+pub fn verify_usage() -> String
+
+pub fn versioned_android_executable(String, String, Array[Int32]) -> (String, String)?
+
+pub fn wayland_doctor_check(@scaffold_plan.HostPlatform, Bool) -> DoctorCheck
+
+pub fn web_doctor_check(Bool) -> DoctorCheck
+
+pub fn write_config(CliConfig, @scaffold_plan.HostPlatform) -> Result[Unit, String]
+
+pub fn write_planned_files_into(String, Array[@scaffold_plan.PlannedFile]) -> Result[Array[String], String]
+
+pub fn write_validated_project_file_plan(String, Array[@scaffold_plan.PlannedFile], (String) -> Result[Unit, String]) -> Result[Array[String], String]
+
+pub fn write_verify_manifest(String, @json.Json) -> Result[Unit, String]
+
+pub fn xcode_developer_roots(String) -> Array[String]
+
+pub fn xcode_doctor_check(@scaffold_plan.HostPlatform, Bool, Bool) -> DoctorCheck
+
+pub fn xcode_root_supports_ios(String) -> Bool
+
+pub fn xcode_root_supports_macos(String) -> Bool
+
+// Errors
+
+// Types and methods
+pub(all) struct AddPlatformOptions {
+  project_root : String
+  platforms : Array[String]
+  bundle_id : String?
+}
+
+pub(all) struct AndroidConfig {
+  sdk_home : String?
+  ndk_home : String?
+  abi : Array[String]
+  compile_sdk : Int32?
+  target_sdk : Int32?
+}
+
+pub(all) struct CliConfig {
+  schema_version : Int32
+  harmonyos : HarmonyosConfig
+  android : AndroidConfig
+  ios : IosConfig
+  paths : PathsConfig
+}
+
+pub(all) struct Device {
+  platform : String
+  id : String
+  name : String
+  state : String
+  kind : String
+}
+
+pub(all) struct DoctorCheck {
+  id : String
+  status : DoctorStatus
+  required : Bool
+  summary : String
+  detail : String
+  remediation : String
+}
+
+pub(all) struct DoctorOptions {
+  project_root : String
+  platforms : Array[String]
+  all : Bool
+}
+
+pub(all) enum DoctorProbeKind {
+  DashVersion
+  DoubleDashVersion
+  SwiftCompilerVersion
+  WaylandPackages
+  XcodeDeveloperPath
+}
+
+pub(all) struct DoctorProbeResult {
+  status : Int32
+  output : String
+}
+
+pub(all) struct DoctorReport {
+  schema_version : Int32
+  ok : Bool
+  host : String
+  project_root : String
+  platforms : Array[String]
+  checks : Array[DoctorCheck]
+  evidence : Map[String, EvidenceStatus]
+}
+pub fn DoctorReport::to_human_text(Self) -> String
+pub fn DoctorReport::to_json_text(Self) -> String
+
+#derive(Eq)
+pub(all) enum DoctorStatus {
+  Pass
+  Warn
+  Fail
+  Skip
+}
+pub fn DoctorStatus::name(Self) -> String
+
+pub(all) struct EvidenceStatus {
+  platform : String
+  app_id : String
+  manifest_path : String
+  passed : Bool
+  observations_summary : String
+}
+
+pub(all) struct HarmonyosConfig {
+  sdk_home : String?
+  hvigorw : String?
+  ohpm : String?
+  signing_config_file : String?
+}
+
+pub(all) struct IosConfig {
+  sdk : String?
+  arch : String?
+  deployment_target : Int32?
+}
+
+pub(all) struct MobileAndroid {
+  application_id : String
+  min_sdk : Int32
+}
+
+pub(all) struct MobileApp {
+  id : String
+  display_name : String
+  metadata_path : String
+  android : MobileAndroid?
+  ios : MobileIos?
+  harmonyos : MobileHarmonyos?
+}
+
+pub(all) struct MobileHarmonyos {
+  bundle_name : String
+  app_name : String?
+  module_name : String?
+  module_description : String?
+  entry_description : String?
+  compatible_sdk_version : Int32
+}
+
+pub(all) struct MobileIos {
+  bundle_id : String
+  product_name : String
+}
+
+pub(all) struct Observation {
+  kind : String
+  name : String
+  value : String
+  passed : Bool
+}
+
+pub(all) struct PackageReportOptions {
+  project_root : String
+  platforms : Array[String]
+  version : String?
+  output_dir : String?
+  manifest_path : String?
+  build : Bool
+  dry_run : Bool
+}
+
+pub(all) struct ParsedAddPlatform {
+  help : Bool
+  json : Bool
+  options : AddPlatformOptions?
+}
+
+pub(all) struct ParsedDevices {
+  help : Bool
+  json : Bool
+  platform : String?
+}
+
+pub(all) struct ParsedDoctor {
+  help : Bool
+  json : Bool
+  fix : Bool
+  options : DoctorOptions
+}
+
+pub(all) struct ParsedNew {
+  help : Bool
+  json : Bool
+  options : @scaffold_plan.ProjectOptions?
+}
+
+pub(all) struct ParsedPackage {
+  help : Bool
+  json : Bool
+  options : PackageReportOptions
+}
+
+pub(all) struct ParsedVerify {
+  help : Bool
+  json : Bool
+  platform : String
+  options : VerifyOptions?
+}
+
+pub(all) struct PathsConfig {
+  moon_home : String?
+  moui_root : String?
+  skia_root : String?
+}
+
+pub(all) struct ProbeResult {
+  ok : Bool
+  observations : Array[Observation]
+}
+
+pub(all) struct VerifyOptions {
+  device : String?
+  build_dir : String?
+  output_path : String?
+  require_passed : Bool
+}
+
+// Type aliases
+
+// Traits

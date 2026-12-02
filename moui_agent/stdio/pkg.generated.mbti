@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "wzzc-dev/moui_agent_mcp/stdio"
+package "wzzc-dev/moui_agent/stdio"
 
 import {
   "wzzc-dev/moui_agent",
