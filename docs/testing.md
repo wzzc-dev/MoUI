@@ -62,6 +62,7 @@ that should stay synchronized with the catalog include:
 node scripts/lint-scripts.mjs --profile pr
 node scripts/validate-workflow-yaml.mjs   # offline PyYAML parse of .github/workflows/*.yml
 node scripts/validate-check-profiles.mjs
+node scripts/validate-scaffold-version-pins.mjs   # generated projects pin the published release line
 node --test scripts/moui-dev-hot-artifacts.test.mjs   # stale dev_hot diagnosis (check.mjs runs it before Moon)
 node scripts/validate-portfolio-governance.mjs
 node scripts/validate-guidance-consistency.mjs
@@ -546,38 +547,38 @@ sh scripts/check.sh --profile theme
 sh scripts/check.sh --profile full
 ```
 
-CI profile jobs use the shell wrapper to express gate intent. The `pr` profile is
-composite: `pr-static` (script lint, policy validators, and the MoonBit tool tests)
-followed by `pr-native` (format check, `moon check`, generated-interface drift,
-the package test matrix, and the Web wasm-gc builds). Locally
-`sh scripts/check.sh --profile pr` runs both halves in order; `ci.yml` splits them
-across runners — `pr-static` on `ubuntu-24.04`, `pr-native` plus the workspace
-sweep on macOS — so a pull request pays for one compile graph, on the only runner
-that resolves the mainline Skia bindings and ships ObjC++, instead of three (baseline `moon check`,
-profile compile, sweep compile). A composite profile may declare `steps: []` when
-`includes` delegates every step; `validate-check-profiles` enforces that.
+CI profile jobs use the shell wrapper. `pr` is composite: `pr-static` (script lint,
+policy validators, MoonBit tool tests) then `pr-native` (format, `moon check`,
+generated-interface drift, package test matrix, Web wasm-gc builds). Locally
+`sh scripts/check.sh --profile pr` runs both; `ci.yml` puts `pr-static` on
+`ubuntu-24.04` and `pr-native` plus the workspace sweep on macOS, so a pull request
+pays for one compile graph on the only runner that resolves mainline Skia and
+ships ObjC++. A composite may declare `steps: []` when `includes` delegates every
+step; `validate-check-profiles` enforces that.
 
-Two cost rules in `ci.yml` are easy to undo by accident:
+Three cost rules in `ci.yml` are easy to undo by accident:
 
-- `pr-static` is Linux-host only: install the Wayland prebuild set
-  (`bash scripts/set_linux_deps.sh --wayland`) before it runs, and keep anything
-  that needs ObjC++ (the renderer capability consistency tool imports
-  `moui_metal_renderer`) or a real Skia link in `pr-native`. That step carries
-  `"host": "darwin"`, so a local `pr` run on Linux or Windows prints it as
-  skipped instead of failing on the Metal `.mm` stubs; the standalone
-  `node scripts/validate-renderer-capability-consistency.mjs` prints the same
-  skip line.
-- a pull request whose changed paths are all documentation (`docs/`, `memories/`,
-  `website/web_wasm/docs/`, or any `*.md`) skips the compile jobs; the static
-  guards still run because they are what validates documentation.
-- `macos-packaging` and `benchmark-scaffold` are landing checks: they are
-  push/dispatch-only and never run on a pull request. Their failure modes (bundle
-  layout, structural build counters) do not change in a review.
+- `pr-static` is Linux-host only: run `bash scripts/set_linux_deps.sh --wayland`
+  first, and keep anything needing ObjC++ (the renderer capability tool imports
+  `moui_metal_renderer`) or a real Skia link in `pr-native`; that step's
+  `"host": "darwin"` makes a local Linux/Windows `pr` run print it as skipped.
+- docs-only pull requests (`docs/`, `memories/`, `website/web_wasm/docs/`, `*.md`)
+  skip compile jobs; the static guards still run because they validate docs.
+- `macos-packaging` and `benchmark-scaffold` are push/dispatch-only landing
+  checks whose failure modes (bundle layout, structural build counters) do not
+  change in a review.
+
+The release onboarding smoke `node scripts/scaffold-smoke.mjs` creates a project
+with `moui new`, checks its `moon.mod` pins against `moui --version`, runs
+`moon check --target native`, `moui agent inspect`, and `moui agent validate`
+(`--checks build,test`; `--full-validate` adds all four), and repeats the pin
+check for `moui agent init --here`. Install the CLI first with
+`moon install ./moui_cli/cmd/moui`; in CI, dispatch `MoUI CI` with
+`run_scaffold_smoke=true` after publishing (matrix: Ubuntu, macOS, Windows).
 
 `ci.yml` also runs `sh scripts/check.sh --profile platform` for Linux platform
-contracts. The
-Windows MSVC job keeps its MSVC/build/package steps explicit and only verifies
-the PowerShell wrapper can parse the PR profile with:
+contracts. The Windows MSVC job keeps its MSVC/build/package steps explicit and
+only verifies the PowerShell wrapper parses the PR profile:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\check.ps1 -Profile Pr -DryRun -Json -SkipSubmoduleInit

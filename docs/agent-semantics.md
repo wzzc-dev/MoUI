@@ -133,3 +133,15 @@ composition roots run the loop alongside their window or worker tasks via
 
 Stable addressing is not authorization. Applications still implement
 confirmation and high-risk business rules in their UI and TEA `update`.
+
+## Migrating From `wzzc-dev/moui_agent_mcp`
+
+The module was merged into `wzzc-dev/moui_agent` and removed without a shim.
+Replace the dependency and the two package import paths; the router API and the
+stdio `serve` / `serve_with_diagnostics` entrypoints are unchanged.
+
+```text
+moon.mod:  "wzzc-dev/moui_agent_mcp@0.10.6"  ->  "wzzc-dev/moui_agent@<new version>"
+moon.pkg:  "wzzc-dev/moui_agent_mcp"         ->  "wzzc-dev/moui_agent/mcp"
+moon.pkg:  "wzzc-dev/moui_agent_mcp/stdio"   ->  "wzzc-dev/moui_agent/stdio"
+```

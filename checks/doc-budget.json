@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Documentation line budget for the main repository. Counts Markdown lines under docs/ only; the generated website mirror (website/web_wasm/docs) and memories/repo are outside the roots, so they never inflate the number a contributor has to cut.",
-  "maxLines": 41600,
-  "note": "Raised from 41400 to 41600 for the agent CLI plan: the new active plan for `moui agent inspect/validate/screenshot/init` plus the `moui-dev` skill pack and the agent-semantics boundary note measure 41588 lines; the next 25-line quantum is 41600.",
+  "maxLines": 41625,
+  "note": "Raised from 41600 to 41625 for the scaffold version-pin fix: the `moui_agent_mcp` migration note and the generated-project onboarding smoke entry measure 41613 lines; the next 25-line quantum is 41625.",
   "roots": [
     "docs"
   ],

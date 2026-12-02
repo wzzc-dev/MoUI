@@ -155,22 +155,23 @@ test "default macOS project file plan is exact" {
       #|
     ),
   )
+  let expected_manifest = [
+    "{",
+    "  \"schemaVersion\": 1,",
+    "  \"id\": \"sample_app\",",
+    "  \"title\": \"Sample App\",",
+    "  \"module\": \"example/sample_app\",",
+    "  \"mouiVersion\": \"" + default_moui_dependency_version + "\",",
+    "  \"platforms\": [",
+    "    \"web\",",
+    "    \"macos\"",
+    "  ]",
+    "}",
+    "",
+  ].join("\n")
   inspect(
     test_planned_text(files, "moui.project.json"),
-    content=(
-      #|{
-      #|  "schemaVersion": 1,
-      #|  "id": "sample_app",
-      #|  "title": "Sample App",
-      #|  "module": "example/sample_app",
-      #|  "mouiVersion": "0.4.0",
-      #|  "platforms": [
-      #|    "web",
-      #|    "macos"
-      #|  ]
-      #|}
-      #|
-    ),
+    content=expected_manifest,
   )
   let root_mod = test_planned_text(files, "moon.mod")
   assert_true(

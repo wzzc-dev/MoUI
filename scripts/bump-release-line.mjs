@@ -61,4 +61,28 @@ for (const member of members) {
   }
 }
 
-console.log(`release line ${version}: updated ${publicModules.length} modules and workspace pins`);
+const scaffoldVersionPatterns = [
+  "default_moui_dependency_version",
+  "default_web_renderer_dependency_version",
+  "default_moui_skia_renderer_dependency_version",
+];
+const scaffoldPath = join(root, "moui_cli", "scaffold_plan", "model.mbt");
+let scaffoldSource = readFileSync(scaffoldPath, "utf8");
+for (const name of scaffoldVersionPatterns) {
+  const pattern = new RegExp(
+    `(let\\s+${name}\\s*:\\s*String\\s*=\\s*")[^"]+(")`,
+  );
+  if (!pattern.test(scaffoldSource)) {
+    throw new Error(`missing scaffold version constant: ${name}`);
+  }
+  scaffoldSource = scaffoldSource.replace(
+    pattern,
+    (_, prefix, suffix) => `${prefix}${version}${suffix}`,
+  );
+}
+writeFileSync(scaffoldPath, scaffoldSource);
+
+console.log(
+  `release line ${version}: updated ${publicModules.length} modules, ` +
+    "workspace pins, and scaffold defaults",
+);

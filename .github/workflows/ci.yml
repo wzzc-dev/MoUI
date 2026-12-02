@@ -17,6 +17,11 @@ on:
         required: false
         default: true
         type: boolean
+      run_scaffold_smoke:
+        description: Verify `moui new` + `moui agent inspect/validate` on Linux, macOS, and Windows. Run after a release is published.
+        required: false
+        default: false
+        type: boolean
 
 # One in-flight run per branch. A superseded pull-request run is cancelled;
 # push runs on main/dev are never cancelled, so landing evidence is not dropped.
@@ -410,6 +415,66 @@ jobs:
           name: moui-agent-mcp-protocol-smoke
           path: artifacts/smoke/agent-mcp-counter-protocol/
           if-no-files-found: warn
+
+  scaffold-smoke:
+    name: Scaffold version smoke (${{ matrix.os }})
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_scaffold_smoke && needs.changes.outputs.docs_only != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install native Linux dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/set_linux_deps.sh
+
+      - name: Set up vcpkg zlib
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File .\scripts\windows\setup_msvc_deps.ps1 -InstallZlib -InstallWebView2
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          moon version --all
+          sh scripts/ci-moon-update.sh
+
+      - name: Install CLI (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: moon install ./moui_cli/cmd/moui
+
+      - name: Install CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          . .\scripts\windows\msvc_env.ps1
+          Enable-MsvcC11Atomics
+          moon install ./moui_cli/cmd/moui
+
+      - name: Run generated-project smoke (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: node scripts/scaffold-smoke.mjs
+
+      - name: Run generated-project smoke (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          . .\scripts\windows\msvc_env.ps1
+          Enable-MsvcC11Atomics
+          node scripts/scaffold-smoke.mjs
 
   windows-native:
     name: Windows MSVC native smoke
