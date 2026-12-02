@@ -1,6 +1,6 @@
 name = "wzzc-dev/moui_cli"
 
-version = "0.10.6"
+version = "0.10.7"
 
 readme = "README.md"
 
@@ -8,7 +8,7 @@ preferred_target = "native"
 
 import {
   "moonbitlang/x@0.5.6",
-  "wzzc-dev/moui_devtools@0.10.6",
+  "wzzc-dev/moui_devtools@0.10.7",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"

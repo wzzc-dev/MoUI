@@ -7,18 +7,18 @@
 ///|
 /// Keep this in sync with `moui/moon.mod`. `scripts/validate-scaffold-version-pins.mjs`
 /// fails the release gate when a generated project would pin an older line.
-pub let default_moui_dependency_version : String = "0.10.6"
+pub let default_moui_dependency_version : String = "0.10.7"
 
 ///|
 /// The web renderer releases independently from the framework; generated
 /// projects pin it separately so a framework bump does not force a matching
 /// renderer release.
-let default_web_renderer_dependency_version : String = "0.10.6"
+let default_web_renderer_dependency_version : String = "0.10.7"
 
 ///|
 /// The native Skia renderer releases independently from the framework;
 /// generated projects pin it separately for native platform entries.
-pub let default_moui_skia_renderer_dependency_version : String = "0.10.6"
+pub let default_moui_skia_renderer_dependency_version : String = "0.10.7"
 
 ///|
 #derive(Eq)

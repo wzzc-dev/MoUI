@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "name": "moui-dev",
-  "version": "0.10.6",
+  "version": "0.10.7",
   "description": "Drive MoUI projects through the stable moui agent CLI: inspect, describe, validate, test, drive semantics actions, screenshot, and scaffold without a persistent IR.",
   "requires": {
     "binary": "moui",
-    "versionRange": ">=0.10.6 <0.11.0"
+    "versionRange": ">=0.10.7 <0.11.0"
   },
   "commands": [
     {

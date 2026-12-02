@@ -1,13 +1,13 @@
 name = "wzzc-dev/moui_metal_renderer"
 
-version = "0.10.6"
+version = "0.10.7"
 
 preferred_target = "native"
 
 supported_targets = "native"
 
 import {
-  "wzzc-dev/moui@0.10.6",
+  "wzzc-dev/moui@0.10.7",
 }
 
 readme = "README.mbt.md"
