@@ -1,5 +1,5 @@
 ///|
-fn ensure_workspace_file(project_root : String) -> Result[String?, String] {
+pub fn ensure_workspace_file(project_root : String) -> Result[String?, String] {
   let path = join_path(project_root, "moon.work")
   if @fs.path_exists(path) {
     return Ok(None)
@@ -15,7 +15,7 @@ fn ensure_workspace_file(project_root : String) -> Result[String?, String] {
 }
 
 ///|
-fn ensure_readme_file(project_root : String) -> Result[String?, String] {
+pub fn ensure_readme_file(project_root : String) -> Result[String?, String] {
   let path = join_path(project_root, "README.md")
   if @fs.path_exists(path) {
     return Ok(None)
@@ -46,7 +46,9 @@ fn ensure_readme_file(project_root : String) -> Result[String?, String] {
 }
 
 ///|
-fn apply_doctor_fixes(options : DoctorOptions) -> Result[Array[String], String] {
+pub fn apply_doctor_fixes(
+  options : DoctorOptions,
+) -> Result[Array[String], String] {
   let actions : Array[String] = []
   match ensure_workspace_file(options.project_root) {
     Ok(Some(action)) => actions.push(action)

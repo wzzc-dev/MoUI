@@ -1,7 +1,7 @@
 // Generic JSON helpers for CLI metadata validation.
 
 ///|
-fn json_exact_object(
+pub fn json_exact_object(
   value : Json,
   allowed : Array[String],
   required : Array[String],
@@ -24,7 +24,7 @@ fn json_exact_object(
 }
 
 ///|
-fn json_required_string(
+pub fn json_required_string(
   fields : Map[String, Json],
   key : String,
   label : String,
@@ -36,7 +36,7 @@ fn json_required_string(
 }
 
 ///|
-fn json_required_int(
+pub fn json_required_int(
   fields : Map[String, Json],
   key : String,
   label : String,

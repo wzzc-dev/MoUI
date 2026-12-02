@@ -9,7 +9,7 @@
 // consumed by the template's `app/src/main/cpp/CMakeLists.txt`.
 
 ///|
-priv struct BuildAndroidOptions {
+pub(all) struct BuildAndroidOptions {
   app : MobileApp
   workspace_root : String
   skia_root : String
@@ -25,7 +25,7 @@ priv struct BuildAndroidOptions {
 }
 
 ///|
-priv struct BuildResult {
+pub(all) struct BuildResult {
   build_dir : String
   output_artifact : String
 }
@@ -33,7 +33,7 @@ priv struct BuildResult {
 ///|
 /// Recursively copy a directory tree from `source` into `target` (which must
 /// already exist). Files are byte-copied; symlinks are not followed.
-fn copy_tree(source : String, target : String) -> Result[Unit, String] {
+pub fn copy_tree(source : String, target : String) -> Result[Unit, String] {
   let entries = @fs.read_dir(source) catch {
     _ => return Err("could not read directory: " + source)
   }
@@ -67,7 +67,7 @@ fn copy_tree(source : String, target : String) -> Result[Unit, String] {
 /// Locate the Gradle wrapper at `<workspace>/gradlew` or fall back to a
 /// `gradle` on PATH. Mirrors the dispatch at lines 48-59 of
 /// `window/modules/window/android/scripts/build-hosted-apk.sh`.
-fn resolve_gradle_command(
+pub fn resolve_gradle_command(
   workspace_root : String,
 ) -> Result[(String, Array[String]), String] {
   // Prefer a previously staged Gradle wrapper inside an existing Android
@@ -94,7 +94,7 @@ fn resolve_gradle_command(
 /// Stage the window-hosted Android Gradle template into `target_project` and
 /// write the `.moui-window-hosted-stage` marker so future runs can replace
 /// it safely.
-fn stage_android_window_hosted_project(
+pub fn stage_android_window_hosted_project(
   template_root : String,
   target_project : String,
 ) -> Result[Unit, String] {
@@ -123,7 +123,7 @@ fn stage_android_window_hosted_project(
 /// Apply mobile app identity onto a staged window-hosted Android template.
 /// Patches `app/build.gradle` (applicationId, namespace) and
 /// `app/src/main/AndroidManifest.xml` (android:label).
-fn apply_android_window_hosted_identity(
+pub fn apply_android_window_hosted_identity(
   project_root : String,
   app : MobileApp,
   compile_sdk : Int32,
@@ -199,7 +199,7 @@ fn apply_android_window_hosted_identity(
 /// Patch `namespace = "..."` and `applicationId = "..."` and SDK versions
 /// inside a window-hosted `app/build.gradle` template. Rewrites the lines
 /// in place; preserves all other Gradle content.
-fn patch_android_build_gradle(
+pub fn patch_android_build_gradle(
   text : String,
   application_id : String,
   mo_namespace : String,
@@ -235,7 +235,7 @@ fn patch_android_build_gradle(
 ///|
 /// Release signing block appended to the staged Gradle file. Secrets come from
 /// the environment so keystores/passwords never enter the repo or CLI history.
-fn android_release_signing_block() -> String {
+pub fn android_release_signing_block() -> String {
   (
     #|
     #|// MoUI release signing: secrets come from the environment, never the repo.
@@ -258,7 +258,7 @@ fn android_release_signing_block() -> String {
 }
 
 ///|
-fn patch_android_release_signing(text : String) -> String {
+pub fn patch_android_release_signing(text : String) -> String {
   if text.contains("MOUI_ANDROID_KEYSTORE") {
     text
   } else {
@@ -270,7 +270,7 @@ fn patch_android_release_signing(text : String) -> String {
 /// Replace `android:label="..."` substring within a single line, returning
 /// the patched line. Used as a non-regex fallback for
 /// `patch_android_build_gradle`.
-fn patch_android_label_inline(line : String, label : String) -> String {
+pub fn patch_android_label_inline(line : String, label : String) -> String {
   let marker = "android:label=\""
   let pos = line.find(marker)
   match pos {
@@ -297,7 +297,7 @@ fn patch_android_label_inline(line : String, label : String) -> String {
 /// Patch `android:label="..."` in an AndroidManifest.xml document. Falls
 /// back to inline line-by-line replacement when no label attribute is
 /// present.
-fn patch_android_manifest_label(text : String, label : String) -> String {
+pub fn patch_android_manifest_label(text : String, label : String) -> String {
   let lines : Array[String] = []
   for line_view in text.split("\n") {
     lines.push(line_view.to_owned())
@@ -345,7 +345,7 @@ fn patch_android_manifest_label(text : String, label : String) -> String {
 ///|
 /// Build the Android APK by orchestrating MoonBit C generation + Gradle.
 /// Mirrors `window/modules/window/android/scripts/build-hosted-apk.sh`.
-fn build_android(
+pub fn build_android(
   options : BuildAndroidOptions,
   host : @plan.HostPlatform,
 ) -> Result[BuildResult, String] {
@@ -585,7 +585,10 @@ fn build_android(
 
 ///|
 /// Copy `source` to `target` byte-for-byte. Used to stage the final APK.
-fn copy_file_atomic(source : String, target : String) -> Result[Unit, String] {
+pub fn copy_file_atomic(
+  source : String,
+  target : String,
+) -> Result[Unit, String] {
   match read_file_bytes_optional(source) {
     Some(bytes) => write_file_bytes_result(target, bytes)
     None => Err("could not read source file: " + source)

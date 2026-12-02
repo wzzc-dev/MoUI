@@ -9,7 +9,7 @@
 
 ///|
 /// CRC-32 (ISO-HDLC) over a byte buffer, the checksum PNG chunks carry.
-fn png_crc32(data : Bytes) -> UInt32 {
+pub fn png_crc32(data : Bytes) -> UInt32 {
   let mut crc = 0xFFFFFFFFU
   for index in 0..<data.length() {
     crc = crc ^ data[index].to_uint()
@@ -25,12 +25,16 @@ fn png_crc32(data : Bytes) -> UInt32 {
 }
 
 ///|
-fn png_write_signature(out : @buffer.Buffer) -> Unit {
+pub fn png_write_signature(out : @buffer.Buffer) -> Unit {
   out.write_bytesview(b"\x89PNG\r\n\x1a\n")
 }
 
 ///|
-fn png_write_chunk(out : @buffer.Buffer, kind : Bytes, data : Bytes) -> Unit {
+pub fn png_write_chunk(
+  out : @buffer.Buffer,
+  kind : Bytes,
+  data : Bytes,
+) -> Unit {
   out.write_int_be(data.length())
   let crc_input = @buffer.Buffer()
   crc_input.write_bytesview(kind)
@@ -43,7 +47,7 @@ fn png_write_chunk(out : @buffer.Buffer, kind : Bytes, data : Bytes) -> Unit {
 
 ///|
 /// Encode `pixels` (RGBA, `row_bytes` may include padding) as an 8-bit RGBA PNG.
-fn png_encode_rgba(
+pub fn png_encode_rgba(
   width : Int32,
   height : Int32,
   row_bytes : Int32,

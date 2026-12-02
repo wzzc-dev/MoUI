@@ -1,5 +1,5 @@
 ///|
-fn png_test_u32_be(data : Bytes, offset : Int32) -> Int32 {
+pub fn png_test_u32_be(data : Bytes, offset : Int32) -> Int32 {
   (data[offset].to_int() << 24) |
   (data[offset + 1].to_int() << 16) |
   (data[offset + 2].to_int() << 8) |
@@ -7,7 +7,7 @@ fn png_test_u32_be(data : Bytes, offset : Int32) -> Int32 {
 }
 
 ///|
-fn png_test_contains(data : Bytes, needle : Bytes) -> Bool {
+pub fn png_test_contains(data : Bytes, needle : Bytes) -> Bool {
   if needle.length() == 0 || needle.length() > data.length() {
     return false
   }

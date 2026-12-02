@@ -16,9 +16,7 @@ async fn run_agent_counter() -> Unit {
   }
   // The stdio MCP loop shares this runtime with the window; the agent
   // protocol is identical with or without a window on screen.
-  let mcp_task : async () -> Unit = async fn() -> Unit {
-    @mcp_stdio.serve(host)
-  }
+  let mcp_task : async () -> Unit = async fn() -> Unit { @stdio.serve(host) }
   // The MCP loop never returns on its own, so it must be a *worker*: when the
   // window closes, `run_window_with_workers` cancels it and the process exits.
   // Plain `@async.all([window_task, mcp_task])` waits for every sibling, which

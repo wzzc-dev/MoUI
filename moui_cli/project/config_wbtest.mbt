@@ -3,7 +3,7 @@
 // config is never touched.
 
 ///|
-fn setup_test_config_dir(prefix : String) -> String {
+pub fn setup_test_config_dir(prefix : String) -> String {
   let tmp = @env.get_env_var("TMPDIR").unwrap_or_else(() => {
     @env.get_env_var("TEMP").unwrap_or_else(() => {
       @env.get_env_var("TMP").unwrap_or("/tmp")
@@ -19,7 +19,7 @@ fn setup_test_config_dir(prefix : String) -> String {
 }
 
 ///|
-fn teardown_test_config_dir() -> Unit {
+pub fn teardown_test_config_dir() -> Unit {
   @env.unset_env_var("MOUI_CONFIG_DIR")
 }
 

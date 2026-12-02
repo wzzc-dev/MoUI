@@ -46,13 +46,13 @@ let moon_build_env_blocked_keys : Array[String] = [
 ]
 
 ///|
-priv struct SkiaLink {
+pub(all) struct SkiaLink {
   stub_flags : String
   link_flags : String
 }
 
 ///|
-fn lookup_static_map(
+pub fn lookup_static_map(
   entries : Array[(String, String)],
   key : String,
 ) -> String? {
@@ -65,25 +65,7 @@ fn lookup_static_map(
 }
 
 ///|
-fn read_file_bytes_optional(path : String) -> Bytes? {
-  Some(@fs.read_file_to_bytes(path)) catch {
-    _ => None
-  }
-}
-
-///|
-fn write_file_bytes_result(
-  path : String,
-  bytes : Bytes,
-) -> Result[Unit, String] {
-  @fs.write_bytes_to_file(path, bytes) catch {
-    _ => return Err("could not write file: " + path)
-  }
-  Ok(())
-}
-
-///|
-fn split_flags(flags : String) -> Array[String] {
+pub fn split_flags(flags : String) -> Array[String] {
   let trimmed = flags.trim()
   if trimmed == "" {
     return []
@@ -110,7 +92,7 @@ fn split_flags(flags : String) -> Array[String] {
 }
 
 ///|
-fn first_link_dir(flags : String) -> String {
+pub fn first_link_dir(flags : String) -> String {
   for flag in split_flags(flags) {
     if flag.has_prefix("-L") && flag.length() > 2 {
       return flag[2:].to_owned()
@@ -120,12 +102,12 @@ fn first_link_dir(flags : String) -> String {
 }
 
 ///|
-fn contains_flag(flags : String, expected : String) -> Bool {
+pub fn contains_flag(flags : String, expected : String) -> Bool {
   split_flags(flags).contains(expected)
 }
 
 ///|
-fn android_libcxx_shared_path(ndk_home : String, abi : String) -> String {
+pub fn android_libcxx_shared_path(ndk_home : String, abi : String) -> String {
   let triple = match lookup_static_map(android_abi_to_triple, abi) {
     Some(value) => value
     None => return ""
@@ -147,7 +129,7 @@ fn android_libcxx_shared_path(ndk_home : String, abi : String) -> String {
 }
 
 ///|
-fn resolve_android_ndk_home(sdk_root : String) -> String {
+pub fn resolve_android_ndk_home(sdk_root : String) -> String {
   let requested = @env.get_env_var("MOUI_ANDROID_NDK_VERSION").unwrap_or(
     default_android_ndk_version,
   )
@@ -178,7 +160,7 @@ fn resolve_android_ndk_home(sdk_root : String) -> String {
 }
 
 ///|
-fn android_sdk_home() -> String {
+pub fn android_sdk_home() -> String {
   match @env.get_env_var("ANDROID_HOME") {
     Some(value) if value != "" => return value
     _ => ()
@@ -201,7 +183,7 @@ fn android_sdk_home() -> String {
 }
 
 ///|
-fn xcrun_value(args : Array[String]) -> String {
+pub fn xcrun_value(args : Array[String]) -> String {
   let argv = ["xcrun", ..args]
   match process_exec_argv(argv, capture=true) {
     Ok(result) if result.exit_code == 0 => result.stdout.trim().to_owned()
@@ -210,7 +192,7 @@ fn xcrun_value(args : Array[String]) -> String {
 }
 
 ///|
-fn normalize_moon_build_env(
+pub fn normalize_moon_build_env(
   base : Array[(String, String)],
 ) -> Array[(String, String)] {
   let result : Array[(String, String)] = []
@@ -228,7 +210,7 @@ fn normalize_moon_build_env(
 }
 
 ///|
-fn moon_build_env() -> Array[(String, String)] {
+pub fn moon_build_env() -> Array[(String, String)] {
   let result = normalize_moon_build_env(@env.get_env_vars().to_array())
   if detect_host_platform() is Macos {
     let macos_sdk = xcrun_value(["--sdk", "macosx", "--show-sdk-path"])
@@ -250,7 +232,7 @@ fn moon_build_env() -> Array[(String, String)] {
 }
 
 ///|
-fn moonbit_c_path(
+pub fn moonbit_c_path(
   build_dir : String,
   moon_package : String,
   generated_c : String,
@@ -265,7 +247,7 @@ fn moonbit_c_path(
 }
 
 ///|
-fn generate_moonbit_c(
+pub fn generate_moonbit_c(
   workspace_root : String,
   moon_package : String,
   generated_c : String,
@@ -312,7 +294,7 @@ fn generate_moonbit_c(
 }
 
 ///|
-fn options_fallback_allows_stub_link(
+pub fn options_fallback_allows_stub_link(
   fallback : Bool,
   stub_flags : String,
   link_flags : String,
@@ -327,7 +309,7 @@ fn options_fallback_allows_stub_link(
 }
 
 ///|
-fn skia_resolve_env() -> Array[(String, String)] {
+pub fn skia_resolve_env() -> Array[(String, String)] {
   let base = @env.get_env_vars()
   let result : Array[(String, String)] = []
   for key, value in base {
@@ -344,7 +326,7 @@ fn skia_resolve_env() -> Array[(String, String)] {
 }
 
 ///|
-fn resolve_skia(
+pub fn resolve_skia(
   skia_root : String,
   platform : String,
   arch : String,
@@ -413,7 +395,7 @@ fn resolve_skia(
 }
 
 ///|
-fn copy_android_shared_libs(
+pub fn copy_android_shared_libs(
   abi : String,
   ndk_home : String,
   skia_link_flags : String,
@@ -491,7 +473,7 @@ fn copy_android_shared_libs(
 }
 
 ///|
-fn write_rsp(path : String, flags : String) -> Result[Unit, String] {
+pub fn write_rsp(path : String, flags : String) -> Result[Unit, String] {
   match mkdir_p(parent_dir(path)) {
     Ok(_) => ()
     Err(message) => return Err(message)

@@ -1,4 +1,7 @@
 ///|
+using @build {type DesktopTarget}
+
+///|
 test "macos dev bundle components replace non-identifier characters" {
   inspect(macos_dev_bundle_component("Showcase 2"), content="Showcase-2")
   inspect(macos_dev_bundle_component("moon/UI"), content="moon-UI")

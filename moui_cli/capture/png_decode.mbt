@@ -9,14 +9,14 @@
 /// guessed.
 
 ///|
-priv struct PngImage {
+pub(all) struct PngImage {
   width : Int32
   height : Int32
   pixels : Bytes
 }
 
 ///|
-fn png_read_u32_be(data : Bytes, offset : Int32) -> Int32 {
+pub fn png_read_u32_be(data : Bytes, offset : Int32) -> Int32 {
   (data[offset].to_int() << 24) |
   (data[offset + 1].to_int() << 16) |
   (data[offset + 2].to_int() << 8) |
@@ -24,7 +24,7 @@ fn png_read_u32_be(data : Bytes, offset : Int32) -> Int32 {
 }
 
 ///|
-fn png_chunk_matches(data : Bytes, offset : Int32, kind : Bytes) -> Bool {
+pub fn png_chunk_matches(data : Bytes, offset : Int32, kind : Bytes) -> Bool {
   let mut index = 0
   while index < 4 {
     if data[offset + 4 + index] != kind[index] {
@@ -36,7 +36,7 @@ fn png_chunk_matches(data : Bytes, offset : Int32, kind : Bytes) -> Bool {
 }
 
 ///|
-fn png_paeth(left : Int32, up : Int32, up_left : Int32) -> Int32 {
+pub fn png_paeth(left : Int32, up : Int32, up_left : Int32) -> Int32 {
   let p = left + up - up_left
   let pa = if p > left { p - left } else { left - p }
   let pb = if p > up { p - up } else { up - p }
@@ -51,7 +51,7 @@ fn png_paeth(left : Int32, up : Int32, up_left : Int32) -> Int32 {
 }
 
 ///|
-fn png_unfilter_scanlines(
+pub fn png_unfilter_scanlines(
   width : Int32,
   height : Int32,
   raw : Bytes,
@@ -91,7 +91,7 @@ fn png_unfilter_scanlines(
 }
 
 ///|
-fn png_decode_rgba(data : Bytes) -> Result[PngImage, String] {
+pub fn png_decode_rgba(data : Bytes) -> Result[PngImage, String] {
   if data.length() < 8 ||
     data[0] != b'\x89' ||
     data[1] != b'P' ||

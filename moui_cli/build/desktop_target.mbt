@@ -5,14 +5,14 @@
 // entrypoint packages (or the entrypoint package directory itself).
 
 ///|
-priv struct DesktopTarget {
+pub(all) struct DesktopTarget {
   platform : String
   package_path : String
   target : String
 }
 
 ///|
-fn desktop_platform_supported(platform : String) -> Bool {
+pub fn desktop_platform_supported(platform : String) -> Bool {
   platform == "macos" ||
   platform == "windows" ||
   platform == "linux" ||
@@ -24,7 +24,7 @@ fn desktop_platform_supported(platform : String) -> Bool {
 /// preference. `renderer` selects a specific backend ("skia" / "wgpu" /
 /// "sun"); "auto" prefers the Skia mainline and falls back to the
 /// diagnostic routes when the Skia entrypoint does not exist.
-fn desktop_entrypoint_candidates(
+pub fn desktop_entrypoint_candidates(
   platform : String,
   renderer~ : String = "auto",
 ) -> Result[Array[String], String] {
@@ -64,7 +64,7 @@ fn desktop_entrypoint_candidates(
 }
 
 ///|
-fn desktop_entrypoint_exists(root : String, candidate : String) -> Bool {
+pub fn desktop_entrypoint_exists(root : String, candidate : String) -> Bool {
   let path = join_path(root, candidate)
   @fs.is_dir(path) catch {
     _ => false
@@ -74,7 +74,7 @@ fn desktop_entrypoint_exists(root : String, candidate : String) -> Bool {
 ///|
 /// Resolve the entrypoint package for a desktop/web target under the
 /// project root that holds the entrypoint packages.
-fn resolve_desktop_target(
+pub fn resolve_desktop_target(
   app_root : String,
   platform : String,
   renderer~ : String = "auto",
@@ -105,7 +105,7 @@ fn resolve_desktop_target(
 /// Resolve the project root that holds the entrypoint packages. Accepts
 /// either the project directory or an entrypoint package directory such as
 /// `windows_skia` / `web_wasm`.
-fn resolve_desktop_root(
+pub fn resolve_desktop_root(
   base : String,
   app : String,
   platform : String,
@@ -142,29 +142,9 @@ fn resolve_desktop_root(
 }
 
 ///|
-/// Relative path of `target` below `root`, or `target` unchanged when it is
-/// not below `root`. Both inputs are normalized before comparison.
-fn relative_path_under(root : String, target : String) -> String {
-  let root = normalized_path(root)
-  let target = normalized_path(target)
-  if root == "" || root == "." {
-    return target
-  }
-  let prefix = root + "/"
-  if target == root {
-    return "."
-  }
-  if target.has_prefix(prefix) {
-    target[prefix.length():].to_owned()
-  } else {
-    target
-  }
-}
-
-///|
 /// Predicted `moon build` output path for a desktop/web target. `moon` names
 /// executables `<package-leaf>.exe` on every host platform.
-fn desktop_artifact_path(
+pub fn desktop_artifact_path(
   build_base : String,
   package_path : String,
   target : String,
@@ -190,7 +170,7 @@ fn desktop_artifact_path(
 /// The directory `moon build` writes `_build` under: the enclosing workspace
 /// root when one exists, otherwise the module root of a standalone project
 /// (nearest `moon.mod`), and only then the app root itself.
-fn desktop_build_base(app_root : String) -> String {
+pub fn desktop_build_base(app_root : String) -> String {
   match moon_workspace_root(app_root) {
     Some(root) => root
     None =>
@@ -204,7 +184,7 @@ fn desktop_build_base(app_root : String) -> String {
 ///|
 /// Spawn-cwd and package-path pair for `moon build`: moon is invoked from
 /// the build base (workspace root) with the package path relative to it.
-fn desktop_moon_invocation_for_root(
+pub fn desktop_moon_invocation_for_root(
   app_root : String,
   target : DesktopTarget,
 ) -> (String, String) {
@@ -217,7 +197,7 @@ fn desktop_moon_invocation_for_root(
 }
 
 ///|
-priv struct DesktopFlow {
+pub(all) struct DesktopFlow {
   app_root : String
   build_base : String
   package_path : String
@@ -227,7 +207,7 @@ priv struct DesktopFlow {
 ///|
 /// One-shot resolution for command flows that start from a base directory
 /// and a positional `<app>` argument.
-fn resolve_desktop_flow(
+pub fn resolve_desktop_flow(
   base : String,
   app : String,
   platform : String,

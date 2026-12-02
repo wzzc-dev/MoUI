@@ -11,7 +11,7 @@
 /// selected renderer package.
 
 ///|
-priv struct ScreenshotOptions {
+pub(all) struct ScreenshotOptions {
   project_root : String
   app_package : String
   out : String
@@ -24,7 +24,7 @@ priv struct ScreenshotOptions {
 }
 
 ///|
-priv struct ScreenshotResult {
+pub(all) struct ScreenshotResult {
   out : String
   width : Int32
   height : Int32
@@ -33,14 +33,14 @@ priv struct ScreenshotResult {
 }
 
 ///|
-priv struct ParsedScreenshot {
+pub(all) struct ParsedScreenshot {
   help : Bool
   json : Bool
   options : ScreenshotOptions
 }
 
 ///|
-fn screenshot_usage() -> String {
+pub fn screenshot_usage() -> String {
   (
     #|Usage: moui screenshot [project] [options]
     #|
@@ -66,7 +66,7 @@ fn screenshot_usage() -> String {
 }
 
 ///|
-fn screenshot_parse_int(value : StringView) -> Int32? {
+pub fn screenshot_parse_int(value : StringView) -> Int32? {
   try @strconv.parse_int(value) catch {
     _ => None
   } noraise {
@@ -75,7 +75,7 @@ fn screenshot_parse_int(value : StringView) -> Int32? {
 }
 
 ///|
-fn screenshot_parse_double(value : StringView) -> Double? {
+pub fn screenshot_parse_double(value : StringView) -> Double? {
   try @strconv.parse_double(value) catch {
     _ => None
   } noraise {
@@ -84,7 +84,7 @@ fn screenshot_parse_double(value : StringView) -> Double? {
 }
 
 ///|
-fn parse_screenshot_args(
+pub fn parse_screenshot_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedScreenshot, String] {
@@ -216,7 +216,7 @@ fn parse_screenshot_args(
 
 ///|
 /// Module root and app import path resolved from a project/app directory.
-priv struct ScreenshotTarget {
+pub(all) struct ScreenshotTarget {
   module_root : String
   module_name : String
   app_dir : String
@@ -225,7 +225,7 @@ priv struct ScreenshotTarget {
 }
 
 ///|
-fn screenshot_module_name(moon_mod_text : String) -> String? {
+pub fn screenshot_module_name(moon_mod_text : String) -> String? {
   for line in moon_mod_text.split("\n") {
     let trimmed = line.trim()
     if trimmed.has_prefix("name") {
@@ -245,7 +245,7 @@ fn screenshot_module_name(moon_mod_text : String) -> String? {
 
 ///|
 /// Walk up from `start` until a directory containing `moon.mod` is found.
-fn screenshot_find_module_root(start : String) -> String? {
+pub fn screenshot_find_module_root(start : String) -> String? {
   let mut current = normalized_path(start)
   while current != "" {
     if path_is_file(join_path(current, "moon.mod")) {
@@ -261,7 +261,7 @@ fn screenshot_find_module_root(start : String) -> String? {
 }
 
 ///|
-fn screenshot_resolve_target(
+pub fn screenshot_resolve_target(
   project_root : String,
   app_package : String,
 ) -> Result[ScreenshotTarget, String] {
@@ -315,7 +315,7 @@ fn screenshot_resolve_target(
 ///|
 /// The app package must expose a zero-argument program constructor; the
 /// generated render package calls it as `@app.program()`.
-fn screenshot_app_exposes_program(app_dir : String) -> Result[Bool, String] {
+pub fn screenshot_app_exposes_program(app_dir : String) -> Result[Bool, String] {
   let entries = @fs.read_dir(app_dir) catch {
     _ => return Err("could not read app package: " + app_dir)
   }
@@ -331,7 +331,7 @@ fn screenshot_app_exposes_program(app_dir : String) -> Result[Bool, String] {
 }
 
 ///|
-fn screenshot_has_dependency(
+pub fn screenshot_has_dependency(
   moon_mod_text : String,
   module_name : String,
 ) -> Bool {
@@ -339,7 +339,7 @@ fn screenshot_has_dependency(
 }
 
 ///|
-fn screenshot_package_dir(module_root : String) -> String {
+pub fn screenshot_package_dir(module_root : String) -> String {
   join_path(module_root, "moui_screenshot_tmp")
 }
 
@@ -347,7 +347,7 @@ fn screenshot_package_dir(module_root : String) -> String {
 let screenshot_package_marker : String = "MOUI_SCREENSHOT_PACKAGE"
 
 ///|
-fn screenshot_package_moon_pkg(renderer : String) -> String {
+pub fn screenshot_package_moon_pkg(renderer : String) -> String {
   let renderer_import = if renderer == "sun" {
     "wzzc-dev/moui_sun_renderer"
   } else {
@@ -377,7 +377,10 @@ fn screenshot_package_moon_pkg(renderer : String) -> String {
 }
 
 ///|
-fn screenshot_package_main(renderer : String, drive~ : Bool = false) -> String {
+pub fn screenshot_package_main(
+  renderer : String,
+  drive~ : Bool = false,
+) -> String {
   let renderer_block = if renderer == "sun" {
     (
       #|  let target = @render.SunPresentTarget::new(
@@ -553,7 +556,7 @@ fn screenshot_package_main(renderer : String, drive~ : Bool = false) -> String {
 ///|
 /// Escape an arbitrary string as a MoonBit literal so a validated drive script
 /// can be embedded into the generated probe package.
-fn screenshot_moonbit_string_source(text : String) -> String {
+pub fn screenshot_moonbit_string_source(text : String) -> String {
   let out = StringBuilder()
   out.write_string("\"")
   for ch in text {
@@ -579,7 +582,7 @@ fn screenshot_moonbit_string_source(text : String) -> String {
 }
 
 ///|
-fn screenshot_drive_script_source(script : String) -> String {
+pub fn screenshot_drive_script_source(script : String) -> String {
   "///|\nlet drive_script : String = " +
   screenshot_moonbit_string_source(script) +
   "\n"
@@ -588,7 +591,7 @@ fn screenshot_drive_script_source(script : String) -> String {
 ///|
 /// The generated probe-side drive executor. It only speaks the committed
 /// runtime semantics API; it does not add a second action protocol.
-fn screenshot_drive_helper_source() -> String {
+pub fn screenshot_drive_helper_source() -> String {
   (
     #|// Generated by `moui agent drive`: semantic-action script execution.
     #|
@@ -1176,7 +1179,7 @@ fn screenshot_drive_helper_source() -> String {
 }
 
 ///|
-fn screenshot_package_c_stub() -> String {
+pub fn screenshot_package_c_stub() -> String {
   (
     #|#include <moonbit.h>
     #|#include <stdint.h>
@@ -1201,7 +1204,7 @@ fn screenshot_package_c_stub() -> String {
 }
 
 ///|
-fn screenshot_write_package(
+pub fn screenshot_write_package(
   target : ScreenshotTarget,
   renderer : String,
   drive_script~ : String? = None,
@@ -1266,7 +1269,9 @@ fn screenshot_write_package(
 }
 
 ///|
-fn screenshot_read_meta(path : String) -> Result[(Int32, Int32, Int32), String] {
+pub fn screenshot_read_meta(
+  path : String,
+) -> Result[(Int32, Int32, Int32), String] {
   let text = match read_file_string_optional(path) {
     Some(value) => value
     None => return Err("could not read screenshot metadata: " + path)
@@ -1291,7 +1296,7 @@ fn screenshot_read_meta(path : String) -> Result[(Int32, Int32, Int32), String] 
 }
 
 ///|
-fn screenshot_output_png_path(out : String) -> String {
+pub fn screenshot_output_png_path(out : String) -> String {
   if out.has_suffix(".png") {
     return out
   }
@@ -1304,14 +1309,14 @@ fn screenshot_output_png_path(out : String) -> String {
 }
 
 ///|
-fn screenshot_cleanup(package_dir : String, keep_temp : Bool) -> Unit {
+pub fn screenshot_cleanup(package_dir : String, keep_temp : Bool) -> Unit {
   if !keep_temp {
     remove_tree(package_dir)
   }
 }
 
 ///|
-fn run_screenshot(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_screenshot(args : Array[String], cwd : String) -> CliOutcome {
   let parsed = match parse_screenshot_args(args, cwd) {
     Ok(value) => value
     Err(message) =>

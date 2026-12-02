@@ -5,7 +5,7 @@
 // skipping install/launch.
 
 ///|
-priv struct ParsedBuild {
+pub(all) struct ParsedBuild {
   help : Bool
   json : Bool
   platform : String
@@ -14,7 +14,7 @@ priv struct ParsedBuild {
 }
 
 ///|
-priv struct BuildCommandOptions {
+pub(all) struct BuildCommandOptions {
   // `app` (positional arg) is not stored here because the platform
   // `Build*Options` carry the parsed mobile configuration directly.
   app_config_path : String?
@@ -45,7 +45,7 @@ priv struct BuildCommandOptions {
 }
 
 ///|
-fn build_usage() -> String {
+pub fn build_usage() -> String {
   (
     #|Usage: moui build <platform> <app> [options]
     #|
@@ -92,7 +92,7 @@ fn build_usage() -> String {
 }
 
 ///|
-fn parse_build_args(
+pub fn parse_build_args(
   args : Array[String],
   cwd : String,
   host : @plan.HostPlatform,
@@ -290,7 +290,7 @@ fn parse_build_args(
 
 ///|
 /// Parse a decimal integer. Returns `Err` on empty input or non-digit characters.
-fn parse_int(value : String) -> Result[Int32, String] {
+pub fn parse_int(value : String) -> Result[Int32, String] {
   if value == "" {
     return Err("empty integer")
   }
@@ -309,7 +309,7 @@ fn parse_int(value : String) -> Result[Int32, String] {
 /// Resolve default `moui_root` / `skia_root` from `CliConfig` when the user
 /// did not pass `--moui-root` / `--skia-root` on the command line. The
 /// `workspace_root` is the anchor for relative path resolution.
-fn resolve_build_roots(
+pub fn resolve_build_roots(
   options : BuildCommandOptions,
   config : CliConfig,
 ) -> (String, String) {
@@ -334,14 +334,14 @@ fn resolve_build_roots(
 
 ///|
 /// Resolve the default build directory for the given platform.
-fn default_build_dir(platform : String, workspace_root : String) -> String {
+pub fn default_build_dir(platform : String, workspace_root : String) -> String {
   join_path(join_path(workspace_root, "artifacts"), platform)
 }
 
 ///|
 /// Construct `BuildAndroidOptions` from the user-facing `BuildCommandOptions`
 /// and `CliConfig`. Caller ensures `platform == "android"`.
-fn build_android_options_from_command(
+pub fn build_android_options_from_command(
   options : BuildCommandOptions,
   app : MobileApp,
   config : CliConfig,
@@ -404,7 +404,7 @@ fn build_android_options_from_command(
 ///|
 /// Construct `BuildIosOptions` from the user-facing `BuildCommandOptions`
 /// and `CliConfig`. Caller ensures `platform == "ios"`.
-fn build_ios_options_from_command(
+pub fn build_ios_options_from_command(
   options : BuildCommandOptions,
   app : MobileApp,
   config : CliConfig,
@@ -469,7 +469,7 @@ fn build_ios_options_from_command(
 ///|
 /// Construct `BuildHarmonyosOptions` from the user-facing `BuildCommandOptions`
 /// and `CliConfig`. Caller ensures `platform == "harmonyos"`.
-fn build_harmonyos_options_from_command(
+pub fn build_harmonyos_options_from_command(
   options : BuildCommandOptions,
   app : MobileApp,
   config : CliConfig,
@@ -528,7 +528,7 @@ fn build_harmonyos_options_from_command(
 ///|
 /// Dispatch to the platform-specific `build_*` function. Shared by
 /// `moui build` and `moui run`'s build step so they stay in sync.
-fn run_build_internal(
+pub fn run_build_internal(
   options : BuildCommandOptions,
   platform : String,
   host : @plan.HostPlatform,
@@ -556,7 +556,7 @@ fn run_build_internal(
 /// Best-effort build provenance next to the artifact. `moui verify` reads this
 /// instead of assuming a non-fallback build. A missing manifest is reported as
 /// unknown provenance, never silently as `fallbackSkia=false`.
-fn write_build_manifest(
+pub fn write_build_manifest(
   platform : String,
   app : MobileApp,
   options : BuildCommandOptions,
@@ -592,7 +592,7 @@ fn write_build_manifest(
 
 ///|
 /// Render the build result as JSON for the `--json` output mode.
-fn build_result_to_json(
+pub fn build_result_to_json(
   platform : String,
   app_id : String,
   result : BuildResult,
@@ -609,7 +609,7 @@ fn build_result_to_json(
 
 ///|
 /// Render the build result as plain text for the default output mode.
-fn build_result_to_text(
+pub fn build_result_to_text(
   platform : String,
   app_id : String,
   result : BuildResult,
@@ -624,7 +624,7 @@ fn build_result_to_text(
 }
 
 ///|
-fn run_build(parsed : ParsedBuild, host : @plan.HostPlatform) -> CliOutcome {
+pub fn run_build(parsed : ParsedBuild, host : @plan.HostPlatform) -> CliOutcome {
   if parsed.help {
     return stdout_outcome(build_usage())
   }

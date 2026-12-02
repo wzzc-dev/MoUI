@@ -1,0 +1,17 @@
+import {
+  "wzzc-dev/moui_cli" @rt,
+  "wzzc-dev/moui_cli/scaffold_plan" @plan,
+  "wzzc-dev/moui_cli/project",
+  "wzzc-dev/moui_cli/build",
+  "wzzc-dev/moui_cli/capture",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+}
+
+supported_targets = "+native"
+
+options(
+  "allow-experimental-packages": true,
+)

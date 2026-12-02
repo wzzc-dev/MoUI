@@ -136,7 +136,7 @@ test "screenshot output keeps png paths and appends a suffix otherwise" {
 
 ///|
 test "screenshot help is reachable through the CLI" {
-  let outcome = run_cli(["screenshot", "--help"], "/workspace")
+  let outcome = run_screenshot(["--help"], "/workspace")
   inspect(outcome.exit_code, content="0")
   assert_true(outcome.stdout.contains("Usage: moui screenshot"))
 }

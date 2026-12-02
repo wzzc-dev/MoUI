@@ -107,6 +107,7 @@ Historical topic pointers (pre-layout notes) remain useful:
 | [web-dev-hot-reload](active/web-dev-hot-reload.md) | `moui dev --web --hot` rebuilds the app on edit and refreshes the page with the opted-in model and focus/caret/scroll transient snapshot via `localStorage`, served at `/__moui/app.wasm`; headless CDP smoke measures edit-to-paint p50/p95 |
 | [terminal-input-vocabulary](active/terminal-input-vocabulary.md) | Move the terminal key encoder from the example addon into `moui_terminal`, so the host decoder's documented 1:1 vocabulary references a published module |
 | [moui-agent-cli-skill-pack](active/moui-agent-cli-skill-pack.md) | Agent-facing `moui agent` CLI (inspect/validate/screenshot/init), one-shot InspectorSnapshot reports, and the `moui-dev` skill pack with SHA256/provenance integrity |
+| [moui-agent-cli-package-split](active/moui-agent-cli-package-split.md) | Merge `moui_agent_mcp` into `moui_agent`, split `moui_cli` into common/command packages, and move retired Studio form-designer pure logic into `moui_cli/design` |
 
 ## Debt
 

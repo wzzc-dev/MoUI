@@ -3,7 +3,7 @@
 /// `@plan`（`scaffold_plan/manifest.mbt`），这里只做「路径 → 文本」。
 
 ///|
-fn read_project_manifest(
+pub fn read_project_manifest(
   project_root : String,
 ) -> Result[@plan.ProjectManifest, String] {
   let path = join_path(project_root, "moui.project.json")

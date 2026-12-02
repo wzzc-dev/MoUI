@@ -1,5 +1,5 @@
 ///|
-priv struct ProcessResult {
+pub(all) struct ProcessResult {
   exit_code : Int32
   stdout : String
   stderr : String
@@ -20,7 +20,7 @@ extern "C" fn process_exec_native(
 ) -> Int32 = "moui_cli_process_exec"
 
 ///|
-fn read_int32_le_from_bytes(buf : Bytes, offset : Int32) -> Int32 {
+pub fn read_int32_le_from_bytes(buf : Bytes, offset : Int32) -> Int32 {
   let b0 = buf[offset].to_int()
   let b1 = buf[offset + 1].to_int()
   let b2 = buf[offset + 2].to_int()
@@ -29,7 +29,7 @@ fn read_int32_le_from_bytes(buf : Bytes, offset : Int32) -> Int32 {
 }
 
 ///|
-fn process_tmp_dir() -> String {
+pub fn process_tmp_dir() -> String {
   @env.get_env_var("TMPDIR").unwrap_or_else(() => {
     @env.get_env_var("TEMP").unwrap_or_else(() => {
       @env.get_env_var("TMP").unwrap_or(".")
@@ -38,12 +38,12 @@ fn process_tmp_dir() -> String {
 }
 
 ///|
-fn process_capture_path(prefix : String) -> String {
+pub fn process_capture_path(prefix : String) -> String {
   join_path(process_tmp_dir(), prefix + "-" + @env.now().to_string() + ".log")
 }
 
 ///|
-fn process_nul_terminated_or_empty(value : String) -> Bytes {
+pub fn process_nul_terminated_or_empty(value : String) -> Bytes {
   if value == "" {
     b"\x00"
   } else {
@@ -52,7 +52,7 @@ fn process_nul_terminated_or_empty(value : String) -> Bytes {
 }
 
 ///|
-fn process_argv_to_bytes(argv : Array[String]) -> FixedArray[Bytes] {
+pub fn process_argv_to_bytes(argv : Array[String]) -> FixedArray[Bytes] {
   let result = FixedArray::make(argv.length(), b"")
   for index, item in argv {
     result[index] = nul_terminated(item)
@@ -61,7 +61,7 @@ fn process_argv_to_bytes(argv : Array[String]) -> FixedArray[Bytes] {
 }
 
 ///|
-fn process_env_to_bytes(env : Array[(String, String)]) -> FixedArray[Bytes] {
+pub fn process_env_to_bytes(env : Array[(String, String)]) -> FixedArray[Bytes] {
   let result = FixedArray::make(env.length(), b"")
   for index, item in env {
     result[index] = nul_terminated(item.0 + "=" + item.1)
@@ -70,7 +70,7 @@ fn process_env_to_bytes(env : Array[(String, String)]) -> FixedArray[Bytes] {
 }
 
 ///|
-fn process_exec_argv(
+pub fn process_exec_argv(
   argv : Array[String],
   cwd~ : String = "",
   env~ : Array[(String, String)] = [],

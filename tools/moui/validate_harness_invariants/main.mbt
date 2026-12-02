@@ -975,8 +975,8 @@ fn validate_repo(
   // three platform builders, so validate the owning package as one surface.
   let build_pipeline_path = "moui_cli mobile build pipeline"
   let build_pipeline_files = [
-    "moui_cli/prepare_native_build.mbt", "moui_cli/build_command.mbt", "moui_cli/build_android.mbt",
-    "moui_cli/build_ios.mbt", "moui_cli/build_harmonyos.mbt",
+    "moui_cli/build/prepare_native_build.mbt", "moui_cli/build/build_command.mbt",
+    "moui_cli/build/build_android.mbt", "moui_cli/build/build_ios.mbt", "moui_cli/build/build_harmonyos.mbt",
   ]
   results.push(
     check_r3_mobile_build_pipeline(

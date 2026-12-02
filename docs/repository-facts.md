@@ -32,7 +32,6 @@ This file is generated from repository manifests and validator reports.
 | ./moui_webview |
 | ./moui_devtools |
 | ./moui_agent |
-| ./moui_agent_mcp |
 | ./examples/agent_counter |
 | ./tools |
 | ./tools_product |

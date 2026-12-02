@@ -3,7 +3,7 @@
 // ready per platform with a pure MoonBit scan.
 
 ///|
-priv struct EvidenceStatus {
+pub(all) struct EvidenceStatus {
   platform : String
   app_id : String
   manifest_path : String
@@ -15,7 +15,7 @@ priv struct EvidenceStatus {
 /// Scan `artifacts/<platform>/*/verify-manifest.json` for the given platforms.
 /// Returns a map keyed by `<platform>:<app_id>`. Missing manifests produce no
 /// entry; entries with malformed JSON are skipped (pure scan, no exceptions).
-fn check_evidence_ready(
+pub fn check_evidence_ready(
   project_root : String,
   platforms : Array[String],
   host : @plan.HostPlatform,
@@ -50,7 +50,7 @@ fn check_evidence_ready(
 /// Read a single `verify-manifest.json` and parse the canonical fields.
 /// Returns `None` when the file is missing, malformed, or produced by an
 /// unknown generator.
-fn read_evidence_manifest(
+pub fn read_evidence_manifest(
   manifest_path : String,
   platform : String,
   app_id : String,
@@ -101,7 +101,9 @@ fn read_evidence_manifest(
 
 ///|
 /// Render an `EvidenceStatus` map as a multi-line text block for `moui doctor`.
-fn evidence_status_to_text(statuses : Map[String, EvidenceStatus]) -> String {
+pub fn evidence_status_to_text(
+  statuses : Map[String, EvidenceStatus],
+) -> String {
   if statuses.is_empty() {
     return "(no verify evidence found)\n"
   }

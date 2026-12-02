@@ -14,7 +14,7 @@ let harmonyos_target_api : Int32 = 21
 let harmonyos_model_version : String = "6.0.1"
 
 ///|
-fn xcode_developer_roots(selected_root : String) -> Array[String] {
+pub fn xcode_developer_roots(selected_root : String) -> Array[String] {
   let home = @env.get_env_var("HOME").unwrap_or("")
   [
     @env.get_env_var("DEVELOPER_DIR").unwrap_or(""),
@@ -27,7 +27,7 @@ fn xcode_developer_roots(selected_root : String) -> Array[String] {
 }
 
 ///|
-fn has_valid_apple_sdk(root : String) -> Bool {
+pub fn has_valid_apple_sdk(root : String) -> Bool {
   if !path_is_dir(root) {
     return false
   }
@@ -38,7 +38,7 @@ fn has_valid_apple_sdk(root : String) -> Bool {
 }
 
 ///|
-fn xcode_root_supports_macos(root : String) -> Bool {
+pub fn xcode_root_supports_macos(root : String) -> Bool {
   has_valid_apple_sdk(
     join_path(root, "Platforms/MacOSX.platform/Developer/SDKs"),
   ) ||
@@ -46,7 +46,7 @@ fn xcode_root_supports_macos(root : String) -> Bool {
 }
 
 ///|
-fn xcode_root_supports_ios(root : String) -> Bool {
+pub fn xcode_root_supports_ios(root : String) -> Bool {
   has_valid_apple_sdk(
     join_path(root, "Platforms/iPhoneOS.platform/Developer/SDKs"),
   ) &&
@@ -56,7 +56,7 @@ fn xcode_root_supports_ios(root : String) -> Bool {
 }
 
 ///|
-fn xcode_doctor_check(
+pub fn xcode_doctor_check(
   host : @plan.HostPlatform,
   macos_required : Bool,
   ios_required : Bool,
@@ -184,7 +184,7 @@ fn xcode_doctor_check(
 }
 
 ///|
-fn harmonyos_doctor_check(
+pub fn harmonyos_doctor_check(
   project_root : String,
   host : @plan.HostPlatform,
   required : Bool,

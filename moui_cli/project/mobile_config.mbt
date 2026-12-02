@@ -2,19 +2,19 @@
 let mobile_config_schema_version : Int32 = 1
 
 ///|
-priv struct MobileAndroid {
+pub(all) struct MobileAndroid {
   application_id : String
   min_sdk : Int32
 }
 
 ///|
-priv struct MobileIos {
+pub(all) struct MobileIos {
   bundle_id : String
   product_name : String
 }
 
 ///|
-priv struct MobileHarmonyos {
+pub(all) struct MobileHarmonyos {
   bundle_name : String
   app_name : String?
   module_name : String?
@@ -24,7 +24,7 @@ priv struct MobileHarmonyos {
 }
 
 ///|
-priv struct MobileApp {
+pub(all) struct MobileApp {
   id : String
   display_name : String
   metadata_path : String
@@ -34,7 +34,7 @@ priv struct MobileApp {
 }
 
 ///|
-fn mobile_optional_string(
+pub fn mobile_optional_string(
   fields : Map[String, Json],
   key : String,
   label : String,
@@ -47,7 +47,7 @@ fn mobile_optional_string(
 }
 
 ///|
-fn mobile_numeric_dotted_version_at_least(
+pub fn mobile_numeric_dotted_version_at_least(
   value : String,
   major : Int32,
   minor : Int32,
@@ -74,7 +74,7 @@ fn mobile_numeric_dotted_version_at_least(
 }
 
 ///|
-fn parse_mobile_android(
+pub fn parse_mobile_android(
   value : Json,
   label : String,
 ) -> Result[MobileAndroid, String] {
@@ -104,7 +104,10 @@ fn parse_mobile_android(
 }
 
 ///|
-fn parse_mobile_ios(value : Json, label : String) -> Result[MobileIos, String] {
+pub fn parse_mobile_ios(
+  value : Json,
+  label : String,
+) -> Result[MobileIos, String] {
   let fields = match
     json_exact_object(
       value,
@@ -135,7 +138,7 @@ fn parse_mobile_ios(value : Json, label : String) -> Result[MobileIos, String] {
 }
 
 ///|
-fn parse_mobile_harmonyos(
+pub fn parse_mobile_harmonyos(
   value : Json,
   label : String,
 ) -> Result[MobileHarmonyos, String] {
@@ -197,7 +200,7 @@ fn parse_mobile_harmonyos(
 }
 
 ///|
-fn read_mobile_app_at(metadata_path : String) -> Result[MobileApp, String] {
+pub fn read_mobile_app_at(metadata_path : String) -> Result[MobileApp, String] {
   let text = @fs.read_file_to_string(metadata_path) catch {
     _ => return Err("mobile configuration not found: " + metadata_path)
   }
@@ -278,12 +281,12 @@ fn read_mobile_app_at(metadata_path : String) -> Result[MobileApp, String] {
 }
 
 ///|
-fn read_mobile_app(project_root : String) -> Result[MobileApp, String] {
+pub fn read_mobile_app(project_root : String) -> Result[MobileApp, String] {
   read_mobile_app_at(join_path(project_root, "moui.mobile.json"))
 }
 
 ///|
-fn mobile_entrypoint_package(
+pub fn mobile_entrypoint_package(
   metadata_path : String,
   platform : String,
   workspace_root : String,
@@ -305,7 +308,7 @@ fn mobile_entrypoint_package(
 }
 
 ///|
-fn mobile_path_relative_to(
+pub fn mobile_path_relative_to(
   workspace_root : String,
   target : String,
 ) -> Result[String, String] {
@@ -329,7 +332,7 @@ fn mobile_path_relative_to(
 }
 
 ///|
-fn mobile_relative_path_from_normalized(
+pub fn mobile_relative_path_from_normalized(
   root : String,
   candidate : String,
 ) -> Result[String, String] {
@@ -346,3 +349,6 @@ fn mobile_relative_path_from_normalized(
     Err("target is not inside workspace root")
   }
 }
+
+///|
+pub let android_window_hosted_activity : String = "dev.wzzc.window.template.HostedActivity"

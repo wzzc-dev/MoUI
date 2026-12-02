@@ -1,10 +1,10 @@
 ///|
-fn json_requested(args : Array[String]) -> Bool {
+pub fn json_requested(args : Array[String]) -> Bool {
   args.any(arg => arg == "--json" || arg.has_prefix("--json="))
 }
 
 ///|
-fn option_parts(argument : String) -> (String, String?) {
+pub fn option_parts(argument : String) -> (String, String?) {
   if argument.has_prefix("--") {
     match argument.split_once("=") {
       Some((name, value)) => (name.to_owned(), Some(value.to_owned()))
@@ -16,7 +16,7 @@ fn option_parts(argument : String) -> (String, String?) {
 }
 
 ///|
-fn option_value(
+pub fn option_value(
   args : Array[String],
   index : Int32,
   inline : String?,
@@ -31,7 +31,10 @@ fn option_value(
 }
 
 ///|
-fn flag_without_value(inline : String?, name : String) -> Result[Unit, String] {
+pub fn flag_without_value(
+  inline : String?,
+  name : String,
+) -> Result[Unit, String] {
   match inline {
     Some(_) => Err(name + " does not take a value")
     None => Ok(())

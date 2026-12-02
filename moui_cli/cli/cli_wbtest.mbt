@@ -1,4 +1,20 @@
 ///|
+using @project {
+  parse_new_args,
+  parse_doctor_args,
+  parse_add_platform_args,
+  parse_package_args,
+  type DoctorReport,
+  doctor_report_outcome,
+}
+
+///|
+using @rt {window_package_root, window_platform_root, window_template_root}
+
+///|
+using @run {dev_hot_host_supported}
+
+///|
 test "new parser applies host defaults and project defaults" {
   let parsed = parse_new_args(["demo_app"], "/workspace", Linux)
   guard parsed is Ok({ options: Some(options), .. }) else {

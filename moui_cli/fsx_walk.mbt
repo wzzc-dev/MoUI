@@ -3,7 +3,7 @@
 /// path). Each result is a `@plan.PlannedFile` whose `path` is relative to `root`
 /// and whose `bytes` is the file content. The optional `relative` anchor is
 /// used internally for recursion.
-fn collect_template_files(
+pub fn collect_template_files(
   root : String,
   relative~ : String = "",
 ) -> Result[Array[@plan.PlannedFile], String] {

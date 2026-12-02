@@ -1,5 +1,5 @@
 ///|
-fn package_report_text(
+pub fn package_report_text(
   options : PackageReportOptions,
 ) -> Result[String, String] {
   let manifest = match read_project_manifest(options.project_root) {
@@ -43,7 +43,7 @@ fn package_report_text(
 }
 
 ///|
-fn package_report_json(
+pub fn package_report_json(
   options : PackageReportOptions,
 ) -> Result[String, String] {
   let manifest = match read_project_manifest(options.project_root) {
@@ -79,7 +79,7 @@ fn package_report_json(
 }
 
 ///|
-fn package_output_kind(platform : String) -> String {
+pub fn package_output_kind(platform : String) -> String {
   match platform {
     "web" => "web-bundle"
     "macos" => "app-bundle"
@@ -93,14 +93,14 @@ fn package_output_kind(platform : String) -> String {
 }
 
 ///|
-fn package_platform_is_supported(platform : String) -> Bool {
+pub fn package_platform_is_supported(platform : String) -> Bool {
   ["web", "macos", "windows", "linux", "android", "ios", "harmonyos"].contains(
     platform,
   )
 }
 
 ///|
-fn package_manifest_json(
+pub fn package_manifest_json(
   options : PackageReportOptions,
 ) -> Result[Json, String] {
   let project = match read_project_manifest(options.project_root) {
@@ -224,7 +224,7 @@ fn package_manifest_json(
 }
 
 ///|
-fn package_manifest_outcome(
+pub fn package_manifest_outcome(
   options : PackageReportOptions,
   json : Bool,
 ) -> Result[CliOutcome, String] {

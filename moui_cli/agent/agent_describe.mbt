@@ -4,7 +4,7 @@
 // small catalog plus drive-ready address suggestions.
 
 ///|
-fn agent_describe_usage() -> String {
+pub fn agent_describe_usage() -> String {
   (
     #|Usage: moui agent describe [project] [options]
     #|
@@ -27,7 +27,7 @@ fn agent_describe_usage() -> String {
 }
 
 ///|
-fn agent_describe_node_json(value : Json) -> Json {
+pub fn agent_describe_node_json(value : Json) -> Json {
   let fields = match
     agent_inspect_pick_fields(value, [
       "node_id", "semantic_id", "role", "label", "value", "description", "frame",
@@ -47,7 +47,7 @@ fn agent_describe_node_json(value : Json) -> Json {
 }
 
 ///|
-fn agent_describe_label_counts(nodes : Array[Json]) -> Map[String, Int32] {
+pub fn agent_describe_label_counts(nodes : Array[Json]) -> Map[String, Int32] {
   let counts : Map[String, Int32] = Map([])
   for node in nodes {
     let label = agent_json_string_field(node, "label").unwrap_or("")
@@ -59,7 +59,7 @@ fn agent_describe_label_counts(nodes : Array[Json]) -> Map[String, Int32] {
 }
 
 ///|
-fn agent_describe_target_json(
+pub fn agent_describe_target_json(
   node : Json,
   label_counts : Map[String, Int32],
 ) -> Json? {
@@ -100,7 +100,7 @@ fn agent_describe_target_json(
 }
 
 ///|
-fn agent_describe_summary_json(
+pub fn agent_describe_summary_json(
   semantics : Json,
   returned_nodes : Int32,
   targets : Int32,
@@ -125,7 +125,7 @@ fn agent_describe_summary_json(
 }
 
 ///|
-fn agent_describe_error_from_inspect(
+pub fn agent_describe_error_from_inspect(
   outcome : CliOutcome,
   json : Bool,
 ) -> CliOutcome {
@@ -152,7 +152,7 @@ fn agent_describe_error_from_inspect(
 }
 
 ///|
-fn run_agent_describe(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_describe(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let limit = Ref(200)
   let forwarded : Array[String] = []

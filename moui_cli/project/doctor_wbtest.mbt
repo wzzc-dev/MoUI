@@ -149,7 +149,7 @@ test "missing required Skia package is a failure" {
 }
 
 ///|
-fn doctor_write_fixture(path : String, value : String) -> Unit raise {
+pub fn doctor_write_fixture(path : String, value : String) -> Unit raise {
   match mkdir_p(parent_dir(path)) {
     Ok(_) => ()
     Err(message) => fail(message)
@@ -181,7 +181,7 @@ test "Skia doctor resolves the nearest repository workspace" {
 }
 
 ///|
-fn doctor_mobile_entrypoint_contract_text() -> String {
+pub fn doctor_mobile_entrypoint_contract_text() -> String {
   let text =
     #|@apphost.run_app("app", runtime)
     #|  .render_all(@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::Android))
@@ -303,7 +303,7 @@ test "invalid manifest is a CLI contract error with valid JSON" {
       fail("could not write invalid CLI manifest fixture")
     }
   }
-  let outcome = run_cli(["doctor", "--project-root", root, "--json"], ".")
+  let outcome = run_doctor_command(["--project-root", root, "--json"], ".")
   remove_tree(root)
   inspect(outcome.exit_code, content="2")
   inspect(outcome.stdout, content="")

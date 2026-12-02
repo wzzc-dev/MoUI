@@ -261,12 +261,12 @@
     {
       "name": "wzzc-dev/moui_agent",
       "owner": "addons/agent",
-      "intent": "lab",
+      "intent": "product",
       "reviewDate": "2026-11-05",
-      "reviewTrigger": "Agent protocol, runtime inspector, or release-stage change; at least quarterly.",
-      "evidence": "package tests, agent integration tests, and runtime inspector contracts",
-      "graduation": "Promote only after the agent protocol has stable external-consumer evidence.",
-      "retirement": "Retire if no supported agent entrypoint imports it for two reviews."
+      "reviewTrigger": "Agent protocol, runtime host, MCP transport, or release-stage change; quarterly otherwise.",
+      "evidence": "package tests, MCP integration tests, agent integration tests, and runtime inspector contracts",
+      "graduation": "Already public; retain while supported agent integrations use the protocol, host, or stdio transport.",
+      "retirement": "Remove if no supported agent integration imports it for two reviews."
     },
     {
       "name": "wzzc-dev/moui_tui_host",
@@ -387,16 +387,6 @@
       "evidence": "package tests and XR host diagnostics",
       "graduation": "Promote only after matching-device XR evidence and a product route ADR.",
       "retirement": "Retire if matching-device evidence remains unavailable after the declared lab window."
-    },
-    {
-      "name": "wzzc-dev/moui_agent_mcp",
-      "owner": "entrypoints/agent-mcp",
-      "intent": "product",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "MCP protocol, agent integration, or release-stage change; quarterly otherwise.",
-      "evidence": "package tests, MCP integration tests, and release closure validator",
-      "graduation": "Already public; retain only while a supported agent integration depends on it.",
-      "retirement": "Remove if no supported agent entrypoint imports it for two reviews."
     },
     {
       "name": "wzzc-dev/moui_cli",

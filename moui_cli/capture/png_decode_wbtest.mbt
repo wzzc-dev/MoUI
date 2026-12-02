@@ -1,5 +1,5 @@
 ///|
-fn png_test_png(width : Int32, height : Int32, raw : Bytes) -> Bytes {
+pub fn png_test_png(width : Int32, height : Int32, raw : Bytes) -> Bytes {
   let ihdr = @buffer.Buffer()
   ihdr.write_int_be(width)
   ihdr.write_int_be(height)
@@ -18,7 +18,7 @@ fn png_test_png(width : Int32, height : Int32, raw : Bytes) -> Bytes {
 }
 
 ///|
-fn png_test_encode(
+pub fn png_test_encode(
   width : Int32,
   height : Int32,
   row_bytes : Int32,

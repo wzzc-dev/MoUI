@@ -38,7 +38,7 @@ module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_agent` | lab | `wzzc-dev/moui@0.10.6` | addons |
+| `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.10.6` | addons |
 | `wzzc-dev/moui_tui_host` | lab | `wzzc-dev/moui@0.10.6` | addons |
 | `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.10.6` | addons |
 | `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.10.6` | addons |
@@ -55,7 +55,6 @@ module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_agent_mcp` | product | `wzzc-dev/moui@0.10.6` | entrypoints |
 | `wzzc-dev/moui_cli` | product | `wzzc-dev/moui@0.10.6` | entrypoints |
 
 ## Policy

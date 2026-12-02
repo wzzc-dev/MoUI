@@ -11,7 +11,7 @@
 // `window/modules/window/ios/scripts/build-hosted-sim-app.sh`.
 
 ///|
-priv struct BuildIosOptions {
+pub(all) struct BuildIosOptions {
   app : MobileApp
   product_name : String?
   workspace_root : String
@@ -33,7 +33,7 @@ priv struct BuildIosOptions {
 /// Locate the Xcode version via `xcodebuild -version`. Returns the first
 /// numeric version token (e.g. `"15.4"`). Empty string when `xcodebuild` is
 /// unavailable.
-fn xcode_version_string() -> String {
+pub fn xcode_version_string() -> String {
   match process_exec_argv(["xcodebuild", "-version"], capture=true) {
     Ok(result) if result.exit_code == 0 => {
       let line = result.stdout.split("\n").to_array()[0].to_owned()
@@ -52,7 +52,7 @@ fn xcode_version_string() -> String {
 ///|
 /// Parse a dotted numeric version into an array of integers. Trailing
 /// non-numeric parts are dropped. Empty array when parsing fails.
-fn parse_dotted_version(value : String) -> Array[Int32] {
+pub fn parse_dotted_version(value : String) -> Array[Int32] {
   let parts = value.split(".").to_array()
   let result : Array[Int32] = []
   for part in parts {
@@ -80,7 +80,7 @@ fn parse_dotted_version(value : String) -> Array[Int32] {
 
 ///|
 /// Returns `true` when `actual >= floor` using dotted numeric comparison.
-fn version_at_least(actual : String, floor : String) -> Bool {
+pub fn version_at_least(actual : String, floor : String) -> Bool {
   let left = parse_dotted_version(actual)
   let right = parse_dotted_version(floor)
   if left.is_empty() || right.is_empty() {
@@ -107,7 +107,7 @@ fn version_at_least(actual : String, floor : String) -> Bool {
 ///|
 /// Resolve `xcrun --sdk <sdk> --show-sdk-path` to the iOS SDK root. Returns
 /// an empty string when the lookup fails.
-fn ios_sdk_path(sdk : String) -> String {
+pub fn ios_sdk_path(sdk : String) -> String {
   match
     process_exec_argv(["xcrun", "--sdk", sdk, "--show-sdk-path"], capture=true) {
     Ok(result) if result.exit_code == 0 => result.stdout.trim().to_owned()
@@ -118,7 +118,7 @@ fn ios_sdk_path(sdk : String) -> String {
 ///|
 /// Resolve `xcrun --sdk <sdk> --find <tool>` to a tool path. Returns an
 /// empty string when the lookup fails.
-fn ios_find_tool(sdk : String, tool : String) -> String {
+pub fn ios_find_tool(sdk : String, tool : String) -> String {
   match
     process_exec_argv(["xcrun", "--sdk", sdk, "--find", tool], capture=true) {
     Ok(result) if result.exit_code == 0 => result.stdout.trim().to_owned()
@@ -131,7 +131,7 @@ fn ios_find_tool(sdk : String, tool : String) -> String {
 /// `.moui-window-hosted-stage` marker so future runs can replace it safely.
 /// The template lives at `window/modules/window/ios/template/` and ships `Sources/`,
 /// `Info.plist`, and `README.md`.
-fn stage_ios_window_hosted_project(
+pub fn stage_ios_window_hosted_project(
   template_root : String,
   target_root : String,
 ) -> Result[Unit, String] {
@@ -158,7 +158,7 @@ fn stage_ios_window_hosted_project(
 /// Patch `key` inside an XML plist body. Replaces the first
 /// `<key>key</key>` followed by a `<TYPE>old</TYPE>` sibling with the new
 /// value. When the key is absent the plist is returned unchanged.
-fn patch_plist_string_value(
+pub fn patch_plist_string_value(
   text : String,
   key : String,
   new_value : String,
@@ -201,7 +201,7 @@ fn patch_plist_string_value(
 ///   - CFBundleName -> product_name
 ///   - CFBundleIdentifier -> bundle_id
 ///   - MinimumOSVersion -> deployment_target
-fn apply_ios_window_hosted_identity(
+pub fn apply_ios_window_hosted_identity(
   project_root : String,
   app : MobileApp,
   product_name : String,
@@ -249,7 +249,7 @@ fn apply_ios_window_hosted_identity(
 /// `window/modules/window/ios/scripts/build-hosted-sim-app.sh`.
 /// `target_triple` already encodes the SDK (simulator vs device) and
 /// deployment target.
-fn ios_common_compile_flags(
+pub fn ios_common_compile_flags(
   sdk_path : String,
   target_triple : String,
   moon_home : String,
@@ -286,7 +286,7 @@ fn ios_common_compile_flags(
 }
 
 ///|
-fn ios_codesign_args(
+pub fn ios_codesign_args(
   identity~ : String,
   entitlements~ : String?,
   app~ : String,
@@ -306,7 +306,7 @@ fn ios_codesign_args(
 }
 
 ///|
-fn path_basename(path : String) -> String {
+pub fn path_basename(path : String) -> String {
   let last = path.split("/").last()
   match last {
     Some(name) => name.to_owned()
@@ -317,7 +317,7 @@ fn path_basename(path : String) -> String {
 ///|
 /// Runtime compilation carries no extra flags by default; the per-file
 /// extras (spawn shim force-include) are added by the caller when needed.
-fn runtime_extra_flags() -> Array[String] {
+pub fn runtime_extra_flags() -> Array[String] {
   []
 }
 
@@ -326,7 +326,7 @@ fn runtime_extra_flags() -> Array[String] {
 /// compiler invocation fails. `lang` controls `-x objective-c` / `-x c++`
 /// injection when the source extension is ambiguous; pass an empty string to
 /// rely on the file extension.
-fn compile_ios_object(
+pub fn compile_ios_object(
   compiler : String,
   common_flags : Array[String],
   source : String,
@@ -366,7 +366,7 @@ fn compile_ios_object(
 ///|
 /// Build the iOS .app bundle. Mirrors
 /// `window/modules/window/ios/scripts/build-hosted-sim-app.sh`. On macOS only.
-fn build_ios(
+pub fn build_ios(
   options : BuildIosOptions,
   host : @plan.HostPlatform,
 ) -> Result[BuildResult, String] {

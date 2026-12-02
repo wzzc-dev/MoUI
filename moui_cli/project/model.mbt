@@ -3,14 +3,14 @@
 /// `@plan.PlannedFile` / `@plan.ProjectManifest` / `@plan.HostPlatform`）住在 `scaffold_plan`。
 
 ///|
-priv struct AddPlatformOptions {
+pub(all) struct AddPlatformOptions {
   project_root : String
   platforms : Array[String]
   bundle_id : String?
 }
 
 ///|
-priv struct PackageReportOptions {
+pub(all) struct PackageReportOptions {
   project_root : String
   platforms : Array[String]
   version : String?

@@ -6,7 +6,7 @@
 // not installed (no error), so `moui devices` is always safe to invoke.
 
 ///|
-priv struct Device {
+pub(all) struct Device {
   platform : String
   id : String
   name : String
@@ -15,14 +15,14 @@ priv struct Device {
 }
 
 ///|
-priv struct ParsedDevices {
+pub(all) struct ParsedDevices {
   help : Bool
   json : Bool
   platform : String?
 }
 
 ///|
-fn devices_usage() -> String {
+pub fn devices_usage() -> String {
   (
     #|Usage: moui devices [options]
     #|
@@ -38,7 +38,9 @@ fn devices_usage() -> String {
 }
 
 ///|
-fn parse_devices_args(args : Array[String]) -> Result[ParsedDevices, String] {
+pub fn parse_devices_args(
+  args : Array[String],
+) -> Result[ParsedDevices, String] {
   let help = Ref(false)
   let json = Ref(false)
   let platform : Ref[String?] = Ref(None)
@@ -88,7 +90,7 @@ fn parse_devices_args(args : Array[String]) -> Result[ParsedDevices, String] {
 ///   `<serial>  <state>  key:value key:value ...`
 /// Only lines with at least two whitespace-separated tokens are considered.
 /// `kind` is detected from `transport_id` presence or device name heuristics.
-fn parse_adb_devices(output : String) -> Array[Device] {
+pub fn parse_adb_devices(output : String) -> Array[Device] {
   let devices : Array[Device] = []
   let lines = output.split("\n").to_array()
   let mut in_devices = false
@@ -152,7 +154,7 @@ fn parse_adb_devices(output : String) -> Array[Device] {
 /// Platform headers like `== Device Types ==` and `-- iOS 17.0 --` set the
 /// current OS section; we capture every device inside the `== Devices ==`
 /// section that has a `(<state>)` suffix.
-fn parse_simctl_list(output : String) -> Array[Device] {
+pub fn parse_simctl_list(output : String) -> Array[Device] {
   let devices : Array[Device] = []
   let lines = output.split("\n").to_array()
   let mut in_devices_section = false
@@ -205,7 +207,7 @@ fn parse_simctl_list(output : String) -> Array[Device] {
 /// where `value` is the substring between `open_index+1` and `length-1`, and
 /// the closing `)` is the last character of `text`. Returns `None` when the
 /// text does not end with `)` or has no `(`.
-fn last_paren_pair(text : String) -> (Int32, String)? {
+pub fn last_paren_pair(text : String) -> (Int32, String)? {
   if !text.has_suffix(")") {
     return None
   }
@@ -235,7 +237,7 @@ fn last_paren_pair(text : String) -> (Int32, String)? {
 /// Output format:
 ///   `   device_id    state`
 /// or just `device_id` (assumed state=`connected`).
-fn parse_hdc_targets(output : String) -> Array[Device] {
+pub fn parse_hdc_targets(output : String) -> Array[Device] {
   let devices : Array[Device] = []
   let lines = output.split("\n").to_array()
   for line in lines {
@@ -270,7 +272,7 @@ fn parse_hdc_targets(output : String) -> Array[Device] {
 /// List Android devices by invoking `adb devices -l`. Returns `Err` when
 /// `adb` cannot be located or the command fails; callers should treat this as
 /// "Android tooling unavailable" and continue scanning other platforms.
-fn list_android_devices(
+pub fn list_android_devices(
   host : @plan.HostPlatform,
 ) -> Result[Array[Device], String] {
   let _ = host
@@ -294,7 +296,9 @@ fn list_android_devices(
 /// when `xcrun` is unavailable (non-macOS host or missing Xcode). Physical
 /// device listing via `xctrace list devices` is merged in but tolerated when
 /// unavailable.
-fn list_ios_devices(host : @plan.HostPlatform) -> Result[Array[Device], String] {
+pub fn list_ios_devices(
+  host : @plan.HostPlatform,
+) -> Result[Array[Device], String] {
   match host {
     Macos => ()
     _ => return Err("iOS devices require macOS with Xcode installed")
@@ -320,7 +324,7 @@ fn list_ios_devices(host : @plan.HostPlatform) -> Result[Array[Device], String] 
 ///|
 /// List HarmonyOS devices by invoking `hdc list targets`. Returns `Err` when
 /// `hdc` cannot be located (typical on hosts without DevEco Studio).
-fn list_harmonyos_devices(
+pub fn list_harmonyos_devices(
   host : @plan.HostPlatform,
 ) -> Result[Array[Device], String] {
   let _ = host
@@ -345,7 +349,7 @@ fn list_harmonyos_devices(
 /// List all devices across platforms, skipping any platform whose toolchain
 /// is unavailable. Always returns successfully; callers can display an empty
 /// list when no platform tooling is installed.
-fn list_all_devices(host : @plan.HostPlatform) -> Array[Device] {
+pub fn list_all_devices(host : @plan.HostPlatform) -> Array[Device] {
   let devices : Array[Device] = []
   match list_android_devices(host) {
     Ok(values) =>
@@ -372,7 +376,10 @@ fn list_all_devices(host : @plan.HostPlatform) -> Array[Device] {
 }
 
 ///|
-fn run_devices(parsed : ParsedDevices, host : @plan.HostPlatform) -> CliOutcome {
+pub fn run_devices(
+  parsed : ParsedDevices,
+  host : @plan.HostPlatform,
+) -> CliOutcome {
   if parsed.help {
     return stdout_outcome(devices_usage())
   }
@@ -458,7 +465,7 @@ fn run_devices(parsed : ParsedDevices, host : @plan.HostPlatform) -> CliOutcome 
 /// Report the local host as a desktop run target for `moui devices`.
 /// Desktop targets are always available on a matching host; the caller
 /// supplies the requested platform (or the detected host name).
-fn desktop_host_devices(
+pub fn desktop_host_devices(
   platform : String,
   host : @plan.HostPlatform,
 ) -> Array[Device] {

@@ -4,7 +4,7 @@
 // existing approval policy.
 
 ///|
-fn agent_screenshot_usage() -> String {
+pub fn agent_screenshot_usage() -> String {
   (
     #|Usage: moui agent screenshot [project] [options]
     #|
@@ -29,7 +29,7 @@ fn agent_screenshot_usage() -> String {
 }
 
 ///|
-fn run_agent_screenshot(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_screenshot(args : Array[String], cwd : String) -> CliOutcome {
   if args.contains("-h") || args.contains("--help") {
     return stdout_outcome(agent_screenshot_usage())
   }
@@ -324,7 +324,7 @@ fn run_agent_screenshot(args : Array[String], cwd : String) -> CliOutcome {
 }
 
 ///|
-fn agent_init_dir_entries(cwd : String) -> Result[Array[String], String] {
+pub fn agent_init_dir_entries(cwd : String) -> Result[Array[String], String] {
   let entries = @fs.read_dir(cwd) catch {
     _ => return Err("could not read the current directory: " + cwd)
   }
@@ -332,7 +332,7 @@ fn agent_init_dir_entries(cwd : String) -> Result[Array[String], String] {
 }
 
 ///|
-fn agent_copy_generated_files(
+pub fn agent_copy_generated_files(
   source_root : String,
   files : Array[String],
   target_root : String,
@@ -368,7 +368,7 @@ fn agent_copy_generated_files(
 }
 
 ///|
-fn run_agent_init(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_init(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let here = Ref(false)
   let forwarded : Array[String] = []

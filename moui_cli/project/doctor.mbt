@@ -1,6 +1,6 @@
 ///|
 #derive(Eq)
-priv enum DoctorStatus {
+pub(all) enum DoctorStatus {
   Pass
   Warn
   Fail
@@ -8,7 +8,7 @@ priv enum DoctorStatus {
 }
 
 ///|
-fn DoctorStatus::name(self : DoctorStatus) -> String {
+pub fn DoctorStatus::name(self : DoctorStatus) -> String {
   match self {
     Pass => "pass"
     Warn => "warn"
@@ -18,7 +18,7 @@ fn DoctorStatus::name(self : DoctorStatus) -> String {
 }
 
 ///|
-priv struct DoctorCheck {
+pub(all) struct DoctorCheck {
   id : String
   status : DoctorStatus
   required : Bool
@@ -28,7 +28,7 @@ priv struct DoctorCheck {
 }
 
 ///|
-priv struct DoctorReport {
+pub(all) struct DoctorReport {
   schema_version : Int32
   ok : Bool
   host : String
@@ -39,14 +39,14 @@ priv struct DoctorReport {
 }
 
 ///|
-priv struct DoctorOptions {
+pub(all) struct DoctorOptions {
   project_root : String
   platforms : Array[String]
   all : Bool
 }
 
 ///|
-fn doctor_check(
+pub fn doctor_check(
   id : String,
   status : DoctorStatus,
   required : Bool,
@@ -58,48 +58,25 @@ fn doctor_check(
 }
 
 ///|
-fn skipped_check(id : String, summary : String) -> DoctorCheck {
+pub fn skipped_check(id : String, summary : String) -> DoctorCheck {
   doctor_check(id, Skip, false, summary)
-}
-
-///|
-fn path_is_file(path : String) -> Bool {
-  @fs.is_file(path) catch {
-    _ => false
-  }
-}
-
-///|
-fn path_is_dir(path : String) -> Bool {
-  @fs.is_dir(path) catch {
-    _ => false
-  }
-}
-
-///|
-fn path_is_nonempty_file(path : String) -> Bool {
-  if !path_is_file(path) {
-    return false
-  }
-  let bytes = @fs.read_file_to_bytes(path) catch { _ => return false }
-  !bytes.is_empty()
 }
 
 ///|
 /// Backward-compatible alias for `find_in_path` defined in `cli_path.mbt`.
 /// Existing doctor call sites continue to use the `find_executable` name.
-fn find_executable(name : String, host : @plan.HostPlatform) -> String? {
+pub fn find_executable(name : String, host : @plan.HostPlatform) -> String? {
   find_in_path(name, host)
 }
 
 ///|
 /// Backward-compatible alias for `first_existing` defined in `cli_path.mbt`.
-fn first_existing_file(paths : Array[String]) -> String? {
+pub fn first_existing_file(paths : Array[String]) -> String? {
   first_existing(paths)
 }
 
 ///|
-fn env_directory(names : Array[String]) -> String? {
+pub fn env_directory(names : Array[String]) -> String? {
   for name in names {
     match @env.get_env_var(name) {
       Some(value) if path_is_dir(value) => return Some(value)
@@ -110,7 +87,7 @@ fn env_directory(names : Array[String]) -> String? {
 }
 
 ///|
-fn valid_skia_root(root : String) -> Bool {
+pub fn valid_skia_root(root : String) -> Bool {
   path_is_dir(root) &&
   path_is_nonempty_file(join_path(root, "moon.mod")) &&
   (
@@ -122,7 +99,7 @@ fn valid_skia_root(root : String) -> Bool {
 }
 
 ///|
-fn doctor_platforms(
+pub fn doctor_platforms(
   options : DoctorOptions,
   host : @plan.HostPlatform,
 ) -> Result[Array[String], String] {
@@ -157,7 +134,7 @@ fn doctor_platforms(
 }
 
 ///|
-fn moonbit_doctor_check(host : @plan.HostPlatform) -> DoctorCheck {
+pub fn moonbit_doctor_check(host : @plan.HostPlatform) -> DoctorCheck {
   match find_executable("moon", host) {
     Some(path) =>
       doctor_check(
@@ -179,7 +156,7 @@ fn moonbit_doctor_check(host : @plan.HostPlatform) -> DoctorCheck {
 }
 
 ///|
-fn skia_doctor_check(project_root : String, required : Bool) -> DoctorCheck {
+pub fn skia_doctor_check(project_root : String, required : Bool) -> DoctorCheck {
   if !required {
     return skipped_check(
       "skia", "Skia is not required by the selected Web-only project",
@@ -221,7 +198,7 @@ fn skia_doctor_check(project_root : String, required : Bool) -> DoctorCheck {
 }
 
 ///|
-fn valid_msvc_zlib_root(root : String) -> Bool {
+pub fn valid_msvc_zlib_root(root : String) -> Bool {
   path_is_nonempty_file(join_path(root, "include/zlib.h")) &&
   (
     path_is_nonempty_file(join_path(root, "lib/zlib.lib")) ||
@@ -230,7 +207,7 @@ fn valid_msvc_zlib_root(root : String) -> Bool {
 }
 
 ///|
-fn msvc_zlib_root(project_root : String) -> String? {
+pub fn msvc_zlib_root(project_root : String) -> String? {
   let vcpkg_root = @env.get_env_var("VCPKG_ROOT").unwrap_or("")
   let vcpkg_installation = @env.get_env_var("VCPKG_INSTALLATION_ROOT").unwrap_or(
     "",
@@ -251,7 +228,7 @@ fn msvc_zlib_root(project_root : String) -> String? {
 }
 
 ///|
-fn msvc_doctor_check(
+pub fn msvc_doctor_check(
   project_root : String,
   host : @plan.HostPlatform,
   required : Bool,
@@ -317,7 +294,7 @@ fn msvc_doctor_check(
 
 ///|
 /// Web builds and the dev runner need Node.js on PATH.
-fn web_doctor_check(required : Bool) -> DoctorCheck {
+pub fn web_doctor_check(required : Bool) -> DoctorCheck {
   if !required {
     return skipped_check("web", "Web is not required by the selected platforms")
   }
@@ -343,7 +320,7 @@ fn web_doctor_check(required : Bool) -> DoctorCheck {
 }
 
 ///|
-fn wayland_doctor_check(
+pub fn wayland_doctor_check(
   host : @plan.HostPlatform,
   required : Bool,
 ) -> DoctorCheck {
@@ -408,7 +385,7 @@ fn wayland_doctor_check(
 }
 
 ///|
-fn project_entrypoint_checks(
+pub fn project_entrypoint_checks(
   project_root : String,
   platforms : Array[String],
 ) -> Array[DoctorCheck] {
@@ -487,7 +464,7 @@ fn project_entrypoint_checks(
 }
 
 ///|
-fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
+pub fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
   let host_platform = detect_host_platform()
   let project_manifest_path = join_path(
     options.project_root,
@@ -553,7 +530,7 @@ fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
 }
 
 ///|
-fn doctor_check_json(check : DoctorCheck) -> Json {
+pub fn doctor_check_json(check : DoctorCheck) -> Json {
   (
     {
       "id": check.id,
@@ -566,7 +543,7 @@ fn doctor_check_json(check : DoctorCheck) -> Json {
 }
 
 ///|
-fn DoctorReport::to_json_text(self : DoctorReport) -> String {
+pub fn DoctorReport::to_json_text(self : DoctorReport) -> String {
   let checks = self.checks.map(doctor_check_json)
   let evidence_entries : Array[Json] = []
   for key, status in self.evidence {
@@ -593,7 +570,7 @@ fn DoctorReport::to_json_text(self : DoctorReport) -> String {
 }
 
 ///|
-fn DoctorReport::to_human_text(self : DoctorReport) -> String {
+pub fn DoctorReport::to_human_text(self : DoctorReport) -> String {
   let builder = StringBuilder()
   builder.write_string("MoUI doctor host=" + self.host + "\n")
   for check in self.checks {

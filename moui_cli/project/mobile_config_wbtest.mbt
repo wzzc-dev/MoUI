@@ -1,5 +1,5 @@
 ///|
-fn mobile_config_test_text() -> String {
+pub fn mobile_config_test_text() -> String {
   (
     {
       "schemaVersion": 1,

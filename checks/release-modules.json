@@ -177,13 +177,6 @@
       "releaseStage": "addons"
     },
     {
-      "name": "wzzc-dev/moui_agent_mcp",
-      "directory": "moui_agent_mcp",
-      "publication": "public",
-      "role": "entrypoint",
-      "releaseStage": "entrypoints"
-    },
-    {
       "name": "wzzc-dev/moui_cli",
       "directory": "moui_cli",
       "publication": "public",

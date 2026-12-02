@@ -1,5 +1,5 @@
 ///|
-fn cli_version_from_manifest(manifest : String) -> String {
+pub fn cli_version_from_manifest(manifest : String) -> String {
   for line in manifest.split("\n") {
     let line = line.to_owned()
     if line.trim().has_prefix("version") {
@@ -20,6 +20,6 @@ fn cli_version_from_manifest(manifest : String) -> String {
 }
 
 ///|
-fn cli_version() -> String {
+pub fn cli_version() -> String {
   cli_version_from_manifest(embedded_module_manifest)
 }

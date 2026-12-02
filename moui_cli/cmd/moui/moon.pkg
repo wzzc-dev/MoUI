@@ -2,7 +2,7 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/x/sys",
-  "wzzc-dev/moui_cli" @cli,
+  "wzzc-dev/moui_cli/cli",
 }
 
 supported_targets = "+native"

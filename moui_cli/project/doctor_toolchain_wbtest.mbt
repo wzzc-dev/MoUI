@@ -138,7 +138,7 @@ test "doctor parses HarmonyOS SDK metadata from the DevEco envelope" {
 }
 
 ///|
-fn doctor_harmony_mobile_fixture(compatible : Int32) -> String {
+pub fn doctor_harmony_mobile_fixture(compatible : Int32) -> String {
   (
     {
       "schemaVersion": 1,
@@ -155,7 +155,7 @@ fn doctor_harmony_mobile_fixture(compatible : Int32) -> String {
 }
 
 ///|
-fn doctor_harmony_profile_fixture(target : String) -> String {
+pub fn doctor_harmony_profile_fixture(target : String) -> String {
   (
     {
       "app": {

@@ -19,7 +19,7 @@ MOON_WORK="$ROOT_DIR/moon.work"
 WINDOW_MEMBER='  "./window/modules/window",'
 WINDOWING_MEMBER='  "./window/modules/windowing",'
 LEGACY_WINDOW_MEMBER='  "./window",'
-ANCHOR='  "./moui_agent_mcp",'
+ANCHOR='  "./examples/agent_counter",'
 
 usage() {
   cat <<EOF

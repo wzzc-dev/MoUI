@@ -17,7 +17,7 @@ let android_ndk_version : String = "28.2.13676358"
 let android_gradle_version : String = "9.6.1"
 
 ///|
-fn valid_android_ndk(root : String) -> Bool {
+pub fn valid_android_ndk(root : String) -> Bool {
   if !path_is_nonempty_file(join_path(root, "source.properties")) {
     return false
   }
@@ -36,7 +36,7 @@ fn valid_android_ndk(root : String) -> Bool {
 }
 
 ///|
-fn android_gradle_command(
+pub fn android_gradle_command(
   project_root : String,
   host : @plan.HostPlatform,
 ) -> (String, String) {
@@ -54,7 +54,7 @@ fn android_gradle_command(
 }
 
 ///|
-fn android_doctor_check(
+pub fn android_doctor_check(
   project_root : String,
   host : @plan.HostPlatform,
   required : Bool,

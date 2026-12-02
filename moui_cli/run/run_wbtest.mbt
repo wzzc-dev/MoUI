@@ -1,3 +1,6 @@
+///|
+using @project {default_cli_config}
+
 // Whitebox tests for `run.mbt`.
 //
 // Tests focus on `parse_run_args` (pure) and `apply_config_overrides_run`

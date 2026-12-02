@@ -1,5 +1,5 @@
 ///|
-priv enum DoctorProbeKind {
+pub(all) enum DoctorProbeKind {
   DashVersion
   DoubleDashVersion
   SwiftCompilerVersion
@@ -8,7 +8,7 @@ priv enum DoctorProbeKind {
 }
 
 ///|
-priv struct DoctorProbeResult {
+pub(all) struct DoctorProbeResult {
   status : Int32
   output : String
 }
@@ -17,7 +17,7 @@ priv struct DoctorProbeResult {
 /// Run a fixed, read-only doctor probe via `process_exec_argv`. Replaces the
 /// previous `moui_cli_run_doctor_probe` C FFI. The argv is built from the
 /// `DoctorProbeKind` so the probe semantics stay in MoonBit.
-fn run_doctor_probe(
+pub fn run_doctor_probe(
   executable : String,
   kind : DoctorProbeKind,
 ) -> DoctorProbeResult {
@@ -42,7 +42,7 @@ fn run_doctor_probe(
 }
 
 ///|
-fn numeric_version_at(text : String, start : Int32) -> Array[Int32]? {
+pub fn numeric_version_at(text : String, start : Int32) -> Array[Int32]? {
   if start < 0 ||
     start >= text.length() ||
     text[start] < '0' ||
@@ -80,7 +80,10 @@ fn numeric_version_at(text : String, start : Int32) -> Array[Int32]? {
 }
 
 ///|
-fn first_numeric_version(text : String, start~ : Int32 = 0) -> Array[Int32]? {
+pub fn first_numeric_version(
+  text : String,
+  start~ : Int32 = 0,
+) -> Array[Int32]? {
   let start = if start < 0 { 0 } else { start }
   for index in start..<text.length() {
     let unit = text[index]
@@ -97,7 +100,7 @@ fn first_numeric_version(text : String, start~ : Int32 = 0) -> Array[Int32]? {
 }
 
 ///|
-fn numeric_version_after(text : String, marker : String) -> Array[Int32]? {
+pub fn numeric_version_after(text : String, marker : String) -> Array[Int32]? {
   match text.find(marker) {
     Some(offset) => first_numeric_version(text, start=offset + marker.length())
     None => None
@@ -105,7 +108,7 @@ fn numeric_version_after(text : String, marker : String) -> Array[Int32]? {
 }
 
 ///|
-fn numeric_version_at_least(
+pub fn numeric_version_at_least(
   actual : Array[Int32],
   required : Array[Int32],
 ) -> Bool {
@@ -124,7 +127,7 @@ fn numeric_version_at_least(
 }
 
 ///|
-fn numeric_version_has_prefix(
+pub fn numeric_version_has_prefix(
   actual : Array[Int32],
   expected : Array[Int32],
 ) -> Bool {
@@ -140,12 +143,12 @@ fn numeric_version_has_prefix(
 }
 
 ///|
-fn numeric_version_text(version : Array[Int32]) -> String {
+pub fn numeric_version_text(version : Array[Int32]) -> String {
   version.map(part => part.to_string()).join(".")
 }
 
 ///|
-fn detected_version(output : String, marker : String) -> Array[Int32]? {
+pub fn detected_version(output : String, marker : String) -> Array[Int32]? {
   match numeric_version_after(output, marker) {
     Some(version) => Some(version)
     None => first_numeric_version(output)
@@ -153,7 +156,7 @@ fn detected_version(output : String, marker : String) -> Array[Int32]? {
 }
 
 ///|
-fn probe_version_floor(
+pub fn probe_version_floor(
   executable : String,
   kind : DoctorProbeKind,
   marker : String,
@@ -183,7 +186,7 @@ fn probe_version_floor(
 }
 
 ///|
-fn java_major_version(output : String) -> Int32? {
+pub fn java_major_version(output : String) -> Int32? {
   let version = match detected_version(output, "version") {
     Some(version) => version
     None => return None
@@ -196,7 +199,7 @@ fn java_major_version(output : String) -> Int32? {
 }
 
 ///|
-fn probe_java_floor(executable : String) -> Result[String, String] {
+pub fn probe_java_floor(executable : String) -> Result[String, String] {
   let probe = run_doctor_probe(executable, DashVersion)
   if probe.status != 0 {
     return Err(
@@ -214,7 +217,7 @@ fn probe_java_floor(executable : String) -> Result[String, String] {
 }
 
 ///|
-fn property_version(text : String, key : String) -> Array[Int32]? {
+pub fn property_version(text : String, key : String) -> Array[Int32]? {
   for line in text.split("\n") {
     let line = line.to_owned()
     if line.trim().has_prefix(key) {
@@ -232,7 +235,7 @@ fn property_version(text : String, key : String) -> Array[Int32]? {
 }
 
 ///|
-fn ndk_revision(root : String) -> Array[Int32]? {
+pub fn ndk_revision(root : String) -> Array[Int32]? {
   let properties = @fs.read_file_to_string(join_path(root, "source.properties")) catch {
     _ => return None
   }
@@ -240,12 +243,12 @@ fn ndk_revision(root : String) -> Array[Int32]? {
 }
 
 ///|
-fn gradle_wrapper_version(properties : String) -> Array[Int32]? {
+pub fn gradle_wrapper_version(properties : String) -> Array[Int32]? {
   numeric_version_after(properties, "gradle-")
 }
 
 ///|
-fn gradle_declared_version_floor(
+pub fn gradle_declared_version_floor(
   version : Array[Int32],
   source : String,
 ) -> Result[String, String] {
@@ -257,7 +260,7 @@ fn gradle_declared_version_floor(
 }
 
 ///|
-fn gradle_version_floor(
+pub fn gradle_version_floor(
   project_root : String,
   executable : String,
   host : @plan.HostPlatform,
@@ -318,7 +321,7 @@ fn gradle_version_floor(
 }
 
 ///|
-fn versioned_android_executable(
+pub fn versioned_android_executable(
   root : String,
   relative_executable : String,
   required : Array[Int32],
@@ -355,7 +358,7 @@ fn versioned_android_executable(
 }
 
 ///|
-fn json_int(value : Json?) -> Int32? {
+pub fn json_int(value : Json?) -> Int32? {
   match value {
     Some(Number(number, repr=_)) if number.to_int().to_double() == number =>
       Some(number.to_int())
@@ -369,7 +372,9 @@ fn json_int(value : Json?) -> Int32? {
 }
 
 ///|
-fn harmony_sdk_metadata_text(text : String) -> Result[(Int32, String), String] {
+pub fn harmony_sdk_metadata_text(
+  text : String,
+) -> Result[(Int32, String), String] {
   let parsed = @json.parse(text) catch {
     _ => return Err("HarmonyOS SDK metadata is not valid JSON")
   }
@@ -410,7 +415,7 @@ fn harmony_sdk_metadata_text(text : String) -> Result[(Int32, String), String] {
 }
 
 ///|
-fn harmony_sdk_metadata(
+pub fn harmony_sdk_metadata(
   root : String,
 ) -> Result[(Int32, String, String), String] {
   let candidates = [
@@ -443,7 +448,7 @@ fn harmony_sdk_metadata(
 }
 
 ///|
-fn harmony_project_contract_text(
+pub fn harmony_project_contract_text(
   mobile_text : String,
   profile_text : String,
   package_text : String,
@@ -493,7 +498,9 @@ fn harmony_project_contract_text(
 }
 
 ///|
-fn harmony_project_contract(project_root : String) -> Result[String, String] {
+pub fn harmony_project_contract(
+  project_root : String,
+) -> Result[String, String] {
   let mobile_path = join_path(project_root, "moui.mobile.json")
   let mobile_text = @fs.read_file_to_string(mobile_path) catch {
     _ => return Err("HarmonyOS project metadata is missing: " + mobile_path)

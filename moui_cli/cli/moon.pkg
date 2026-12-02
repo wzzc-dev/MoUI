@@ -1,0 +1,19 @@
+import {
+  "wzzc-dev/moui_cli" @rt,
+  "wzzc-dev/moui_cli/scaffold_plan" @plan,
+  "wzzc-dev/moui_cli/project",
+  "wzzc-dev/moui_cli/build",
+  "wzzc-dev/moui_cli/run",
+  "wzzc-dev/moui_cli/capture",
+  "wzzc-dev/moui_cli/agent",
+}
+
+supported_targets = "+native"
+
+options(
+  "allow-experimental-packages": true,
+)
+
+import {
+  "moonbitlang/core/json",
+} for "wbtest"

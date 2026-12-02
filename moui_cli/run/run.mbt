@@ -5,7 +5,7 @@
 // dispatched to `run_desktop.mbt` flows.
 
 ///|
-priv struct ParsedRun {
+pub(all) struct ParsedRun {
   help : Bool
   json : Bool
   platform : String
@@ -14,7 +14,7 @@ priv struct ParsedRun {
 }
 
 ///|
-priv struct RunOptions {
+pub(all) struct RunOptions {
   app_config_path : String?
   device : String?
   renderer : String?
@@ -31,7 +31,7 @@ priv struct RunOptions {
 }
 
 ///|
-fn run_usage() -> String {
+pub fn run_usage() -> String {
   (
     #|Usage: moui run <platform> <app> [options]
     #|
@@ -68,7 +68,7 @@ fn run_usage() -> String {
 }
 
 ///|
-fn parse_run_args(
+pub fn parse_run_args(
   args : Array[String],
   cwd : String,
   host : @plan.HostPlatform,
@@ -215,7 +215,7 @@ fn parse_run_args(
 ///|
 /// Apply config overrides to `RunOptions`. CLI-provided values win; otherwise
 /// fill from the XDG-backed `CliConfig`. Returns a new `RunOptions`.
-fn apply_config_overrides_run(
+pub fn apply_config_overrides_run(
   options : RunOptions,
   config : CliConfig,
 ) -> RunOptions {
@@ -247,7 +247,7 @@ fn apply_config_overrides_run(
 /// `build_command.mbt` default (`iphoneos`) is used even when targeting the
 /// simulator, which causes `build_ios_core` to skip ad-hoc signing and the
 /// bundle fails to launch on the simulator with `SBMainWorkspace` denial.
-fn build_options_from_run_options(
+pub fn build_options_from_run_options(
   options : RunOptions,
   cwd : String,
   sdk_override : String?,
@@ -284,7 +284,7 @@ fn build_options_from_run_options(
 /// Resolve the target device. If `--device` was supplied, use it; otherwise
 /// pick the first available device from `list_all_devices`. Returns an error
 /// when no device is available.
-fn resolve_target_device(
+pub fn resolve_target_device(
   options : RunOptions,
   platform : String,
   host : @plan.HostPlatform,
@@ -320,7 +320,7 @@ fn resolve_target_device(
 /// `iphonesimulator` vs `iphoneos` when the user did not pass `--sdk` or set
 /// `moui config ios.sdk`. Returns `true` iff the id contains at least one
 /// `-`, contains at least one hex char, and matches the UUID character class.
-fn is_ios_simulator_udid(id : String) -> Bool {
+pub fn is_ios_simulator_udid(id : String) -> Bool {
   if !id.contains("-") {
     return false
   }
@@ -338,7 +338,7 @@ fn is_ios_simulator_udid(id : String) -> Bool {
 ///|
 /// Returns `true` iff `ch` is `[0-9a-fA-F]`. MoonBit's `Char` does not expose
 /// `is_hex_digit`, so this is the inline equivalent.
-fn is_hex_char(ch : Char) -> Bool {
+pub fn is_hex_char(ch : Char) -> Bool {
   (ch >= '0' && ch <= '9') ||
   (ch >= 'a' && ch <= 'f') ||
   (ch >= 'A' && ch <= 'F')
@@ -350,7 +350,7 @@ fn is_hex_char(ch : Char) -> Bool {
 /// `None` so `build_command.mbt` falls back to its default (`iphoneos`) or
 /// the user's `moui config ios.sdk` setting. Returns `None` for non-iOS
 /// platforms so `build_options_from_run_options` doesn't override anything.
-fn resolve_ios_sdk_override(platform : String, device : Device) -> String? {
+pub fn resolve_ios_sdk_override(platform : String, device : Device) -> String? {
   if platform == "ios" && is_ios_simulator_udid(device.id) {
     Some("iphonesimulator")
   } else {
@@ -361,7 +361,7 @@ fn resolve_ios_sdk_override(platform : String, device : Device) -> String? {
 ///|
 /// Locate the build artifact produced by the M6 build step for the given
 /// platform. Returns the absolute path to the .apk / .app / .hap file.
-fn find_build_artifact(
+pub fn find_build_artifact(
   platform : String,
   build_dir : String,
   app_id : String,
@@ -377,7 +377,7 @@ fn find_build_artifact(
 ///|
 /// Install the build artifact on the target device. Returns the install
 /// command argv for logging.
-fn install_on_device(
+pub fn install_on_device(
   platform : String,
   device : Device,
   artifact : String,
@@ -448,7 +448,7 @@ fn install_on_device(
 
 ///|
 /// Launch an installed iOS app on a simulator via `xcrun simctl launch`.
-fn ios_simctl_launch(
+pub fn ios_simctl_launch(
   xcrun : String,
   device_id : String,
   bundle_id : String,
@@ -470,12 +470,9 @@ fn ios_simctl_launch(
 }
 
 ///|
-let android_window_hosted_activity = "dev.wzzc.window.template.HostedActivity"
-
-///|
 /// Launch the app on the target device. Returns the bundle id used for
 /// launching (used by the JSON output).
-fn launch_on_device(
+pub fn launch_on_device(
   platform : String,
   device : Device,
   app : MobileApp,
@@ -608,7 +605,7 @@ fn launch_on_device(
 ///|
 /// Follow platform logs until interrupted. Used by `--debug`. Returns when
 /// the log process exits or times out.
-fn follow_logs(
+pub fn follow_logs(
   platform : String,
   device : Device,
   filter : String?,
@@ -661,7 +658,7 @@ fn follow_logs(
 
 ///|
 /// Render the run result as JSON for the `--json` output mode.
-fn run_result_to_json(
+pub fn run_result_to_json(
   platform : String,
   app_id : String,
   device : Device,
@@ -686,7 +683,7 @@ fn run_result_to_json(
 
 ///|
 /// Render the run result as plain text for the default output mode.
-fn run_result_to_text(
+pub fn run_result_to_text(
   platform : String,
   app_id : String,
   device : Device,
@@ -705,7 +702,7 @@ fn run_result_to_text(
 }
 
 ///|
-fn run_run(
+pub fn run_run(
   parsed : ParsedRun,
   cwd : String,
   host : @plan.HostPlatform,

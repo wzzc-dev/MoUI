@@ -21,7 +21,7 @@ MoNexus 侧要求 Agent 只使用既有 `skill.import/allow/enable/list/doctor` 
   `InspectorSnapshot`，包含 `runtime/view_tree/layout/render/semantics`，且
   `ToJson` 已可用；`AppRuntime::diagnostics_sink()` + `DiagnosticSink::snapshot()`
   可导出有界诊断事件。
-- 现有 `moui_agent`/`moui_agent_mcp` 只覆盖运行中会话的
+- 现有 `moui_agent`（含 `mcp`/`stdio` 包）只覆盖运行中会话的
   `read_semantics`/`perform_action`；CLI inspect 是同一语义快照的离线一次性版本，
   不是第二套 action 协议。
 - `skills/` 只有 `SKILL.md` + `agents/openai.yaml`，没有 manifest、bundle 或

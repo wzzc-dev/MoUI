@@ -4,7 +4,7 @@
 // missing config file degrades gracefully into `default_cli_config()`.
 
 ///|
-priv struct HarmonyosConfig {
+pub(all) struct HarmonyosConfig {
   sdk_home : String?
   hvigorw : String?
   ohpm : String?
@@ -12,7 +12,7 @@ priv struct HarmonyosConfig {
 }
 
 ///|
-priv struct AndroidConfig {
+pub(all) struct AndroidConfig {
   sdk_home : String?
   ndk_home : String?
   abi : Array[String]
@@ -21,21 +21,21 @@ priv struct AndroidConfig {
 }
 
 ///|
-priv struct IosConfig {
+pub(all) struct IosConfig {
   sdk : String?
   arch : String?
   deployment_target : Int32?
 }
 
 ///|
-priv struct PathsConfig {
+pub(all) struct PathsConfig {
   moon_home : String?
   moui_root : String?
   skia_root : String?
 }
 
 ///|
-priv struct CliConfig {
+pub(all) struct CliConfig {
   schema_version : Int32
   harmonyos : HarmonyosConfig
   android : AndroidConfig
@@ -44,12 +44,12 @@ priv struct CliConfig {
 }
 
 ///|
-fn default_harmonyos_config() -> HarmonyosConfig {
+pub fn default_harmonyos_config() -> HarmonyosConfig {
   { sdk_home: None, hvigorw: None, ohpm: None, signing_config_file: None, }
 }
 
 ///|
-fn default_android_config() -> AndroidConfig {
+pub fn default_android_config() -> AndroidConfig {
   {
     sdk_home: None,
     ndk_home: None,
@@ -60,17 +60,17 @@ fn default_android_config() -> AndroidConfig {
 }
 
 ///|
-fn default_ios_config() -> IosConfig {
+pub fn default_ios_config() -> IosConfig {
   { sdk: None, arch: None, deployment_target: None, }
 }
 
 ///|
-fn default_paths_config() -> PathsConfig {
+pub fn default_paths_config() -> PathsConfig {
   { moon_home: None, moui_root: None, skia_root: None, }
 }
 
 ///|
-fn default_cli_config() -> CliConfig {
+pub fn default_cli_config() -> CliConfig {
   {
     schema_version: 1,
     harmonyos: default_harmonyos_config(),
@@ -84,7 +84,7 @@ fn default_cli_config() -> CliConfig {
 let cli_config_schema_version : Int32 = 1
 
 ///|
-fn validate_cli_config(config : CliConfig) -> Result[Unit, String] {
+pub fn validate_cli_config(config : CliConfig) -> Result[Unit, String] {
   if config.schema_version != cli_config_schema_version {
     return Err(
       "cli config schemaVersion must be " +
@@ -97,7 +97,7 @@ fn validate_cli_config(config : CliConfig) -> Result[Unit, String] {
 }
 
 ///|
-fn harmonyos_config_to_json(config : HarmonyosConfig) -> Json {
+pub fn harmonyos_config_to_json(config : HarmonyosConfig) -> Json {
   let fields : Map[String, Json] = Map([])
   match config.sdk_home {
     Some(value) => fields["sdkHome"] = Json::string(value)
@@ -119,7 +119,7 @@ fn harmonyos_config_to_json(config : HarmonyosConfig) -> Json {
 }
 
 ///|
-fn android_config_to_json(config : AndroidConfig) -> Json {
+pub fn android_config_to_json(config : AndroidConfig) -> Json {
   let fields : Map[String, Json] = Map([])
   match config.sdk_home {
     Some(value) => fields["sdkHome"] = Json::string(value)
@@ -146,7 +146,7 @@ fn android_config_to_json(config : AndroidConfig) -> Json {
 }
 
 ///|
-fn ios_config_to_json(config : IosConfig) -> Json {
+pub fn ios_config_to_json(config : IosConfig) -> Json {
   let fields : Map[String, Json] = Map([])
   match config.sdk {
     Some(value) => fields["sdk"] = Json::string(value)
@@ -164,7 +164,7 @@ fn ios_config_to_json(config : IosConfig) -> Json {
 }
 
 ///|
-fn paths_config_to_json(config : PathsConfig) -> Json {
+pub fn paths_config_to_json(config : PathsConfig) -> Json {
   let fields : Map[String, Json] = Map([])
   match config.moon_home {
     Some(value) => fields["moonHome"] = Json::string(value)
@@ -182,7 +182,7 @@ fn paths_config_to_json(config : PathsConfig) -> Json {
 }
 
 ///|
-fn cli_config_to_json(config : CliConfig) -> Json {
+pub fn cli_config_to_json(config : CliConfig) -> Json {
   let fields : Map[String, Json] = Map([])
   fields["schemaVersion"] = Json::number(config.schema_version.to_double())
   fields["harmonyos"] = harmonyos_config_to_json(config.harmonyos)
@@ -193,7 +193,7 @@ fn cli_config_to_json(config : CliConfig) -> Json {
 }
 
 ///|
-fn optional_string(
+pub fn optional_string(
   fields : Map[String, Json],
   key : String,
 ) -> Result[String?, String] {
@@ -206,7 +206,7 @@ fn optional_string(
 }
 
 ///|
-fn optional_int(
+pub fn optional_int(
   fields : Map[String, Json],
   key : String,
 ) -> Result[Int32?, String] {
@@ -220,7 +220,7 @@ fn optional_int(
 }
 
 ///|
-fn required_string_array(
+pub fn required_string_array(
   fields : Map[String, Json],
   key : String,
 ) -> Result[Array[String], String] {
@@ -242,7 +242,9 @@ fn required_string_array(
 }
 
 ///|
-fn harmonyos_config_from_json(value : Json) -> Result[HarmonyosConfig, String] {
+pub fn harmonyos_config_from_json(
+  value : Json,
+) -> Result[HarmonyosConfig, String] {
   guard value is Object(fields) else {
     return Err("cli config harmonyos must be an object")
   }
@@ -266,7 +268,7 @@ fn harmonyos_config_from_json(value : Json) -> Result[HarmonyosConfig, String] {
 }
 
 ///|
-fn android_config_from_json(value : Json) -> Result[AndroidConfig, String] {
+pub fn android_config_from_json(value : Json) -> Result[AndroidConfig, String] {
   guard value is Object(fields) else {
     return Err("cli config android must be an object")
   }
@@ -294,7 +296,7 @@ fn android_config_from_json(value : Json) -> Result[AndroidConfig, String] {
 }
 
 ///|
-fn ios_config_from_json(value : Json) -> Result[IosConfig, String] {
+pub fn ios_config_from_json(value : Json) -> Result[IosConfig, String] {
   guard value is Object(fields) else {
     return Err("cli config ios must be an object")
   }
@@ -314,7 +316,7 @@ fn ios_config_from_json(value : Json) -> Result[IosConfig, String] {
 }
 
 ///|
-fn paths_config_from_json(value : Json) -> Result[PathsConfig, String] {
+pub fn paths_config_from_json(value : Json) -> Result[PathsConfig, String] {
   guard value is Object(fields) else {
     return Err("cli config paths must be an object")
   }
@@ -334,7 +336,7 @@ fn paths_config_from_json(value : Json) -> Result[PathsConfig, String] {
 }
 
 ///|
-fn cli_config_from_json(value : Json) -> Result[CliConfig, String] {
+pub fn cli_config_from_json(value : Json) -> Result[CliConfig, String] {
   guard value is Object(fields) else {
     return Err("cli config must be an object")
   }

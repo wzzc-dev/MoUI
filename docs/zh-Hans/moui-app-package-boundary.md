@@ -465,7 +465,7 @@ runtime + backend + renderer wiring。
 - `moui_richtext`：富文本/Markdown 文档、编辑、命令、输入、粘贴、表格与源码映射逻辑
   addon，供 rich editing app（如 MoMark（[wzzc-dev/MoMark](https://github.com/wzzc-dev/MoMark)）、
   `examples/mo_workbench`、`examples/showcase`）按需直接依赖；不进入 `core`、`views` 或领域 facade 默认依赖。
-- `moui_agent` / `moui_agent_mcp`：agent 协议、schema、host runtime 与 MCP router
+- `moui_agent` / `moui_agent/mcp` / `moui_agent/stdio`：agent 协议、schema、host runtime 与 MCP router/transport
   support addon，供 agent-controllable app（如 `examples/agent_counter`）按需直接依赖；
   不进入 `core`、`views` 或领域 facade 默认依赖。
 - `moui_theme/*`：设计系统 addon，不进入 `core`、`views` 或领域 facade 默认依赖。

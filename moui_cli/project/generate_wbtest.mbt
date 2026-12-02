@@ -1,5 +1,5 @@
 ///|
-fn test_project_options(
+pub fn test_project_options(
   platforms : Array[String],
   bundle_id~ : String? = None,
   template~ : String = "counter",
@@ -15,19 +15,6 @@ fn test_project_options(
     platforms,
     bundle_id,
   }
-}
-
-///|
-fn test_temp_path(label : String) -> String {
-  let root = match @env.get_env_var("TMPDIR") {
-    Some(value) => value
-    None =>
-      match @env.get_env_var("TEMP") {
-        Some(value) => value
-        None => @env.get_env_var("TMP").unwrap_or(".")
-      }
-  }
-  join_path(root, "moui-cli-" + label + "-" + @env.now().to_string())
 }
 
 ///|

@@ -444,11 +444,21 @@
           ]
         },
         {
-          "name": "Agent MCP tests",
+          "name": "Agent MCP router tests",
           "argv": [
             "moon",
             "test",
-            "moui_agent_mcp",
+            "moui_agent/mcp",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Agent stdio transport tests",
+          "argv": [
+            "moon",
+            "test",
+            "moui_agent/stdio",
             "--target",
             "native"
           ]
@@ -692,11 +702,18 @@
           ]
         },
         {
-          "name": "cli scaffold generator tests",
+          "name": "cli package tests",
           "argv": [
             "moon",
             "test",
             "moui_cli",
+            "moui_cli/project",
+            "moui_cli/build",
+            "moui_cli/run",
+            "moui_cli/capture",
+            "moui_cli/agent",
+            "moui_cli/cli",
+            "moui_cli/design",
             "--target",
             "native"
           ]
@@ -707,6 +724,16 @@
             "moon",
             "test",
             "moui_cli/scaffold_plan",
+            "--target",
+            "wasm-gc"
+          ]
+        },
+        {
+          "name": "cli design purity",
+          "argv": [
+            "moon",
+            "test",
+            "moui_cli/design",
             "--target",
             "wasm-gc"
           ]

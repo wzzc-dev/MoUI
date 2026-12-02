@@ -6,7 +6,7 @@
 // HarmonyOS SDK and is intentionally not covered here.
 
 ///|
-fn build_harmonyos_test_temp_path(label : String) -> String {
+pub fn build_harmonyos_test_temp_path(label : String) -> String {
   let root = match @env.get_env_var("TMPDIR") {
     Some(value) => value
     None =>

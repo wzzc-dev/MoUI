@@ -2,7 +2,7 @@
 // It generates the canonical `verify-manifest.json`.
 
 ///|
-priv struct ParsedVerify {
+pub(all) struct ParsedVerify {
   help : Bool
   json : Bool
   platform : String
@@ -10,7 +10,7 @@ priv struct ParsedVerify {
 }
 
 ///|
-priv struct VerifyOptions {
+pub(all) struct VerifyOptions {
   device : String?
   build_dir : String?
   output_path : String?
@@ -22,7 +22,7 @@ priv struct VerifyOptions {
 let verify_manifest_generated_by_canonical : String = "moui_cli"
 
 ///|
-fn verify_usage() -> String {
+pub fn verify_usage() -> String {
   (
     #|Usage: moui verify <platform> <app> [options]
     #|
@@ -47,7 +47,7 @@ fn verify_usage() -> String {
 }
 
 ///|
-fn parse_verify_args(
+pub fn parse_verify_args(
   args : Array[String],
   cwd : String,
   host : @plan.HostPlatform,
@@ -128,7 +128,7 @@ fn parse_verify_args(
 ///|
 /// Locate the build artifact for the given platform/app. Mirrors the
 /// `find_build_artifact` layout used by `moui run`.
-fn find_verify_artifact(
+pub fn find_verify_artifact(
   platform : String,
   build_dir : String,
   app_id : String,
@@ -145,7 +145,7 @@ fn find_verify_artifact(
 /// Read the mobile build provenance written next to the artifact. A missing
 /// or unreadable manifest is reported as unknown; callers must not turn that
 /// into `fallbackSkia=false`.
-fn read_build_provenance(
+pub fn read_build_provenance(
   build_dir : String,
   app_id : String,
 ) -> (Bool?, String) {
@@ -171,7 +171,7 @@ fn read_build_provenance(
 
 ///|
 /// Render the canonical window-hosted verify manifest as JSON.
-fn verify_manifest_to_json(
+pub fn verify_manifest_to_json(
   platform : String,
   app_id : String,
   artifact : String,
@@ -223,14 +223,14 @@ fn verify_manifest_to_json(
 
 ///|
 /// Check whether a `generatedBy` value is the canonical producer.
-fn is_accepted_generated_by(value : String) -> Bool {
+pub fn is_accepted_generated_by(value : String) -> Bool {
   value == verify_manifest_generated_by_canonical
 }
 
 ///|
 /// Compute the verify status from the probe result. `"passed"` when all
 /// observations pass, `"failed"` otherwise.
-fn verify_status_from_probe(probe : ProbeResult) -> String {
+pub fn verify_status_from_probe(probe : ProbeResult) -> String {
   if probe.ok {
     "passed"
   } else {
@@ -240,7 +240,7 @@ fn verify_status_from_probe(probe : ProbeResult) -> String {
 
 ///|
 /// Write the verify manifest JSON to disk atomically.
-fn write_verify_manifest(
+pub fn write_verify_manifest(
   path : String,
   manifest : Json,
 ) -> Result[Unit, String] {
@@ -259,7 +259,7 @@ fn write_verify_manifest(
 ///|
 /// Resolve the target device for verification. If `--device` was supplied,
 /// use it; otherwise pick the first available device for the platform.
-fn resolve_verify_device(
+pub fn resolve_verify_device(
   options : VerifyOptions,
   platform : String,
   host : @plan.HostPlatform,
@@ -288,7 +288,10 @@ fn resolve_verify_device(
 }
 
 ///|
-fn run_verify(parsed : ParsedVerify, host : @plan.HostPlatform) -> CliOutcome {
+pub fn run_verify(
+  parsed : ParsedVerify,
+  host : @plan.HostPlatform,
+) -> CliOutcome {
   if parsed.help {
     return stdout_outcome(verify_usage())
   }

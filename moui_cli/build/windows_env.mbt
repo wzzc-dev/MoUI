@@ -6,7 +6,7 @@
 // on top. Builds on other platforms pass an empty env array and inherit.
 
 ///|
-priv enum EnvOverride {
+pub(all) enum EnvOverride {
   SetEnv(String, String)
   /// Prepend `value;` to the current value of `key` (PATH-style keys).
   PrependPath(String, String)
@@ -15,7 +15,7 @@ priv enum EnvOverride {
 ///|
 /// Parse `cmd /c set` output into KEY/VALUE pairs. Lines without `=` and
 /// `=KEY=VALUE`-style oddities are skipped.
-fn parse_env_output(text : String) -> Array[(String, String)] {
+pub fn parse_env_output(text : String) -> Array[(String, String)] {
   let entries : Array[(String, String)] = []
   for line_view in text.split("\n") {
     let line = line_view.to_owned()
@@ -33,7 +33,7 @@ fn parse_env_output(text : String) -> Array[(String, String)] {
 }
 
 ///|
-fn strip_trailing_cr(line : String) -> String {
+pub fn strip_trailing_cr(line : String) -> String {
   if line.has_suffix("\r") {
     line[:line.length() - 1].to_owned()
   } else {
@@ -42,7 +42,7 @@ fn strip_trailing_cr(line : String) -> String {
 }
 
 ///|
-fn apply_env_overrides(
+pub fn apply_env_overrides(
   base : Array[(String, String)],
   overrides : Array[EnvOverride],
 ) -> Array[(String, String)] {
@@ -92,7 +92,7 @@ fn apply_env_overrides(
 }
 
 ///|
-fn vswhere_path() -> String {
+pub fn vswhere_path() -> String {
   let program_files = @env.get_env_var("ProgramFiles(x86)").unwrap_or(
     "C:/Program Files (x86)",
   )
@@ -103,7 +103,7 @@ fn vswhere_path() -> String {
 /// Locate `vcvarsall.bat` through vswhere. Fails with an actionable message
 /// when Visual Studio Build Tools with the VC.Tools.x86.x64 component are
 /// missing.
-fn locate_vcvarsall() -> Result[String, String] {
+pub fn locate_vcvarsall() -> Result[String, String] {
   let vswhere = vswhere_path()
   if !path_is_file(vswhere) {
     return Err(
@@ -147,7 +147,7 @@ fn locate_vcvarsall() -> Result[String, String] {
 
 ///|
 /// Capture the full environment produced by importing `vcvarsall.bat`.
-fn msvc_capture_environment(
+pub fn msvc_capture_environment(
   vcvars : String,
   arch~ : String = "x64",
 ) -> Result[Array[(String, String)], String] {
@@ -171,7 +171,7 @@ fn msvc_capture_environment(
 
 ///|
 /// First existing zlib import library under the vcpkg triplet root.
-fn msvc_zlib_lib_file(triplet_root : String) -> String? {
+pub fn msvc_zlib_lib_file(triplet_root : String) -> String? {
   for candidate in ["lib/zlib.lib", "lib/z.lib", "lib/zlibstatic.lib"] {
     let path = join_path(triplet_root, candidate)
     if path_is_file(path) {
@@ -183,7 +183,7 @@ fn msvc_zlib_lib_file(triplet_root : String) -> String? {
 
 ///|
 /// First existing zlib runtime DLL under the vcpkg triplet root.
-fn msvc_zlib_runtime_dll(triplet_root : String) -> String? {
+pub fn msvc_zlib_runtime_dll(triplet_root : String) -> String? {
   for candidate in ["bin/zlib1.dll", "bin/z.dll", "bin/zlib.dll"] {
     let path = join_path(triplet_root, candidate)
     if path_is_file(path) {
@@ -198,7 +198,7 @@ fn msvc_zlib_runtime_dll(triplet_root : String) -> String? {
 /// Flag strings match `moui/scripts/windows/msvc_env.ps1` exactly. Both
 /// `zlib_triplet` and `zlib_lib` are resolved by the caller so this function
 /// stays pure; `zlib_lib` must live under `zlib_triplet`.
-fn msvc_build_overrides(
+pub fn msvc_build_overrides(
   zlib_triplet : String?,
   zlib_lib : String?,
   wgpu_native_root~ : String? = None,
@@ -240,7 +240,9 @@ fn msvc_build_overrides(
 
 ///|
 /// Resolve the zlib triplet and import library for a project root.
-fn msvc_resolve_zlib(project_root : String) -> Result[(String, String), String] {
+pub fn msvc_resolve_zlib(
+  project_root : String,
+) -> Result[(String, String), String] {
   match msvc_zlib_root(project_root) {
     Some(triplet) =>
       match msvc_zlib_lib_file(triplet) {
@@ -263,7 +265,7 @@ fn msvc_resolve_zlib(project_root : String) -> Result[(String, String), String] 
 /// Full child environment for `moon build --target native` on Windows.
 /// Returns an empty array when the platform is not Windows or the user
 /// already configured a C compiler (CC preset), meaning "inherit as-is".
-fn windows_moon_env(
+pub fn windows_moon_env(
   project_root : String,
   host : @plan.HostPlatform,
   wgpu_native_root~ : String? = None,

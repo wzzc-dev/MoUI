@@ -1,5 +1,5 @@
 ///|
-fn platform_entrypoint_directory(platform : String) -> String {
+pub fn platform_entrypoint_directory(platform : String) -> String {
   if platform == "web" {
     "web_wasm"
   } else if @plan.is_mobile_platform(platform) {
@@ -10,7 +10,7 @@ fn platform_entrypoint_directory(platform : String) -> String {
 }
 
 ///|
-fn platform_files_for(
+pub fn platform_files_for(
   options : @plan.ProjectOptions,
   platform : String,
 ) -> Result[Array[@plan.PlannedFile], String] {
@@ -57,7 +57,7 @@ fn platform_files_for(
 }
 
 ///|
-fn merge_platform_lists(
+pub fn merge_platform_lists(
   existing : Array[String],
   requested : Array[String],
 ) -> Result[(Array[String], Array[String]), String] {
@@ -101,7 +101,7 @@ fn merge_platform_lists(
 }
 
 ///|
-fn merge_mobile_config_for_platforms(
+pub fn merge_mobile_config_for_platforms(
   existing_text : String?,
   options : @plan.ProjectOptions,
 ) -> Result[String, String] {
@@ -140,7 +140,7 @@ fn merge_mobile_config_for_platforms(
 }
 
 ///|
-fn write_planned_files_into(
+pub fn write_planned_files_into(
   project_root : String,
   files : Array[@plan.PlannedFile],
 ) -> Result[Array[String], String] {
@@ -167,7 +167,7 @@ fn write_planned_files_into(
 }
 
 ///|
-fn add_platforms_to_project(
+pub fn add_platforms_to_project(
   options : AddPlatformOptions,
 ) -> Result[(Array[String], Array[String]), String] {
   let manifest = match read_project_manifest(options.project_root) {

@@ -3,7 +3,7 @@
 /// 失败回滚）消费 `@plan` 的文件计划。生成器本身零 fs/env。
 
 ///|
-fn generate_project_with_validator(
+pub fn generate_project_with_validator(
   options : @plan.ProjectOptions,
   validate : (String) -> Result[Unit, String],
 ) -> Result[Array[String], String] {
@@ -15,7 +15,7 @@ fn generate_project_with_validator(
 }
 
 ///|
-fn generate_project(
+pub fn generate_project(
   options : @plan.ProjectOptions,
 ) -> Result[Array[String], String] {
   match generate_project_with_validator(options, validate_generated_project) {

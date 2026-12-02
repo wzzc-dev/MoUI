@@ -3,7 +3,7 @@
 // degrade to `default_cli_config()` when the file is missing.
 
 ///|
-priv struct ParsedConfig {
+pub(all) struct ParsedConfig {
   help : Bool
   json : Bool
   action : String
@@ -12,7 +12,7 @@ priv struct ParsedConfig {
 }
 
 ///|
-fn config_usage() -> String {
+pub fn config_usage() -> String {
   (
     #|Usage: moui config <action> [args]
     #|
@@ -33,7 +33,7 @@ fn config_usage() -> String {
 }
 
 ///|
-fn parse_config_args(args : Array[String]) -> Result[ParsedConfig, String] {
+pub fn parse_config_args(args : Array[String]) -> Result[ParsedConfig, String] {
   let help = Ref(false)
   let json = Ref(false)
   let positional : Array[String] = []
@@ -115,7 +115,10 @@ fn parse_config_args(args : Array[String]) -> Result[ParsedConfig, String] {
 }
 
 ///|
-fn run_config(parsed : ParsedConfig, host : @plan.HostPlatform) -> CliOutcome {
+pub fn run_config(
+  parsed : ParsedConfig,
+  host : @plan.HostPlatform,
+) -> CliOutcome {
   if parsed.help {
     return stdout_outcome(config_usage())
   }

@@ -4,7 +4,7 @@
 // five categories: lifecycle, service, platformView, hostChannel, stability.
 
 ///|
-priv struct Observation {
+pub(all) struct Observation {
   kind : String // lifecycle | service | platformView | hostChannel | stability
   name : String
   value : String
@@ -12,7 +12,7 @@ priv struct Observation {
 }
 
 ///|
-priv struct ProbeResult {
+pub(all) struct ProbeResult {
   ok : Bool
   observations : Array[Observation]
 }
@@ -42,7 +42,7 @@ let probe_observation_names : ReadOnlyArray[String] = [
 ///|
 /// Parse a single log line into an `Observation`. Returns `None` when the
 /// line is not a MoUI probe marker.
-fn parse_log_line(line : String) -> Observation? {
+pub fn parse_log_line(line : String) -> Observation? {
   let trimmed = line.trim().to_owned()
   let marker = "[MOUI_PROBE] "
   match trimmed.find(marker) {
@@ -81,7 +81,7 @@ fn parse_log_line(line : String) -> Observation? {
 }
 
 ///|
-fn is_known_observation(key : String) -> Bool {
+pub fn is_known_observation(key : String) -> Bool {
   for name in probe_observation_names {
     if name == key {
       return true
@@ -94,24 +94,24 @@ fn is_known_observation(key : String) -> Bool {
 /// Parse multi-line logcat output into a list of `Observation` records.
 /// Lines without the `[MOUI_PROBE]` marker are ignored. When the same
 /// observation name appears multiple times, the LAST occurrence wins.
-fn parse_logcat_observations(output : String) -> Array[Observation] {
+pub fn parse_logcat_observations(output : String) -> Array[Observation] {
   dedupe_observations(parse_log_lines(output))
 }
 
 ///|
 /// Parse multi-line hilog output. Same marker format as logcat.
-fn parse_hilog_observations(output : String) -> Array[Observation] {
+pub fn parse_hilog_observations(output : String) -> Array[Observation] {
   dedupe_observations(parse_log_lines(output))
 }
 
 ///|
 /// Parse multi-line oslog output. Same marker format as logcat.
-fn parse_oslog_observations(output : String) -> Array[Observation] {
+pub fn parse_oslog_observations(output : String) -> Array[Observation] {
   dedupe_observations(parse_log_lines(output))
 }
 
 ///|
-fn parse_log_lines(output : String) -> Array[Observation] {
+pub fn parse_log_lines(output : String) -> Array[Observation] {
   let observations : Array[Observation] = []
   let lines = output.split("\n").to_array()
   for line in lines {
@@ -127,7 +127,9 @@ fn parse_log_lines(output : String) -> Array[Observation] {
 /// Deduplicate observations by `kind:name`, keeping the last occurrence.
 /// The mobile host emits each marker at most once per session, but log
 /// buffers may rotate and replay fragments; dedupe keeps the final verdict.
-fn dedupe_observations(observations : Array[Observation]) -> Array[Observation] {
+pub fn dedupe_observations(
+  observations : Array[Observation],
+) -> Array[Observation] {
   let result : Array[Observation] = []
   let seen : Map[String, Int32] = Map([])
   for obs in observations {
@@ -146,7 +148,7 @@ fn dedupe_observations(observations : Array[Observation]) -> Array[Observation] 
 ///|
 /// Build a `ProbeResult` from the parsed observations. `ok` is true iff every
 /// known observation name is present and `passed`.
-fn build_probe_result(observations : Array[Observation]) -> ProbeResult {
+pub fn build_probe_result(observations : Array[Observation]) -> ProbeResult {
   let by_key : Map[String, Observation] = Map([])
   for obs in observations {
     by_key[obs.kind + ":" + obs.name] = obs
@@ -184,7 +186,7 @@ fn build_probe_result(observations : Array[Observation]) -> ProbeResult {
 /// Give the launched app a bounded window to emit its startup observations
 /// before the probe dumps logs. Capped at three seconds so verification stays
 /// interactive even when the caller passes the full smoke timeout.
-fn probe_wait_after_launch(
+pub fn probe_wait_after_launch(
   platform : String,
   device : Device,
   timeout_seconds : Int32,
@@ -206,7 +208,7 @@ fn probe_wait_after_launch(
 /// Probe an Android device by launching the app and capturing logcat for
 /// `timeout_seconds`. The caller is responsible for ensuring `adb` is on
 /// PATH and the device is connected.
-fn probe_android(
+pub fn probe_android(
   device : Device,
   app_id : String,
   bundle_id : String,
@@ -285,7 +287,7 @@ fn probe_android(
 
 ///|
 /// Probe an iOS simulator by launching the app and capturing oslog.
-fn probe_ios(
+pub fn probe_ios(
   device : Device,
   bundle_id : String,
   host : @plan.HostPlatform,
@@ -363,7 +365,7 @@ fn probe_ios(
 
 ///|
 /// Probe a HarmonyOS device by launching the app and capturing hilog.
-fn probe_harmonyos(
+pub fn probe_harmonyos(
   device : Device,
   bundle_name : String,
   module_name : String,
@@ -440,7 +442,7 @@ fn probe_harmonyos(
 
 ///|
 /// Render a `ProbeResult` as JSON for the `--json` output mode.
-fn probe_result_to_json(result : ProbeResult) -> Json {
+pub fn probe_result_to_json(result : ProbeResult) -> Json {
   let entries : Array[Json] = []
   for obs in result.observations {
     entries.push({
@@ -459,7 +461,7 @@ fn probe_result_to_json(result : ProbeResult) -> Json {
 
 ///|
 /// Render a `ProbeResult` as tab-separated text for the default output mode.
-fn probe_result_to_text(result : ProbeResult) -> String {
+pub fn probe_result_to_text(result : ProbeResult) -> String {
   let mut text = if result.ok {
     "[probe] all observations passed\n"
   } else {

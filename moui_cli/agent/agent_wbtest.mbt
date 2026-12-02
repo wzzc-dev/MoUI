@@ -1,4 +1,11 @@
 ///|
+using @capture {
+  screenshot_package_main,
+  screenshot_drive_helper_source,
+  screenshot_drive_script_source,
+}
+
+///|
 test "agent usage exposes the core agent commands" {
   let usage = agent_usage()
   assert_true(usage.contains("inspect"))
@@ -7,7 +14,7 @@ test "agent usage exposes the core agent commands" {
   assert_true(usage.contains("drive"))
   assert_true(usage.contains("screenshot"))
   assert_true(usage.contains("init"))
-  let outcome = run_cli(["agent", "--help"], "/workspace")
+  let outcome = run_agent_command(["--help"], "/workspace")
   inspect(outcome.exit_code, content="0")
   assert_true(outcome.stdout.contains("Usage: moui agent"))
 }

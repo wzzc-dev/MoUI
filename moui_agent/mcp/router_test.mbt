@@ -266,13 +266,13 @@ fn required_string_field(fields : Map[String, Json], name : String) -> String {
 ///|
 test "default tools list contains exactly the semantic surface" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
   ).stringify()
   assert_eq(
     listed_tool_count(
-      @moui_agent_mcp.route(
+      @mcp.route(
         host,
         request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
       ),
@@ -289,13 +289,13 @@ test "default tools list contains exactly the semantic surface" {
 ///|
 test "diagnostics tools require the explicit diagnostics router" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route_with_diagnostics(
+  let response = @mcp.route_with_diagnostics(
     host,
     request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
   ).stringify()
   assert_eq(
     listed_tool_count(
-      @moui_agent_mcp.route_with_diagnostics(
+      @mcp.route_with_diagnostics(
         host,
         request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
       ),
@@ -310,7 +310,7 @@ test "diagnostics tools require the explicit diagnostics router" {
 ///|
 test "diagnostics registry entry owns decoding and dispatch" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route_with_diagnostics(
+  let response = @mcp.route_with_diagnostics(
     host,
     tool_call("diagnostics_dispatch_command", ({ "intent": "Activate" } : Json)),
   ).stringify()
@@ -321,7 +321,7 @@ test "diagnostics registry entry owns decoding and dispatch" {
 ///|
 test "diagnostics registry decodes the Interrupt command intent" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route_with_diagnostics(
+  let response = @mcp.route_with_diagnostics(
     host,
     tool_call(
       "diagnostics_dispatch_command",
@@ -335,7 +335,7 @@ test "diagnostics registry decodes the Interrupt command intent" {
 ///|
 test "read_semantics returns structured content and text fallback" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     request(
       "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"read_semantics\",\"arguments\":{\"since\":\"5\"}}}",
@@ -349,7 +349,7 @@ test "read_semantics returns structured content and text fallback" {
 
 ///|
 test "read_semantics explicitly encodes relation and announcement wire values" {
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     SemanticsWireHost::{ },
     tool_call("read_semantics", Json::empty_object()),
   ).stringify()
@@ -363,7 +363,7 @@ test "read_semantics explicitly encodes relation and announcement wire values" {
 ///|
 test "perform_action decodes tagged typed action" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     request(
       "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"perform_action\",\"arguments\":{\"target\":{\"kind\":\"semantic_id\",\"id\":\"counter.increment\"},\"action\":{\"kind\":\"activate\"},\"precondition\":{\"kind\":\"exact\",\"generation\":\"7\"}}}}",
@@ -380,7 +380,7 @@ test "perform_action decodes tagged typed action" {
 ///|
 test "invalid action payload is a normal MCP tool error" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     request(
       "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"perform_action\",\"arguments\":{\"target\":{\"kind\":\"semantic_id\",\"id\":\"editor\"},\"action\":{\"kind\":\"set_text\"},\"precondition\":{\"kind\":\"latest\"}}}}",
@@ -395,7 +395,7 @@ test "invalid action payload is a normal MCP tool error" {
 ///|
 test "business rejection is a structured tool error" {
   let host = RecordingHost::new(reject_action=true)
-  let routed = @moui_agent_mcp.route(
+  let routed = @mcp.route(
     host,
     request(
       "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"perform_action\",\"arguments\":{\"target\":{\"kind\":\"node_id\",\"id\":\"12\"},\"action\":{\"kind\":\"scroll\",\"direction\":\"down\"},\"precondition\":{\"kind\":\"latest\"}}}}",
@@ -417,7 +417,7 @@ test "business rejection is a structured tool error" {
 ///|
 test "malformed tools call envelope uses JSON-RPC invalid params" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     request(
       "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{}}",
@@ -434,7 +434,7 @@ test "malformed JSON-RPC version uses invalid request" {
     source in [
       "{\"id\":1,\"method\":\"tools/list\"}", "{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"tools/list\"}",
     ] {
-    let response = @moui_agent_mcp.route(host, request(source)).stringify()
+    let response = @mcp.route(host, request(source)).stringify()
     assert_true(response.contains("\"code\":-32600"))
     assert_false(response.contains("structuredContent"))
   }
@@ -470,10 +470,7 @@ test "typed registry rejects invalid targets actions payloads and generations" {
     ),
   ]
   for arguments in invalid_arguments {
-    let response = @moui_agent_mcp.route(
-      host,
-      tool_call("perform_action", arguments),
-    ).stringify()
+    let response = @mcp.route(host, tool_call("perform_action", arguments)).stringify()
     assert_true(response.contains("\"isError\":true"))
     assert_true(response.contains("invalid_arguments"))
     assert_false(response.contains("\"code\":-32602"))
@@ -483,7 +480,7 @@ test "typed registry rejects invalid targets actions payloads and generations" {
 
 ///|
 test "UInt64 codecs keep descriptor schemas and decoders canonical" {
-  let list_response = @moui_agent_mcp.route(
+  let list_response = @mcp.route(
     RecordingHost::new(),
     request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
   )
@@ -545,7 +542,7 @@ test "UInt64 codecs keep descriptor schemas and decoders canonical" {
 
   for value in ["0", "18446744073709551615"] {
     let host = RecordingHost::new()
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       host,
       tool_call("read_semantics", ({ "since": value } : Json)),
     ).stringify()
@@ -554,7 +551,7 @@ test "UInt64 codecs keep descriptor schemas and decoders canonical" {
   }
   for value in ["", "00", "01", "-1", "18446744073709551616"] {
     let host = RecordingHost::new()
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       host,
       tool_call("read_semantics", ({ "since": value } : Json)),
     ).stringify()
@@ -565,7 +562,7 @@ test "UInt64 codecs keep descriptor schemas and decoders canonical" {
 
   for value in ["1", "18446744073709551615"] {
     let host = RecordingHost::new()
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       host,
       tool_call("perform_action", semantic_action_arguments("node_id", value)),
     ).stringify()
@@ -580,7 +577,7 @@ test "UInt64 codecs keep descriptor schemas and decoders canonical" {
   }
   for value in ["0", "00", "01", "18446744073709551616"] {
     let host = RecordingHost::new()
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       host,
       tool_call("perform_action", semantic_action_arguments("node_id", value)),
     ).stringify()
@@ -591,7 +588,7 @@ test "UInt64 codecs keep descriptor schemas and decoders canonical" {
 
 ///|
 test "SemanticId codec exposes and enforces byte and whitespace constraints" {
-  let list_response = @moui_agent_mcp.route(
+  let list_response = @mcp.route(
     RecordingHost::new(),
     request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
   )
@@ -623,7 +620,7 @@ test "SemanticId codec exposes and enforces byte and whitespace constraints" {
 
   let valid = "\u{754C}".repeat(85)
   let valid_host = RecordingHost::new()
-  let valid_response = @moui_agent_mcp.route(
+  let valid_response = @mcp.route(
     valid_host,
     tool_call("perform_action", semantic_action_arguments("semantic_id", valid)),
   ).stringify()
@@ -639,7 +636,7 @@ test "SemanticId codec exposes and enforces byte and whitespace constraints" {
       "bad\u{3000}value",
     ] {
     let host = RecordingHost::new()
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       host,
       tool_call(
         "perform_action",
@@ -654,7 +651,7 @@ test "SemanticId codec exposes and enforces byte and whitespace constraints" {
 
 ///|
 test "read_semantics output schema fully types node issue and delta arrays" {
-  let list_response = @moui_agent_mcp.route(
+  let list_response = @mcp.route(
     RecordingHost::new(),
     request("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"),
   )
@@ -702,7 +699,7 @@ test "read_semantics output schema fully types node issue and delta arrays" {
 ///|
 test "host closure is a normal structured tool error" {
   let host = RecordingHost::new(closed=true)
-  let read_response = @moui_agent_mcp.route(
+  let read_response = @mcp.route(
     host,
     tool_call("read_semantics", Json::empty_object()),
   ).stringify()
@@ -712,7 +709,7 @@ test "host closure is a normal structured tool error" {
   let action_arguments = request(
     "{\"target\":{\"kind\":\"semantic_id\",\"id\":\"counter\"},\"action\":{\"kind\":\"activate\"},\"precondition\":{\"kind\":\"latest\"}}",
   )
-  let action_response = @moui_agent_mcp.route(
+  let action_response = @mcp.route(
     host,
     tool_call("perform_action", action_arguments),
   ).stringify()
@@ -723,7 +720,7 @@ test "host closure is a normal structured tool error" {
 ///|
 test "diagnostics tools stay unavailable on the default router" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     tool_call("diagnostics_read_state", Json::empty_object()),
   ).stringify()
@@ -741,7 +738,7 @@ fn path_request(target : String) -> Json {
 ///|
 test "perform_action decodes a labeled path target" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     tool_call(
       "perform_action",
@@ -766,7 +763,7 @@ test "perform_action decodes a labeled path target" {
 ///|
 test "path target accepts an index and a semantic_id anchor" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     tool_call(
       "perform_action",
@@ -792,7 +789,7 @@ test "path target accepts an index and a semantic_id anchor" {
 ///|
 test "path step without any filter is rejected as invalid arguments" {
   let host = RecordingHost::new()
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     tool_call(
       "perform_action",
@@ -815,7 +812,7 @@ test "path step rejects unknown fields an unfilterable role and bad indices" {
     "{\"kind\":\"path\",\"path\":[]}", "{\"kind\":\"path\",\"path\":[{\"index\":-1,\"role\":\"button\"}]}",
   ]
   for target in targets {
-    let response = @moui_agent_mcp.route(
+    let response = @mcp.route(
       RecordingHost::new(),
       tool_call("perform_action", path_request(target)),
     ).stringify()
@@ -858,7 +855,7 @@ test "path target not found serializes the requested path into details" {
       },
     ]),
   }
-  let response = @moui_agent_mcp.route(
+  let response = @mcp.route(
     host,
     tool_call(
       "perform_action",

@@ -1,0 +1,8 @@
+// 纯设计模型：form.mbt 子集的模型、规范化渲染、解析与 span 补丁。
+// 零 fs / env / FFI，native 与 wasm-gc 共用；不依赖 retired Studio IR。
+
+supported_targets = "+native+wasm-gc"
+
+options(
+  targets: { },
+)

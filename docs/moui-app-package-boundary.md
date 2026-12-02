@@ -597,8 +597,8 @@ may use lower-level packages.
   ([wzzc-dev/MoMark](https://github.com/wzzc-dev/MoMark)),
   `examples/mo_workbench`, and `examples/showcase` may depend on it directly as needed; it is not a default dependency of
   `core`, `views`, or domain facades.
-- `moui_agent` / `moui_agent_mcp`: addons for agent protocols, schemas, host
-  runtimes, and MCP router support. Agent-controllable apps such as
+- `moui_agent` / `moui_agent/mcp` / `moui_agent/stdio`: addons for agent
+  protocols, schemas, host runtimes, and MCP router/transport support. Agent-controllable apps such as
   `examples/agent_counter` may depend on them directly as needed; they are not
   default dependencies of `core`, `views`, or domain facades.
 - `moui_theme/*`: design-system addons; they are not default dependencies of

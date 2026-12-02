@@ -4,7 +4,7 @@
 // host share one action protocol and no project IR is written.
 
 ///|
-priv struct AgentDriveOptions {
+pub(all) struct AgentDriveOptions {
   project_root : String
   app_package : String
   script : String
@@ -18,14 +18,14 @@ priv struct AgentDriveOptions {
 }
 
 ///|
-priv struct ParsedAgentDrive {
+pub(all) struct ParsedAgentDrive {
   help : Bool
   json : Bool
   options : AgentDriveOptions
 }
 
 ///|
-fn agent_drive_usage() -> String {
+pub fn agent_drive_usage() -> String {
   (
     #|Usage: moui agent drive [project] --script PATH [options]
     #|
@@ -65,7 +65,7 @@ fn agent_drive_usage() -> String {
 }
 
 ///|
-fn parse_agent_drive_args(
+pub fn parse_agent_drive_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedAgentDrive, String] {
@@ -211,7 +211,7 @@ fn parse_agent_drive_args(
 }
 
 ///|
-fn agent_drive_number(value : Json, key : String) -> Double? {
+pub fn agent_drive_number(value : Json, key : String) -> Double? {
   match agent_json_field(value, key) {
     Some(Number(number, repr=_)) => Some(number)
     _ => None
@@ -219,7 +219,7 @@ fn agent_drive_number(value : Json, key : String) -> Double? {
 }
 
 ///|
-fn agent_drive_is_object(value : Json) -> Bool {
+pub fn agent_drive_is_object(value : Json) -> Bool {
   match value {
     Object(_) => true
     _ => false
@@ -227,7 +227,7 @@ fn agent_drive_is_object(value : Json) -> Bool {
 }
 
 ///|
-fn agent_drive_semantic_id_valid(text : String) -> Bool {
+pub fn agent_drive_semantic_id_valid(text : String) -> Bool {
   if text == "" {
     return false
   }
@@ -254,7 +254,7 @@ fn agent_drive_semantic_id_valid(text : String) -> Bool {
 }
 
 ///|
-fn agent_drive_node_id_valid(text : String) -> Bool {
+pub fn agent_drive_node_id_valid(text : String) -> Bool {
   if text == "" {
     return false
   }
@@ -267,7 +267,7 @@ fn agent_drive_node_id_valid(text : String) -> Bool {
 }
 
 ///|
-fn agent_drive_validate_target(
+pub fn agent_drive_validate_target(
   value : Json,
   scope : String,
 ) -> Result[Unit, String] {
@@ -330,7 +330,7 @@ fn agent_drive_validate_target(
 }
 
 ///|
-fn agent_drive_validate_action(
+pub fn agent_drive_validate_action(
   value : Json,
   scope : String,
 ) -> Result[Unit, String] {
@@ -395,7 +395,7 @@ fn agent_drive_validate_action(
 }
 
 ///|
-fn agent_drive_validate_wait(
+pub fn agent_drive_validate_wait(
   value : Json,
   scope : String,
 ) -> Result[Unit, String] {
@@ -422,7 +422,7 @@ fn agent_drive_validate_wait(
 }
 
 ///|
-fn agent_drive_validate_assert(
+pub fn agent_drive_validate_assert(
   value : Json,
   scope : String,
 ) -> Result[Unit, String] {
@@ -497,7 +497,7 @@ fn agent_drive_validate_assert(
 }
 
 ///|
-fn agent_drive_screenshot_name_valid(name : String) -> Bool {
+pub fn agent_drive_screenshot_name_valid(name : String) -> Bool {
   if name == "" || name == "." || name == ".." || name.length() > 128 {
     return false
   }
@@ -517,7 +517,7 @@ fn agent_drive_screenshot_name_valid(name : String) -> Bool {
 }
 
 ///|
-fn agent_drive_validate_screenshot(
+pub fn agent_drive_validate_screenshot(
   value : Json,
   scope : String,
 ) -> Result[Unit, String] {
@@ -537,7 +537,7 @@ fn agent_drive_validate_screenshot(
 }
 
 ///|
-fn agent_drive_validate_step(
+pub fn agent_drive_validate_step(
   value : Json,
   index : Int32,
 ) -> Result[Unit, String] {
@@ -593,7 +593,7 @@ fn agent_drive_validate_step(
 }
 
 ///|
-fn agent_drive_validate_script(value : Json) -> Result[Unit, String] {
+pub fn agent_drive_validate_script(value : Json) -> Result[Unit, String] {
   if !agent_drive_is_object(value) {
     return Err("drive script must be a JSON object")
   }
@@ -617,7 +617,7 @@ fn agent_drive_validate_script(value : Json) -> Result[Unit, String] {
 }
 
 ///|
-fn agent_drive_error_for(message : String) -> AgentErrorCode {
+pub fn agent_drive_error_for(message : String) -> AgentErrorCode {
   if message.contains("no moon.mod") ||
     message.contains("could not read moon.mod") {
     MoonModMissing
@@ -629,7 +629,7 @@ fn agent_drive_error_for(message : String) -> AgentErrorCode {
 }
 
 ///|
-fn agent_drive_failure_with_report(
+pub fn agent_drive_failure_with_report(
   project : Json,
   message : String,
   report : Json?,
@@ -675,7 +675,7 @@ fn agent_drive_failure_with_report(
 }
 
 ///|
-fn agent_drive_error_message(report : Json) -> String {
+pub fn agent_drive_error_message(report : Json) -> String {
   match agent_json_field(report, "error") {
     Some(error) =>
       match agent_json_string_field(error, "message") {
@@ -691,7 +691,7 @@ fn agent_drive_error_message(report : Json) -> String {
 }
 
 ///|
-fn run_agent_drive(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_drive(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_agent_drive_args(args, cwd) {
     Ok(value) => value

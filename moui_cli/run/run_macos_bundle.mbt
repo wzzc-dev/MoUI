@@ -4,7 +4,7 @@
 // binary. The bundle stays under `_build/` and is ad-hoc signed on every run.
 
 ///|
-fn macos_dev_bundle_component(value : String) -> String {
+pub fn macos_dev_bundle_component(value : String) -> String {
   let builder = StringBuilder()
   for index in 0..<value.length() {
     let char = value[index].to_int()
@@ -26,12 +26,12 @@ fn macos_dev_bundle_component(value : String) -> String {
 }
 
 ///|
-fn macos_dev_bundle_name(flow : DesktopFlow) -> String {
+pub fn macos_dev_bundle_name(flow : DesktopFlow) -> String {
   @plan.product_name(base_name(flow.app_root))
 }
 
 ///|
-fn macos_dev_bundle_id(flow : DesktopFlow, name : String) -> String {
+pub fn macos_dev_bundle_id(flow : DesktopFlow, name : String) -> String {
   // Development launches use a `.dev` identity so a previously packaged build
   // with the release bundle id cannot own the LaunchServices/notification
   // record. Include the entrypoint leaf so multiple entrypoints in one project
@@ -56,12 +56,12 @@ fn macos_dev_bundle_id(flow : DesktopFlow, name : String) -> String {
 }
 
 ///|
-fn macos_dev_bundle_dir(flow : DesktopFlow, name : String) -> String {
+pub fn macos_dev_bundle_dir(flow : DesktopFlow, name : String) -> String {
   join_path(flow.build_base, "_build/moui-run/" + name + ".app")
 }
 
 ///|
-fn prepare_macos_dev_bundle(
+pub fn prepare_macos_dev_bundle(
   flow : DesktopFlow,
   artifact : String,
 ) -> Result[String, String] {

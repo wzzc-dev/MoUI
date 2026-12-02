@@ -1,5 +1,5 @@
 ///|
-priv struct ParsedInspect {
+pub(all) struct ParsedInspect {
   help : Bool
   json : Bool
   file : String?
@@ -8,7 +8,7 @@ priv struct ParsedInspect {
 }
 
 ///|
-fn inspect_usage() -> String {
+pub fn inspect_usage() -> String {
   (
     #|Usage: moui inspect [options]
     #|
@@ -26,7 +26,7 @@ fn inspect_usage() -> String {
 }
 
 ///|
-fn parse_inspect_args(
+pub fn parse_inspect_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedInspect, String] {
@@ -97,7 +97,7 @@ fn parse_inspect_args(
 }
 
 ///|
-fn inspect_default_path(cwd : String) -> String {
+pub fn inspect_default_path(cwd : String) -> String {
   match @env.get_env_var("MOUI_DEVTOOLS_FILE") {
     Some(path) if path != "" => make_absolute(path, cwd)
     _ => make_absolute(".moui/devtools.json", cwd)
@@ -107,7 +107,7 @@ fn inspect_default_path(cwd : String) -> String {
 ///|
 /// Render a DevTools document as human text without re-parsing the typed
 /// inspector payload. Missing fields fall back to the raw JSON.
-fn inspect_document_text(text : String) -> String {
+pub fn inspect_document_text(text : String) -> String {
   let parsed = @json.parse(text) catch { _ => return text }
   let fields = match parsed {
     Object(fields) => fields
@@ -146,7 +146,7 @@ fn inspect_document_text(text : String) -> String {
 }
 
 ///|
-fn inspect_read_file(path : String) -> String? {
+pub fn inspect_read_file(path : String) -> String? {
   if !@fs.path_exists(path) {
     return None
   }
@@ -155,7 +155,7 @@ fn inspect_read_file(path : String) -> String? {
 }
 
 ///|
-fn inspect_default_port(cwd : String) -> Int32? {
+pub fn inspect_default_port(cwd : String) -> Int32? {
   let path = match @devtools_socket.devtools_port_file_path() {
     Some(value) => make_absolute(value, cwd)
     None => make_absolute(".moui/devtools.port", cwd)
@@ -171,7 +171,7 @@ fn inspect_default_port(cwd : String) -> Int32? {
 }
 
 ///|
-fn inspect_source_text(parsed : ParsedInspect, cwd : String) -> String? {
+pub fn inspect_source_text(parsed : ParsedInspect, cwd : String) -> String? {
   match parsed.file {
     Some(path) => inspect_read_file(path)
     None => {
@@ -196,7 +196,7 @@ fn inspect_source_text(parsed : ParsedInspect, cwd : String) -> String? {
 }
 
 ///|
-fn run_inspect(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_inspect(args : Array[String], cwd : String) -> CliOutcome {
   let parsed = match parse_inspect_args(args, cwd) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, false, inspect_usage())

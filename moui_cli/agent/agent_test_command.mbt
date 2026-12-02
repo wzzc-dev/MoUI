@@ -3,7 +3,7 @@
 // only, so the failure lines and the final summary are parsed here.
 
 ///|
-priv struct AgentTestOptions {
+pub(all) struct AgentTestOptions {
   project_root : String
   app_package : String?
   app_explicit : Bool
@@ -12,14 +12,14 @@ priv struct AgentTestOptions {
 }
 
 ///|
-priv struct ParsedAgentTest {
+pub(all) struct ParsedAgentTest {
   help : Bool
   json : Bool
   options : AgentTestOptions
 }
 
 ///|
-priv struct AgentTestFailure {
+pub(all) struct AgentTestFailure {
   package_name : String
   file : String
   line : Int32
@@ -28,14 +28,14 @@ priv struct AgentTestFailure {
 }
 
 ///|
-priv struct AgentTestSummary {
+pub(all) struct AgentTestSummary {
   total : Int32
   passed : Int32
   failed : Int32
 }
 
 ///|
-fn agent_test_usage() -> String {
+pub fn agent_test_usage() -> String {
   (
     #|Usage: moui agent test [project] [options]
     #|
@@ -54,7 +54,7 @@ fn agent_test_usage() -> String {
 }
 
 ///|
-fn parse_agent_test_args(
+pub fn parse_agent_test_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedAgentTest, String] {
@@ -134,7 +134,7 @@ fn parse_agent_test_args(
 }
 
 ///|
-fn agent_test_summary_line(line : String) -> AgentTestSummary? {
+pub fn agent_test_summary_line(line : String) -> AgentTestSummary? {
   if !line.contains("Total tests:") || !line.contains("passed:") {
     return None
   }
@@ -162,7 +162,7 @@ fn agent_test_summary_line(line : String) -> AgentTestSummary? {
 }
 
 ///|
-fn agent_test_parse_digits(text : String) -> Int32 {
+pub fn agent_test_parse_digits(text : String) -> Int32 {
   let mut value = 0
   for index in 0..<text.length() {
     let ch = text[index]
@@ -174,7 +174,7 @@ fn agent_test_parse_digits(text : String) -> Int32 {
 }
 
 ///|
-fn agent_test_failure_line(line : String) -> AgentTestFailure? {
+pub fn agent_test_failure_line(line : String) -> AgentTestFailure? {
   let text = line.trim()
   let marker = "] test "
   let close = match text.find(marker) {
@@ -227,7 +227,7 @@ fn agent_test_failure_line(line : String) -> AgentTestFailure? {
 }
 
 ///|
-fn agent_test_collect_failures(
+pub fn agent_test_collect_failures(
   text : String,
 ) -> (AgentTestSummary, Array[AgentTestFailure]) {
   let summary : Ref[AgentTestSummary] = Ref({ total: 0, passed: 0, failed: 0, })
@@ -270,7 +270,7 @@ fn agent_test_collect_failures(
 }
 
 ///|
-fn agent_test_failure_json(failure : AgentTestFailure) -> Json {
+pub fn agent_test_failure_json(failure : AgentTestFailure) -> Json {
   let fields : Map[String, Json] = Map([])
   fields["package"] = Json::string(failure.package_name)
   fields["file"] = Json::string(failure.file)
@@ -281,7 +281,7 @@ fn agent_test_failure_json(failure : AgentTestFailure) -> Json {
 }
 
 ///|
-fn agent_test_summary_json(summary : AgentTestSummary) -> Json {
+pub fn agent_test_summary_json(summary : AgentTestSummary) -> Json {
   let fields : Map[String, Json] = Map([])
   fields["total"] = Json::number(summary.total.to_double())
   fields["passed"] = Json::number(summary.passed.to_double())
@@ -290,7 +290,7 @@ fn agent_test_summary_json(summary : AgentTestSummary) -> Json {
 }
 
 ///|
-fn run_agent_test(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_test(args : Array[String], cwd : String) -> CliOutcome {
   let parsed = match parse_agent_test_args(args, cwd) {
     Ok(value) => value
     Err(message) =>

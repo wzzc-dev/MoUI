@@ -1,17 +1,17 @@
 ///|
-fn normalized_path(path : String) -> String {
+pub fn normalized_path(path : String) -> String {
   @plan.normalized_path(path)
 }
 
 ///|
-fn path_is_absolute(path : String) -> Bool {
+pub fn path_is_absolute(path : String) -> Bool {
   let path = normalized_path(path)
   path.has_prefix("/") ||
   (path.length() >= 3 && path[1] == ':' && path[2] == '/')
 }
 
 ///|
-fn join_path(root : String, child : String) -> String {
+pub fn join_path(root : String, child : String) -> String {
   if root == "" || path_is_absolute(child) {
     child
   } else if root.has_suffix("/") || root.has_suffix("\\") {
@@ -22,7 +22,7 @@ fn join_path(root : String, child : String) -> String {
 }
 
 ///|
-fn parent_dir(path : String) -> String {
+pub fn parent_dir(path : String) -> String {
   let path = normalized_path(path)
   let mut slash = -1
   for index in 0..<path.length() {
@@ -40,23 +40,23 @@ fn parent_dir(path : String) -> String {
 }
 
 ///|
-fn base_name(path : String) -> String {
+pub fn base_name(path : String) -> String {
   @plan.base_name(path)
 }
 
 ///|
-fn basename(path : String) -> String {
+pub fn basename(path : String) -> String {
   base_name(path)
 }
 
 ///|
-fn read_file_string_optional(path : String) -> String? {
+pub fn read_file_string_optional(path : String) -> String? {
   let text = @fs.read_file_to_string(path) catch { _ => return None }
   Some(text)
 }
 
 ///|
-fn resolve_path(root : String, path : String) -> String {
+pub fn resolve_path(root : String, path : String) -> String {
   let normalized = normalized_path(path)
   if path_is_absolute(normalized) {
     normalized
@@ -81,7 +81,7 @@ fn resolve_path(root : String, path : String) -> String {
 
 ///|
 /// Walk up from `project_root` until a directory holding `marker` is found.
-fn ancestor_holding_file(project_root : String, marker : String) -> String? {
+pub fn ancestor_holding_file(project_root : String, marker : String) -> String? {
   let current = Ref(normalized_path(project_root))
   for _ in 0..<64 {
     let candidate = join_path(current.val, marker)
@@ -103,19 +103,19 @@ fn ancestor_holding_file(project_root : String, marker : String) -> String? {
 }
 
 ///|
-fn moon_workspace_root(project_root : String) -> String? {
+pub fn moon_workspace_root(project_root : String) -> String? {
   ancestor_holding_file(project_root, "moon.work")
 }
 
 ///|
 /// Module root: the nearest ancestor holding `moon.mod`. `moon build` writes
 /// `_build` there for standalone modules that have no `moon.work`.
-fn moon_module_root(project_root : String) -> String? {
+pub fn moon_module_root(project_root : String) -> String? {
   ancestor_holding_file(project_root, "moon.mod")
 }
 
 ///|
-fn project_search_roots(project_root : String) -> Array[String] {
+pub fn project_search_roots(project_root : String) -> Array[String] {
   let project_root = normalized_path(project_root)
   let roots = [project_root]
   match moon_workspace_root(project_root) {
@@ -126,7 +126,7 @@ fn project_search_roots(project_root : String) -> Array[String] {
 }
 
 ///|
-fn validate_relative_path(path : String) -> Result[Unit, String] {
+pub fn validate_relative_path(path : String) -> Result[Unit, String] {
   let normalized = normalized_path(path)
   if normalized == "" || path_is_absolute(normalized) {
     return Err("generated file path must be a non-empty relative path: " + path)
@@ -140,7 +140,7 @@ fn validate_relative_path(path : String) -> Result[Unit, String] {
 }
 
 ///|
-fn create_dir_if_missing(path : String) -> Result[Unit, String] {
+pub fn create_dir_if_missing(path : String) -> Result[Unit, String] {
   if path == "" || path == "." || @fs.path_exists(path) {
     return if path == "" ||
       path == "." ||
@@ -157,7 +157,7 @@ fn create_dir_if_missing(path : String) -> Result[Unit, String] {
 }
 
 ///|
-fn mkdir_p(path : String) -> Result[Unit, String] {
+pub fn mkdir_p(path : String) -> Result[Unit, String] {
   let normalized = normalized_path(path)
   if normalized == "" || normalized == "." || @fs.path_exists(normalized) {
     return create_dir_if_missing(normalized)
@@ -196,7 +196,7 @@ fn mkdir_p(path : String) -> Result[Unit, String] {
 }
 
 ///|
-fn nul_terminated(value : String) -> Bytes {
+pub fn nul_terminated(value : String) -> Bytes {
   let source = @utf8.encode(value[:], bom=false)
   source + b"\x00"
 }
@@ -218,7 +218,7 @@ extern "C" fn path_is_executable_native(path : Bytes) -> Int32 = "moui_cli_path_
 extern "C" fn make_executable_native(path : Bytes) -> Int32 = "moui_cli_make_executable"
 
 ///|
-fn make_executable(path : String) -> Result[Unit, String] {
+pub fn make_executable(path : String) -> Result[Unit, String] {
   if make_executable_native(nul_terminated(path)) == 0 {
     Ok(())
   } else {
@@ -235,17 +235,17 @@ extern "C" fn path_is_symlink_native(path : Bytes) -> Int32 = "moui_cli_path_is_
 extern "C" fn canonical_path_native(path : Bytes) -> Bytes = "moui_cli_canonical_path"
 
 ///|
-fn path_is_executable(path : String) -> Bool {
+pub fn path_is_executable(path : String) -> Bool {
   path_is_executable_native(nul_terminated(path)) == 1
 }
 
 ///|
-fn path_is_symlink(path : String) -> Bool {
+pub fn path_is_symlink(path : String) -> Bool {
   path_is_symlink_native(nul_terminated(path)) == 1
 }
 
 ///|
-fn canonical_path(path : String) -> String? {
+pub fn canonical_path(path : String) -> String? {
   let bytes = canonical_path_native(nul_terminated(path))
   if bytes.is_empty() {
     None
@@ -255,7 +255,10 @@ fn canonical_path(path : String) -> String? {
 }
 
 ///|
-fn rename_path(source : String, destination : String) -> Result[Unit, String] {
+pub fn rename_path(
+  source : String,
+  destination : String,
+) -> Result[Unit, String] {
   if rename_path_native(nul_terminated(source), nul_terminated(destination)) ==
     0 {
     Ok(())
@@ -265,7 +268,7 @@ fn rename_path(source : String, destination : String) -> Result[Unit, String] {
 }
 
 ///|
-fn remove_tree(path : String) -> Unit {
+pub fn remove_tree(path : String) -> Unit {
   if !@fs.path_exists(path) {
     return
   }
@@ -295,7 +298,10 @@ fn remove_tree(path : String) -> Unit {
 }
 
 ///|
-fn replace_file_atomic(path : String, bytes : Bytes) -> Result[Unit, String] {
+pub fn replace_file_atomic(
+  path : String,
+  bytes : Bytes,
+) -> Result[Unit, String] {
   let temp = path + ".moui-tmp-" + @env.now().to_string()
   if @fs.path_exists(temp) {
     return Err("temporary config path already exists: " + temp)
@@ -314,7 +320,9 @@ fn replace_file_atomic(path : String, bytes : Bytes) -> Result[Unit, String] {
 }
 
 ///|
-fn validate_file_plan(files : Array[@plan.PlannedFile]) -> Result[Unit, String] {
+pub fn validate_file_plan(
+  files : Array[@plan.PlannedFile],
+) -> Result[Unit, String] {
   let paths : Map[String, Bool] = Map([])
   for file in files {
     match validate_relative_path(file.path) {
@@ -330,7 +338,7 @@ fn validate_file_plan(files : Array[@plan.PlannedFile]) -> Result[Unit, String] 
 }
 
 ///|
-fn stage_file_plan(
+pub fn stage_file_plan(
   target : String,
   files : Array[@plan.PlannedFile],
 ) -> Result[String, String] {
@@ -375,7 +383,7 @@ fn stage_file_plan(
 }
 
 ///|
-fn commit_staged_file_plan(
+pub fn commit_staged_file_plan(
   temp : String,
   target : String,
 ) -> Result[Unit, String] {
@@ -389,7 +397,7 @@ fn commit_staged_file_plan(
 }
 
 ///|
-fn write_file_plan_atomic(
+pub fn write_file_plan_atomic(
   target : String,
   files : Array[@plan.PlannedFile],
 ) -> Result[Unit, String] {
@@ -401,3 +409,64 @@ fn write_file_plan_atomic(
 }
 
 ///|
+
+///|
+pub fn path_is_file(path : String) -> Bool {
+  @fs.is_file(path) catch {
+    _ => false
+  }
+}
+
+///|
+pub fn path_is_dir(path : String) -> Bool {
+  @fs.is_dir(path) catch {
+    _ => false
+  }
+}
+
+///|
+pub fn path_is_nonempty_file(path : String) -> Bool {
+  if !path_is_file(path) {
+    return false
+  }
+  let bytes = @fs.read_file_to_bytes(path) catch { _ => return false }
+  !bytes.is_empty()
+}
+
+///|
+pub fn read_file_bytes_optional(path : String) -> Bytes? {
+  Some(@fs.read_file_to_bytes(path)) catch {
+    _ => None
+  }
+}
+
+///|
+pub fn write_file_bytes_result(
+  path : String,
+  bytes : Bytes,
+) -> Result[Unit, String] {
+  @fs.write_bytes_to_file(path, bytes) catch {
+    _ => return Err("could not write file: " + path)
+  }
+  Ok(())
+}
+
+///|
+/// Relative path of `target` below `root`, or `target` unchanged when it is
+/// not below `root`. Both inputs are normalized before comparison.
+pub fn relative_path_under(root : String, target : String) -> String {
+  let root = normalized_path(root)
+  let target = normalized_path(target)
+  if root == "" || root == "." {
+    return target
+  }
+  let prefix = root + "/"
+  if target == root {
+    return "."
+  }
+  if target.has_prefix(prefix) {
+    target[prefix.length():].to_owned()
+  } else {
+    target
+  }
+}

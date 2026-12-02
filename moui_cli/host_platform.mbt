@@ -3,7 +3,7 @@
 /// 已经探测好的 `@plan.HostPlatform`。
 
 ///|
-fn detect_host_platform() -> @plan.HostPlatform {
+pub fn detect_host_platform() -> @plan.HostPlatform {
   if @env.get_env_var("OS") == Some("Windows_NT") ||
     @env.get_env_var("SystemRoot") is Some(_) {
     @plan.HostPlatform::Windows

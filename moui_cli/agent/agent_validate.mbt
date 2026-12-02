@@ -4,7 +4,7 @@
 // display is required.
 
 ///|
-priv struct AgentValidateOptions {
+pub(all) struct AgentValidateOptions {
   project_root : String
   app_package : String
   platforms : Array[String]
@@ -12,14 +12,14 @@ priv struct AgentValidateOptions {
 }
 
 ///|
-priv struct ParsedAgentValidate {
+pub(all) struct ParsedAgentValidate {
   help : Bool
   json : Bool
   options : AgentValidateOptions
 }
 
 ///|
-priv struct AgentCheck {
+pub(all) struct AgentCheck {
   id : String
   status : String
   required : Bool
@@ -29,7 +29,7 @@ priv struct AgentCheck {
 }
 
 ///|
-fn agent_validate_usage() -> String {
+pub fn agent_validate_usage() -> String {
   (
     #|Usage: moui agent validate [project] [options]
     #|
@@ -49,17 +49,20 @@ fn agent_validate_usage() -> String {
 }
 
 ///|
-fn agent_validate_check_name(name : String) -> Bool {
+pub fn agent_validate_check_name(name : String) -> Bool {
   name == "doctor" || name == "build" || name == "test" || name == "verify"
 }
 
 ///|
-fn agent_validate_check_selected(name : String, checks : Array[String]) -> Bool {
+pub fn agent_validate_check_selected(
+  name : String,
+  checks : Array[String],
+) -> Bool {
   checks.is_empty() || checks.contains(name)
 }
 
 ///|
-fn parse_agent_validate_args(
+pub fn parse_agent_validate_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedAgentValidate, String] {
@@ -133,7 +136,7 @@ fn parse_agent_validate_args(
 }
 
 ///|
-fn agent_validate_error_for(message : String) -> AgentErrorCode {
+pub fn agent_validate_error_for(message : String) -> AgentErrorCode {
   if message.contains("moon.mod") {
     MoonModMissing
   } else if message.contains("moui.project.json") {
@@ -144,7 +147,7 @@ fn agent_validate_error_for(message : String) -> AgentErrorCode {
 }
 
 ///|
-fn agent_check_json(check : AgentCheck) -> Json {
+pub fn agent_check_json(check : AgentCheck) -> Json {
   let fields : Map[String, Json] = Map([])
   fields["id"] = Json::string(check.id)
   fields["status"] = Json::string(check.status)
@@ -156,7 +159,7 @@ fn agent_check_json(check : AgentCheck) -> Json {
 }
 
 ///|
-fn agent_check_status_from_doctor(status : DoctorStatus) -> String {
+pub fn agent_check_status_from_doctor(status : DoctorStatus) -> String {
   match status {
     Pass => "pass"
     Warn => "warn"
@@ -166,7 +169,7 @@ fn agent_check_status_from_doctor(status : DoctorStatus) -> String {
 }
 
 ///|
-fn agent_check_from_doctor(check : DoctorCheck) -> AgentCheck {
+pub fn agent_check_from_doctor(check : DoctorCheck) -> AgentCheck {
   {
     id: "doctor/" + check.id,
     status: agent_check_status_from_doctor(check.status),
@@ -178,7 +181,7 @@ fn agent_check_from_doctor(check : DoctorCheck) -> AgentCheck {
 }
 
 ///|
-fn agent_process_check(
+pub fn agent_process_check(
   id : String,
   summary : String,
   argv : Array[String],
@@ -227,7 +230,7 @@ fn agent_process_check(
 }
 
 ///|
-fn agent_check_failure_code(check : AgentCheck) -> AgentErrorCode {
+pub fn agent_check_failure_code(check : AgentCheck) -> AgentErrorCode {
   match check.id {
     "build" => BuildFailed
     "test" => TestFailed
@@ -236,7 +239,7 @@ fn agent_check_failure_code(check : AgentCheck) -> AgentErrorCode {
 }
 
 ///|
-fn agent_validate_outcome(
+pub fn agent_validate_outcome(
   parsed : ParsedAgentValidate,
   module_root : String,
   module_name : String,
@@ -312,7 +315,7 @@ fn agent_validate_outcome(
 }
 
 ///|
-fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_agent_validate_args(args, cwd) {
     Ok(value) => value

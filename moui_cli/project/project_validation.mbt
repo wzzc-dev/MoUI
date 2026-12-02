@@ -8,7 +8,7 @@ extern "C" fn validate_generated_project_stage_native(
 ) -> Int32 = "moui_cli_validate_generated_project_stage"
 
 ///|
-fn project_validation_stage(code : Int32) -> String {
+pub fn project_validation_stage(code : Int32) -> String {
   match code % 100 {
     1 => "moon update"
     2 => "moon check --target all --warn-list +73"
@@ -18,7 +18,7 @@ fn project_validation_stage(code : Int32) -> String {
 }
 
 ///|
-fn run_generated_project_validation_stage(
+pub fn run_generated_project_validation_stage(
   project_root : String,
   log_path : String,
   stage : Int32,
@@ -49,7 +49,7 @@ fn run_generated_project_validation_stage(
 }
 
 ///|
-fn stage_local_validation_package(
+pub fn stage_local_validation_package(
   project_root : String,
   source_root : String,
   package_name : String,
@@ -71,7 +71,7 @@ fn stage_local_validation_package(
 }
 
 ///|
-fn stage_local_moui_validation_override(
+pub fn stage_local_moui_validation_override(
   project_root : String,
 ) -> Result[Unit, String] {
   match @env.get_env_var("MOUI_PACKAGE_ROOT") {
@@ -107,7 +107,9 @@ fn stage_local_moui_validation_override(
 }
 
 ///|
-fn validate_generated_project(project_root : String) -> Result[Unit, String] {
+pub fn validate_generated_project(
+  project_root : String,
+) -> Result[Unit, String] {
   let log_path = join_path(project_root, ".moui-validation.log")
   match run_generated_project_validation_stage(project_root, log_path, 1) {
     Ok(_) => ()
@@ -131,14 +133,14 @@ fn validate_generated_project(project_root : String) -> Result[Unit, String] {
 }
 
 ///|
-fn cleanup_generated_project_validation(project_root : String) -> Unit {
+pub fn cleanup_generated_project_validation(project_root : String) -> Unit {
   for name in [".moui-validation.log", ".mooncakes", "_build"] {
     remove_tree(join_path(project_root, name))
   }
 }
 
 ///|
-fn write_validated_project_file_plan(
+pub fn write_validated_project_file_plan(
   target : String,
   files : Array[@plan.PlannedFile],
   validate : (String) -> Result[Unit, String],

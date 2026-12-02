@@ -4,7 +4,7 @@
 // written or persisted.
 
 ///|
-priv enum AgentErrorCode {
+pub(all) enum AgentErrorCode {
   InvalidArguments
   ProjectNotFound
   ProjectExists
@@ -23,7 +23,7 @@ priv enum AgentErrorCode {
 }
 
 ///|
-fn AgentErrorCode::name(self : AgentErrorCode) -> String {
+pub fn AgentErrorCode::name(self : AgentErrorCode) -> String {
   match self {
     InvalidArguments => "invalid_arguments"
     ProjectNotFound => "project_not_found"
@@ -44,7 +44,7 @@ fn AgentErrorCode::name(self : AgentErrorCode) -> String {
 }
 
 ///|
-fn AgentErrorCode::exit_code(self : AgentErrorCode) -> Int32 {
+pub fn AgentErrorCode::exit_code(self : AgentErrorCode) -> Int32 {
   match self {
     InvalidArguments
     | ProjectNotFound
@@ -58,7 +58,7 @@ fn AgentErrorCode::exit_code(self : AgentErrorCode) -> Int32 {
 }
 
 ///|
-fn AgentErrorCode::docs(self : AgentErrorCode) -> Array[String] {
+pub fn AgentErrorCode::docs(self : AgentErrorCode) -> Array[String] {
   match self {
     InvalidArguments => ["docs/agent-semantics.md"]
     ProjectNotFound | ProjectExists => ["moui_cli/README.md"]
@@ -77,7 +77,7 @@ fn AgentErrorCode::docs(self : AgentErrorCode) -> Array[String] {
 }
 
 ///|
-fn agent_usage() -> String {
+pub fn agent_usage() -> String {
   (
     #|Usage: moui agent <command> [options]
     #|
@@ -100,7 +100,7 @@ fn agent_usage() -> String {
 }
 
 ///|
-fn agent_project_json(
+pub fn agent_project_json(
   root : String,
   module_name : String?,
   app : String?,
@@ -119,7 +119,7 @@ fn agent_project_json(
 }
 
 ///|
-fn agent_success(
+pub fn agent_success(
   tool : String,
   project : Json,
   body : Map[String, Json],
@@ -138,7 +138,7 @@ fn agent_success(
 }
 
 ///|
-fn agent_failure(
+pub fn agent_failure(
   tool : String,
   code : AgentErrorCode,
   message : String,
@@ -173,7 +173,7 @@ fn agent_failure(
 }
 
 ///|
-fn agent_failure_with_body(
+pub fn agent_failure_with_body(
   tool : String,
   code : AgentErrorCode,
   message : String,
@@ -200,7 +200,7 @@ fn agent_failure_with_body(
 }
 
 ///|
-fn agent_json_field(value : Json, key : String) -> Json? {
+pub fn agent_json_field(value : Json, key : String) -> Json? {
   match value {
     Object(fields) => fields.get(key)
     _ => None
@@ -208,7 +208,7 @@ fn agent_json_field(value : Json, key : String) -> Json? {
 }
 
 ///|
-fn agent_json_string_field(value : Json, key : String) -> String? {
+pub fn agent_json_string_field(value : Json, key : String) -> String? {
   match agent_json_field(value, key) {
     Some(String(text)) => Some(text)
     _ => None
@@ -216,7 +216,7 @@ fn agent_json_string_field(value : Json, key : String) -> String? {
 }
 
 ///|
-fn agent_json_int_field(value : Json, key : String) -> Int32? {
+pub fn agent_json_int_field(value : Json, key : String) -> Int32? {
   match agent_json_field(value, key) {
     Some(Number(number, repr=_)) => Some(number.to_int())
     _ => None
@@ -224,7 +224,7 @@ fn agent_json_int_field(value : Json, key : String) -> Int32? {
 }
 
 ///|
-fn agent_json_nested_int(
+pub fn agent_json_nested_int(
   value : Json,
   first : String,
   second : String,
@@ -236,12 +236,12 @@ fn agent_json_nested_int(
 }
 
 ///|
-fn agent_json_int_or(value : Json, key : String, fallback : Int32) -> Int32 {
+pub fn agent_json_int_or(value : Json, key : String, fallback : Int32) -> Int32 {
   agent_json_int_field(value, key).unwrap_or(fallback)
 }
 
 ///|
-fn agent_json_nested_int_or(
+pub fn agent_json_nested_int_or(
   value : Json,
   first : String,
   second : String,
@@ -251,7 +251,7 @@ fn agent_json_nested_int_or(
 }
 
 ///|
-fn agent_json_error_message(text : String) -> String? {
+pub fn agent_json_error_message(text : String) -> String? {
   let parsed = @json.parse(text) catch { _ => return None }
   match agent_json_field(parsed, "error") {
     Some(error) => agent_json_string_field(error, "message")
@@ -260,7 +260,7 @@ fn agent_json_error_message(text : String) -> String? {
 }
 
 ///|
-fn agent_wrap_failure(
+pub fn agent_wrap_failure(
   tool : String,
   code : AgentErrorCode,
   outcome : CliOutcome,
@@ -276,7 +276,7 @@ fn agent_wrap_failure(
 }
 
 ///|
-fn agent_truncate_detail(text : String, limit : Int32) -> String {
+pub fn agent_truncate_detail(text : String, limit : Int32) -> String {
   if text.length() <= limit {
     text
   } else {
@@ -285,7 +285,7 @@ fn agent_truncate_detail(text : String, limit : Int32) -> String {
 }
 
 ///|
-fn agent_error_code_from_name(name : String) -> AgentErrorCode {
+pub fn agent_error_code_from_name(name : String) -> AgentErrorCode {
   match name {
     "invalid_arguments" => InvalidArguments
     "project_not_found" => ProjectNotFound
@@ -306,7 +306,7 @@ fn agent_error_code_from_name(name : String) -> AgentErrorCode {
 }
 
 ///|
-fn agent_error_code_names() -> Array[String] {
+pub fn agent_error_code_names() -> Array[String] {
   [
     "invalid_arguments", "project_not_found", "project_exists", "moon_mod_missing",
     "app_package_missing", "program_missing", "renderer_dependency_missing", "toolchain_missing",
@@ -316,7 +316,7 @@ fn agent_error_code_names() -> Array[String] {
 }
 
 ///|
-fn agent_capabilities_outcome() -> CliOutcome {
+pub fn agent_capabilities_outcome() -> CliOutcome {
   let commands : Array[Json] = []
   let entries : Array[(String, String)] = [
     ("agent.capabilities", "read-only"),
@@ -392,7 +392,7 @@ fn agent_capabilities_outcome() -> CliOutcome {
 }
 
 ///|
-fn run_agent_command(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_command(args : Array[String], cwd : String) -> CliOutcome {
   if args.is_empty() {
     return stdout_outcome(agent_usage())
   }

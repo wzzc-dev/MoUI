@@ -123,7 +123,7 @@ JSON script against the same committed semantics API: actions go through
 `baseline_mismatch` without persisting either one. The `moui-dev` skill pack
 exposes inspect/describe/drive with doctor/validate/test as fixed-argv entries.
 
-The shared stdio transport is the `wzzc-dev/moui_agent_mcp/stdio` package
+The shared stdio transport is the `wzzc-dev/moui_agent/stdio` package
 (native only). `serve` runs the NDJSON loop (one request per line; blank lines
 are skipped and malformed lines are answered with a parse error instead of
 aborting) over the default registry, and `serve_with_diagnostics` opts into the

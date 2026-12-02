@@ -6,7 +6,7 @@
 // planner behavior (`package_report.mbt`).
 
 ///|
-priv struct ParsedPackageBuild {
+pub(all) struct ParsedPackageBuild {
   help : Bool
   json : Bool
   platform : String
@@ -15,7 +15,7 @@ priv struct ParsedPackageBuild {
 }
 
 ///|
-priv struct PackageBuildOptions {
+pub(all) struct PackageBuildOptions {
   output_dir : String?
   name : String?
   version : String
@@ -30,7 +30,7 @@ priv struct PackageBuildOptions {
 }
 
 ///|
-fn package_build_usage() -> String {
+pub fn package_build_usage() -> String {
   (
     #|Usage: moui package <platform> <app> [options]
     #|
@@ -65,7 +65,7 @@ fn package_build_usage() -> String {
 ///|
 /// Route to the real packager when the first positional argument names a
 /// supported platform; otherwise the legacy release planner runs.
-fn package_build_requested(args : Array[String]) -> Bool {
+pub fn package_build_requested(args : Array[String]) -> Bool {
   match args.get(0) {
     Some(first) =>
       !first.has_prefix("-") &&
@@ -80,7 +80,7 @@ fn package_build_requested(args : Array[String]) -> Bool {
 }
 
 ///|
-fn parse_package_build_args(
+pub fn parse_package_build_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedPackageBuild, String] {
@@ -233,7 +233,7 @@ fn parse_package_build_args(
 }
 
 ///|
-fn copy_file(source : String, destination : String) -> Result[Unit, String] {
+pub fn copy_file(source : String, destination : String) -> Result[Unit, String] {
   let bytes = @fs.read_file_to_bytes(source) catch {
     _ => return Err("could not read file for packaging: " + source)
   }
@@ -244,7 +244,7 @@ fn copy_file(source : String, destination : String) -> Result[Unit, String] {
 }
 
 ///|
-fn find_existing_file(candidates : Array[String]) -> String? {
+pub fn find_existing_file(candidates : Array[String]) -> String? {
   for candidate in candidates {
     if candidate != "" && path_is_file(candidate) {
       return Some(candidate)
@@ -254,7 +254,7 @@ fn find_existing_file(candidates : Array[String]) -> String? {
 }
 
 ///|
-fn locate_manifest_validator(build_base : String) -> String? {
+pub fn locate_manifest_validator(build_base : String) -> String? {
   find_existing_file([
     join_path(build_base, "scripts/validate-package-manifest.mjs"),
     "scripts/validate-package-manifest.mjs",
@@ -266,7 +266,7 @@ fn locate_manifest_validator(build_base : String) -> String? {
 }
 
 ///|
-fn validate_package_manifest(
+pub fn validate_package_manifest(
   manifest_path : String,
   platform : String,
   build_base : String,
@@ -291,7 +291,7 @@ fn validate_package_manifest(
 }
 
 ///|
-fn package_build_outcome(
+pub fn package_build_outcome(
   platform : String,
   app : String,
   output_path : String,
@@ -317,7 +317,7 @@ fn package_build_outcome(
 }
 
 ///|
-fn run_package_build(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_package_build(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_package_build_args(args, cwd) {
     Ok(value) => value
@@ -394,7 +394,7 @@ fn run_package_build(args : Array[String], cwd : String) -> CliOutcome {
 ///|
 /// Depth-limited file search used to find the Skia ICU data table in the
 /// release cache without re-implementing the provider lock resolver.
-fn find_file_under(root : String, name : String, depth : Int32) -> String? {
+pub fn find_file_under(root : String, name : String, depth : Int32) -> String? {
   if depth < 0 || !path_is_dir(root) {
     return None
   }
@@ -418,7 +418,7 @@ fn find_file_under(root : String, name : String, depth : Int32) -> String? {
 /// Find `icudtl.dat` under the release Skia caches used by the repo and
 /// generated projects. Missing data is a warning-level packaging gap, so the
 /// caller keeps the rest of the bundle.
-fn find_icudtl_data(flow : DesktopFlow) -> String? {
+pub fn find_icudtl_data(flow : DesktopFlow) -> String? {
   let workspace = moon_workspace_root(flow.build_base).unwrap_or("")
   let roots = [
     join_path(flow.build_base, "moui_skia/.skia-cache/release"),
@@ -443,7 +443,7 @@ fn find_icudtl_data(flow : DesktopFlow) -> String? {
 }
 
 ///|
-fn package_windows_portable(
+pub fn package_windows_portable(
   flow : DesktopFlow,
   options : PackageBuildOptions,
   name : String,
@@ -553,7 +553,7 @@ fn package_windows_portable(
 ///|
 /// Linux native bundle: the executable plus a launcher, a desktop entry, and
 /// the schema-1 package manifest. AppImage/deb packaging is a later slice.
-fn package_linux_bundle(
+pub fn package_linux_bundle(
   flow : DesktopFlow,
   options : PackageBuildOptions,
   name : String,
@@ -665,7 +665,7 @@ fn package_linux_bundle(
 }
 
 ///|
-fn package_macos_bundle(
+pub fn package_macos_bundle(
   flow : DesktopFlow,
   options : PackageBuildOptions,
   name : String,
@@ -831,7 +831,7 @@ fn package_macos_bundle(
 /// not present (generated projects). It builds a release wasm artifact and
 /// copies the index/runtime assets with their module paths rewritten for a
 /// flat static bundle. Compression siblings are the repo packager's job.
-fn package_web_bundle_fallback(
+pub fn package_web_bundle_fallback(
   flow : DesktopFlow,
   options : PackageBuildOptions,
   name : String,
@@ -1046,7 +1046,7 @@ fn package_web_bundle_fallback(
 /// The web bundle is produced by the shared Node packager; the CLI locates
 /// it in the workspace (or the installed MoUI package) and streams its
 /// output. The script performs its own release+strip build.
-fn package_web_bundle(
+pub fn package_web_bundle(
   flow : DesktopFlow,
   options : PackageBuildOptions,
   name : String,

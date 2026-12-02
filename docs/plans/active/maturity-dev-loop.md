@@ -31,7 +31,7 @@ transport. Add a second dev-only transport so the model file stays unchanged.
 ## W1.2 DevTools protocol and client
 
 Reuse `InspectorReport`, `DevtoolsTrace`, `DiagnosticSink`, and the
-`moui_agent_mcp` NDJSON pattern.
+`moui_agent/stdio` NDJSON pattern.
 
 1. `moui_devtools/protocol`: versioned read-only messages
    (`hello`/`snapshot`/`trace`/`diagnostics`/`subscribe`/`ping`).

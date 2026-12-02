@@ -1,5 +1,5 @@
 ///|
-priv struct ParsedDev {
+pub(all) struct ParsedDev {
   help : Bool
   json : Bool
   hot : Bool
@@ -9,7 +9,7 @@ priv struct ParsedDev {
 }
 
 ///|
-fn dev_usage() -> String {
+pub fn dev_usage() -> String {
   (
     #|Usage: moui dev [package] [options]
     #|
@@ -38,7 +38,7 @@ fn dev_usage() -> String {
 }
 
 ///|
-fn dev_int_option(value : String, name : String) -> Result[String, String] {
+pub fn dev_int_option(value : String, name : String) -> Result[String, String] {
   match parse_int(value) {
     Ok(number) if number > 0 => Ok(value)
     _ => Err(name + " must be a positive integer")
@@ -46,7 +46,7 @@ fn dev_int_option(value : String, name : String) -> Result[String, String] {
 }
 
 ///|
-fn dev_runner_value(args : Array[String], name : String) -> String? {
+pub fn dev_runner_value(args : Array[String], name : String) -> String? {
   let prefix = name + "="
   for argument in args {
     if argument.has_prefix(prefix) {
@@ -60,7 +60,7 @@ fn dev_runner_value(args : Array[String], name : String) -> String? {
 /// The Web runner path and native hot mode are mutually exclusive; the dev
 /// runner already rejects the combination, and the CLI catches it before
 /// spawning Node.
-fn dev_hot_conflicts_with_web(args : Array[String]) -> Bool {
+pub fn dev_hot_conflicts_with_web(args : Array[String]) -> Bool {
   if args.any(argument => argument == "--web") {
     return true
   }
@@ -79,7 +79,7 @@ fn dev_hot_conflicts_with_web(args : Array[String]) -> Bool {
 
 ///|
 /// `--hot` is supported on native Linux, macOS, and Windows hosts only.
-fn dev_hot_host_supported(platform : @plan.HostPlatform) -> Bool {
+pub fn dev_hot_host_supported(platform : @plan.HostPlatform) -> Bool {
   match platform {
     @plan.HostPlatform::Macos
     | @plan.HostPlatform::Linux
@@ -89,7 +89,7 @@ fn dev_hot_host_supported(platform : @plan.HostPlatform) -> Bool {
 }
 
 ///|
-fn parse_dev_args(
+pub fn parse_dev_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedDev, String] {
@@ -183,7 +183,7 @@ fn parse_dev_args(
 }
 
 ///|
-fn dev_runner_candidates(
+pub fn dev_runner_candidates(
   project_root : String,
   requested : String?,
 ) -> Array[String] {
@@ -211,7 +211,7 @@ fn dev_runner_candidates(
 }
 
 ///|
-fn run_dev(parsed : ParsedDev) -> CliOutcome {
+pub fn run_dev(parsed : ParsedDev) -> CliOutcome {
   if parsed.help {
     return stdout_outcome(dev_usage())
   }

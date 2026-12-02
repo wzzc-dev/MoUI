@@ -5,7 +5,7 @@
 /// PNG or writes a project IR.
 
 ///|
-priv struct ScreenshotDiff {
+pub(all) struct ScreenshotDiff {
   baseline_width : Int32
   baseline_height : Int32
   current_width : Int32
@@ -19,13 +19,13 @@ priv struct ScreenshotDiff {
 }
 
 ///|
-priv struct ScreenshotDiffOutcome {
+pub(all) struct ScreenshotDiffOutcome {
   diff : ScreenshotDiff
   diff_png : Bytes?
 }
 
 ///|
-fn screenshot_diff_image(current : PngImage, baseline : PngImage) -> Bytes? {
+pub fn screenshot_diff_image(current : PngImage, baseline : PngImage) -> Bytes? {
   let row_bytes = current.width * 4
   let pixels = Array::make(row_bytes * current.height, b'\xFF')
   for y in 0..<current.height {
@@ -59,7 +59,7 @@ fn screenshot_diff_image(current : PngImage, baseline : PngImage) -> Bytes? {
 }
 
 ///|
-fn screenshot_diff_from_images(
+pub fn screenshot_diff_from_images(
   current : PngImage,
   baseline : PngImage,
   max_changed_pixels : Int32,
@@ -124,7 +124,7 @@ fn screenshot_diff_from_images(
 }
 
 ///|
-fn screenshot_optional_int_json(value : Int64?) -> Json {
+pub fn screenshot_optional_int_json(value : Int64?) -> Json {
   match value {
     Some(number) => Json::number(number.to_double())
     None => Json::null()
@@ -132,7 +132,7 @@ fn screenshot_optional_int_json(value : Int64?) -> Json {
 }
 
 ///|
-fn screenshot_optional_double_json(value : Double?) -> Json {
+pub fn screenshot_optional_double_json(value : Double?) -> Json {
   match value {
     Some(number) => Json::number(number)
     None => Json::null()
@@ -140,7 +140,7 @@ fn screenshot_optional_double_json(value : Double?) -> Json {
 }
 
 ///|
-fn screenshot_diff_json(
+pub fn screenshot_diff_json(
   value : ScreenshotDiff,
   baseline_path : String,
   current_path : String,
@@ -169,7 +169,7 @@ fn screenshot_diff_json(
 }
 
 ///|
-fn screenshot_diff_path(out : String) -> String {
+pub fn screenshot_diff_path(out : String) -> String {
   if out.has_suffix(".png") {
     out[:out.length() - 4].to_owned() + ".diff.png"
   } else {
@@ -178,7 +178,7 @@ fn screenshot_diff_path(out : String) -> String {
 }
 
 ///|
-fn screenshot_diff_message(value : ScreenshotDiff) -> String {
+pub fn screenshot_diff_message(value : ScreenshotDiff) -> String {
   if !value.dimensions_match {
     "screenshot dimensions differ from baseline: current " +
     value.current_width.to_string() +

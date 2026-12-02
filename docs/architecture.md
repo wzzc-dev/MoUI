@@ -58,7 +58,7 @@ ViewDeclaration -> ElementTree
 | `moui_theme/` | Optional design-system addon workspace for Material, Carbon, Primer, Fluent, common source-mapped token diagnostics, and first-party visual theme addons such as Sickle. |
 | `moui_tests/` | Unpublished test harnesses and fixtures under `tester/`, integration tests, benchmarks, text conformance suites, and renderer smokes. |
 | `moui_devtools/` | Devtools and overlay/debug helpers. |
-| `moui_agent/`, `moui_agent_mcp/` | Agent protocol, schema, host runtime, and MCP router support packages. |
+| `moui_agent/` | Agent protocol, schema, host runtime, plus `mcp/` router and `stdio/` transport packages. |
 | `examples/*/app/` | Shared app logic packages. These should be platform-neutral unless an app-specific service package is intentionally separate. |
 | `examples/*/{web_wasm,macos_skia,windows_skia,linux_skia,...}/` | Thin platform entrypoints that create runtime/backend/renderer wiring for an app package. |
 | `tools/` | MoonBit-backed repository validators used by JS shell entrypoints under `scripts/`. |
@@ -89,7 +89,7 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_metal_renderer` | `renderers/metal` | diagnostic | `renderers` |
 | `moui_sun_renderer` | `renderers/sun` | lab | `renderers` |
 | `moui_tui_renderer` | `renderers/tui` | lab | `renderers` |
-| `moui_agent` | `addons/agent` | lab | `addons` |
+| `moui_agent` | `addons/agent` | product | `addons` |
 | `moui_tui_host` | `addons/terminal-host` | lab | `addons` |
 | `moui_devtools` | `addons/devtools` | product | `addons` |
 | `moui_i18n` | `addons/i18n` | product | `addons` |
@@ -102,7 +102,6 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_3d_physics` | `addons/3d` | lab | `addons` |
 | `moui_3d_physics_rapier` | `addons/3d` | lab | `addons` |
 | `moui_3d_xr` | `addons/3d` | lab | `addons` |
-| `moui_agent_mcp` | `entrypoints/agent-mcp` | product | `entrypoints` |
 | `moui_cli` | `entrypoints/cli` | product | `entrypoints` |
 
 Only public release modules are listed; `moui_tests` is internal. Source facts: `checks/release-modules.json`; ownership and intent: `checks/portfolio-governance.json`.

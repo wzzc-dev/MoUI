@@ -100,7 +100,8 @@ moon test moui/runtime --target native
 moon test moui_richtext --target native
 moon test moui_webview --target native
 moon test moui_agent --target native
-moon test moui_agent_mcp --target native
+moon test moui_agent/mcp --target native
+moon test moui_agent/stdio --target native
 moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
@@ -116,7 +117,7 @@ moon check moui/runtime --target wasm-gc
 moon check moui_richtext --target wasm-gc
 moon check moui_webview --target wasm-gc
 moon test moui_agent --target wasm-gc
-moon test moui_agent_mcp --target wasm-gc
+moon test moui_agent/mcp --target wasm-gc
 moon test examples/agent_counter --target wasm-gc
 moon test examples/showcase/app --target native
 moon build examples/showcase/web_wasm --target wasm-gc
@@ -454,7 +455,8 @@ moon test moui/runtime --target native
 moon test moui_richtext --target native
 moon test moui_webview --target native
 moon test moui_agent --target native
-moon test moui_agent_mcp --target native
+moon test moui_agent/mcp --target native
+moon test moui_agent/stdio --target native
 moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native

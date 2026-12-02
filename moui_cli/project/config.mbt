@@ -4,7 +4,7 @@
 // user config is never touched.
 
 ///|
-fn config_dir(host : @plan.HostPlatform) -> String {
+pub fn config_dir(host : @plan.HostPlatform) -> String {
   match @env.get_env_var("MOUI_CONFIG_DIR") {
     Some(value) if value != "" => value
     _ =>
@@ -33,12 +33,12 @@ fn config_dir(host : @plan.HostPlatform) -> String {
 }
 
 ///|
-fn config_path(host : @plan.HostPlatform) -> String {
+pub fn config_path(host : @plan.HostPlatform) -> String {
   join_path(config_dir(host), "config.json")
 }
 
 ///|
-fn read_config(host : @plan.HostPlatform) -> Result[CliConfig, String] {
+pub fn read_config(host : @plan.HostPlatform) -> Result[CliConfig, String] {
   let path = config_path(host)
   let text = @fs.read_file_to_string(path) catch {
     _ => return Ok(default_cli_config())
@@ -53,7 +53,7 @@ fn read_config(host : @plan.HostPlatform) -> Result[CliConfig, String] {
 }
 
 ///|
-fn write_config(
+pub fn write_config(
   config : CliConfig,
   host : @plan.HostPlatform,
 ) -> Result[Unit, String] {
@@ -69,7 +69,10 @@ fn write_config(
 }
 
 ///|
-fn config_get(config : CliConfig, key_path : String) -> Result[String, String] {
+pub fn config_get(
+  config : CliConfig,
+  key_path : String,
+) -> Result[String, String] {
   let parts = key_path.split(".").to_array()
   if parts.length() != 2 {
     return Err("config key must be <section>.<field>: " + key_path)
@@ -100,7 +103,7 @@ fn config_get(config : CliConfig, key_path : String) -> Result[String, String] {
 }
 
 ///|
-fn try_parse_int(value : String) -> Int32? {
+pub fn try_parse_int(value : String) -> Int32? {
   if value == "" {
     return None
   }
@@ -122,7 +125,7 @@ fn try_parse_int(value : String) -> Int32? {
 }
 
 ///|
-fn config_set(
+pub fn config_set(
   config : CliConfig,
   key_path : String,
   value : String,
@@ -194,7 +197,7 @@ fn config_set(
 }
 
 ///|
-fn config_list_lines(config : CliConfig) -> Array[String] {
+pub fn config_list_lines(config : CliConfig) -> Array[String] {
   let lines : Array[String] = []
   let harmonyos_fields = ["sdkHome", "hvigorw", "ohpm", "signingConfigFile"]
   for field in harmonyos_fields {

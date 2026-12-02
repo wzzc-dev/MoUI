@@ -1,5 +1,5 @@
 ///|
-priv struct ParsedTest {
+pub(all) struct ParsedTest {
   help : Bool
   json : Bool
   package_path : String?
@@ -8,7 +8,7 @@ priv struct ParsedTest {
 }
 
 ///|
-fn test_usage() -> String {
+pub fn test_usage() -> String {
   (
     #|Usage: moui test [package] [options]
     #|
@@ -25,7 +25,7 @@ fn test_usage() -> String {
 }
 
 ///|
-fn parse_test_args(
+pub fn parse_test_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedTest, String] {
@@ -87,7 +87,7 @@ fn parse_test_args(
 }
 
 ///|
-fn test_default_package(project_root : String) -> String? {
+pub fn test_default_package(project_root : String) -> String? {
   if path_is_file(join_path(project_root, "app/moon.pkg")) {
     Some("app")
   } else {
@@ -96,7 +96,7 @@ fn test_default_package(project_root : String) -> String? {
 }
 
 ///|
-fn run_test(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_test(args : Array[String], cwd : String) -> CliOutcome {
   let parsed = match parse_test_args(args, cwd) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, false, test_usage())

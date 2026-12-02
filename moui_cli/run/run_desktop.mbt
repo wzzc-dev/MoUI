@@ -5,7 +5,7 @@
 // untouched.
 
 ///|
-fn run_run_desktop(
+pub fn run_run_desktop(
   parsed : ParsedRun,
   cwd : String,
   host : @plan.HostPlatform,
@@ -135,7 +135,10 @@ fn run_run_desktop(
 ///|
 /// `moui run web <app>` delegates to the dev runner: the web target is a
 /// serve-and-refresh loop rather than a single process launch.
-fn run_run_desktop_web(parsed : ParsedRun, flow : DesktopFlow) -> CliOutcome {
+pub fn run_run_desktop_web(
+  parsed : ParsedRun,
+  flow : DesktopFlow,
+) -> CliOutcome {
   guard parsed.options is Some(options) else {
     return failed_outcome(
       "run command options are unavailable",

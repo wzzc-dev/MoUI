@@ -7,7 +7,7 @@
 /// Run `moon build` for a resolved desktop/web target. Returns the predicted
 /// artifact path. The child streams build output directly to the terminal
 /// (`capture=false`), matching the mobile build flow.
-fn desktop_build_once(
+pub fn desktop_build_once(
   flow : DesktopFlow,
   host : @plan.HostPlatform,
   release~ : Bool = false,
@@ -61,7 +61,7 @@ fn desktop_build_once(
 /// Strip the native artifact after a release build. `moon build --strip` is a
 /// no-op for native targets, so the packaged binary otherwise keeps its full
 /// symbol table (roughly 40 MB for a Skia-linked showcase).
-fn strip_native_artifact(artifact : String) -> Result[Unit, String] {
+pub fn strip_native_artifact(artifact : String) -> Result[Unit, String] {
   if !path_is_file(artifact) {
     return Err("strip target is missing: " + artifact)
   }
@@ -77,7 +77,7 @@ fn strip_native_artifact(artifact : String) -> Result[Unit, String] {
 }
 
 ///|
-fn desktop_build_result_text(
+pub fn desktop_build_result_text(
   platform : String,
   app : String,
   artifact : String,
@@ -88,7 +88,7 @@ fn desktop_build_result_text(
 }
 
 ///|
-fn desktop_build_result_json(
+pub fn desktop_build_result_json(
   platform : String,
   app : String,
   artifact : String,
@@ -104,7 +104,7 @@ fn desktop_build_result_json(
 }
 
 ///|
-fn run_build_desktop(
+pub fn run_build_desktop(
   parsed : ParsedBuild,
   host : @plan.HostPlatform,
 ) -> CliOutcome {

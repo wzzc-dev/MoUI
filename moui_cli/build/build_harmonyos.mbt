@@ -10,7 +10,7 @@
 // `entry/src/main/cpp/CMakeLists.txt`.
 
 ///|
-priv struct BuildHarmonyosOptions {
+pub(all) struct BuildHarmonyosOptions {
   app : MobileApp
   workspace_root : String
   skia_root : String
@@ -32,7 +32,7 @@ priv struct BuildHarmonyosOptions {
 ///   - block comments `/* ... */`
 ///   - line comments `// ...` (but not `:` URLs like `https://...`)
 ///   - trailing commas before `}` or `]`
-fn strip_json5(text : String) -> String {
+pub fn strip_json5(text : String) -> String {
   let result = StringBuilder()
   // `String::op_get` returns `UInt16` (UTF-16 code unit), but we need `Char`
   // for `StringBuilder::write_char` and `Char` literal comparisons. Convert
@@ -114,7 +114,7 @@ fn strip_json5(text : String) -> String {
 ///|
 /// Locate the OpenHarmony OHOS CMake toolchain file under `sdk_home`.
 /// Returns an empty string when the toolchain cannot be found.
-fn find_ohos_toolchain(sdk_home : String) -> String {
+pub fn find_ohos_toolchain(sdk_home : String) -> String {
   let candidates = [
     "native/build/cmake/ohos.toolchain.cmake", "default/openharmony/native/build/cmake/ohos.toolchain.cmake",
     "default/hms/native/build/cmake/ohos.toolchain.cmake", "openharmony/native/build/cmake/ohos.toolchain.cmake",
@@ -153,7 +153,7 @@ fn find_ohos_toolchain(sdk_home : String) -> String {
 ///|
 /// Discover the HarmonyOS/OpenHarmony SDK home on macOS by scanning
 /// well-known DevEco-Studio install locations.
-fn find_harmonyos_sdk_home() -> String {
+pub fn find_harmonyos_sdk_home() -> String {
   let home = @env.get_env_var("HOME").unwrap_or("")
   let candidates = [
     "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony",
@@ -170,7 +170,7 @@ fn find_harmonyos_sdk_home() -> String {
 
 ///|
 /// Discover the `hvigorw` wrapper on macOS by scanning DevEco-Studio paths.
-fn find_deveco_hvigorw() -> String {
+pub fn find_deveco_hvigorw() -> String {
   let candidates = [
     "/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw", "/Applications/DevEco Studio.app/Contents/tools/hvigor/bin/hvigorw",
   ]
@@ -184,7 +184,7 @@ fn find_deveco_hvigorw() -> String {
 
 ///|
 /// Discover the `ohpm` executable on macOS by scanning DevEco-Studio paths.
-fn find_deveco_ohpm() -> String {
+pub fn find_deveco_ohpm() -> String {
   let candidates = [
     "/Applications/DevEco-Studio.app/Contents/tools/ohpm/bin/ohpm", "/Applications/DevEco Studio.app/Contents/tools/ohpm/bin/ohpm",
   ]
@@ -199,7 +199,7 @@ fn find_deveco_ohpm() -> String {
 ///|
 /// Resolve the DevEco SDK root from a given `sdk_home` by walking up the
 /// path tree until `default/openharmony` or `default/hms` is found.
-fn find_deveco_sdk_home(sdk_home : String) -> String {
+pub fn find_deveco_sdk_home(sdk_home : String) -> String {
   let candidates = [
     sdk_home,
     join_path(sdk_home, ".."),
@@ -217,14 +217,14 @@ fn find_deveco_sdk_home(sdk_home : String) -> String {
 
 ///|
 /// Write `value` as pretty-printed JSON to `path`.
-fn write_json_file(path : String, value : Json) -> Result[Unit, String] {
+pub fn write_json_file(path : String, value : Json) -> Result[Unit, String] {
   let text = value.stringify(indent=2) + "\n"
   write_file_bytes_result(path, @utf8.encode(text[:], bom=false))
 }
 
 ///|
 /// Read a JSON/JSON5 object file, stripping JSON5 comments/trailing commas.
-fn read_json5_object(path : String) -> Result[Map[String, Json], String] {
+pub fn read_json5_object(path : String) -> Result[Map[String, Json], String] {
   let text = match read_file_string_optional(path) {
     Some(value) => value
     None => return Err("could not read: " + path)
@@ -240,7 +240,7 @@ fn read_json5_object(path : String) -> Result[Map[String, Json], String] {
 
 ///|
 /// Update a HarmonyOS string resource `{ "string": [ { "name", "value" } ] }`.
-fn update_json5_string_resource(
+pub fn update_json5_string_resource(
   path : String,
   name : String,
   value : String,
@@ -280,7 +280,7 @@ fn update_json5_string_resource(
 /// Inject DevEco signing configs into a staged `build-profile.json5` from a
 /// JSON fragment file. The
 /// window-hosted template ships with an empty `signingConfigs` array.
-fn inject_harmonyos_signing_config(
+pub fn inject_harmonyos_signing_config(
   project_dir : String,
   signing_config_file : String,
 ) -> Result[Unit, String] {
@@ -373,7 +373,7 @@ fn inject_harmonyos_signing_config(
 /// Updates bundleName, moduleName, app_name, module_desc, entry_desc and SDK
 /// versions. Targets
 /// the window-hosted template's file layout.
-fn apply_harmonyos_window_hosted_identity(
+pub fn apply_harmonyos_window_hosted_identity(
   project_root : String,
   app : MobileApp,
   _renderer : String,
@@ -572,7 +572,7 @@ fn apply_harmonyos_window_hosted_identity(
 /// Stage the window-hosted HarmonyOS template into `target_project` and
 /// write the `.moui-window-hosted-stage` marker so future runs can replace
 /// it safely.
-fn stage_harmonyos_window_hosted_project(
+pub fn stage_harmonyos_window_hosted_project(
   template_root : String,
   target_project : String,
 ) -> Result[Unit, String] {
@@ -599,7 +599,7 @@ fn stage_harmonyos_window_hosted_project(
 
 ///|
 /// Build the HarmonyOS HAP archive using the window-hosted template.
-fn build_harmonyos(
+pub fn build_harmonyos(
   options : BuildHarmonyosOptions,
   host : @plan.HostPlatform,
 ) -> Result[BuildResult, String] {
@@ -906,7 +906,7 @@ fn build_harmonyos(
 ///|
 /// Walk `root` recursively looking for the first file whose name ends with
 /// `suffix`. Returns an empty string when no match is found.
-fn find_first_file_with_suffix(root : String, suffix : String) -> String {
+pub fn find_first_file_with_suffix(root : String, suffix : String) -> String {
   let entries = @fs.read_dir(root) catch { _ => return "" }
   for entry in entries {
     let path = join_path(root, entry)

@@ -3,7 +3,7 @@
 // writes project source or persists a project IR.
 
 ///|
-priv struct AgentInspectOptions {
+pub(all) struct AgentInspectOptions {
   project_root : String
   app_package : String
   width : Int32
@@ -18,14 +18,14 @@ priv struct AgentInspectOptions {
 }
 
 ///|
-priv struct ParsedAgentInspect {
+pub(all) struct ParsedAgentInspect {
   help : Bool
   json : Bool
   options : AgentInspectOptions
 }
 
 ///|
-fn agent_inspect_usage() -> String {
+pub fn agent_inspect_usage() -> String {
   (
     #|Usage: moui agent inspect [project] [options]
     #|
@@ -53,7 +53,7 @@ fn agent_inspect_usage() -> String {
 }
 
 ///|
-fn parse_agent_inspect_args(
+pub fn parse_agent_inspect_args(
   args : Array[String],
   cwd : String,
 ) -> Result[ParsedAgentInspect, String] {
@@ -213,7 +213,7 @@ fn parse_agent_inspect_args(
 }
 
 ///|
-fn agent_inspect_error_for(message : String) -> AgentErrorCode {
+pub fn agent_inspect_error_for(message : String) -> AgentErrorCode {
   if message.contains("no moon.mod") ||
     message.contains("could not read moon.mod") {
     MoonModMissing
@@ -225,7 +225,7 @@ fn agent_inspect_error_for(message : String) -> AgentErrorCode {
 }
 
 ///|
-fn agent_inspect_report_summary(report : Json) -> String {
+pub fn agent_inspect_report_summary(report : Json) -> String {
   let view_nodes = agent_json_nested_int_or(
     report, "view_tree", "node_count", 0,
   )
@@ -245,7 +245,7 @@ fn agent_inspect_report_summary(report : Json) -> String {
 }
 
 ///|
-fn agent_inspect_section_selected(
+pub fn agent_inspect_section_selected(
   section : String,
   only : Array[String],
 ) -> Bool {
@@ -253,7 +253,7 @@ fn agent_inspect_section_selected(
 }
 
 ///|
-fn agent_inspect_pick_fields(value : Json, names : Array[String]) -> Json {
+pub fn agent_inspect_pick_fields(value : Json, names : Array[String]) -> Json {
   match value {
     Object(fields) => {
       let out : Map[String, Json] = Map([])
@@ -270,7 +270,7 @@ fn agent_inspect_pick_fields(value : Json, names : Array[String]) -> Json {
 }
 
 ///|
-fn agent_inspect_drop_nodes(value : Json) -> Json {
+pub fn agent_inspect_drop_nodes(value : Json) -> Json {
   match value {
     Object(fields) => {
       let out : Map[String, Json] = Map([])
@@ -286,7 +286,7 @@ fn agent_inspect_drop_nodes(value : Json) -> Json {
 }
 
 ///|
-fn agent_inspect_semantics_subtree(
+pub fn agent_inspect_semantics_subtree(
   value : Json,
   node_id : String,
 ) -> Result[Json, String] {
@@ -336,7 +336,7 @@ fn agent_inspect_semantics_subtree(
 }
 
 ///|
-fn agent_inspect_filter_report(
+pub fn agent_inspect_filter_report(
   report : Json,
   options : AgentInspectOptions,
 ) -> Result[Json, String] {
@@ -378,7 +378,7 @@ fn agent_inspect_filter_report(
 }
 
 ///|
-fn run_agent_inspect(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_inspect(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_agent_inspect_args(args, cwd) {
     Ok(value) => value

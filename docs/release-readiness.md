@@ -78,7 +78,7 @@ MoUI is ready for a preview handoff when the repository can demonstrate:
 The 0.10.x synchronized module release order, when a release is explicitly
 authorized, is: base and bindings (`moui`, `moui_skia`, `moui_sun`,
 `moui_terminal`, `moui_text_providers`); the six renderer modules; the twelve addon modules; then
-the `moui_agent_mcp` and `moui_cli` entrypoints. `checks/release-modules.json`
+the `moui_agent` (MCP router/stdio) and `moui_cli` entrypoints. `checks/release-modules.json`
 is the canonical directory/stage catalog, and
 [ADR 0055](decisions/0055-synchronized-release-line.md) owns the synchronized
 line policy.

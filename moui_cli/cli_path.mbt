@@ -1,7 +1,7 @@
 ///|
 /// Convert a relative path to absolute using `base` as the anchor. Absolute
 /// paths are returned unchanged.
-fn make_absolute(path : String, base : String) -> String {
+pub fn make_absolute(path : String, base : String) -> String {
   if path == "" {
     base
   } else if path_is_absolute(path) {
@@ -14,25 +14,31 @@ fn make_absolute(path : String, base : String) -> String {
 ///|
 /// Return the local upstream `window` package root used by embedded-runtime templates
 /// and native glue.
-fn window_package_root(workspace_root : String) -> String {
+pub fn window_package_root(workspace_root : String) -> String {
   join_path(workspace_root, "window/modules/window")
 }
 
 ///|
 /// Return the local upstream `window` package root for `platform`.
-fn window_platform_root(workspace_root : String, platform : String) -> String {
+pub fn window_platform_root(
+  workspace_root : String,
+  platform : String,
+) -> String {
   join_path(window_package_root(workspace_root), platform)
 }
 
 ///|
 /// Return the local upstream `window` build template for `platform`.
-fn window_template_root(workspace_root : String, platform : String) -> String {
+pub fn window_template_root(
+  workspace_root : String,
+  platform : String,
+) -> String {
   join_path(window_platform_root(workspace_root, platform), "template")
 }
 
 ///|
 /// Return the first existing path among `paths`. Empty strings are skipped.
-fn first_existing(paths : Array[String]) -> String? {
+pub fn first_existing(paths : Array[String]) -> String? {
   for path in paths {
     if path != "" && path_is_file(path) {
       return Some(path)
@@ -43,7 +49,7 @@ fn first_existing(paths : Array[String]) -> String? {
 
 ///|
 /// Return the first existing non-empty executable file among `paths`.
-fn first_executable(paths : Array[String]) -> String? {
+pub fn first_executable(paths : Array[String]) -> String? {
   for path in paths {
     if path != "" && path_is_nonempty_file(path) && path_is_executable(path) {
       return Some(path)
@@ -55,7 +61,7 @@ fn first_executable(paths : Array[String]) -> String? {
 ///|
 /// Split the PATH environment variable using the platform-specific separator
 /// (`;` on Windows, `:` elsewhere). Returns an empty array when PATH is unset.
-fn path_entries(host : @plan.HostPlatform) -> Array[String] {
+pub fn path_entries(host : @plan.HostPlatform) -> Array[String] {
   match @env.get_env_var("PATH") {
     Some(value) => {
       let separator = if host == Windows { ";" } else { ":" }
@@ -68,7 +74,10 @@ fn path_entries(host : @plan.HostPlatform) -> Array[String] {
 ///|
 /// Return the candidate executable file names for `name` on `host`. On
 /// Windows, also tries `.exe`, `.cmd`, and `.bat` suffixes.
-fn executable_names(name : String, host : @plan.HostPlatform) -> Array[String] {
+pub fn executable_names(
+  name : String,
+  host : @plan.HostPlatform,
+) -> Array[String] {
   if host == Windows {
     if name.to_lower().has_suffix(".exe") {
       [name]
@@ -83,7 +92,7 @@ fn executable_names(name : String, host : @plan.HostPlatform) -> Array[String] {
 ///|
 /// Search for an executable named `name` in every PATH directory. Returns the
 /// full path to the first match, or `None` if not found.
-fn find_in_path(name : String, host : @plan.HostPlatform) -> String? {
+pub fn find_in_path(name : String, host : @plan.HostPlatform) -> String? {
   for directory in path_entries(host) {
     let root = if directory == "" { "." } else { directory }
     for candidate in executable_names(name, host) {
@@ -99,7 +108,7 @@ fn find_in_path(name : String, host : @plan.HostPlatform) -> String? {
 ///|
 /// Look up `name` in `home/bin` first, then fall back to PATH lookup. `home`
 /// may be `None`, in which case this is equivalent to `find_in_path`.
-fn find_executable_in_home(
+pub fn find_executable_in_home(
   name : String,
   home : String?,
   host : @plan.HostPlatform,
