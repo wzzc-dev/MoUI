@@ -48,6 +48,38 @@ static wchar_t *moui_cli_process_utf8_to_wide(const char *value) {
   }
   return wide;
 }
+
+/*
+ * Resolve a bare executable name through the Windows search path. The
+ * lpApplicationName argument of CreateProcessW is a literal path: unlike a
+ * command line, it is not searched through PATH and PATHEXT. Callers pass
+ * "moon" (and other tool names) as argv[0], so resolve them to the full path
+ * before CreateProcessW or every such spawn fails with 102.
+ */
+static wchar_t *moui_cli_process_search_executable(const wchar_t *name) {
+  const wchar_t *base = name;
+  for (const wchar_t *cursor = name; *cursor != L'\0'; ++cursor) {
+    if (*cursor == L'\\' || *cursor == L'/') {
+      base = cursor + 1;
+    }
+  }
+  const wchar_t *extension = wcschr(base, L'.') == NULL ? L".exe" : NULL;
+  DWORD needed = SearchPathW(NULL, name, extension, 0, NULL, NULL);
+  if (needed == 0) {
+    return NULL;
+  }
+  wchar_t *resolved = (wchar_t *)malloc((size_t)needed * sizeof(wchar_t));
+  if (resolved == NULL) {
+    return NULL;
+  }
+  DWORD written =
+      SearchPathW(NULL, name, extension, needed, resolved, NULL);
+  if (written == 0 || written >= needed) {
+    free(resolved);
+    return NULL;
+  }
+  return resolved;
+}
 #endif
 
 #ifndef _WIN32
@@ -139,6 +171,14 @@ MOONBIT_FFI_EXPORT int32_t moui_cli_process_exec(
       moui_cli_process_utf8_to_wide((const char *)argv[0]);
   if (executable_wide == NULL) {
     return 101;
+  }
+  if (wcschr(executable_wide, L'\\') == NULL &&
+      wcschr(executable_wide, L'/') == NULL) {
+    wchar_t *resolved = moui_cli_process_search_executable(executable_wide);
+    if (resolved != NULL) {
+      free(executable_wide);
+      executable_wide = resolved;
+    }
   }
 
   /* Build the command line: "exe" arg1 arg2 ... */
