@@ -16,6 +16,7 @@ so the CLI does not create a separate mobile runtime layer.
 | `moui dev [package]` | Build, watch, restart, and serve a project during development. |
 | `moui test [package]` | Run a project's MoonBit tests (defaults to the `app` package). |
 | `moui inspect` | Read the latest DevTools document published by `moui dev --inspect`. |
+| `moui agent <command>` | Agent-facing stable JSON commands: `inspect`, `validate`, `screenshot`, `init`. |
 | `moui build <platform> <app>` | Build an artifact for any platform: desktop/web build the entrypoint package in place; Android / iOS / HarmonyOS produce APK / .app / .hap. |
 | `moui run <platform> <app>` | Run an app: desktop builds and launches in place, web serves through the dev runner, mobile builds, installs, and launches on a device or emulator. |
 | `moui screenshot [project]` | Render an app to a PNG through an offscreen renderer; no window or display is opened. |
@@ -84,6 +85,28 @@ The command writes a temporary `moui_screenshot_tmp` package inside the project
 module, runs it with `moon`, and removes it afterwards. The PNG contains MoUI's
 painted content only: native window chrome, WebViews, and platform child views
 are not part of the offscreen frame.
+
+## Use The Agent Commands
+
+`moui agent` exposes stable, fixed-argv commands for external agent hosts.
+Every command accepts `--json` and prints one envelope with `schemaVersion`,
+`ok`, `tool`, `toolVersion`, `project`, and either `report`, `checks`,
+`artifact`, or `files`, plus `diagnostics`.
+
+```sh
+moui agent inspect --project . --json
+moui agent validate --project . --json
+moui agent screenshot --project . --out ui.png --json
+moui agent init --here --json
+```
+
+`inspect` renders one offscreen frame and returns the committed
+`InspectorSnapshot` (`runtime`, `view_tree`, `layout`, `render`, `semantics`)
+plus diagnostics; it never writes project source or a persistent IR. `validate`
+folds doctor checks, `moon check --target native`, project tests, and existing
+`verify-manifest.json` evidence. `screenshot` and `init` are write operations:
+they reuse the existing screenshot renderer and `moui new` scaffold transaction,
+and should go through the host's ordinary approval path.
 
 ## Develop With A Watch Loop
 

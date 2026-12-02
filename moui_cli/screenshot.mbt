@@ -357,6 +357,7 @@ fn screenshot_package_moon_pkg(renderer : String) -> String {
     #|import {
     #|  "moonbitlang/core/encoding/utf8",
     #|  "moonbitlang/core/env",
+    #|  "moonbitlang/core/json",
     #|  "moonbitlang/core/string" @strings,
     #|  "wzzc-dev/moui/core",
     #|  "wzzc-dev/moui/runtime",
@@ -397,7 +398,8 @@ fn screenshot_package_main(renderer : String) -> String {
       #|    renderer => renderer
       #|  }
       #|  runtime.set_text_system(renderer.text_system())
-      #|  ignore(renderer.render_frame(runtime.draw_frame()))
+      #|  let frame_result = renderer.render_frame(runtime.draw_frame())
+      #|  runtime.push_diagnostics(frame_result.diagnostics)
     )
   } else {
     (
@@ -419,7 +421,8 @@ fn screenshot_package_main(renderer : String) -> String {
       #|    renderer => renderer
       #|  }
       #|  runtime.set_text_system(renderer.text_system())
-      #|  ignore(renderer.render_frame(runtime.draw_frame()))
+      #|  let frame_result = renderer.render_frame(runtime.draw_frame())
+      #|  runtime.push_diagnostics(frame_result.diagnostics)
     )
   }
   let template =
@@ -474,6 +477,10 @@ fn screenshot_package_main(renderer : String) -> String {
     #|  let height = parse_double_or(arg_value(args, "--height"), 720.0)
     #|  let scale = parse_double_or(arg_value(args, "--scale"), 2.0)
     #|  let scheme = arg_value(args, "--scheme").unwrap_or("light")
+    #|  let mode = arg_value(args, "--mode").unwrap_or("shot")
+    #|  if mode != "shot" && mode != "inspect" {
+    #|    abort("moui screenshot: unknown --mode " + mode)
+    #|  }
     #|  let environment = match scheme {
     #|    "dark" => @core.Environment::neutral().with_system_scheme(@core.Dark)
     #|    "system" => @core.Environment::neutral()
@@ -491,15 +498,28 @@ fn screenshot_package_main(renderer : String) -> String {
     #|    scale_factor=scale,
     #|  )
     #|__RENDERER_BLOCK__
-    #|  let shot = match captured.val {
-    #|    Some(value) => value
-    #|    None => abort("moui screenshot: the renderer presented no frame")
+    #|  if mode == "inspect" {
+    #|    let diagnostics = runtime.diagnostics_sink().snapshot()
+    #|    let diagnostics_json : Array[Json] = diagnostics.map(event => event.to_json())
+    #|    let value : Json = {
+    #|      "report": runtime.inspector_snapshot().to_json(),
+    #|      "diagnostics": Json::array(diagnostics_json),
+    #|    }
+    #|    write_or_abort(
+    #|      out + "/inspect.json",
+    #|      @utf8.encode(value.stringify(indent=2) + "\n", bom=false),
+    #|    )
+    #|  } else {
+    #|    let shot = match captured.val {
+    #|      Some(value) => value
+    #|      None => abort("moui screenshot: the renderer presented no frame")
+    #|    }
+    #|    write_or_abort(out + "/shot.rgba", shot.pixels)
+    #|    let meta : String = "width=" + shot.width.to_string() +
+    #|      "\nheight=" + shot.height.to_string() +
+    #|      "\nrowBytes=" + shot.row_bytes.to_string() + "\n"
+    #|    write_or_abort(out + "/shot.meta", @utf8.encode(meta[:], bom=false))
     #|  }
-    #|  write_or_abort(out + "/shot.rgba", shot.pixels)
-    #|  let meta : String = "width=" + shot.width.to_string() +
-    #|    "\nheight=" + shot.height.to_string() +
-    #|    "\nrowBytes=" + shot.row_bytes.to_string() + "\n"
-    #|  write_or_abort(out + "/shot.meta", @utf8.encode(meta[:], bom=false))
     #|}
   template.replace_all(old="__RENDERER_BLOCK__", new=renderer_block)
 }

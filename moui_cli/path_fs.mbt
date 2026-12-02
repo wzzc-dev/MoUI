@@ -57,10 +57,25 @@ fn read_file_string_optional(path : String) -> String? {
 
 ///|
 fn resolve_path(root : String, path : String) -> String {
-  if path_is_absolute(path) {
-    path
+  let normalized = normalized_path(path)
+  if path_is_absolute(normalized) {
+    normalized
   } else {
-    join_path(root, path)
+    let mut relative = if normalized == "." || normalized == "./" {
+      ""
+    } else if normalized.has_prefix("./") {
+      normalized[2:].to_owned()
+    } else {
+      normalized
+    }
+    while relative.length() > 2 && relative.has_suffix("/.") {
+      relative = relative[:relative.length() - 2].to_owned()
+    }
+    if relative == "" {
+      normalized_path(root)
+    } else {
+      join_path(normalized_path(root), relative)
+    }
   }
 }
 

@@ -113,7 +113,10 @@ fn env_directory(names : Array[String]) -> String? {
 fn valid_skia_root(root : String) -> Bool {
   path_is_dir(root) &&
   path_is_nonempty_file(join_path(root, "moon.mod")) &&
-  path_is_nonempty_file(join_path(root, "build.js")) &&
+  (
+    path_is_nonempty_file(join_path(root, "build.mbtx")) ||
+    path_is_nonempty_file(join_path(root, "build.js"))
+  ) &&
   path_is_nonempty_file(join_path(root, "skia-provider-lock.json")) &&
   path_is_nonempty_file(join_path(root, "native/capabilities.json"))
 }

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "name": "moui-dev",
+  "version": "0.10.6",
+  "description": "Drive MoUI projects through the stable moui agent CLI: inspect, validate, screenshot, and scaffold without a persistent IR.",
+  "requires": {
+    "binary": "moui",
+    "versionRange": ">=0.10.6 <0.11.0"
+  },
+  "commands": [
+    {
+      "name": "moui.version",
+      "argv": ["moui", "--version", "--json"],
+      "mode": "read-only"
+    },
+    {
+      "name": "moui.inspect",
+      "argv": ["moui", "agent", "inspect", "--project", ".", "--json"],
+      "mode": "read-only"
+    },
+    {
+      "name": "moui.doctor",
+      "argv": ["moui", "doctor", "--json"],
+      "mode": "read-only"
+    },
+    {
+      "name": "moui.validate",
+      "argv": ["moui", "agent", "validate", "--project", ".", "--json"],
+      "mode": "read-only"
+    }
+  ],
+  "writes": [
+    {
+      "name": "moui.screenshot",
+      "argv": [
+        "moui",
+        "agent",
+        "screenshot",
+        "--project",
+        ".",
+        "--out",
+        ".monexus/artifacts/ui.png",
+        "--json"
+      ],
+      "mode": "write"
+    },
+    {
+      "name": "moui.init",
+      "argv": ["moui", "agent", "init", "--here", "--json"],
+      "mode": "write"
+    }
+  ]
+}

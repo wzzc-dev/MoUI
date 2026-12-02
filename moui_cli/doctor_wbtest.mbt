@@ -167,7 +167,7 @@ test "Skia doctor resolves the nearest repository workspace" {
   remove_tree(root)
   doctor_write_fixture(join_path(root, "moon.work"), "members = []\n")
   doctor_write_fixture(join_path(skia, "moon.mod"), "name = \"fixture/skia\"\n")
-  doctor_write_fixture(join_path(skia, "build.js"), "export default {}\n")
+  doctor_write_fixture(join_path(skia, "build.mbtx"), "// prebuild hook\n")
   doctor_write_fixture(join_path(skia, "skia-provider-lock.json"), "{}\n")
   doctor_write_fixture(join_path(skia, "native/capabilities.json"), "{}\n")
   match mkdir_p(project) {

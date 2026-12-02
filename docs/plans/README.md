@@ -106,6 +106,7 @@ Historical topic pointers (pre-layout notes) remain useful:
 | [no-third-party-gpu-route](active/no-third-party-gpu-route.md) | Apple-first Metal renderer that links no external graphics library (ADR 0044, supersedes 0043's conclusion). **Route parked at L0 (2026-10-27): the kill gate fired** — the shipped Skia-Metal route already holds `presentMs` at 0.10–0.76 ms p50 so there is no performance prize, and the license motive is struck; only size-versus-Skia + autonomy survive. L0.1 (provider-parametric harness) and L0.2 (neutral text-model extraction out of the wgpu-importing package) stay live as framework work |
 | [web-dev-hot-reload](active/web-dev-hot-reload.md) | `moui dev --web --hot` rebuilds the app on edit and refreshes the page with the opted-in model and focus/caret/scroll transient snapshot via `localStorage`, served at `/__moui/app.wasm`; headless CDP smoke measures edit-to-paint p50/p95 |
 | [terminal-input-vocabulary](active/terminal-input-vocabulary.md) | Move the terminal key encoder from the example addon into `moui_terminal`, so the host decoder's documented 1:1 vocabulary references a published module |
+| [moui-agent-cli-skill-pack](active/moui-agent-cli-skill-pack.md) | Agent-facing `moui agent` CLI (inspect/validate/screenshot/init), one-shot InspectorSnapshot reports, and the `moui-dev` skill pack with SHA256/provenance integrity |
 
 ## Debt
 

@@ -78,3 +78,19 @@ test "project search roots include the nearest MoonBit workspace" {
   inspect(roots[0], content=project)
   inspect(roots[1], content=root)
 }
+
+///|
+test "resolve_path normalises the current directory" {
+  inspect(resolve_path("/workspace", "."), content="/workspace")
+  inspect(resolve_path("/workspace", "./"), content="/workspace")
+  inspect(resolve_path("/workspace", "./app"), content="/workspace/app")
+  inspect(
+    resolve_path("/workspace", "examples/counter/."),
+    content="/workspace/examples/counter",
+  )
+  inspect(
+    resolve_path("/workspace", "examples/counter"),
+    content="/workspace/examples/counter",
+  )
+  inspect(resolve_path("/workspace", "/abs/path"), content="/abs/path")
+}

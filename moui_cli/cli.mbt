@@ -47,6 +47,7 @@ fn root_usage() -> String {
     #|  moui dev [package] [options]
     #|  moui test [package] [options]
     #|  moui inspect [options]
+    #|  moui agent <command> [options]
     #|  moui build <platform> <app> [options]
     #|  moui run <platform> <app> [options]
     #|  moui screenshot [project] [options]
@@ -66,6 +67,8 @@ fn root_usage() -> String {
     #|                  package).
     #|  inspect         Read the latest DevTools document published by
     #|                  `moui dev --inspect`.
+    #|  agent           Stable agent-facing commands: inspect, validate,
+    #|                  screenshot, and init under one JSON envelope.
     #|  build           Build an app artifact for any platform (desktop in
     #|                  place, mobile APK / .app / .hap).
     #|  run             Run an app: desktop builds and launches in place,
@@ -777,6 +780,7 @@ pub fn run_cli(args : Array[String], cwd : String) -> CliOutcome {
           failed_outcome(message, json_requested(args), dev_usage())
       }
     "inspect" => run_inspect(args[1:].to_owned(), cwd)
+    "agent" => run_agent_command(args[1:].to_owned(), cwd)
     "test" => run_test(args[1:].to_owned(), cwd)
     "screenshot" => run_screenshot(args[1:].to_owned(), cwd)
     "run" =>

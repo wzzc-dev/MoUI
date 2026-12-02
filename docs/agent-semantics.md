@@ -109,6 +109,14 @@ text fallback, `isError`, and stable `{ "ok": true, "value": ... }` or
 `{ "ok": false, "error": ... }` envelopes. JSON-RPC errors are reserved for
 malformed JSON-RPC or `tools/call` envelopes.
 
+`moui agent inspect` is a one-shot offline CLI report, not a second action
+protocol and not a replacement for the running DevTools document. It renders
+one offscreen frame and returns the same committed `InspectorSnapshot`
+(`runtime`, `view_tree`, `layout`, `render`, `semantics`) plus diagnostics; it
+never performs actions and never persists a project IR. The `moui-dev` skill
+pack exposes it together with `moui doctor` and `moui agent validate` as
+read-only fixed-argv commands.
+
 The shared stdio transport is the `wzzc-dev/moui_agent_mcp/stdio` package
 (native only). `serve` runs the NDJSON loop (one request per line; blank lines
 are skipped and malformed lines are answered with a parse error instead of
