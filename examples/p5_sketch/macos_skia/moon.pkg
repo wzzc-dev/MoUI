@@ -7,7 +7,6 @@ import {
   "wzzc-dev/moui_p5" @p5,
   "wzzc-dev/moui_p5/http" @p5_http,
   "examples/p5_sketch/skia_raster" @p5_skia_raster,
-  "moonbitlang/async",
   "moonbitlang/x/fs",
 }
 

@@ -1,6 +1,5 @@
 import {
   "wzzc-dev/moui/apphost",
-  "moonbitlang/async",
   "wzzc-dev/moui/runtime",
   "wzzc-dev/moui/backend/macos" @macos_host,
   "wzzc-dev/moui_skia_renderer" @render_skia,
