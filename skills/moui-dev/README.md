@@ -1,8 +1,9 @@
 # MoUI Dev skill pack
 
 Source for the `moui-dev` skill bundle. The release packager copies `SKILL.md`,
-`agents/openai.yaml`, `skill.json`, and this README, then writes `SHA256SUMS`
-and `provenance.json` into the release artifact.
+`agents/openai.yaml`, `skill.json`, and this README, generates
+`reference/catalog.md` and `reference/catalog.json` from `skill.json`, then
+writes `SHA256SUMS` and `provenance.json` into the release artifact.
 
 ## Install from a pack
 
@@ -15,6 +16,8 @@ and `provenance.json` into the release artifact.
 
 The pack declares only fixed-argv commands. The host must not accept extra
 arguments from the model or expose a generic shell through `skill.invoke`.
+`reference/catalog.*` is generated for inspection; `skill.json` remains the
+source of truth for command registration.
 
 ## Build
 

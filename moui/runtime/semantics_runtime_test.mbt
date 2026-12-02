@@ -360,6 +360,17 @@ test "runtime semantics: typed actions commit through TEA without fake input" {
     final_runtime.paint_pass_count(),
     initial_runtime.paint_pass_count(),
   )
+  let inspector_nodes = runtime.inspector_snapshot().semantics().nodes()
+  let inspector_index = match
+    inspector_nodes.search_by(entry => {
+      entry.node_id() == initial_node_id.to_wire()
+    }) {
+    Some(index) => index
+    None => fail("missing inspector semantics entry")
+  }
+  let inspector_entry = inspector_nodes[inspector_index]
+  assert_eq(inspector_entry.semantic_id(), Some("test.actions"))
+  assert_eq(inspector_entry.description(), "dismissed")
   match runtime.read_semantics(since=before_dismiss) {
     Ok(Delta(delta)) => {
       assert_eq(delta.from(), before_dismiss)

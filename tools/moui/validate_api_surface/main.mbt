@@ -322,7 +322,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // SemanticsSnapshot::from_frame_payload (+1 line): the dev hot bridge
       // host rebuilds a runtime snapshot from a transported
       // SemanticsFramePayload; the projection rules stay in the runtime.
-      max_lines: 806,
+      // SemanticsInspectorEntry::semantic_id / description (+2 lines): the
+      // offline agent report exposes the app-authored address and description
+      // already present on the committed node.
+      max_lines: 808,
       max_pub_lines: 535,
       max_pub_all_lines: 19,
       required_tokens: [

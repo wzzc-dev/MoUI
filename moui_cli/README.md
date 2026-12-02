@@ -16,7 +16,7 @@ so the CLI does not create a separate mobile runtime layer.
 | `moui dev [package]` | Build, watch, restart, and serve a project during development. |
 | `moui test [package]` | Run a project's MoonBit tests (defaults to the `app` package). |
 | `moui inspect` | Read the latest DevTools document published by `moui dev --inspect`. |
-| `moui agent <command>` | Agent-facing stable JSON commands: `inspect`, `validate`, `screenshot`, `init`. |
+| `moui agent <command>` | Agent-facing stable JSON commands: `capabilities`, `inspect`, `describe`, `validate`, `test`, `drive`, `screenshot`, `init`. |
 | `moui build <platform> <app>` | Build an artifact for any platform: desktop/web build the entrypoint package in place; Android / iOS / HarmonyOS produce APK / .app / .hap. |
 | `moui run <platform> <app>` | Run an app: desktop builds and launches in place, web serves through the dev runner, mobile builds, installs, and launches on a device or emulator. |
 | `moui screenshot [project]` | Render an app to a PNG through an offscreen renderer; no window or display is opened. |
@@ -91,22 +91,66 @@ are not part of the offscreen frame.
 `moui agent` exposes stable, fixed-argv commands for external agent hosts.
 Every command accepts `--json` and prints one envelope with `schemaVersion`,
 `ok`, `tool`, `toolVersion`, `project`, and either `report`, `checks`,
-`artifact`, or `files`, plus `diagnostics`.
+`steps`, `artifact`, or `files`, plus `diagnostics`. Failure envelopes carry
+`error{code,message,hint,docs}`, where `docs` points at the relevant repository
+guide.
 
 ```sh
+moui agent capabilities --json
 moui agent inspect --project . --json
-moui agent validate --project . --json
+moui agent inspect --project . --only semantics --compact --json
+moui agent describe --project . --json
+moui agent validate --project . --checks build,test --json
+moui agent test --project . --json
+moui agent drive --project . --script drive.json --json
 moui agent screenshot --project . --out ui.png --json
+moui agent screenshot --project . --out ui.png --baseline baseline.png --json
 moui agent init --here --json
 ```
 
-`inspect` renders one offscreen frame and returns the committed
-`InspectorSnapshot` (`runtime`, `view_tree`, `layout`, `render`, `semantics`)
-plus diagnostics; it never writes project source or a persistent IR. `validate`
-folds doctor checks, `moon check --target native`, project tests, and existing
-`verify-manifest.json` evidence. `screenshot` and `init` are write operations:
-they reuse the existing screenshot renderer and `moui new` scaffold transaction,
-and should go through the host's ordinary approval path.
+`capabilities` is the machine-readable catalog of commands, features, schema
+versions, and stable error codes. `inspect` renders one offscreen frame and
+returns the committed `InspectorSnapshot` (`runtime`, `view_tree`, `layout`,
+`render`, `semantics`) plus diagnostics; `--only`, `--compact`, and `--node`
+keep the payload small. It never writes project source or a persistent IR.
+`validate` folds doctor checks, `moon check --target native`, project tests, and
+existing `verify-manifest.json` evidence; `--checks` selects the subset to run.
+`describe` is a smaller view of the same semantics snapshot: it returns node
+records and suggested drive targets, preferring app-authored `semanticId` values
+and falling back to unique labels. It accepts `--limit` and the same project and
+render options as `inspect`. `test` runs the project tests and returns per-test
+failures (`package`, `file`, `line`, `name`, `detail`) instead of raw `moon test`
+output.
+
+`drive` replays a JSON script through the committed semantics action API and
+asserts on the resulting semantics; screenshot steps become PNG artifacts.
+Actions are dispatched by `semanticId`, `nodeId`, or `label`, so the script uses
+the same action protocol a host uses—there is no second agent IR. `screenshot`
+with `--baseline PATH` decodes both PNGs, compares pixels, and writes
+`<out>.diff.png` with changed pixels in red; a mismatch returns exit 1 and
+`error.code = baseline_mismatch`. `--max-diff-pixels N` allows a tolerance.
+`screenshot` and `init` are write operations: they reuse the existing screenshot
+renderer and `moui new` scaffold transaction, and should go through the host's
+ordinary approval path.
+
+A drive script is one JSON object with a non-empty `steps` array. Each step is
+exactly one of:
+
+```json
+{"steps": [
+  {"action": {"target": {"semanticId": "counter.increment"}, "kind": "Activate"}},
+  {"wait": {"ms": 100, "frames": 2}},
+  {"assert": {"contains": "Count: 1"}},
+  {"assert": {"present": {"label": "Reset"}}},
+  {"screenshot": "after-increment"}
+]}
+```
+
+Action kinds are `Activate`, `Focus`, `SetText`, `Submit`, `Scroll`, `Select`,
+`Expand`, `Collapse`, `Dismiss`, `Increment`, `Decrement`, `SetNumericValue`,
+and `ShowMenu`; assertions are `contains`, `notContains`, `present`, `absent`,
+and `focused`. A failing step stops the run, and the JSON envelope includes the
+steps completed so far plus `error.code = drive_failed`.
 
 ## Develop With A Watch Loop
 

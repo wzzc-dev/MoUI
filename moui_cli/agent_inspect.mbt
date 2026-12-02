@@ -12,6 +12,9 @@ priv struct AgentInspectOptions {
   scheme : String
   renderer : String
   keep_temp : Bool
+  only : Array[String]
+  compact : Bool
+  node : String?
 }
 
 ///|
@@ -38,6 +41,11 @@ fn agent_inspect_usage() -> String {
     #|  --scale FACTOR      Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME     light, dark, or system. Defaults to light.
     #|  --renderer NAME     skia (default) or sun.
+    #|  --only SECTIONS     Comma-separated report sections: runtime, view_tree,
+    #|                      layout, render, semantics. Defaults to all.
+    #|  --compact           Keep section summaries; drop node arrays except
+    #|                      semantics, and trim the runtime counters.
+    #|  --node ID           Keep only the semantics subtree rooted at node ID.
     #|  --keep-temp         Keep the generated inspect package for debugging.
     #|  --json              Emit the stable agent JSON envelope.
     #|  -h, --help          Show this help.
@@ -57,6 +65,9 @@ fn parse_agent_inspect_args(
   let scheme = Ref("light")
   let renderer = Ref("skia")
   let keep_temp = Ref(false)
+  let only : Array[String] = []
+  let compact = Ref(false)
+  let node : Ref[String?] = Ref(None)
   let help = Ref(false)
   let json = Ref(false)
   let mut index = 0
@@ -70,7 +81,9 @@ fn parse_agent_inspect_args(
       | "--height"
       | "--scale"
       | "--scheme"
-      | "--renderer" => {
+      | "--renderer"
+      | "--only"
+      | "--node" => {
         let (value, next) = match option_value(args, index, inline, name) {
           Ok(result) => result
           Err(message) => return Err(message)
@@ -124,17 +137,40 @@ fn parse_agent_inspect_args(
             }
             renderer.val = normalized
           }
+          "--only" =>
+            for part in value.split(",") {
+              let section = part.to_owned()
+              if section != "runtime" &&
+                section != "view_tree" &&
+                section != "layout" &&
+                section != "render" &&
+                section != "semantics" {
+                return Err(
+                  "--only accepts runtime, view_tree, layout, render, or semantics",
+                )
+              }
+              if !only.contains(section) {
+                only.push(section)
+              }
+            }
+          "--node" => {
+            if value == "" {
+              return Err("--node requires a semantics node id")
+            }
+            node.val = Some(value)
+          }
           _ => ()
         }
         index = next
       }
-      "--keep-temp" | "--json" | "-h" | "--help" => {
+      "--keep-temp" | "--compact" | "--json" | "-h" | "--help" => {
         match flag_without_value(inline, name) {
           Ok(_) => ()
           Err(message) => return Err(message)
         }
         match name {
           "--keep-temp" => keep_temp.val = true
+          "--compact" => compact.val = true
           "--json" => json.val = true
           "-h" | "--help" => help.val = true
           _ => ()
@@ -169,6 +205,9 @@ fn parse_agent_inspect_args(
       scheme: scheme.val,
       renderer: renderer.val,
       keep_temp: keep_temp.val,
+      only,
+      compact: compact.val,
+      node: node.val,
     },
   })
 }
@@ -206,6 +245,139 @@ fn agent_inspect_report_summary(report : Json) -> String {
 }
 
 ///|
+fn agent_inspect_section_selected(
+  section : String,
+  only : Array[String],
+) -> Bool {
+  only.is_empty() || only.contains(section)
+}
+
+///|
+fn agent_inspect_pick_fields(value : Json, names : Array[String]) -> Json {
+  match value {
+    Object(fields) => {
+      let out : Map[String, Json] = Map([])
+      for name in names {
+        match fields.get(name) {
+          Some(field) => out[name] = field
+          None => ()
+        }
+      }
+      Json::object(out)
+    }
+    _ => value
+  }
+}
+
+///|
+fn agent_inspect_drop_nodes(value : Json) -> Json {
+  match value {
+    Object(fields) => {
+      let out : Map[String, Json] = Map([])
+      for key, field in fields {
+        if key != "nodes" {
+          out[key] = field
+        }
+      }
+      Json::object(out)
+    }
+    _ => value
+  }
+}
+
+///|
+fn agent_inspect_semantics_subtree(
+  value : Json,
+  node_id : String,
+) -> Result[Json, String] {
+  let fields = match value {
+    Object(value) => value
+    _ => return Ok(value)
+  }
+  let nodes = match fields.get("nodes") {
+    Some(Array(items)) => items
+    _ => return Err("the report has no semantics nodes")
+  }
+  let mut index = -1
+  for position in 0..<nodes.length() {
+    if agent_json_string_field(nodes[position], "node_id").unwrap_or("") ==
+      node_id {
+      index = position
+      break
+    }
+  }
+  if index < 0 {
+    return Err("semantics node not found: " + node_id)
+  }
+  let root_depth = agent_json_int_or(nodes[index], "depth", 0)
+  let included : Array[Json] = []
+  let mut cursor = index
+  while cursor < nodes.length() {
+    let depth = agent_json_int_or(nodes[cursor], "depth", 0)
+    if cursor > index && depth <= root_depth {
+      break
+    }
+    included.push(nodes[cursor])
+    cursor += 1
+  }
+  let out : Map[String, Json] = Map([])
+  for key, field in fields {
+    if key != "nodes" && key != "node_count" && key != "root_role" {
+      out[key] = field
+    }
+  }
+  out["nodes"] = Json::array(included)
+  out["node_count"] = Json::number(included.length().to_double())
+  out["root_role"] = Json::string(
+    agent_json_string_field(nodes[index], "role").unwrap_or(""),
+  )
+  out["root_node_id"] = Json::string(node_id)
+  Ok(Json::object(out))
+}
+
+///|
+fn agent_inspect_filter_report(
+  report : Json,
+  options : AgentInspectOptions,
+) -> Result[Json, String] {
+  match report {
+    Object(fields) => {
+      let out : Map[String, Json] = Map([])
+      for key, value in fields {
+        if !agent_inspect_section_selected(key, options.only) {
+          continue
+        }
+        let filtered = if key == "semantics" {
+          match options.node {
+            Some(node_id) =>
+              match agent_inspect_semantics_subtree(value, node_id) {
+                Ok(subtree) => subtree
+                Err(message) => return Err(message)
+              }
+            None => value
+          }
+        } else if options.compact && key == "runtime" {
+          agent_inspect_pick_fields(value, [
+            "size", "dirty_count", "needs_rebuild", "needs_layout", "needs_paint",
+            "needs_redraw", "draw_command_count", "last_frame_timing", "last_event_hit_path",
+            "program_dispatched_count", "program_update_count", "program_pending_message_count",
+            "active_effect_task_count",
+          ])
+        } else if options.compact &&
+          (key == "view_tree" || key == "layout" || key == "render") {
+          agent_inspect_drop_nodes(value)
+        } else {
+          value
+        }
+        out[key] = filtered
+      }
+      Ok(Json::object(out))
+    }
+    _ => Ok(report)
+  }
+}
+
+///|
 fn run_agent_inspect(args : Array[String], cwd : String) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_agent_inspect_args(args, cwd) {
@@ -223,6 +395,17 @@ fn run_agent_inspect(args : Array[String], cwd : String) -> CliOutcome {
     return stdout_outcome(agent_inspect_usage())
   }
   let options = parsed.options
+  if options.node is Some(_) &&
+    !options.only.is_empty() &&
+    !options.only.contains("semantics") {
+    return agent_failure(
+      "agent.inspect",
+      InvalidArguments,
+      "--node requires the semantics section in --only",
+      parsed.json,
+      agent_inspect_usage(),
+    )
+  }
   let project_is_dir = @fs.is_dir(options.project_root) catch { _ => false }
   if !project_is_dir {
     return agent_failure(
@@ -401,6 +584,17 @@ fn run_agent_inspect(args : Array[String], cwd : String) -> CliOutcome {
   let report = match agent_json_field(document, "report") {
     Some(value) => value
     None => Json::null()
+  }
+  let report = match agent_inspect_filter_report(report, options) {
+    Ok(value) => value
+    Err(message) =>
+      return agent_failure(
+        "agent.inspect",
+        InspectFailed,
+        message,
+        parsed.json,
+        "",
+      )
   }
   let diagnostics = match agent_json_field(document, "diagnostics") {
     Some(value) => value

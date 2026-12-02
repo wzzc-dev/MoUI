@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "moui-dev",
   "version": "0.10.6",
-  "description": "Drive MoUI projects through the stable moui agent CLI: inspect, validate, screenshot, and scaffold without a persistent IR.",
+  "description": "Drive MoUI projects through the stable moui agent CLI: inspect, describe, validate, test, drive semantics actions, screenshot, and scaffold without a persistent IR.",
   "requires": {
     "binary": "moui",
     "versionRange": ">=0.10.6 <0.11.0"
@@ -11,25 +11,64 @@
     {
       "name": "moui.version",
       "argv": ["moui", "--version", "--json"],
-      "mode": "read-only"
+      "mode": "read-only",
+      "description": "Check the CLI version against the skill's declared range."
+    },
+    {
+      "name": "moui.capabilities",
+      "argv": ["moui", "agent", "capabilities", "--json"],
+      "mode": "read-only",
+      "description": "Read the command, feature, schema, and error-code catalog."
     },
     {
       "name": "moui.inspect",
       "argv": ["moui", "agent", "inspect", "--project", ".", "--json"],
-      "mode": "read-only"
+      "mode": "read-only",
+      "description": "Render one offscreen frame and return the runtime, view, layout, render, and semantics report."
+    },
+    {
+      "name": "moui.describe",
+      "argv": ["moui", "agent", "describe", "--project", ".", "--json"],
+      "mode": "read-only",
+      "description": "Return a compact semantics catalog plus drive-ready targets."
     },
     {
       "name": "moui.doctor",
       "argv": ["moui", "doctor", "--json"],
-      "mode": "read-only"
+      "mode": "read-only",
+      "description": "Check the local MoUI toolchain and project setup."
     },
     {
       "name": "moui.validate",
       "argv": ["moui", "agent", "validate", "--project", ".", "--json"],
-      "mode": "read-only"
+      "mode": "read-only",
+      "description": "Aggregate doctor, build, test, and existing runtime evidence checks."
+    },
+    {
+      "name": "moui.test",
+      "argv": ["moui", "agent", "test", "--project", ".", "--json"],
+      "mode": "read-only",
+      "description": "Run project tests and return structured failures."
     }
   ],
   "writes": [
+    {
+      "name": "moui.drive",
+      "argv": [
+        "moui",
+        "agent",
+        "drive",
+        "--project",
+        ".",
+        "--script",
+        ".monexus/drive.json",
+        "--out",
+        ".monexus/artifacts/drive",
+        "--json"
+      ],
+      "mode": "write",
+      "description": "Replay semantic actions with assertions and write screenshot artifacts."
+    },
     {
       "name": "moui.screenshot",
       "argv": [
@@ -42,12 +81,14 @@
         ".monexus/artifacts/ui.png",
         "--json"
       ],
-      "mode": "write"
+      "mode": "write",
+      "description": "Render the app to a PNG; add --baseline PATH and --max-diff-pixels N for comparison."
     },
     {
       "name": "moui.init",
       "argv": ["moui", "agent", "init", "--here", "--json"],
-      "mode": "write"
+      "mode": "write",
+      "description": "Create a MoUI project in an empty current directory."
     }
   ]
 }

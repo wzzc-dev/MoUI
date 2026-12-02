@@ -612,6 +612,7 @@ pub fn SemanticsInspectorEntry::action_count(Self) -> Int32
 pub fn SemanticsInspectorEntry::checked(Self) -> Bool
 pub fn SemanticsInspectorEntry::child_count(Self) -> Int32
 pub fn SemanticsInspectorEntry::depth(Self) -> Int32
+pub fn SemanticsInspectorEntry::description(Self) -> String
 pub fn SemanticsInspectorEntry::disabled(Self) -> Bool
 pub fn SemanticsInspectorEntry::equal(Self, Self) -> Bool
 pub fn SemanticsInspectorEntry::expanded(Self) -> Bool
@@ -622,6 +623,7 @@ pub fn SemanticsInspectorEntry::node_id(Self) -> String
 pub fn SemanticsInspectorEntry::not_equal(Self, Self) -> Bool
 pub fn SemanticsInspectorEntry::role(Self) -> @core.SemanticsRole
 pub fn SemanticsInspectorEntry::selected(Self) -> Bool
+pub fn SemanticsInspectorEntry::semantic_id(Self) -> String?
 pub fn SemanticsInspectorEntry::to_json(Self) -> @json.Json
 pub fn SemanticsInspectorEntry::to_repr(Self) -> @debug.Repr
 pub fn SemanticsInspectorEntry::value(Self) -> String

@@ -113,9 +113,15 @@ malformed JSON-RPC or `tools/call` envelopes.
 protocol and not a replacement for the running DevTools document. It renders
 one offscreen frame and returns the same committed `InspectorSnapshot`
 (`runtime`, `view_tree`, `layout`, `render`, `semantics`) plus diagnostics; it
-never performs actions and never persists a project IR. The `moui-dev` skill
-pack exposes it together with `moui doctor` and `moui agent validate` as
-read-only fixed-argv commands.
+never performs actions and never persists a project IR.
+
+`moui agent describe` projects the same committed snapshot into a compact node
+and drive-target catalog; it adds no second tree. `moui agent drive` replays a
+JSON script against the same committed semantics API: actions go through
+`perform_semantics_action` and assertions read the resulting `SemanticsSnapshot`;
+`screenshot --baseline` compares two derived RGBA frames and reports
+`baseline_mismatch` without persisting either one. The `moui-dev` skill pack
+exposes inspect/describe/drive with doctor/validate/test as fixed-argv entries.
 
 The shared stdio transport is the `wzzc-dev/moui_agent_mcp/stdio` package
 (native only). `serve` runs the NDJSON loop (one request per line; blank lines

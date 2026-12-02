@@ -8,6 +8,7 @@ priv struct AgentValidateOptions {
   project_root : String
   app_package : String
   platforms : Array[String]
+  checks : Array[String]
 }
 
 ///|
@@ -40,9 +41,21 @@ fn agent_validate_usage() -> String {
     #|  --project PATH      Project or package directory. Defaults to the cwd.
     #|  --app PACKAGE       App package under the project root. Defaults to `app`.
     #|  --platform NAME     Platform to check; may be repeated.
+    #|  --checks LIST       Comma-separated checks: doctor, build, test, verify.
+    #|                      Defaults to all four.
     #|  --json              Emit the stable agent JSON envelope.
     #|  -h, --help          Show this help.
   )
+}
+
+///|
+fn agent_validate_check_name(name : String) -> Bool {
+  name == "doctor" || name == "build" || name == "test" || name == "verify"
+}
+
+///|
+fn agent_validate_check_selected(name : String, checks : Array[String]) -> Bool {
+  checks.is_empty() || checks.contains(name)
 }
 
 ///|
@@ -53,6 +66,7 @@ fn parse_agent_validate_args(
   let project : Ref[String?] = Ref(None)
   let app_package = Ref("app")
   let platforms : Array[String] = []
+  let checks : Array[String] = []
   let help = Ref(false)
   let json = Ref(false)
   let mut index = 0
@@ -60,7 +74,7 @@ fn parse_agent_validate_args(
     let argument = args[index]
     let (name, inline) = option_parts(argument)
     match name {
-      "--project" | "--app" | "--platform" => {
+      "--project" | "--app" | "--platform" | "--checks" => {
         let (value, next) = match option_value(args, index, inline, name) {
           Ok(result) => result
           Err(message) => return Err(message)
@@ -69,6 +83,16 @@ fn parse_agent_validate_args(
           "--project" => project.val = Some(value)
           "--app" => app_package.val = value
           "--platform" => platforms.push(value)
+          "--checks" =>
+            for part in value.split(",") {
+              let check = part.to_owned()
+              if !agent_validate_check_name(check) {
+                return Err("--checks accepts doctor, build, test, or verify")
+              }
+              if !checks.contains(check) {
+                checks.push(check)
+              }
+            }
           _ => ()
         }
         index = next
@@ -104,7 +128,7 @@ fn parse_agent_validate_args(
   Ok({
     help: help.val,
     json: json.val,
-    options: { project_root, app_package: app_package.val, platforms, },
+    options: { project_root, app_package: app_package.val, platforms, checks, },
   })
 }
 
@@ -270,10 +294,13 @@ fn agent_validate_outcome(
     }
     match first_failed {
       Some(check) => {
+        let code = agent_check_failure_code(check)
         let error : Map[String, Json] = Map([])
-        error["code"] = Json::string(agent_check_failure_code(check).name())
+        error["code"] = Json::string(code.name())
         error["message"] = Json::string(check.summary)
         error["hint"] = Json::string(check.remediation)
+        let docs : Array[Json] = code.docs().map(doc => Json::string(doc))
+        error["docs"] = Json::array(docs)
         fields["error"] = Json::object(error)
       }
       None => ()
@@ -350,100 +377,119 @@ fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
   let app_dir = join_path(module_root, options.app_package)
   let app_exists = path_is_file(join_path(app_dir, "moon.pkg"))
   let app : String? = if app_exists { Some(options.app_package) } else { None }
-  let doctor = match
-    run_doctor({
-      project_root: module_root,
-      platforms: options.platforms,
-      all: false,
-    }) {
-    Ok(value) => value
-    Err(message) =>
-      return agent_failure(
-        "agent.validate",
-        agent_validate_error_for(message),
-        message,
-        parsed.json,
-        agent_validate_usage(),
-      )
+  let need_doctor = agent_validate_check_selected("doctor", options.checks)
+  let need_verify = agent_validate_check_selected("verify", options.checks)
+  let doctor : DoctorReport? = if need_doctor || need_verify {
+    match
+      run_doctor({
+        project_root: module_root,
+        platforms: options.platforms,
+        all: false,
+      }) {
+      Ok(value) => Some(value)
+      Err(message) =>
+        return agent_failure(
+          "agent.validate",
+          agent_validate_error_for(message),
+          message,
+          parsed.json,
+          agent_validate_usage(),
+        )
+    }
+  } else {
+    None
   }
   let checks : Array[AgentCheck] = []
-  for check in doctor.checks {
-    checks.push(agent_check_from_doctor(check))
+  if need_doctor {
+    match doctor {
+      Some(report) =>
+        for check in report.checks {
+          checks.push(agent_check_from_doctor(check))
+        }
+      None => ()
+    }
   }
-  let build_argv = ["moon", "check", "--target", "native"]
-  match
-    agent_process_check(
-      "build", "moon check --target native", build_argv, module_root, 300000,
-    ) {
-    Ok(check) => checks.push(check)
-    Err(message) =>
-      return agent_failure(
-        "agent.validate",
-        ToolchainMissing,
-        message,
-        parsed.json,
-        agent_validate_usage(),
-      )
+  if agent_validate_check_selected("build", options.checks) {
+    let build_argv = ["moon", "check", "--target", "native"]
+    match
+      agent_process_check(
+        "build", "moon check --target native", build_argv, module_root, 300000,
+      ) {
+      Ok(check) => checks.push(check)
+      Err(message) =>
+        return agent_failure(
+          "agent.validate",
+          ToolchainMissing,
+          message,
+          parsed.json,
+          agent_validate_usage(),
+        )
+    }
   }
-  let test_argv = ["moon", "test"]
-  match app {
-    Some(value) => test_argv.push(value)
-    None => ()
+  if agent_validate_check_selected("test", options.checks) {
+    let test_argv = ["moon", "test"]
+    match app {
+      Some(value) => test_argv.push(value)
+      None => ()
+    }
+    test_argv.push("--target")
+    test_argv.push("native")
+    match
+      agent_process_check(
+        "test",
+        if app is Some(value) {
+          "moon test " + value + " --target native"
+        } else {
+          "moon test --target native"
+        },
+        test_argv,
+        module_root,
+        600000,
+      ) {
+      Ok(check) => checks.push(check)
+      Err(message) =>
+        return agent_failure(
+          "agent.validate",
+          ToolchainMissing,
+          message,
+          parsed.json,
+          agent_validate_usage(),
+        )
+    }
   }
-  test_argv.push("--target")
-  test_argv.push("native")
-  match
-    agent_process_check(
-      "test",
-      if app is Some(value) {
-        "moon test " + value + " --target native"
-      } else {
-        "moon test --target native"
-      },
-      test_argv,
-      module_root,
-      600000,
-    ) {
-    Ok(check) => checks.push(check)
-    Err(message) =>
-      return agent_failure(
-        "agent.validate",
-        ToolchainMissing,
-        message,
-        parsed.json,
-        agent_validate_usage(),
-      )
-  }
-  if doctor.evidence.is_empty() {
-    checks.push({
-      id: "verify",
-      status: "skipped",
-      required: false,
-      summary: "no runtime evidence manifests under artifacts/",
-      detail: "",
-      remediation: "run the platform verifier on a matching device or host; validate only reads existing evidence",
-    })
-  } else {
-    for key, evidence in doctor.evidence {
+  if need_verify {
+    let evidence = match doctor {
+      Some(report) => report.evidence
+      None => Map([])
+    }
+    if evidence.is_empty() {
       checks.push({
-        id: "verify/" + key,
-        status: if evidence.passed {
-          "pass"
-        } else {
-          "fail"
-        },
+        id: "verify",
+        status: "skipped",
         required: false,
-        summary: "runtime evidence for " +
-        evidence.platform +
-        "/" +
-        evidence.app_id,
-        detail: evidence.manifest_path + "\n" + evidence.observations_summary,
-        remediation: if evidence.passed {
-          ""
-        } else {
-          "re-run the platform verifier and record matching evidence"
-        },
+        summary: "no runtime evidence manifests under artifacts/",
+        detail: "",
+        remediation: "run the platform verifier on a matching device or host; validate only reads existing evidence",
       })
+    } else {
+      for key, item in evidence {
+        checks.push({
+          id: "verify/" + key,
+          status: if item.passed {
+            "pass"
+          } else {
+            "fail"
+          },
+          required: false,
+          summary: "runtime evidence for " + item.platform + "/" + item.app_id,
+          detail: item.manifest_path + "\n" + item.observations_summary,
+          remediation: if item.passed {
+            ""
+          } else {
+            "re-run the platform verifier and record matching evidence"
+          },
+        })
+      }
     }
   }
   agent_validate_outcome(parsed, module_root, module_name, app, checks)

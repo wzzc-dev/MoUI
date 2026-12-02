@@ -46,8 +46,8 @@
     {
       "label": "runtime facade",
       "path": "moui/runtime/pkg.generated.mbti",
-      "lines": 806,
-      "public_declarations": 530,
+      "lines": 808,
+      "public_declarations": 532,
       "pub_all_declarations": 19
     },
     {

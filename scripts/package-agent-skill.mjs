@@ -61,6 +61,67 @@ function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function stampedManifest(manifest, version) {
+  return {
+    ...manifest,
+    version,
+    requires: {
+      ...(manifest.requires ?? {}),
+      binary: "moui",
+      versionRange: `>=${version} <${nextMinor(version)}`,
+    },
+  };
+}
+
+function catalogMarkdown(manifest) {
+  const lines = [
+    "# moui-dev Command Catalog",
+    "",
+    "Generated from `skill.json` by `scripts/package-agent-skill.mjs`; do not edit by hand.",
+    "",
+    `- Version: \`${manifest.version}\``,
+    `- Binary: \`${manifest.requires.binary}\` (${manifest.requires.versionRange})`,
+    "",
+    "## Read-only commands",
+    "",
+  ];
+  for (const entry of manifest.commands) {
+    lines.push(`- \`${entry.name}\` (${entry.mode})`);
+    lines.push(`  - argv: \`${entry.argv.join(" ")}\``);
+    if (entry.description) lines.push(`  - ${entry.description}`);
+  }
+  lines.push("", "## Write operations", "");
+  for (const entry of manifest.writes) {
+    lines.push(`- \`${entry.name}\` (${entry.mode})`);
+    lines.push(`  - argv: \`${entry.argv.join(" ")}\``);
+    if (entry.description) lines.push(`  - ${entry.description}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function catalogJson(manifest) {
+  return `${JSON.stringify(
+    {
+      schemaVersion: 1,
+      name: manifest.name,
+      version: manifest.version,
+      binary: manifest.requires.binary,
+      versionRange: manifest.requires.versionRange,
+      commands: manifest.commands,
+      writes: manifest.writes,
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+function generatedCatalog(manifest) {
+  return {
+    [path.join("reference", "catalog.md")]: catalogMarkdown(manifest),
+    [path.join("reference", "catalog.json")]: catalogJson(manifest),
+  };
+}
+
 function gitValue(args) {
   try {
     return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
@@ -113,21 +174,21 @@ function writeBundle(version, out) {
     fs.copyFileSync(path.join(sourceDir, file), target);
   }
 
-  const manifestOut = {
-    ...manifest,
-    version,
-    requires: {
-      ...(manifest.requires ?? {}),
-      binary: "moui",
-      versionRange: `>=${version} <${nextMinor(version)}`,
-    },
-  };
+  const manifestOut = stampedManifest(manifest, version);
   fs.writeFileSync(
     path.join(outputDir, "skill.json"),
     `${JSON.stringify(manifestOut, null, 2)}\n`,
   );
 
-  const entries = sourceFiles
+  const generated = generatedCatalog(manifestOut);
+  for (const [file, contents] of Object.entries(generated)) {
+    const target = path.join(outputDir, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, contents);
+  }
+
+  const bundleFiles = [...sourceFiles, ...Object.keys(generated)];
+  const entries = bundleFiles
     .map((file) => {
       const bytes = fs.readFileSync(path.join(outputDir, file));
       return { path: file.split(path.sep).join("/"), sha256: sha256(bytes), size: bytes.length };
@@ -161,7 +222,7 @@ function writeBundle(version, out) {
 }
 
 function checkBundle(version, out) {
-  ensureSource();
+  const sourceManifest = ensureSource();
   const outputDir = bundleDir(version, out);
   if (!fs.existsSync(outputDir)) {
     fail(`pack not found at ${path.relative(repoRoot, outputDir)}; build it first`);
@@ -195,6 +256,18 @@ function checkBundle(version, out) {
   const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "skill.json"), "utf8"));
   if (manifest.version !== version) {
     fail(`skill.json version ${manifest.version} does not match ${version}`);
+  }
+  const expectedManifest = stampedManifest(sourceManifest, version);
+  const generated = generatedCatalog(expectedManifest);
+  for (const [file, contents] of Object.entries(generated)) {
+    const full = path.join(outputDir, file);
+    if (!fs.existsSync(full)) fail(`bundle is missing generated ${file}`);
+    if (fs.readFileSync(full, "utf8") !== contents) {
+      fail(`generated ${file} is stale; rebuild the pack`);
+    }
+    if (!provenance.files.some((entry) => entry.path === file.split(path.sep).join("/"))) {
+      fail(`provenance is missing generated ${file}`);
+    }
   }
   process.stdout.write(`moui-dev ${version}: integrity OK\n`);
 }

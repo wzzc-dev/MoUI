@@ -17,6 +17,8 @@ priv enum AgentErrorCode {
   TestFailed
   InspectFailed
   ScreenshotFailed
+  BaselineMismatch
+  DriveFailed
   InternalError
 }
 
@@ -35,6 +37,8 @@ fn AgentErrorCode::name(self : AgentErrorCode) -> String {
     TestFailed => "test_failed"
     InspectFailed => "inspect_failed"
     ScreenshotFailed => "screenshot_failed"
+    BaselineMismatch => "baseline_mismatch"
+    DriveFailed => "drive_failed"
     InternalError => "internal_error"
   }
 }
@@ -54,15 +58,38 @@ fn AgentErrorCode::exit_code(self : AgentErrorCode) -> Int32 {
 }
 
 ///|
+fn AgentErrorCode::docs(self : AgentErrorCode) -> Array[String] {
+  match self {
+    InvalidArguments => ["docs/agent-semantics.md"]
+    ProjectNotFound | ProjectExists => ["moui_cli/README.md"]
+    MoonModMissing | AppPackageMissing =>
+      ["docs/moui-app-package-boundary.md", "docs/examples.md"]
+    ProgramMissing => ["docs/examples.md"]
+    RendererDependencyMissing => ["docs/renderer-capability-report.md"]
+    ToolchainMissing => ["docs/development.md", "docs/testing.md"]
+    BuildFailed | TestFailed => ["docs/testing.md"]
+    InspectFailed
+    | ScreenshotFailed
+    | BaselineMismatch
+    | DriveFailed
+    | InternalError => ["docs/agent-semantics.md"]
+  }
+}
+
+///|
 fn agent_usage() -> String {
   (
     #|Usage: moui agent <command> [options]
     #|
     #|Commands:
+    #|  capabilities Print the machine-readable command/feature catalog.
     #|  inspect    Read one committed runtime report (view/layout/render/semantics)
     #|             through an offscreen one-frame probe. Read-only.
+    #|  describe   Return a compact semantics catalog with drive targets. Read-only.
     #|  validate   Aggregate doctor, build, test, and existing runtime evidence.
     #|             Read-only apart from compiler output directories.
+    #|  test       Run project tests and return structured failures. Read-only.
+    #|  drive      Replay a semantics-action script offscreen. Writes screenshots.
     #|  screenshot Render the app to a PNG. Write operation.
     #|  init       Create a project in the current directory. Write operation.
     #|
@@ -125,6 +152,8 @@ fn agent_failure(
     error["code"] = Json::string(code.name())
     error["message"] = Json::string(message)
     error["hint"] = Json::string(hint)
+    let docs : Array[Json] = code.docs().map(doc => Json::string(doc))
+    error["docs"] = Json::array(docs)
     let fields : Map[String, Json] = Map([])
     fields["schemaVersion"] = Json::number(1.0)
     fields["ok"] = Json::boolean(false)
@@ -141,6 +170,33 @@ fn agent_failure(
     }
     { exit_code, stdout: "", stderr: text, }
   }
+}
+
+///|
+fn agent_failure_with_body(
+  tool : String,
+  code : AgentErrorCode,
+  message : String,
+  hint : String,
+  body : Map[String, Json],
+) -> CliOutcome {
+  let error : Map[String, Json] = Map([])
+  error["code"] = Json::string(code.name())
+  error["message"] = Json::string(message)
+  error["hint"] = Json::string(hint)
+  let docs : Array[Json] = code.docs().map(doc => Json::string(doc))
+  error["docs"] = Json::array(docs)
+  let fields : Map[String, Json] = Map([])
+  fields["schemaVersion"] = Json::number(1.0)
+  fields["ok"] = Json::boolean(false)
+  fields["tool"] = Json::string(tool)
+  fields["toolVersion"] = Json::string(cli_version())
+  for key, value in body {
+    fields[key] = value
+  }
+  fields["error"] = Json::object(error)
+  let text = Json::object(fields).stringify(indent=2) + "\n"
+  { exit_code: code.exit_code(), stdout: "", stderr: text, }
 }
 
 ///|
@@ -229,14 +285,125 @@ fn agent_truncate_detail(text : String, limit : Int32) -> String {
 }
 
 ///|
+fn agent_error_code_from_name(name : String) -> AgentErrorCode {
+  match name {
+    "invalid_arguments" => InvalidArguments
+    "project_not_found" => ProjectNotFound
+    "project_exists" => ProjectExists
+    "moon_mod_missing" => MoonModMissing
+    "app_package_missing" => AppPackageMissing
+    "program_missing" => ProgramMissing
+    "renderer_dependency_missing" => RendererDependencyMissing
+    "toolchain_missing" => ToolchainMissing
+    "build_failed" => BuildFailed
+    "test_failed" => TestFailed
+    "inspect_failed" => InspectFailed
+    "screenshot_failed" => ScreenshotFailed
+    "baseline_mismatch" => BaselineMismatch
+    "drive_failed" => DriveFailed
+    _ => InternalError
+  }
+}
+
+///|
+fn agent_error_code_names() -> Array[String] {
+  [
+    "invalid_arguments", "project_not_found", "project_exists", "moon_mod_missing",
+    "app_package_missing", "program_missing", "renderer_dependency_missing", "toolchain_missing",
+    "build_failed", "test_failed", "inspect_failed", "screenshot_failed", "baseline_mismatch",
+    "drive_failed", "internal_error",
+  ]
+}
+
+///|
+fn agent_capabilities_outcome() -> CliOutcome {
+  let commands : Array[Json] = []
+  let entries : Array[(String, String)] = [
+    ("agent.capabilities", "read-only"),
+    ("agent.inspect", "read-only"),
+    ("agent.describe", "read-only"),
+    ("agent.validate", "read-only"),
+    ("agent.test", "read-only"),
+    ("agent.drive", "write"),
+    ("agent.screenshot", "write"),
+    ("agent.init", "write"),
+  ]
+  for entry in entries {
+    let (name, mode) = entry
+    let fields : Map[String, Json] = Map([])
+    fields["name"] = Json::string(name)
+    fields["mode"] = Json::string(mode)
+    fields["schemaVersion"] = Json::number(1.0)
+    commands.push(Json::object(fields))
+  }
+  let features : Map[String, Json] = Map([])
+  features["inspectModes"] = Json::array([
+    Json::string("shot"),
+    Json::string("inspect"),
+  ])
+  features["inspectFilters"] = Json::array([
+    Json::string("only"),
+    Json::string("compact"),
+    Json::string("node"),
+  ])
+  features["validateChecks"] = Json::array([
+    Json::string("doctor"),
+    Json::string("build"),
+    Json::string("test"),
+    Json::string("verify"),
+  ])
+  features["renderers"] = Json::array([
+    Json::string("skia"),
+    Json::string("sun"),
+  ])
+  features["schemes"] = Json::array([
+    Json::string("light"),
+    Json::string("dark"),
+    Json::string("system"),
+  ])
+  features["describe"] = Json::boolean(true)
+  features["screenshotBaseline"] = Json::boolean(true)
+  features["drive"] = Json::boolean(true)
+  features["driveTargets"] = Json::array([
+    Json::string("semanticId"),
+    Json::string("nodeId"),
+    Json::string("label"),
+  ])
+  features["driveAssertions"] = Json::array([
+    Json::string("contains"),
+    Json::string("notContains"),
+    Json::string("present"),
+    Json::string("absent"),
+    Json::string("focused"),
+  ])
+  let error_codes : Array[Json] = agent_error_code_names().map(name => {
+    Json::string(name)
+  })
+  let fields : Map[String, Json] = Map([])
+  fields["schemaVersion"] = Json::number(1.0)
+  fields["ok"] = Json::boolean(true)
+  fields["tool"] = Json::string("agent.capabilities")
+  fields["toolVersion"] = Json::string(cli_version())
+  fields["schemaVersions"] = Json::array([Json::number(1.0)])
+  fields["commands"] = Json::array(commands)
+  fields["features"] = Json::object(features)
+  fields["errorCodes"] = Json::array(error_codes)
+  stdout_outcome(Json::object(fields).stringify(indent=2) + "\n")
+}
+
+///|
 fn run_agent_command(args : Array[String], cwd : String) -> CliOutcome {
   if args.is_empty() {
     return stdout_outcome(agent_usage())
   }
   match args[0] {
     "-h" | "--help" => stdout_outcome(agent_usage())
+    "capabilities" => agent_capabilities_outcome()
     "inspect" => run_agent_inspect(args[1:].to_owned(), cwd)
+    "describe" => run_agent_describe(args[1:].to_owned(), cwd)
     "validate" => run_agent_validate(args[1:].to_owned(), cwd)
+    "test" => run_agent_test(args[1:].to_owned(), cwd)
+    "drive" => run_agent_drive(args[1:].to_owned(), cwd)
     "screenshot" => run_agent_screenshot(args[1:].to_owned(), cwd)
     "init" => run_agent_init(args[1:].to_owned(), cwd)
     command =>

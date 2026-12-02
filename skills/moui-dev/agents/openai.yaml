@@ -1,4 +1,4 @@
 interface:
   display_name: "MoUI Dev"
-  short_description: "Inspect, validate, screenshot, and scaffold MoUI projects."
-  default_prompt: "Use $moui-dev when driving a MoUI project through the moui agent CLI: inspect the runtime report, edit source, capture a screenshot, and validate the result."
+  short_description: "Inspect, describe, test, drive, validate, screenshot, and scaffold MoUI projects."
+  default_prompt: "Use $moui-dev when driving a MoUI project through the moui agent CLI: inspect and describe the runtime state, edit source, test and drive the behavior, capture or compare a screenshot, and validate the result."

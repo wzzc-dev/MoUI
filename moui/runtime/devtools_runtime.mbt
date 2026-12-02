@@ -377,9 +377,14 @@ fn semantics_inspector_entries(
   let entries : Array[SemanticsInspectorEntry] = [
     {
       node_id: node.node_id.to_wire(),
+      semantic_id: match node.semantic_id {
+        Some(id) => Some(id.value())
+        None => None
+      },
       role: node.role,
       label: node.label,
       value: node.value,
+      description: node.description,
       frame: node.frame,
       depth,
       child_count: node.children.length(),

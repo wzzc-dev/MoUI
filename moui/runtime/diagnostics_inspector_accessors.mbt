@@ -914,6 +914,13 @@ pub fn SemanticsInspectorEntry::node_id(
 }
 
 ///|
+pub fn SemanticsInspectorEntry::semantic_id(
+  self : SemanticsInspectorEntry,
+) -> String? {
+  self.semantic_id
+}
+
+///|
 pub fn SemanticsInspectorEntry::role(
   self : SemanticsInspectorEntry,
 ) -> @core.SemanticsRole {
@@ -928,6 +935,13 @@ pub fn SemanticsInspectorEntry::label(self : SemanticsInspectorEntry) -> String 
 ///|
 pub fn SemanticsInspectorEntry::value(self : SemanticsInspectorEntry) -> String {
   self.value
+}
+
+///|
+pub fn SemanticsInspectorEntry::description(
+  self : SemanticsInspectorEntry,
+) -> String {
+  self.description
 }
 
 ///|

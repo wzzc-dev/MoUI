@@ -190,7 +190,9 @@ fn file_budgets() -> Array[FileBudget] {
       // 436 -> 448 (0.10.0): the runtime.mbt (text/overlay API) and
       // menu_commands.mbt (`on_select_command?`) registrations above.
       // 448 -> 452 (Phase 2C): the image lifecycle reset note above.
-      max_lines: 452,
+      // 452 -> 465 (2026-12-02, agent describe): the runtime DTO field and
+      // accessor ratchet notes above, including this note.
+      max_lines: 465,
     },
     {
       path: "tools/moui/validate_maintenance_baseline/line_budget_checks.mbt",
@@ -438,12 +440,23 @@ fn file_budgets() -> Array[FileBudget] {
     // so they stay in the same host-facing cluster.
     { path: "moui/runtime/runtime.mbt", max_lines: 557, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
-    { path: "moui/runtime/diagnostics_inspector_types.mbt", max_lines: 316, },
+    {
+      // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the
+      // app-authored semantic id and description already present on the
+      // committed node, so the offline report can address targets without a
+      // second tree.
+      path: "moui/runtime/diagnostics_inspector_types.mbt",
+      max_lines: 318,
+    },
     {
       // 1113 -> 1116 (2026-10-23, §4): `last_event_hit_path` documents that the
       // readout is not keyed by pointer id.
+      // 1116 -> 1130 (2026-12-02, agent describe): the two new DTO fields get
+      // the same public accessors every other SemanticsInspectorEntry field
+      // already has; the offline report stays a projection of the committed
+      // snapshot.
       path: "moui/runtime/diagnostics_inspector_accessors.mbt",
-      max_lines: 1116,
+      max_lines: 1130,
     },
     { path: "moui/runtime/program_runtime_diagnostics.mbt", max_lines: 292, },
     { path: "moui/runtime/program_runtime_effect_tasks.mbt", max_lines: 130, },

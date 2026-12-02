@@ -247,9 +247,11 @@ pub extend RenderInspectorSnapshot with ToJson::{to_json}
 #derive(Eq, Debug, ToJson)
 pub struct SemanticsInspectorEntry {
   priv node_id : String
+  priv semantic_id : String?
   priv role : @core.SemanticsRole
   priv label : String
   priv value : String
+  priv description : String
   priv frame : @core.Rect
   priv depth : Int32
   priv child_count : Int32

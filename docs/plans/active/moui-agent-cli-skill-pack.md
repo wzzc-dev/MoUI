@@ -29,118 +29,76 @@ MoNexus 侧要求 Agent 只使用既有 `skill.import/allow/enable/list/doctor` 
 
 ## Frozen v1 interfaces
 
-### Envelope
+所有 `moui agent ... --json` 成功在 stdout、失败在 stderr 输出一个对象：
+`{schemaVersion,ok,tool,toolVersion,project,report|checks|artifact|files|nodes,
+diagnostics,error{code,message,hint,docs}}`。`validate` 用 `checks[]`，
+`screenshot` 用 `artifact{}` 与可选 `diff{}`，`init` 用 `files[]`。成功 exit 0；
+参数/项目错误 exit 2；执行失败 exit 1。
 
-所有 `moui agent ... --json` 在 stdout 输出一个对象；失败时 stderr 输出一个对象。
-字段沿用现有 CLI 的 camelCase 约定：
+Error codes（exit 2）：`invalid_arguments`/`project_not_found`/`project_exists`/
+`moon_mod_missing`/`app_package_missing`/`program_missing`/
+`renderer_dependency_missing`；exit 1：`toolchain_missing`/`build_failed`/
+`test_failed`/`inspect_failed`/`screenshot_failed`/`baseline_mismatch`/
+`drive_failed`/`internal_error`。
 
-```json
-{
-  "schemaVersion": 1,
-  "ok": true,
-  "tool": "agent.inspect",
-  "toolVersion": "0.10.6",
-  "project": { "root": "...", "module": "...", "app": "app" },
-  "report": {},
-  "diagnostics": [],
-  "error": { "code": "invalid_arguments", "message": "...", "hint": "..." }
-}
-```
+### Commands
 
-`validate` 用 `checks[]` 代替 `report`；`screenshot` 用 `artifact{}`；`init` 用
-`files[]`。成功 exit 0；参数/项目错误 exit 2；执行失败 exit 1。
-
-### Error codes
-
-| code | exit | 场景 |
-|---|---|---|
-| `invalid_arguments` | 2 | 未知选项、重复 `--project`、缺 `--here` |
-| `project_not_found` | 2 | 项目目录不存在 |
-| `project_exists` | 2 | `init` 目录非空或已有 `moon.mod` |
-| `moon_mod_missing` | 2 | 找不到/读不到 `moon.mod` 或模块名 |
-| `app_package_missing` | 2 | 找不到 app 包 |
-| `program_missing` | 2 | app 没有 `pub fn program()` |
-| `renderer_dependency_missing` | 2 | 模块未依赖所选 renderer |
-| `toolchain_missing` | 1 | `moon` 不可执行 |
-| `build_failed` | 1 | `moon check` 失败 |
-| `test_failed` | 1 | 项目测试失败 |
-| `inspect_failed` | 1 | 离屏 inspect probe 失败 |
-| `screenshot_failed` | 1 | 截图失败 |
-| `internal_error` | 1 | 读/写/解析等内部错误 |
-
-### `moui agent inspect`
-
-```sh
-moui agent inspect --project . --json
-```
-
-- 复用 `screenshot_resolve_target`、`screenshot_app_exposes_program`、
-  `screenshot_has_dependency`、`screenshot_write_package` 与 C 写文件 stub。
-- 生成的 `moui_screenshot_tmp` 支持 `--mode inspect`：渲染一帧后把
-  `frame_result.diagnostics` 推入 runtime sink，然后写
-  `inspect.json = { report: inspector_snapshot().to_json(), diagnostics: [...] }`。
-- CLI 包装成 agent envelope 后删除临时包/临时目录（`--keep-temp` 保留包）。
-  不写项目源文件，不持久化 IR。
-
-### `moui agent validate`
-
-```sh
-moui agent validate --project . --json
-```
-
-只读聚合（`moon check`/`moon test` 只产生编译输出目录）：
-
-- `doctor/<id>`：复用 `run_doctor` 的 toolchain、project entrypoint、evidence 检查。
-- `build`：module root 上运行 `moon check --target native`。
-- `test`：有 app 包时 `moon test <app> --target native`，否则 module root 全包测试。
-- `verify`：读取 doctor 已发现的 `artifacts/<platform>/<app>/verify-manifest.json`；
-  无证据为 `skipped`，不触发设备 probe、不需要 display。
-
-`checks[]` 状态为 `pass|warn|fail|skipped`；`ok = 无 required fail`。
-
-### `moui agent screenshot` / `moui agent init`
-
-- `screenshot`：`moui screenshot` 的薄适配器；`--project` 转为位置参数，成功时把
-  现有 JSON 包成 `artifact{path,width,height,renderer,scheme}`。`--out` 由调用方
-  显式给出，MoUI 不硬编码任何宿主目录。
-- `init --here`：只允许空目录（`.git`/`.DS_Store` 除外）；在兄弟 staging 目录跑
-  现有 `generate_project` 事务，再把生成文件复制到当前目录，失败清理已复制文件。
-  这是写操作，必须走宿主普通审批。
+- `inspect --project . --json`：复用 screenshot_* 目标解析/包写入与 C stub，生成包
+  以 `--mode inspect` 渲染一帧后写 `inspect.json`；CLI 包装 envelope 后清理临时包
+  （`--keep-temp` 保留），不写源码、不持久化 IR。
+- `describe --project . --json`：只复用 `inspect --only semantics` 快照，投影
+  `nodes[]`/`targets[]`（优先 `semanticId`，其次唯一 `label`，最后 `nodeId`）；
+  `--limit` 限流。
+- `validate --project . --json`：`doctor/*` 复用 `run_doctor`；`build` 跑
+  `moon check`；`test` 跑 app 或全模块测试；`verify` 只读现有
+  `verify-manifest.json`，无证据为 `skipped`。`checks[]` 为
+  `pass|warn|fail|skipped`，`ok = 无 required fail`。
+- `screenshot`：`artifact{path,width,height,renderer,scheme}`；`--baseline PATH`
+  解码双方 PNG、逐像素比较并写 `<out>.diff.png`，超过 `--max-diff-pixels` 返回
+  `baseline_mismatch`（exit 1）和
+  `diff{changedPixels,totalPixels,changedRatio,diffPath}`。
+- `init --here`：仅空目录（`.git`/`.DS_Store` 除外），staging 生成并在失败时清理。
+  screenshot/init 都是写操作，走宿主普通审批。
 
 ### `moui-dev` Skill pack
 
-源文件：
+源文件为 `SKILL.md`、`agents/openai.yaml`、`skill.json`、`README.md`；只读固定 argv：
+`moui.version`、`moui.capabilities`、`moui.inspect`、`moui.describe`、`moui.doctor`、
+`moui.validate`、`moui.test` 分别对应
+`moui --version --json`、`moui agent capabilities --json`、
+`moui agent inspect --project . --json`、`moui agent describe --project . --json`、
+`moui doctor --json`、`moui agent validate --project . --json`、
+`moui agent test --project . --json`。`drive`/`screenshot`/`init` 只在 `writes[]`。
 
-- `skills/moui-dev/SKILL.md`
-- `skills/moui-dev/agents/openai.yaml`
-- `skills/moui-dev/skill.json`
-- `skills/moui-dev/README.md`
+`scripts/package-agent-skill.mjs` 从 `moui_cli/moon.mod` 取版本，生成
+`SHA256SUMS`、`provenance.json` 与由 `skill.json` 派生的
+`reference/catalog.{md,json}`；catalog 纳入逐文件哈希，manifest 仍是唯一注册源。
+V1 不引入密钥，消费方逐文件校验并在不匹配时 fail closed；`--check` 用于发布前复核。
 
-只读固定 argv：
+### Agent 能力增补
 
-| name | argv |
-|---|---|
-| `moui.version` | `moui --version --json` |
-| `moui.inspect` | `moui agent inspect --project . --json` |
-| `moui.doctor` | `moui doctor --json` |
-| `moui.validate` | `moui agent validate --project . --json` |
-
-`screenshot` 与 `init` 只出现在 `writes[]`，不进入只读 `skill.invoke` 条目。
-`scripts/package-agent-skill.mjs` 从 `moui_cli/moon.mod` 取版本，生成逐文件
-`SHA256SUMS` 与 `provenance.json`（sourceCommit/releaseTag/files）；V1 不引入密钥，
-消费方逐文件校验并在不匹配时 fail closed。`--check` 用于发布前复核。
+- `capabilities` 输出 commands/features/errorCodes；`error.docs[]` 映射稳定错误码。
+- `inspect --only/--compact/--node` 裁剪 section/node 数组/语义子树。
+- `describe` 生成 `nodes[]`/`targets[]`，`--limit` 限流；不新增树。
+- `validate --checks` 选子集；不选 `doctor` 时不跑 doctor。
+- `test --json` 返回 `summary{total,passed,failed}` 与
+  `failures[]{package,file,line,name,detail}`；`--filter` 只收窄报告。
+- `drive --script` 步骤为 `action|wait|assert|screenshot`，target 用
+  `semanticId|nodeId|label`；脚本校验后嵌入探针包，动作走
+  `perform_semantics_action`，断言读 `SemanticsSnapshot`，截图由 CLI 编码 PNG；
+  失败返回 `drive_failed`（exit 1）并保留已完成步骤。不新增模块/IR/action 协议。
+- `screenshot --baseline` 用内置 PNG 解码器（RGBA8、标准滤镜）比较两帧；差异图
+  是派生 artifact。
+- skill pack 增加生成的 `reference/catalog.{md,json}`，纳入
+  `SHA256SUMS`/`provenance.json`。
 
 ## Reuse map
 
-- `moui_cli/cli.mbt`：`run_cli` 分发、`CliOutcome`、`json_requested`、
-  `option_parts`/`option_value`。
-- `moui_cli/screenshot.mbt`：项目解析、临时包、离屏渲染、C 写文件 stub；本轮把
-  `main.mbt` 模板扩展为 `--mode shot|inspect`。
-- `moui_cli/doctor.mbt`：`run_doctor`/`DoctorReport`/`DoctorCheck`/`EvidenceStatus`。
-- `moui_cli/test.mbt`：默认 app 包约定；`moui_cli/verify.mbt`：证据 manifest 位置。
-- `moui_cli/scaffold_plan` + `generate.mbt` + `project_validation.mbt`：初始化事务。
-- `moui/runtime/runtime.mbt:426`、`moui/runtime/diagnostics_sink.mbt`、
-  `moui/core/diagnostics/diagnostic_event.mbt`：报告与诊断来源。
+- `moui_cli/{cli,screenshot,doctor,test,verify,generate}.mbt` + `scaffold_plan`：
+  分发、临时包/离屏渲染/C stub、doctor、app 测试约定、证据位置、初始化事务。
+- `moui/runtime/{runtime,diagnostics_sink,semantics_snapshot}.mbt` 的
+  `read_semantics`/`perform_semantics_action`/`SemanticsSnapshot` 与
+  `moui/core/diagnostics/diagnostic_event.mbt`：报告、动作派发与诊断来源。
 - `skills/moui-app-development/agents/openai.yaml`：skill descriptor 格式参考。
 
 ## Delivery
@@ -153,13 +111,24 @@ moui agent validate --project . --json
 | P3 | `agent screenshot` / `init --here` 适配器 | screenshot/init smoke | landed |
 | P4 | `skills/moui-dev` + `scripts/package-agent-skill.mjs` + docs | `--check` + guidance/doc-budget | landed |
 | P5 | 发布产物挂载与宿主端联调 | 外部宿主 smoke | pending |
+| P6 | `capabilities` / `test` / inspect 过滤 / `validate --checks` / `error.docs[]` | `moon test moui_cli` + 四命令 smoke | landed |
+| P7 | `agent drive` MVP（语义动作脚本 + 断言 + 截图） | `examples/counter` drive smoke | landed |
+| P8 | `agent describe`（语义节点目录 + drive targets） | `examples/agent_counter` describe smoke | landed |
+| P9 | screenshot baseline diff（PNG 解码/像素比较/差异图） | 同/异帧与尺寸变化 smoke | landed |
+| P10 | 生成式 skill `reference/catalog` + 完整性校验 | `--check` + catalog freshness | landed |
 
 ## Acceptance
 
-- [x] `moui agent` 四个子命令可发现，`--help` 与 `--json` envelope 稳定。
-- [x] `inspect` 在 `examples/counter` 返回 `report` 五段与 `diagnostics`，且不修改源码。
-- [x] `validate` 返回 `doctor/*`、`build`、`test`、`verify` checks；缺失证据为 `skipped`。
+- [x] `moui agent` 八个子命令可发现，`--help` 与 `--json` envelope 稳定。
+- [x] `capabilities` 返回 8 个 commands、`drive=true` 与 15 个稳定错误码；失败 envelope 带 `error.docs[]`。
+- [x] `inspect` 在 `examples/counter` 返回 `report` 五段与 `diagnostics`，且不修改源码；过滤/子树模式可用。
+- [x] `validate` 返回 `doctor/*`、`build`、`test`、`verify` checks；缺失证据为 `skipped`，`--checks` 可选子集。
+- [x] `test --json` 返回结构化失败；坏测试 fixture 报 `test_failed`（exit 1）与 file/line/name/detail。
+- [x] `drive` 在 `examples/counter` 通过 label 激活 `+`，断言 `Count: 1` 并写出 PNG；断言失败返回 `drive_failed` 与已完成步骤。
 - [x] `screenshot` 写出 PNG 并返回 `artifact.path`；`init --here` 在空目录生成可编译项目。
+- [x] `describe` 在 `examples/agent_counter` 返回 6 个节点与 3 个 `semanticId` targets。
+- [x] `screenshot --baseline` 同帧 exit 0；异帧/尺寸变化 exit 1、`baseline_mismatch`、差异图或 null。
+- [x] skill pack 生成 `reference/catalog.{md,json}`，`--check` 校验 manifest 派生内容。
 - [x] 缺项目、非空目录、缺 `--here` 返回稳定错误码。
 - [x] Skill pack 生成 `SHA256SUMS` + `provenance.json`，`--check` 通过。
 - [x] 不新增 MoonBit 模块、不修改 `checks/release-modules.json`、不改 MCP 默认工具集。
@@ -174,6 +143,10 @@ moui agent validate --project . --json
 | 2026-12-02 | Agent envelope 沿用现有 CLI camelCase 字段，错误码集中冻结。 |
 | 2026-12-02 | Skill pack V1 用 SHA256SUMS + provenance 做完整性，不引入签名密钥。 |
 | 2026-12-02 | screenshot/init 是写操作，固定 argv 只覆盖只读命令。 |
+| 2026-12-02 | 增补 capabilities/test/inspect 过滤/validate 子集，均为同一 envelope，不引入新模块。 |
+| 2026-12-02 | drive 复用 `perform_semantics_action` 与 `SemanticsSnapshot`；脚本经 CLI 校验后嵌入生成的探针包，探针与宿主共享同一 action 协议。 |
+| 2026-12-02 | describe 复用 inspect 语义快照；screenshot baseline 在 CLI 内解码 PNG 并比较，错误码 `baseline_mismatch`。 |
+| 2026-12-02 | skill catalog 是 `skill.json` 的生成视图，不新增命令注册源；纳入 pack 完整性校验。 |
 
 ## Progress
 
@@ -184,3 +157,6 @@ moui agent validate --project . --json
 | 2026-12-02 | `moui agent init --here` verified in an empty directory; generated project files copied from staging. |
 | 2026-12-02 | `moui agent validate` verifies `examples/counter` with exit 0: 11 checks, `verify` skipped, doctor/build/test pass. |
 | 2026-12-02 | Doctor Skia probe now accepts `build.mbtx` (legacy `build.js` still allowed); validate timeouts report a failed check instead of `toolchain_missing` (a generated project hit the 600s test budget on its first Skia build). |
+| 2026-12-02 | P6 landed: `capabilities`, `test --json`, inspect filters, `validate --checks`, `error.docs[]`; 251 CLI tests pass. |
+| 2026-12-02 | P7 landed: drive smoke on `examples/counter` activated `+` by label and by nodeId, asserted `Count: 1`, present/absent, wrote `after-increment.png` (2160x1440); failing assertion returned `drive_failed` with completed steps. |
+| 2026-12-02 | P8–P10 landed: describe smoke on `examples/agent_counter` returned 3 `semanticId` targets; baseline same-frame exit 0, dark/size mismatch exit 1 with `diff`; skill pack 6 files incl. generated catalog. |
