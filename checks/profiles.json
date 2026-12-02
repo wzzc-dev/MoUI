@@ -166,6 +166,13 @@
           ]
         },
         {
+          "name": "scaffold version pins",
+          "argv": [
+            "node",
+            "scripts/validate-scaffold-version-pins.mjs"
+          ]
+        },
+        {
           "name": "generated repository facts",
           "argv": [
             "node",

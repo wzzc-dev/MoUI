@@ -39,7 +39,8 @@ pub fn new_usage() -> String {
     #|  --template NAME         Skeleton: counter (default), hello, or addon
     #|                          (library module without platform entrypoints).
     #|  --moui-version VERSION  MoUI dependency version written into moon.mod.
-    #|                          Defaults to 0.4.0. Independent from CLI version.
+    #|                          Defaults to the current release line. Independent
+    #|                          from CLI version.
     #|  --platform PLATFORM     Add a target platform; may be repeated.
     #|                          Values: web, macos, windows, linux, android,
     #|                          ios, harmonyos, or all.
