@@ -10,13 +10,13 @@
     <a href="https://github.com/wzzc-dev/MoUI"><img src="https://img.shields.io/github/stars/wzzc-dev/MoUI?style=social" alt="GitHub Stars" /></a>
   </p>
   <p>
-    <a href="https://gitcode.com/wzzc/MoUI"><img src="https://gitcode.com/wzzc/MoUI/star/new_badge.svg" alt="G-Star Selected by AtomGit" height="32" /></a>
+    <a href="https://gitcode.com/wzzc/MoUI/star/new_badge.svg"><img src="https://gitcode.com/wzzc/MoUI/star/new_badge.svg" alt="G-Star Selected by AtomGit" height="32" /></a>
   </p>
-
   <p>
     <a href="#快速开始">快速开始</a> ·
-    <a href="#项目结构">项目结构</a> ·
-    <a href="#运行示例">运行示例</a> ·
+    <a href="#agent-cli-与-moui-dev-skill-pack">Agent CLI</a> ·
+    <a href="#平台支持">平台</a> ·
+    <a href="#示例">示例</a> ·
     <a href="#文档">文档</a> ·
     <a href="#贡献">贡献</a>
   </p>
@@ -26,164 +26,137 @@
 
 MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，共享平台无关的应用逻辑。原生宿主核心拥有窗口、事件、服务和生命周期，再通过平台渲染器提供方包（renderer provider packages）接入具体的渲染器。
 
-欢迎贡献 — 请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+产品主线为原生 Skia 光栅化 + Web `wasm-gc + window/web + 浏览器 WebGPU host imports` 路径。原生 WGPU 仍是实验性诊断路线，等待 MoonBit WGPU 生态进一步成熟。
 
-当前主线为原生 Skia 光栅化 + Web `wasm-gc + window/web + 浏览器 WebGPU host imports` 路径。原生 WGPU 仍作为实验性诊断路径保留，等待 MoonBit WGPU 生态进一步成熟。
+## MoUI 能给你什么
 
-### 支持平台（产品形态）
-
-| 平台 | 形态 | 说明 |
-| --- | --- | --- |
-| macOS | **committed** | 产品主线（L0–L3 证据完备） |
-| Web | **committed** | 产品主线（wasm-gc + WebGPU） |
-| Windows | **committed** | 产品主线（L0–L3 证据完备） |
-| Linux | **committed** | 产品主线（L0–L3 证据完备） |
-| Android | **committed** | 匹配模拟器已验证：ANativeWindow CPU-blit Skia present、指针、键盘/IME 文本 + 命名键、resize、应用视口、剪贴板写 + 读（embedder JNI 桥）、AccessibilityNodeProvider 语义、detach/recreate、异步图片（ADR 0066） |
-| iOS | **committed** | 匹配模拟器已验证：CALayer CPU-blit Skia present、指针、键盘/IME 文本 + 删除 + 命名键（Enter 提交）、剪贴板写 + 读（UIPasteboard 桥）、UIAccessibilityElement 语义、detach/recreate、异步图片（ADR 0067） |
-| HarmonyOS | **committed** | 匹配真机 R6 证据已通过（`egl-direct` Skia、输入/IME、resize、剪贴板、无障碍、detach/recreate、异步图片，ADR 0046） |
-
-> Android、iOS 和微信小程序**不是**“仅胶水代码”。Android 已凭匹配模拟器 R6 证据进入 **committed**（ADR 0066）；iOS 已凭匹配模拟器 R6 证据进入 **committed**（ADR 0067）。微信小程序仍为 **experimental**：代码可编译、宿主模拟测试可通过，但在提供真机匹配证据前，不对开发/演示可用性或产品承诺做保证。HarmonyOS 已凭匹配真机 R6 证据进入 **committed**（ADR 0046）。详见[平台就绪声明](docs/platform-readiness-declaration.md)。
-
-运行时管线是显式的：
+- **一套应用，共享逻辑。** 同一份 `Model` / `Msg` / `update` / `view` 可构建到桌面、移动与 Web 宿主；平台入口保持轻薄。
+- **类型化 TEA 表面。** `Program`、类型化消息、`Effect` 与 `Subscription` 让行为显式；没有隐藏的组件状态。
+- **agent 可读取、可驱动的运行时。** committed semantics 暴露稳定身份与类型化动作，`moui agent` 无需屏幕坐标或第二套 IR 即可 inspect、validate 与重放用户路径。
 
 ```text
 View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 ```
 
-## 项目结构
+## 选择你的路径
 
-- `moui/core/` 拥有平台无关的契约、不透明 `View`、类型化事件、`Program`、`Effect`、`Subscription`、几何、绘制、语义，以及被类型化 `View[Msg]` 包装的、与消息无关的公共 `ViewNode` 扩展协议。
-- `moui/views/` 拥有公共视图构造器和具体控件行为，以 `@core.ViewNode` 值实现，并通过 `@core.View::from_node` 构造，不新增 `core` 枚举变体。
-- `moui/runtime/` 对外暴露应用/宿主 `AppRuntime` 构造入口，并拥有运行时状态、树/布局/绘制、事件分发、程序消息排空、effect 任务、subscription 生命周期和诊断。
-- `moui/views/` 为应用代码返回面向应用的 `@moui.View[Msg]` 值。
-- `moui/backend/` 定义共享宿主契约；平台后端将窗口与输入事件归一化为 `Event`。
-- `moui/backend/<platform>/` 仅拥有中立宿主；应用在组合根（composition root）中选择 `moui_skia_renderer` 或其他渲染器提供方。
-- `moui/render/` 提供渲染器门面，原生 Skia 光栅、WebGPU 适配器以及实验性原生 WGPU 实现分别位于 `moui_skia_renderer/`、`moui_web_renderer/` 和 `moui_wgpu_renderer/`。
-- `moui_theme/` 是可选的附加 workspace 成员，提供带源码映射的 Material、Carbon、Primer、Fluent 主题预览，以及首个自研的 Smartisan 风格 Sickle 拟物/扁平混合主题。
-- `examples/*/app/` 包含共享的应用逻辑，平台子包为轻量入口。
-- `website/` 为 MoUI 官网与 Web 演示站点。
-
-## 截图
-
-<div align="center">
-
-  <img src="resource/screenshots/gallery-light.png" width="48%" alt="Gallery — Desktop preset 亮色"/>
-  <img src="resource/screenshots/gallery-dark.png" width="48%" alt="Gallery — Desktop preset 暗色"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/showcase.png" width="48%" alt="Showcase"/>
-  <a href="https://github.com/wzzc-dev/MoMark">
-    <img src="resource/screenshots/markdown_editor.png" width="48%" alt="MoMark — 所见即所得 Markdown 编辑器"/>
-  </a>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/mo_workbench.png" width="48%" alt="Mo Workbench"/>
-  <img src="resource/screenshots/excel.png" width="48%" alt="Excel"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/webview.png" width="70%" alt="WebView Demo"/>
-  <img src="resource/screenshots/ios-componentgallery.png" width="25%" alt="iOS Component Gallery"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/harmonyos-componentgallery.png" width="45%" alt="HarmonyOS Component Gallery"/>
-  <img src="resource/screenshots/android-componentgallery.jpg" width="48%" alt="Android Component Gallery"/>
-
-  <br/><br/>
-
-</div>
-
-第一行由 `examples/gallery` 以 stock 控件离屏渲染。重新生成：
-`node scripts/generate-gallery-screenshots.mjs`；加 `--website` 同时刷新首页用
-WebP，`--check` 在入库 PNG 与 Desktop preset 漂移时失败。
+| 目标 | 从这里开始 |
+|---|---|
+| 构建新应用 | [快速开始](#快速开始) |
+| 接入 agent host | [Agent CLI 与 skill pack](#agent-cli-与-moui-dev-skill-pack) |
+| 参与 MoUI 本身开发 | [框架贡献者](#框架贡献者) |
 
 ## 快速开始
 
-## 快速开始
+### 安装 CLI
 
-选择与你的目标匹配的路径。
-
-### Playground 在线体验
-
-打开 [浏览器 Playground](https://wzzc-dev.github.io/MoUI/playground/)，无需安装原生工具链即可在线编辑和运行引导示例。这是最短的学习 `view/update` 模型与验证 Web 行为的路径。
-
-### 独立项目
-
-安装独立 CLI，然后在仓库外生成新项目：
+需要 MoonBit 工具链。安装独立 CLI，然后校验版本与本机宿主工具链：
 
 ```sh
 moon install wzzc-dev/moui_cli/cmd/moui
+moui --version --json
+moui doctor
+```
+
+`moui --version --json` 应报告 `0.10.7`。`moui doctor` 检查所选平台的工具链。在 Windows 上，`moui build|run|package windows` 会自动配置 MSVC；只有直接执行 `moon run ... --target native` 前，才需要先运行 `scripts/windows/msvc_env.ps1`。
+
+### 创建并运行应用
+
+```sh
 moui new my_app
-# 更小的骨架： moui new my_app --template hello
 cd my_app
 moon update
-moon check
-moon run macos_skia --target native   # 或在对应宿主上使用 windows_skia / linux_skia
+moui run macos .       # 或：moui run windows . / moui run linux . / moui run web .
 ```
 
-`moui new` 会创建共享应用逻辑 + Web 与当前桌面端入口。如需 Android、iOS 或 HarmonyOS，请显式添加 `--platform`；移动端项目使用 `wzzc-dev/window` 模板，并将生命周期、surface 与输入保留在平台事件循环中。详见[快速上手](docs/getting-started.md)。
+`moui new` 会写入共享应用逻辑以及 Web 与当前桌面端入口。生成的 `moon.mod` 将 `moui`、`moui_web_renderer` 与 `moui_skia_renderer` 钉在当前发布线；脚手架与 `moui agent init --here` 共用。
 
-### 本仓库开发
-
-当你需要修改 MoUI 本身或运行完整功能示例时，使用此路径：
+使用 `--template hello` 可获得更小的骨架。移动端目标需要显式开启：
 
 ```sh
-git clone --recurse-submodules https://github.com/wzzc-dev/MoUI.git
-cd MoUI
-sh scripts/ci-moon-update.sh
-sh scripts/check.sh --profile pr
-moon test examples/showcase/app --target native
+moui new my_app --platform android --bundle-id dev.example.myapp
 ```
 
-国内用户也可通过 GitCode 镜像获取代码：
+### 开发与打包
 
 ```sh
-git clone https://gitcode.com/wzzc/MoUI.git
+moui dev .             # 重新构建/重启；Web 服务在 http://127.0.0.1:3000/
+moui test              # 运行项目测试
+moui package macos .   # dist/macos/<Name>.app；windows/linux/web 同样支持
 ```
 
-Showcase 是主要的扫描与交互示例，其平台入口列于[运行示例](#运行示例)。
+移动端项目使用 `moui build <platform>` 与 `moui verify`；平台安装、签名与打包细节见[快速上手](docs/getting-started.md)与 [MoUI CLI 指南](moui_cli/README.md)。
 
-框架安装细节（包括可选子模块与 `window/` 本地源码工作流）见 [Development](docs/development.md)。
+| 生成路径 | 作用 |
+|---|---|
+| `app/` | 共享 TEA model、update 与 view |
+| `web_wasm/` | 轻量浏览器入口 |
+| `macos_skia/`、`windows_skia/`、`linux_skia/` | 轻量原生入口 |
 
-默认的 daily 基线覆盖核心框架、维护基线棘轮、Web wasm-gc、原生 Skia 主线契约与 Showcase。Design Systems 为附加诊断覆盖；当改动 `moui_theme` 或 `examples/design_systems` 时请运行 `sh scripts/check.sh --profile theme`。
+## Agent CLI 与 `moui-dev` skill pack
 
-当前宿主的后端/提供方检查：
+`moui agent` 是面向外部 agent host 的稳定、固定 argv JSON 界面。host 通过 CLI 集成；它不 import MoUI 包、不自造项目 IR，也不传任意 shell 参数。
+
+### CLI 命令
+
+| 命令 | 用途 |
+|---|---|
+| `moui agent capabilities --json` | 读取命令、特性、schema 与错误码目录 |
+| `moui agent inspect --project . --json` | 离屏渲染一帧，返回 runtime、view、layout、render 与 semantics |
+| `moui agent describe --project . --json` | 精简 semantics 目录，含可 drive 的目标 |
+| `moui agent validate --project . --json` | 合并 doctor、build、test 与既有证据检查为一份报告 |
+| `moui agent test --project . --json` | 运行项目测试并返回结构化失败 |
+| `moui agent drive --project . --script <path> --json` | 重放语义动作并断言（写操作） |
+| `moui agent screenshot --project . --out <path> --json` | 渲染 PNG，可选 baseline diff（写操作） |
+| `moui agent init --here --json` | 在当前空目录创建项目（写操作） |
+
+空目录中的最小 host 流程：
 
 ```sh
-sh scripts/check.sh --profile platform
+moui agent init --here --json
+moui agent inspect --project . --json
+moui agent validate --project . --json
 ```
 
-面向发布的截图与基准交接：
+`inspect`、`describe`、`validate` 与 `test` 是只读操作。`init`、`screenshot` 与 `drive` 会写文件，应经过 host 正常的审批路径。
 
-```sh
-node scripts/conformance-capture-scaffold.mjs --mode golden
-node scripts/conformance-capture-scaffold.mjs --mode benchmark
-```
+### Skill pack
 
-这些命令会在 `artifacts/` 下生成本地脚手架清单与日志；发布说明应引用相关的 CI 运行、已上传产物或 smoke 日志，而非提交生成产物。`artifacts/` 已被忽略，请将其作为本地或 CI 证据保留。
+`moui-dev` skill pack 只声明固定 argv 命令，版本范围为 `>=0.10.7 <0.11.0`。通过 host 现有的 import → allow → enable 流程导入；启用前校验 `SHA256SUMS`，再调用固定命令，例如 `skill.invoke("moui.validate")`。缺少二进制、版本越界、哈希不匹配或 allowlist 缺失都必须 fail closed。
+包布局见 [skills/moui-dev](skills/moui-dev/README.md)，完整性校验使用 `node scripts/package-agent-skill.mjs --version 0.10.7 --check`。
 
-## 运行示例
+### 应用内 MCP router
 
-精选示例 — `showcase`、`mo_workbench` 和 `excel` — 在 `examples/<name>/app` 中共享应用逻辑，并暴露轻量平台入口。Showcase 拥有 `web_wasm`、桌面端渲染器专属入口，以及 `android_window_hosted`、`ios_window_hosted` 和 `harmonyos_window_hosted` 移动端入口。
+对于自带 MCP endpoint 的应用，`wzzc-dev/moui_agent/mcp` 默认暴露 `read_semantics` 与 `perform_action`。诊断能力是显式 opt-in profile。`wzzc-dev/moui_agent/stdio` 提供原生 NDJSON transport；router 核心与 transport 解耦，并可用于 wasm-gc。committed semantics 与寻址模型见 [Agent semantics](docs/agent-semantics.md)。
 
-如需在移动端尝试 Showcase，请按对应平台的安装、构建与运行说明操作：
-[Android](docs/android-support.md)、[iOS](docs/ios-support.md) 或 [HarmonyOS](docs/harmonyos-support.md)。标准示例通过 `moui build` 使用匹配的 `wzzc-dev/window` 平台模板。
+## 平台支持
 
-> **Windows 前置条件：** 在构建或运行任何 Windows 原生入口（`windows_skia`，或 `windows_wgpu` 诊断路线）前，请在 PowerShell 会话中初始化 MSVC 工具链：
+| 平台 | 产品形态 | 路线 |
+|---|---|---|
+| macOS | **committed** | 原生 Skia 光栅化主线 |
+| Web | **committed** | `wasm-gc` + 浏览器 WebGPU host imports（Canvas2D 回退） |
+| Windows | **committed** | 原生 Skia 光栅化主线 |
+| Linux | **committed** | 原生 Skia 光栅化主线（Wayland） |
+| Android | **committed** | window-hosted Skia（匹配模拟器） |
+| iOS | **committed** | window-hosted Skia（匹配模拟器） |
+| HarmonyOS | **committed** | window-hosted Skia（匹配真机） |
+| 微信小程序 | **experimental** | Skyline Canvas 2D；无产品承诺 |
 
-```powershell
-.\scripts\windows\msvc_env.ps1
-```
+原生 WGPU、Sun 与终端输出路线属于诊断/实验表面，不是产品默认。Tier、L0–L3 证据与 `product_class` 是相互独立的维度；权威定义与证据见[平台就绪声明](docs/platform-readiness-declaration.md)与[平台说明](docs/platform-notes.md)。
 
+## 示例
 
-> 该脚本会为原生 Skia 链接步骤配置 MSVC 环境，并提供共享的 C11 atomics 基础选项（`/experimental:c11atomics`）。在 Windows 上执行 `moon run ... --target native` 之前，每个 shell 需运行一次。`MOON_CC` 保持未设置：Skia C++ stub 由 `moui_skia` 的 prebuild（`build.mbtx`）用自己的 `/std:c++20` 编译，因此 MoonBit CLI 注入的 `/std:c11` 只会到达 C stub，D8016 冲突已消失。`windows_wgpu` 诊断路线的 `wgpu_mbt` C stub（`<stdatomic.h>`）还需要 C11 模式（`/std:c11`）：Windows 构建/打包辅助脚本会对 WGPU 包自动启用；直接 `moon run` 时请先点源脚本并调用 `Enable-MsvcGlobalC11ModeForCOnlyStubs`。
+<div align="center">
+  <img src="resource/screenshots/gallery-light.png" width="48%" alt="Gallery — Desktop preset，亮色"/>
+  <img src="resource/screenshots/showcase.png" width="48%" alt="Showcase"/>
+  <br/><br/>
+  <img src="resource/screenshots/mo_workbench.png" width="48%" alt="Mo Workbench"/>
+  <img src="resource/screenshots/ios-componentgallery.png" width="25%" alt="iOS Component Gallery"/>
+</div>
 
-### Showcase
+Gallery 由 `examples/gallery` 以 stock 控件离屏渲染。重新生成使用 `node scripts/generate-gallery-screenshots.mjs`（加 `--website` 同时刷新首页 WebP 副本）。
 
-横跨桌面、移动与 Web 的统一 Components、Patterns、Platform 与 Diagnostics 工作区。源码位于 `examples/showcase/app`，平台入口保持轻量。
+- **Showcase** 是横跨桌面、移动与 Web 的首要扫描与交互示例。源码位于 `examples/showcase/app`，平台入口保持轻薄。
 
 ```sh
 # Web (wasm-gc)
@@ -200,63 +173,61 @@ moon run examples/showcase/windows_skia --target native
 moon run examples/showcase/linux_skia --target native
 ```
 
-### Markdown Editor
+- **Mo Workbench** 是原生 Skia 优先的桌面 agent 内部产品；`macos_skia` 是已接通的入口。见 [Mo Workbench](docs/mo-workbench.md)。
+- **Excel Viewer** 使用数据表组件渲染 MoonBit Excel 工作簿。
 
-所见即所得的类 Typora Markdown 编辑器（MoMark）位于自有仓库
-[wzzc-dev/MoMark](https://github.com/wzzc-dev/MoMark)。它基于已发布的
-`wzzc-dev/moui` 与 `wzzc-dev/moui_richtext` 包构建，**不再**作为本仓库的
-submodule 或 `moon.work` 成员。环境准备与各平台入口请见 MoMark 仓库 README；
-需要修改 MoUI 时使用 [vendor 工作流](docs/zh-Hans/vendor-workflow.md)。
+全部示例命令、包形态与平台覆盖见[示例](docs/examples.md)与[Showcases](docs/showcases.md)。
 
-### Mo Workbench
+**使用 MoUI 构建：** [MoMark](https://github.com/wzzc-dev/MoMark)，类 Typora 的所见即所得 Markdown 编辑器；以及 [MoUI Studio](https://github.com/wzzc-dev/moui_studio)。
 
-以原生 Skia 为先的桌面端 Agent 内部产品。当前仅接入 `macos_skia`；Linux/Windows/Web 入口已预留。`bobzhang/openseek` 依赖从 mooncakes.io 解析（在 `examples/mo_workbench/moon.mod` 中已 pin）；无需子模块或 workspace 成员覆盖。
+## 架构速览
 
-```sh
-moon run examples/mo_workbench/macos_skia --target native
-```
+- `moui/core`、`moui/views` 与 `moui/runtime` 拥有平台无关契约、公共构造器、render tree、事件分发与 TEA 生命周期。
+- `moui/backend` 归一化宿主事件；应用在组合根选择具体渲染器提供方，如 `moui_skia_renderer` 或 `moui_web_renderer`。
+- `moui_cli` 与 `moui_agent` 提供独立 CLI、agent JSON 界面、MCP router 与 NDJSON transport；`moui_theme` 等附加包保持模块化。
+- `examples/*/app` 保存共享应用逻辑，平台子包与 `website/` 是轻薄入口与演示表面。
 
-### Excel Viewer
+包分层图见[架构地图](docs/architecture-map.md)，完整叙述见[架构](docs/architecture.md)。
 
-基于 MoonBit Excel（`moonbitlang/mbtexcel`）文件的渲染器，使用 MoUI 数据表组件。共享应用逻辑位于 `examples/excel/app`，保留 `macos_skia` 入口。
+## 框架贡献者
 
-```sh
-# macOS Skia
-moon run examples/excel/macos_skia --target native
-```
-
-精选示例的应用包聚焦测试：
+仅在修改 MoUI 本身或运行完整 monorepo 示例时使用此路径：
 
 ```sh
-moon test examples/mo_workbench/app --target native
+git clone --recurse-submodules https://github.com/wzzc-dev/MoUI.git
+cd MoUI
+sh scripts/ci-moon-update.sh
+sh scripts/check.sh --profile pr
 moon test examples/showcase/app --target native
-moon test examples/excel/app --target native
 ```
 
-包形态与平台覆盖详见 [Showcase](examples/showcase/README.mbt.md)、[Examples](docs/examples.md)、[Markdown Editor](docs/markdown-editor.md)、[Mo Workbench](docs/mo-workbench.md) 与 [Showcases](docs/showcases.md)。
+国内镜像：`git clone https://gitcode.com/wzzc/MoUI.git`。
+环境搭建细节、可选 submodule、`window/` 工作流与完整门禁目录见[开发](docs/development.md)与[测试](docs/testing.md)。包边界与 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 文档
 
-源码文档位于 `docs/`。网站预览通过 `node scripts/sync-website-docs.mjs` 将这些 Markdown 文件复制到 `website/web_wasm/docs/`。
+完整目录见 [docs/INDEX.md](docs/INDEX.md)。
 
-- [Architecture](docs/architecture.md)
-- [Development](docs/development.md)
-- [Testing](docs/testing.md)
+**从这里开始**
+
+- [快速上手](docs/getting-started.md)
+- [MoUI CLI](moui_cli/README.md)
+- [应用模板](docs/app-templates.md)
+- [Agent semantics](docs/agent-semantics.md)
+- [`moui-dev` skill pack](skills/moui-dev/README.md)
+
+**平台与发布**
+
+- [平台就绪声明](docs/platform-readiness-declaration.md)
+- [兼容策略](docs/compatibility-policy.md)
+- [0.10.7 发布说明](docs/releases/0.10.7.md)
+- [测试](docs/testing.md)
+
+**框架内部**
+
+- [架构地图](docs/architecture-map.md)
 - [API surface](docs/api-surface.md)
-- [API surface audit](docs/api-surface-audit.md)
-- [Maintenance mainline](docs/maintenance.md)
-- [Platform notes](docs/platform-notes.md)
-- [Renderer capability report](docs/renderer-capability-report.md)
 - [View catalog](docs/view-catalog.md)
-- [Views API guide](docs/views-api-guide.md)
-- [Non-render component cookbook](docs/non-render-component-cookbook.md)
-- [App templates](docs/app-templates.md)
-- [Examples](docs/examples.md)
-- [Markdown Editor](docs/markdown-editor.md)
-- [Mo Workbench](docs/mo-workbench.md)
-- [AI collaboration](docs/ai-collaboration.md)
-- [2026 roadmap](docs/roadmap-2026.md)
-- [Release readiness](docs/release-readiness.md)
 
 ## 贡献
 
