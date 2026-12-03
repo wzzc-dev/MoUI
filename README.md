@@ -10,171 +10,230 @@
     <a href="https://github.com/wzzc-dev/MoUI"><img src="https://img.shields.io/github/stars/wzzc-dev/MoUI?style=social" alt="GitHub Stars" /></a>
   </p>
   <p>
-    <a href="https://gitcode.com/wzzc/MoUI"><img src="https://gitcode.com/wzzc/MoUI/star/new_badge.svg" alt="G-Star Selected by AtomGit" height="32" /></a>
+    <a href="https://gitcode.com/wzzc/MoUI/star/new_badge.svg"><img src="https://gitcode.com/wzzc/MoUI/star/new_badge.svg" alt="G-Star Selected by AtomGit" height="32" /></a>
   </p>
   <p>
     <a href="#quick-start">Quick Start</a> ·
-    <a href="#project-shape">Project Shape</a> ·
-    <a href="#running-examples">Running Examples</a> ·
-    <a href="#documentation">Documentation</a> ·
+    <a href="#agent-cli-and-moui-dev-skill-pack">Agent CLI</a> ·
+    <a href="#current-release-0107">Release 0.10.7</a> ·
+    <a href="#platform-support">Platforms</a> ·
+    <a href="#examples">Examples</a> ·
+    <a href="#documentation">Docs</a> ·
     <a href="#contributing">Contributing</a>
   </p>
 </div>
 
 ---
 
-MoUI is a multi-platform MoonBit GUI framework for building declarative UI apps with shared platform-neutral app logic. Native host cores own windows, events, services, and lifecycle, then receive concrete renderers through platform renderer provider packages.
+MoUI is a multi-platform MoonBit GUI framework for declarative UI apps with shared
+platform-neutral application logic. Native host cores own windows, events,
+services, and lifecycle, then receive concrete renderers through platform
+renderer provider packages.
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+The product mainline is native Skia raster plus the Web
+`wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains
+an experimental diagnostic route while the MoonBit WGPU ecosystem matures.
 
-The current mainline is native Skia raster plus the Web `wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains available as an experimental diagnostic route while the MoonBit WGPU ecosystem matures.
+**Current release: [0.10.7](docs/releases/0.10.7.md)** — a synchronized patch on
+the `0.10.x` line. It adds the `moui agent` CLI and `moui-dev` skill pack, fixes
+scaffold dependency pins, and removes `wzzc-dev/moui_agent_mcp` in favor of
+`moui_agent/mcp`. See [Current release](#current-release-0107) for the migration.
 
-### Supported platforms (product class)
+## What MoUI gives you
 
-| Platform | Class | Meaning |
-| --- | --- | --- |
-| macOS | **committed** | Product mainline (L0–L3 evidence) |
-| Web | **committed** | Product mainline (wasm-gc + WebGPU) |
-| Windows | **committed** | Product mainline (L0–L3 evidence) |
-| Linux | **committed** | Product mainline (L0–L3 evidence) |
-| Android | **committed** | Matching-emulator verified: ANativeWindow CPU-blit Skia present, pointer, keyboard/IME text + named keys, resize, app viewport, clipboard write + read (embedder JNI bridge), AccessibilityNodeProvider semantics, detach/recreate, async image (ADR 0066) |
-| iOS | **committed** | Matching-simulator verified: CALayer CPU-blit Skia present, pointer, keyboard/IME text + delete + named keys (Enter submit), clipboard write + read (UIPasteboard bridge), UIAccessibilityElement semantics, detach/recreate, async image (ADR 0067) |
-| HarmonyOS | **committed** | Matching-device verified: `egl-direct` Skia present, pointer, keyboard/IME, resize, app viewport, clipboard read + write, ArkUI accessibility, detach/recreate, async image (ADR 0046) |
-
-Android, iOS, and WeChat Mini Program are **not** "unwired glue only." Android is **committed** on its recorded matching-emulator R6 evidence (ADR 0066); iOS is **committed** on its recorded matching-simulator R6 evidence (ADR 0067). WeChat remains **experimental**: code compiles and host-sim tests pass, but no development/demonstration usability or product commitment is made without matching-device evidence. HarmonyOS is **committed** on its recorded matching-device R6 evidence (ADR 0046). See [platform readiness declaration](docs/platform-readiness-declaration.md).
-
-The runtime pipeline is explicit:
+- **One app, shared logic.** Build the same `Model` / `Msg` / `update` / `view`
+  against desktop, mobile, and Web hosts; the platform entrypoint stays thin.
+- **A typed TEA surface.** `Program`, typed messages, `Effect`, and
+  `Subscription` keep behaviour explicit; there is no hidden component state.
+- **A runtime agents can read and drive.** Committed semantics expose stable
+  identities and typed actions, so `moui agent` can inspect, validate, and replay
+  user paths without screen coordinates or a second IR.
 
 ```text
 View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 ```
 
-## Project Shape
+## Choose your path
 
-- `moui/core/` owns platform-neutral contracts, opaque `View`, typed events, `Program`, `Effect`, `Subscription`, geometry, draw, semantics, and the public message-independent `ViewNode` extension protocol wrapped by typed `View[Msg]`.
-- `moui/views/` owns public view constructors and concrete control behavior implemented as `@core.ViewNode` values and constructed with `@core.View::from_node`, without adding new `core` enum variants.
-- `moui/runtime/` exposes app/host `AppRuntime` construction entrypoints and owns runtime state, tree/layout/paint, event dispatch, program message drain, effect task, subscription lifecycle, and diagnostics.
-- `moui/views/` returns app-facing `@moui.View[Msg]` values for app code.
-- `moui/backend/` defines shared host contracts; platform backends normalize window and input events into `Event`.
-- `moui/backend/<platform>/` owns only the neutral host; applications select `moui_skia_renderer` or another renderer provider in the composition root.
-- `moui/render/` provides the renderer facade, with native Skia raster, WebGPU adapter, and experimental native WGPU implementations under `moui_skia_renderer/`, `moui_web_renderer/`, and `moui_wgpu_renderer/`.
-- `moui_theme/` is an optional addon workspace member for source-mapped Material, Carbon, Primer, and Fluent theme previews plus the first-party Smartisan-inspired Sickle hybrid skeuomorphic/flat theme.
-- `examples/*/app/` contains shared app logic, while platform subpackages are thin entrypoints.
-- `website/` is the MoUI homepage and Web demo surface.
+| Goal | Start here |
+|---|---|
+| Build a new app | [Quick start](#quick-start) |
+| Upgrade an existing project | [Current release: 0.10.7](#current-release-0107) |
+| Connect an agent host | [Agent CLI and skill pack](#agent-cli-and-moui-dev-skill-pack) |
+| Work on MoUI itself | [For framework contributors](#for-framework-contributors) |
 
-## Screenshots
+## Quick start
 
-<div align="center">
+### Install the CLI
 
-  <img src="resource/screenshots/gallery-light.png" width="48%" alt="Gallery — Desktop preset, light"/>
-  <img src="resource/screenshots/gallery-dark.png" width="48%" alt="Gallery — Desktop preset, dark"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/showcase.png" width="48%" alt="Showcase"/>
-  <a href="https://github.com/wzzc-dev/MoMark">
-    <img src="resource/screenshots/markdown_editor.png" width="48%" alt="MoMark — Typora-style WYSIWYG Markdown editor"/>
-  </a>
-  
-  <br/><br/>
-
-  <img src="resource/screenshots/mo_workbench.png" width="48%" alt="Mo Workbench"/>
-  <img src="resource/screenshots/excel.png" width="48%" alt="Excel"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/webview.png" width="70%" alt="WebView Demo"/>
-  <img src="resource/screenshots/ios-componentgallery.png" width="25%" alt="iOS Component Gallery"/>
-
-  <br/><br/>
-
-  <img src="resource/screenshots/harmonyos-componentgallery.png" width="45%" alt="HarmonyOS Component Gallery"/>
-  <img src="resource/screenshots/android-componentgallery.jpg" width="48%" alt="Android Component Gallery"/>
-
-  <br/><br/>
-
-</div>
-
-The first row is rendered from `examples/gallery` with stock controls only. Regenerate it with
-`node scripts/generate-gallery-screenshots.mjs` (add `--website` to refresh the WebP copies used
-by the homepage); `--check` fails when the committed PNGs drift from the Desktop preset.
-
-## Quick Start
-
-Choose the path that matches what you are trying to do.
-
-### Playground
-
-Open the [browser Playground](https://wzzc-dev.github.io/MoUI/playground/) to edit and run the guided examples without installing a native toolchain. This is the shortest route for learning the view/update model and checking Web behavior.
-
-### Independent Project
-
-Install the standalone CLI, then generate a project outside this repository:
+Requires the MoonBit toolchain. Install the standalone CLI, then verify the
+version and your host toolchain:
 
 ```sh
 moon install wzzc-dev/moui_cli/cmd/moui
+moui --version --json
+moui doctor
+```
+
+`moui --version --json` should report `0.10.7`. `moui doctor` checks the
+selected platform toolchain. On Windows, `moui build|run|package windows`
+configures MSVC automatically; only a direct `moon run ... --target native`
+needs `scripts/windows/msvc_env.ps1` first.
+
+### Create and run an app
+
+```sh
 moui new my_app
-# Optional smaller skeleton: moui new my_app --template hello
 cd my_app
 moon update
-moon check
-moon run macos_skia --target native   # or windows_skia / linux_skia on that host
+moui run macos .       # or: moui run windows . / moui run linux . / moui run web .
 ```
 
-`moui new` creates shared app logic plus Web and the current desktop entrypoint. Add Android, iOS, or HarmonyOS explicitly with `--platform`; mobile projects use `wzzc-dev/window` templates and keep lifecycle, surface, and input in the platform event loop. See [Getting started](docs/getting-started.md).
+`moui new` writes shared app logic plus Web and the current host desktop
+entrypoint. The generated `moon.mod` pins `moui`, `moui_web_renderer`, and
+`moui_skia_renderer` at the current release line; the scaffold is shared with
+`moui agent init --here`.
 
-### This Repository
-
-Use this path when changing MoUI itself or running the full featured examples:
+Use `--template hello` for a smaller skeleton. Mobile targets are opt-in:
 
 ```sh
-git clone --recurse-submodules https://github.com/wzzc-dev/MoUI.git
-cd MoUI
-sh scripts/ci-moon-update.sh
-sh scripts/check.sh --profile pr
-moon test examples/showcase/app --target native
+moui new my_app --platform android --bundle-id dev.example.myapp
 ```
 
-Showcase is the primary scanning and interaction example. Their platform entrypoints are listed under [Running Examples](#running-examples).
-
-Framework setup details, including optional submodules and the `window/` local-source workflow, live in [Development](docs/development.md).
-
-The default daily baseline covers the core framework, maintenance baseline ratchets, Web wasm-gc, native Skia mainline contracts, and Showcase. Design Systems is addon diagnostic coverage; run `sh scripts/check.sh --profile theme` when changing `moui_theme` or `examples/design_systems`.
-
-For current-host backend/provider checks, run:
+### Develop and package
 
 ```sh
-sh scripts/check.sh --profile platform
+moui dev .             # rebuild/restart; Web serves at http://127.0.0.1:3000/
+moui test              # run the project's tests
+moui package macos .   # dist/macos/<Name>.app; windows/linux/web supported too
 ```
 
-For release-oriented screenshot and benchmark handoffs, use:
+Mobile projects use `moui build <platform>` and `moui verify`; see
+[Getting started](docs/getting-started.md) and the
+[MoUI CLI guide](moui_cli/README.md) for platform setup, signing, and packaging.
+
+| Generated path | Role |
+|---|---|
+| `app/` | Shared TEA model, update, and view |
+| `web_wasm/` | Thin browser entrypoint |
+| `macos_skia/`, `windows_skia/`, `linux_skia/` | Thin native entrypoints |
+
+## Agent CLI and `moui-dev` skill pack
+
+`moui agent` is the stable, fixed-argv JSON surface for external agent hosts.
+The host integrates through the CLI; it does not import MoUI packages, invent a
+project IR, or pass arbitrary shell arguments.
+
+### CLI commands
+
+| Command | Purpose |
+|---|---|
+| `moui agent capabilities --json` | Read the command, feature, schema, and error-code catalog |
+| `moui agent inspect --project . --json` | Render one offscreen frame and return runtime, view, layout, render, and semantics |
+| `moui agent describe --project . --json` | Compact semantics catalog with drive-ready targets |
+| `moui agent validate --project . --json` | Fold doctor, build, test, and existing evidence checks into one report |
+| `moui agent test --project . --json` | Run project tests and return structured failures |
+| `moui agent drive --project . --script <path> --json` | Replay semantic actions with assertions (write) |
+| `moui agent screenshot --project . --out <path> --json` | Render a PNG, optionally with a baseline diff (write) |
+| `moui agent init --here --json` | Create a project in an empty current directory (write) |
+
+Minimal host flow in an empty directory:
 
 ```sh
-node scripts/conformance-capture-scaffold.mjs --mode golden
-node scripts/conformance-capture-scaffold.mjs --mode benchmark
+moui agent init --here --json
+moui agent inspect --project . --json
+moui agent validate --project . --json
 ```
 
-These commands generate local scaffold manifests and logs under `artifacts/`; release notes should cite the relevant CI run, uploaded artifact, or smoke log instead of committing generated artifacts. `artifacts/` is ignored; keep those files as local or CI evidence.
+`inspect`, `describe`, `validate`, and `test` are read-only. `init`,
+`screenshot`, and `drive` write files and should go through the host's normal
+approval path.
 
-## Running Examples
+### Skill pack
 
-The featured examples — `showcase`, `mo_workbench`, and `excel` — share app logic in `examples/<name>/app` and expose thin platform entrypoints.
+The `moui-dev` skill pack declares only fixed-argv commands and a version range
+of `>=0.10.7 <0.11.0`. Import it through the host's existing
+import → allow → enable flow; verify `SHA256SUMS` before enabling, then invoke a
+fixed command such as `skill.invoke("moui.validate")`. A missing binary,
+out-of-range version, hash mismatch, or missing allowlist entry must fail closed.
+See [skills/moui-dev](skills/moui-dev/README.md) for the pack layout and
+`node scripts/package-agent-skill.mjs --version 0.10.7 --check` for integrity
+verification.
 
-**MoUI Studio** ([wzzc-dev/moui_studio](https://github.com/wzzc-dev/moui_studio)) is MoUI's own IDE: a bilingual visual programming environment where design, blocks, and code views all edit one statement-level IR, with `form.mbt` + `handlers.mbt` as the on-disk source of truth for imported projects, three real preview modes (headless frame, web live preview, native run), and readable structured AI proposals. It is an **external repository**, not a submodule or workspace member; see `docs/moui-studio.md`, ADR 0037, and the [vendor workflow](docs/vendor-workflow.md) when a Studio change needs a MoUI change. Showcase uses `web_wasm`, desktop renderer-specific entrypoints, and `android_window_hosted`, `ios_window_hosted`, and `harmonyos_window_hosted` mobile entrypoints.
+### In-app MCP router
 
-To try Showcase on a mobile platform, follow the platform-specific setup, build, and run instructions for [Android](docs/android-support.md), [iOS](docs/ios-support.md), or [HarmonyOS](docs/harmonyos-support.md). Standard examples use the matching `wzzc-dev/window` platform template through `moui build`.
+For an app that hosts its own MCP endpoint, `wzzc-dev/moui_agent/mcp` exposes
+`read_semantics` and `perform_action` by default. Diagnostics are an explicit
+opt-in profile. `wzzc-dev/moui_agent/stdio` provides the native NDJSON transport;
+the router core stays transport-free and wasm-gc capable. See
+[Agent semantics](docs/agent-semantics.md) for the committed semantics and
+addressing model.
 
-> **Windows prerequisite:** before building or running any Windows native entrypoint (`windows_skia`, or the `windows_wgpu` diagnostic route), initialize the MSVC toolchain in a PowerShell session:
->
-> ```powershell
-> .\scripts\windows\msvc_env.ps1
-> ```
->
-> This sets up the MSVC environment required by the native Skia link step with shared C11 atomics support (`/experimental:c11atomics`). Run it once per shell before `moon run ... --target native` on Windows. `MOON_CC` stays unset: the Skia C++ stub compiles inside the `moui_skia` prebuild (`build.mbtx`) with its own `/std:c++20`, so the MoonBit CLI's injected `/std:c11` only reaches C stubs and the old D8016 clash is gone. The `windows_wgpu` diagnostic route additionally needs C11 mode (`/std:c11`) for `wgpu_mbt`'s `<stdatomic.h>` stubs — the Windows build/package helpers enable it for WGPU packages automatically; for a direct `moon run`, dot-source the script and call `Enable-MsvcGlobalC11ModeForCOnlyStubs` first.
+## Current release: 0.10.7
 
-### Showcase
+`0.10.7` is a patch on the synchronized `0.10.x` line:
 
-Unified Components, Patterns, Platform, and Diagnostics workspaces across desktop, mobile, and Web. Source lives under `examples/showcase/app`; platform entrypoints are thin.
+- All 25 public modules move together to `0.10.7`.
+- `moui new` and `moui agent init --here` pin the three scaffold dependencies to
+  the current release instead of `0.4.0`; a release-time validator and a
+  Linux/macOS/Windows generated-project smoke guard the pins.
+- The `moui agent` CLI and `moui-dev` skill pack land with this release;
+  Windows child-tool resolution through `PATH` is fixed in the same line.
+- `wzzc-dev/moui_agent_mcp` is merged into `wzzc-dev/moui_agent` and removed
+  without a shim.
+
+### Upgrade from 0.10.6
+
+Regenerate a project created before this release, or update its three MoUI
+dependencies. Replace the removed agent module as follows:
+
+```text
+moon.mod:  "wzzc-dev/moui_agent_mcp@0.10.6"  ->  "wzzc-dev/moui_agent@0.10.7"
+moon.pkg:  "wzzc-dev/moui_agent_mcp"         ->  "wzzc-dev/moui_agent/mcp"
+moon.pkg:  "wzzc-dev/moui_agent_mcp/stdio"   ->  "wzzc-dev/moui_agent/stdio"
+```
+
+The router API and `serve` / `serve_with_diagnostics` entrypoints are
+unchanged. See the [0.10.7 release note](docs/releases/0.10.7.md), the
+[migration section](docs/agent-semantics.md), and the
+[compatibility policy](docs/compatibility-policy.md) for details.
+
+## Platform support
+
+| Platform | Product class | Route |
+|---|---|---|
+| macOS | **committed** | Native Skia raster mainline |
+| Web | **committed** | `wasm-gc` + browser WebGPU host imports (Canvas2D fallback) |
+| Windows | **committed** | Native Skia raster mainline |
+| Linux | **committed** | Native Skia raster mainline (Wayland) |
+| Android | **committed** | Window-hosted Skia (matching emulator) |
+| iOS | **committed** | Window-hosted Skia (matching simulator) |
+| HarmonyOS | **committed** | Window-hosted Skia (matching device) |
+| WeChat Mini Program | **experimental** | Skyline Canvas 2D; no product commitment |
+
+Native WGPU, Sun, and the terminal output route are diagnostic/lab surfaces, not
+product defaults. Tier, L0–L3 evidence, and `product_class` are separate
+dimensions; the canonical definitions and evidence live in the
+[platform readiness declaration](docs/platform-readiness-declaration.md) and
+[platform notes](docs/platform-notes.md).
+
+## Examples
+
+<div align="center">
+  <img src="resource/screenshots/gallery-light.png" width="48%" alt="Gallery — Desktop preset, light"/>
+  <img src="resource/screenshots/showcase.png" width="48%" alt="Showcase"/>
+  <br/><br/>
+  <img src="resource/screenshots/mo_workbench.png" width="48%" alt="Mo Workbench"/>
+  <img src="resource/screenshots/ios-componentgallery.png" width="25%" alt="iOS Component Gallery"/>
+</div>
+
+The gallery is rendered from `examples/gallery` with stock controls. Regenerate
+it with `node scripts/generate-gallery-screenshots.mjs` (add `--website` for the
+homepage WebP copies).
+
+- **Showcase** is the primary scanning and interaction example across desktop,
+  mobile, and Web. Source lives in `examples/showcase/app`; platform entrypoints
+  are thin.
 
 ```sh
 # Web (wasm-gc)
@@ -191,68 +250,80 @@ moon run examples/showcase/windows_skia --target native
 moon run examples/showcase/linux_skia --target native
 ```
 
-### Markdown Editor
+- **Mo Workbench** is the native-Skia desktop agent dogfood app; `macos_skia` is
+  the wired entrypoint. See [Mo Workbench](docs/mo-workbench.md).
+- **Excel Viewer** renders MoonBit Excel workbooks with data-table components.
 
-The Typora-style WYSIWYG Markdown editor (MoMark) lives in its own repository,
-[wzzc-dev/MoMark](https://github.com/wzzc-dev/MoMark). It builds on published
-`wzzc-dev/moui` and `wzzc-dev/moui_richtext` packages and is **not** a submodule
-or workspace member here. See the MoMark README for setup and platform
-entrypoints; use the [vendor workflow](docs/vendor-workflow.md) for framework
-changes.
+For all example commands, package shapes, and platform coverage, see
+[Examples](docs/examples.md) and [Showcases](docs/showcases.md).
 
-### Mo Workbench
+**Built with MoUI:** [MoMark](https://github.com/wzzc-dev/MoMark), a Typora-style
+WYSIWYG Markdown editor, and [MoUI Studio](https://github.com/wzzc-dev/moui_studio),
+an external visual tooling repository. Both are external repositories, not
+submodules or workspace members.
 
-Native-Skia-first desktop agent dogfood app. Only `macos_skia` is wired today; Linux/Windows/Web entrypoints are reserved. The `bobzhang/openseek` dependency resolves from mooncakes.io (pinned in `examples/mo_workbench/moon.mod`); no submodule or workspace member override is required.
+## Architecture at a glance
+
+- `moui/core`, `moui/views`, and `moui/runtime` own platform-neutral contracts,
+  public constructors, the render tree, event dispatch, and TEA lifecycle.
+- `moui/backend` normalizes host events; applications choose a concrete renderer
+  provider such as `moui_skia_renderer` or `moui_web_renderer`.
+- `moui_cli` and `moui_agent` provide the standalone CLI, agent JSON surface, MCP
+  router, and NDJSON transport; `moui_theme` and other addons stay modular.
+- `examples/*/app` holds shared app logic, while platform subpackages and
+  `website/` are thin entrypoints and demo surfaces.
+
+See [Architecture map](docs/architecture-map.md) for the package layer map and
+[Architecture](docs/architecture.md) for the full narrative.
+
+## For framework contributors
+
+Use this path only when changing MoUI itself or running the full monorepo
+examples:
 
 ```sh
-moon run examples/mo_workbench/macos_skia --target native
-```
-
-### Excel Viewer
-
-MoonBit Excel (`moonbitlang/mbtexcel`) file renderer using MoUI data table components. Shared app logic is in `examples/excel/app`; `macos_skia` is the retained entrypoint.
-
-```sh
-# macOS Skia
-moon run examples/excel/macos_skia --target native
-```
-
-Focused app-package tests for the featured examples:
-
-```sh
-moon test examples/mo_workbench/app --target native
+git clone --recurse-submodules https://github.com/wzzc-dev/MoUI.git
+cd MoUI
+sh scripts/ci-moon-update.sh
+sh scripts/check.sh --profile pr
 moon test examples/showcase/app --target native
-moon test examples/excel/app --target native
 ```
 
-See [Showcase](examples/showcase/README.mbt.md), [Examples](docs/examples.md), [Markdown Editor](docs/markdown-editor.md), [Mo Workbench](docs/mo-workbench.md), and [Showcases](docs/showcases.md) for package shapes and platform coverage.
+China mirror: `git clone https://gitcode.com/wzzc/MoUI.git`.
+Setup details, optional submodules, the `window/` workflow, and the full gate
+catalog live in [Development](docs/development.md) and
+[Testing](docs/testing.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for package
+boundaries and PR requirements.
 
 ## Documentation
 
-The source docs live under `docs/`. The website preview copies those Markdown files into `website/web_wasm/docs/` with `node scripts/sync-website-docs.mjs`.
+The full catalog is [the docs index](docs/INDEX.md).
 
-- [Architecture](docs/architecture.md)
-- [Development](docs/development.md)
-- [Testing](docs/testing.md)
-- [API surface](docs/api-surface.md)
-- [API surface audit](docs/api-surface-audit.md)
-- [Maintenance mainline](docs/maintenance.md)
-- [Platform notes](docs/platform-notes.md)
-- [Renderer capability report](docs/renderer-capability-report.md)
-- [View catalog](docs/view-catalog.md)
-- [Views API guide](docs/views-api-guide.md)
-- [Non-render component cookbook](docs/non-render-component-cookbook.md)
+**Start here**
+
+- [Getting started](docs/getting-started.md)
+- [MoUI CLI](moui_cli/README.md)
 - [App templates](docs/app-templates.md)
-- [Examples](docs/examples.md)
-- [Markdown Editor](docs/markdown-editor.md)
-- [Mo Workbench](docs/mo-workbench.md)
-- [AI collaboration](docs/ai-collaboration.md)
-- [2026 roadmap](docs/roadmap-2026.md)
-- [Release readiness](docs/release-readiness.md)
+- [Agent semantics](docs/agent-semantics.md)
+- [`moui-dev` skill pack](skills/moui-dev/README.md)
+
+**Platform and release**
+
+- [Platform readiness](docs/platform-readiness-declaration.md)
+- [Compatibility policy](docs/compatibility-policy.md)
+- [0.10.7 release note](docs/releases/0.10.7.md)
+- [Testing](docs/testing.md)
+
+**Framework internals**
+
+- [Architecture map](docs/architecture-map.md)
+- [API surface](docs/api-surface.md)
+- [View catalog](docs/view-catalog.md)
 
 ## Contributing
 
-MoUI is maintained by a single maintainer with AI assistance and is open to external contributions. Pull requests are the primary entry point for changes.
+MoUI is maintained by a single maintainer with AI assistance and is open to
+external contributions. Pull requests are the primary entry point for changes.
 
 - [Contributing guide](CONTRIBUTING.md) — setup, package boundaries, PR requirements, DCO
 - [Governance](GOVERNANCE.md) — decision mechanism, RFC process, maintainer roles, project handover
