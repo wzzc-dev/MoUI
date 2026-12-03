@@ -15,7 +15,6 @@
   <p>
     <a href="#快速开始">快速开始</a> ·
     <a href="#agent-cli-与-moui-dev-skill-pack">Agent CLI</a> ·
-    <a href="#当前版本-0107">0.10.7 发布</a> ·
     <a href="#平台支持">平台</a> ·
     <a href="#示例">示例</a> ·
     <a href="#文档">文档</a> ·
@@ -28,8 +27,6 @@
 MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，共享平台无关的应用逻辑。原生宿主核心拥有窗口、事件、服务和生命周期，再通过平台渲染器提供方包（renderer provider packages）接入具体的渲染器。
 
 产品主线为原生 Skia 光栅化 + Web `wasm-gc + window/web + 浏览器 WebGPU host imports` 路径。原生 WGPU 仍是实验性诊断路线，等待 MoonBit WGPU 生态进一步成熟。
-
-**当前版本：[0.10.7](docs/releases/0.10.7.md)** — `0.10.x` 线上的同步补丁。它带来 `moui agent` CLI 与 `moui-dev` skill pack，修复脚手架依赖版本钉，并以 `moui_agent/mcp` 取代 `wzzc-dev/moui_agent_mcp`。迁移说明见[当前版本](#当前版本-0107)。
 
 ## MoUI 能给你什么
 
@@ -46,7 +43,6 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 | 目标 | 从这里开始 |
 |---|---|
 | 构建新应用 | [快速开始](#快速开始) |
-| 升级现有项目 | [当前版本 0.10.7](#当前版本-0107) |
 | 接入 agent host | [Agent CLI 与 skill pack](#agent-cli-与-moui-dev-skill-pack) |
 | 参与 MoUI 本身开发 | [框架贡献者](#框架贡献者) |
 
@@ -133,27 +129,6 @@ moui agent validate --project . --json
 
 对于自带 MCP endpoint 的应用，`wzzc-dev/moui_agent/mcp` 默认暴露 `read_semantics` 与 `perform_action`。诊断能力是显式 opt-in profile。`wzzc-dev/moui_agent/stdio` 提供原生 NDJSON transport；router 核心与 transport 解耦，并可用于 wasm-gc。committed semantics 与寻址模型见 [Agent semantics](docs/agent-semantics.md)。
 
-## 当前版本 0.10.7
-
-`0.10.7` 是同步 `0.10.x` 线上的补丁：
-
-- 全部 25 个公开模块同步到 `0.10.7`。
-- `moui new` 与 `moui agent init --here` 将三个脚手架依赖钉在当前发布线，而非 `0.4.0`；发布期 validator 与 Linux/macOS/Windows 生成项目 smoke 守护这些版本钉。
-- `moui agent` CLI 与 `moui-dev` skill pack 随本版本落地；同一发布线修复 Windows 子工具经 `PATH` 的解析。
-- `wzzc-dev/moui_agent_mcp` 合并进 `wzzc-dev/moui_agent`，不保留 shim。
-
-### 从 0.10.6 升级
-
-重新生成发布前创建的项目，或更新它的三个 MoUI 依赖。被移除的 agent 模块按下表替换：
-
-```text
-moon.mod:  "wzzc-dev/moui_agent_mcp@0.10.6"  ->  "wzzc-dev/moui_agent@0.10.7"
-moon.pkg:  "wzzc-dev/moui_agent_mcp"         ->  "wzzc-dev/moui_agent/mcp"
-moon.pkg:  "wzzc-dev/moui_agent_mcp/stdio"   ->  "wzzc-dev/moui_agent/stdio"
-```
-
-router API 与 `serve` / `serve_with_diagnostics` 入口保持不变。详见 [0.10.7 发布说明](docs/releases/0.10.7.md)、[迁移章节](docs/agent-semantics.md)与[兼容策略](docs/compatibility-policy.md)。
-
 ## 平台支持
 
 | 平台 | 产品形态 | 路线 |
@@ -203,7 +178,7 @@ moon run examples/showcase/linux_skia --target native
 
 全部示例命令、包形态与平台覆盖见[示例](docs/examples.md)与[Showcases](docs/showcases.md)。
 
-**使用 MoUI 构建：** [MoMark](https://github.com/wzzc-dev/MoMark)，类 Typora 的所见即所得 Markdown 编辑器；以及 [MoUI Studio](https://github.com/wzzc-dev/moui_studio)，外部可视化工具仓库。两者都是外部仓库，不是 submodule 或 workspace 成员。
+**使用 MoUI 构建：** [MoMark](https://github.com/wzzc-dev/MoMark)，类 Typora 的所见即所得 Markdown 编辑器；以及 [MoUI Studio](https://github.com/wzzc-dev/moui_studio)。
 
 ## 架构速览
 

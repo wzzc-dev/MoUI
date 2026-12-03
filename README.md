@@ -15,7 +15,6 @@
   <p>
     <a href="#quick-start">Quick Start</a> ·
     <a href="#agent-cli-and-moui-dev-skill-pack">Agent CLI</a> ·
-    <a href="#current-release-0107">Release 0.10.7</a> ·
     <a href="#platform-support">Platforms</a> ·
     <a href="#examples">Examples</a> ·
     <a href="#documentation">Docs</a> ·
@@ -33,11 +32,6 @@ renderer provider packages.
 The product mainline is native Skia raster plus the Web
 `wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains
 an experimental diagnostic route while the MoonBit WGPU ecosystem matures.
-
-**Current release: [0.10.7](docs/releases/0.10.7.md)** — a synchronized patch on
-the `0.10.x` line. It adds the `moui agent` CLI and `moui-dev` skill pack, fixes
-scaffold dependency pins, and removes `wzzc-dev/moui_agent_mcp` in favor of
-`moui_agent/mcp`. See [Current release](#current-release-0107) for the migration.
 
 ## What MoUI gives you
 
@@ -58,7 +52,6 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 | Goal | Start here |
 |---|---|
 | Build a new app | [Quick start](#quick-start) |
-| Upgrade an existing project | [Current release: 0.10.7](#current-release-0107) |
 | Connect an agent host | [Agent CLI and skill pack](#agent-cli-and-moui-dev-skill-pack) |
 | Work on MoUI itself | [For framework contributors](#for-framework-contributors) |
 
@@ -169,35 +162,6 @@ the router core stays transport-free and wasm-gc capable. See
 [Agent semantics](docs/agent-semantics.md) for the committed semantics and
 addressing model.
 
-## Current release: 0.10.7
-
-`0.10.7` is a patch on the synchronized `0.10.x` line:
-
-- All 25 public modules move together to `0.10.7`.
-- `moui new` and `moui agent init --here` pin the three scaffold dependencies to
-  the current release instead of `0.4.0`; a release-time validator and a
-  Linux/macOS/Windows generated-project smoke guard the pins.
-- The `moui agent` CLI and `moui-dev` skill pack land with this release;
-  Windows child-tool resolution through `PATH` is fixed in the same line.
-- `wzzc-dev/moui_agent_mcp` is merged into `wzzc-dev/moui_agent` and removed
-  without a shim.
-
-### Upgrade from 0.10.6
-
-Regenerate a project created before this release, or update its three MoUI
-dependencies. Replace the removed agent module as follows:
-
-```text
-moon.mod:  "wzzc-dev/moui_agent_mcp@0.10.6"  ->  "wzzc-dev/moui_agent@0.10.7"
-moon.pkg:  "wzzc-dev/moui_agent_mcp"         ->  "wzzc-dev/moui_agent/mcp"
-moon.pkg:  "wzzc-dev/moui_agent_mcp/stdio"   ->  "wzzc-dev/moui_agent/stdio"
-```
-
-The router API and `serve` / `serve_with_diagnostics` entrypoints are
-unchanged. See the [0.10.7 release note](docs/releases/0.10.7.md), the
-[migration section](docs/agent-semantics.md), and the
-[compatibility policy](docs/compatibility-policy.md) for details.
-
 ## Platform support
 
 | Platform | Product class | Route |
@@ -258,9 +222,7 @@ For all example commands, package shapes, and platform coverage, see
 [Examples](docs/examples.md) and [Showcases](docs/showcases.md).
 
 **Built with MoUI:** [MoMark](https://github.com/wzzc-dev/MoMark), a Typora-style
-WYSIWYG Markdown editor, and [MoUI Studio](https://github.com/wzzc-dev/moui_studio),
-an external visual tooling repository. Both are external repositories, not
-submodules or workspace members.
+WYSIWYG Markdown editor, and [MoUI Studio](https://github.com/wzzc-dev/moui_studio).
 
 ## Architecture at a glance
 
