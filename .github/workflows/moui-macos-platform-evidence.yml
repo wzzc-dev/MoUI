@@ -11,7 +11,7 @@ on:
         default: true
         type: boolean
       run_ime_smoke:
-        description: Run the macOS Showcase native IME runtime smoke.
+        description: Run the macOS native IME text-input fixture.
         required: false
         default: true
         type: boolean
@@ -112,7 +112,7 @@ jobs:
             --run-showcase-smoke \
             --no-ime-smoke
 
-      - name: Run native IME runtime smoke
+      - name: Run native IME text-input fixture
         if: ${{ always() }}
         timeout-minutes: 15
         shell: bash
@@ -175,22 +175,17 @@ jobs:
           fi
 
           ime_summary="skipped"
-          ime_log="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/ime-showcase-runtime.log"
+          ime_log="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/ime-text-input-fixture.log"
           if [[ "$run_ime" == "true" ]]; then
-            ime_markers=0
-            if [[ -f "$ime_log" ]]; then
-              for marker in NSTextInputClient appkit-setMarkedText appkit-firstRectForCharacterRange appkit-insertText; do
-                if grep -q "$marker" "$ime_log"; then
-                  ime_markers=$((ime_markers + 1))
-                fi
-              done
-            fi
-            if [[ "$ime_markers" -eq 4 ]]; then
+            if [[ -f "$ime_log" ]] &&
+              node "$GITHUB_WORKSPACE/scripts/verify-macos-ime-markers.mjs" \
+                --log "$ime_log" \
+                --app text-input-fixture; then
               ime_summary="passed"
             else
               ime_summary="failed"
             fi
-            echo "IME runtime markers: $ime_summary ($ime_markers/4)"
+            echo "IME runtime markers: $ime_summary"
           fi
 
           echo "summary=$showcase_summary" >> "$GITHUB_ENV"
@@ -220,7 +215,7 @@ jobs:
             echo ""
             echo "- Artifact: moui-macos-platform-evidence"
             echo "- Showcase first-frame: ${summary:-failed}"
-            echo "- IME runtime markers: ${ime_summary:-failed}"
+            echo "- IME text-input fixture markers: ${ime_summary:-failed}"
             echo "- Skia provider: ${{ inputs.skia_provider || 'release' }}"
             echo "- Skia link mode: ${{ inputs.link_mode || 'static' }}"
             echo ""
@@ -229,6 +224,6 @@ jobs:
             echo "### Logs"
             echo "- Preflight: artifacts/platform-evidence/macos/macos-platform-evidence-preflight.log"
             echo "- Showcase: artifacts/platform-evidence/macos/showcase-macos-skia-first-frame.log"
-            echo "- IME runtime: artifacts/platform-evidence/macos/ime-showcase-runtime.log"
+            echo "- IME text-input fixture: artifacts/platform-evidence/macos/ime-text-input-fixture.log"
             echo "- Summary: artifacts/platform-evidence/macos/macos-platform-evidence-summary.log"
           } >> "$GITHUB_STEP_SUMMARY"

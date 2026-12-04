@@ -11,7 +11,7 @@ Collects macOS platform runtime evidence by:
    prebuild compiles the Skia C++ stub and emits the final link config, so no
    package files are patched
 3. Running the Showcase first-frame auto-exit smoke (MOUI_FIRST_FRAME_EXIT=1)
-4. Running the native IME runtime smoke
+4. Building and running the native IME text-input fixture
 5. Collecting evidence logs under artifacts/platform-evidence/macos/
 
 Options:
@@ -23,8 +23,8 @@ Options:
                           Skia link mode. Default: static.
   --run-showcase-smoke    Run the Showcase first-frame smoke (default: on).
   --no-showcase-smoke     Skip the Showcase first-frame smoke.
-  --run-ime-smoke         Run the Showcase native IME runtime smoke (default: on).
-  --no-ime-smoke          Skip the Showcase native IME runtime smoke.
+  --run-ime-smoke         Run the native IME text-input fixture (default: on).
+  --no-ime-smoke          Skip the native IME text-input fixture.
   --dry-run-config        Print resolved paths and exit without building.
   -h, --help              Show this help.
 
@@ -64,7 +64,7 @@ case "$log_dir" in
 esac
 
 showcase_log="$resolved_log_dir/showcase-macos-skia-first-frame.log"
-ime_log="$resolved_log_dir/ime-showcase-runtime.log"
+ime_log="$resolved_log_dir/ime-text-input-fixture.log"
 preflight_log="$resolved_log_dir/macos-platform-evidence-preflight.log"
 summary_log="$resolved_log_dir/macos-platform-evidence-summary.log"
 
@@ -203,22 +203,32 @@ if [[ $run_showcase -eq 1 ]]; then
 fi
 
 #
-# Step 5: Optional Showcase native IME runtime smoke
+# Step 5: Optional native IME text-input fixture
 #
 ime_status="skipped"
+ime_markers_status="skipped"
+ime_verify_status=0
 if [[ $run_ime -eq 1 ]]; then
-  echo "=== Step 5: Run Showcase native IME runtime smoke ===" | tee -a "$preflight_log"
+  echo "=== Step 5: Build and run native IME text-input fixture ===" | tee -a "$preflight_log"
   cd "$REPO_ROOT"
   MOUI_PDFIUM_DISABLE_PREBUILD_PDFIUM=1 \
-    MOUI_MACOS_NATIVE_IME_EVIDENCE=1 \
-    moon run examples/showcase/macos_skia --target native \
+    moon build moui_tests/tester/macos_skia_ime_smoke --target native \
+    2>&1 | tee -a "$preflight_log"
+  ime_exe="$REPO_ROOT/_build/native/debug/build/wzzc-dev/moui_tests/tester/macos_skia_ime_smoke/macos_skia_ime_smoke.exe"
+  if [[ ! -x "$ime_exe" ]]; then
+    echo "native IME fixture executable was not produced at $ime_exe" >&2
+    exit 1
+  fi
+  echo "  Running native IME fixture: $ime_exe" | tee -a "$preflight_log"
+  MOUI_PDFIUM_DISABLE_PREBUILD_PDFIUM=1 \
+    "$ime_exe" \
     > "$ime_log" 2>&1 &
   ime_pid=$!
 
   (
     sleep 60
     if kill -0 "$ime_pid" 2>/dev/null; then
-      echo "Showcase IME smoke timed out after 60s" >> "$ime_log"
+      echo "native IME fixture timed out after 60s" >> "$ime_log"
       terminate_process_tree "$ime_pid"
     fi
   ) &
@@ -232,12 +242,19 @@ if [[ $run_ime -eq 1 ]]; then
   wait "$ime_watchdog" 2>/dev/null || true
 
   echo "  IME smoke exit status: $ime_status" | tee -a "$preflight_log"
-  ime_markers=0
-  if grep -q "NSTextInputClient" "$ime_log"; then ime_markers=$((ime_markers + 1)); fi
-  if grep -q "appkit-setMarkedText" "$ime_log"; then ime_markers=$((ime_markers + 1)); fi
-  if grep -q "appkit-firstRectForCharacterRange" "$ime_log"; then ime_markers=$((ime_markers + 1)); fi
-  if grep -q "appkit-insertText" "$ime_log"; then ime_markers=$((ime_markers + 1)); fi
-  echo "  Observed IME markers: $ime_markers/4" | tee -a "$preflight_log"
+  if node "$REPO_ROOT/scripts/verify-macos-ime-markers.mjs" \
+    --log "$ime_log" \
+    --app text-input-fixture 2>&1 | tee -a "$preflight_log"; then
+    ime_markers_status="passed"
+  else
+    ime_markers_status="failed"
+    ime_verify_status=1
+  fi
+  if [[ $ime_status -ne 0 ]]; then
+    ime_markers_status="failed"
+    ime_verify_status=1
+  fi
+  echo "  IME runtime markers: $ime_markers_status" | tee -a "$preflight_log"
 fi
 
 #
@@ -248,7 +265,7 @@ echo "=== Step 6: Generate evidence summary ===" | tee -a "$preflight_log"
   echo "macOS platform evidence summary:"
   echo "  skia_commit=$skia_commit"
   echo "  showcase_first_frame_status=$(grep -Fq "macOS renderer presented first frame; exiting by request; title=MoUI Showcase" "$showcase_log" 2>/dev/null && echo "passed" || echo "failed")"
-  echo "  ime_runtime_markers=$(grep -q "NSTextInputClient" "$ime_log" 2>/dev/null && echo "present" || echo "missing")"
+  echo "  ime_runtime_markers=$ime_markers_status"
   echo "  preflight_log=$preflight_log"
   echo "  showcase_log=$showcase_log"
   echo "  ime_log=$ime_log"
@@ -261,3 +278,8 @@ echo "  Showcase:           $showcase_log"
 echo "  IME runtime:        $ime_log"
 echo "  Summary:            $summary_log"
 echo "  Preflight:          $preflight_log"
+
+if [[ $ime_verify_status -ne 0 ]]; then
+  echo "macOS platform evidence failed: native IME fixture did not prove all required markers; inspect $ime_log" >&2
+  exit 1
+fi

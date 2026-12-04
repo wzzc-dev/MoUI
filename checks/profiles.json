@@ -131,6 +131,14 @@
           ]
         },
         {
+          "name": "macOS IME marker verifier tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-macos-ime-markers.mjs"
+          ]
+        },
+        {
           "name": "active plan bookkeeping",
           "argv": [
             "node",
