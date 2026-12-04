@@ -190,12 +190,17 @@ mainline and evidence application.
 Select Skia by importing `wzzc-dev/moui_skia_renderer`, adding
 `@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::Windows)` to
 the app builder, and capturing `WindowsHostAppOptions` in `@windows.entry`.
-The provider binds a `RendererSession` backed by `@render_skia.SkiaRasterRenderer`
-and presents the CPU pixel frame through the Win32 presenter. The C presenter
-copies the RGBA premultiplied readback into a top-down 32-bit BGRA DIB buffer
-and blits it to the client DC with `StretchDIBits`. If `moui_skia/native` is only
-in fallback mode, renderer creation is rejected with a diagnostic instead of
-opening an empty HWND.
+The default provider order tries `skia-hybrid` on the `direct3d-gpu` surface
+first and keeps `skia-raster` through the Win32 CPU presenter as recovery.
+GPU attach or runtime failure switches to that CPU presenter, whose C blit
+copies RGBA premultiplied readback into a top-down BGRA DIB with `StretchDIBits`;
+fallback-only `moui_skia/native` rejects renderer creation instead of opening
+an empty HWND.
+After the first presented frame the session prints the live route; run 47370389850
+recorded `presenter_route=skia-hybrid`, `surface_route=direct3d-gpu`, and `present_kind=host-gpu-surface`.
+`scripts/verify-windows-route-markers.mjs` fails with expected/observed values,
+source, and reproduce command `bash scripts/windows-platform-evidence.sh --skia-provider release --link-mode static`;
+`route=examples/showcase/windows_skia` is not evidence, and both the script and workflow fail without the marker.
 The Windows host loop drains `RendererEvent` image requests, keeps only
 cancellable byte-I/O tasks, and returns token-matched completions to the
 selected session. Skia or WGPU owns decode, resource caches, and completion
@@ -204,12 +209,9 @@ mirror. Applied completions request redraw for the matching HWND, while stale
 or disposed tokens are ignored. The required async second-frame artifact
 remains matching-host pending until a Windows/MSVC run records it from a Skia
 composition root.
-Passed Windows runtime observation still needs a Windows/MSVC host running the
-Showcase Skia entrypoints with recorded artifacts. On
-non-Windows hosts, the Win32 presenter and service stubs may fail C compilation
-because they require `windows.h`, so a Darwin failure of
-`moui/backend/windows` or `moui_skia_renderer` is a host/toolchain limit rather than Windows
-runtime observation.
+Run 47370389850 supplies the matching-host first-frame and product-route
+observation. The runtime transcript and async second-frame artifact remain
+separate evidence items; non-Windows Win32 stub compile failures are host limits.
 
 To use a preseeded local `wgpu-native` release for WGPU diagnostics instead of
 the helper-managed copy, set `MBT_WGPU_NATIVE_ROOT` to the extracted MSVC

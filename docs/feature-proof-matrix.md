@@ -99,7 +99,7 @@ the product-default gate.
 | macOS | Metal | `SkiaSurfaceRoute::MetalGpuSurfaceRoute` | worker-owned context/picture replay/present; local first-frame smoke | matching-host claim recorded 2026-07-14 |
 | Android | Vulkan / GLES | `SkiaSurfaceRoute::VulkanGpuSurfaceRoute` / `SkiaSurfaceRoute::EglGpuSurfaceRoute` | worker-owned source; minSdk 23 GPU APK build | pending Vulkan and GLES device manifests |
 | HarmonyOS | EGL/GLES | `SkiaSurfaceRoute::EglGpuSurfaceRoute` | worker-owned source; native/HAP build | pending signed-device manifest |
-| Windows | Direct3D 12 | `SkiaSurfaceRoute::Direct3DGpuSurfaceRoute` | worker-owned source; MSVC validation pending | pending matching-device manifest |
+| Windows | Direct3D 12 | `SkiaSurfaceRoute::Direct3DGpuSurfaceRoute` | worker-owned source; matching-host MSVC first frame and D3D12 route verified (run 47370389850, 2026-12-04) | pending matching-device seven-gate manifest |
 | Linux | Vulkan (Wayland) | `SkiaSurfaceRoute::VulkanGpuSurfaceRoute` | worker-owned source; Wayland build/validation pending | pending matching-device manifest |
 | Web | WebGPU | browser canvas | device-loss/fallback source path | pending Chrome WebGPU manifest |
 

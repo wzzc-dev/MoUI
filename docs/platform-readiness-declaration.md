@@ -58,7 +58,7 @@ OS product completeness.
 |------|---------------|-------------------------|----------|----------|
 | **macOS** | **committed** | Usable as a product mainline | L0–L2 PR/real Skia; refresh [47358736941](https://github.com/wzzc-dev/MoUI/actions/runs/47358736941) (2026-12-04) recorded the Showcase first-frame marker and all 8 native IME markers from the real text-input fixture, so `checks/platforms/macos.json` records `runtimeL3=passed`. The logs do not assert the Showcase `skia-hybrid` / `metal-gpu` product route, so `actualPresenterRoute` and `actualSurfaceRoute` remain `unverified`. | — |
 | **Web** | **committed** | Usable as a product mainline | Daily wasm-gc + browser WebGPU; run [46611563011](https://github.com/wzzc-dev/MoUI/actions/runs/46611563011) (2026-12-01) artifact `web-runtime-presentation-smoke` has `overallStatus=passed` in a named Chrome/158.0.8127.37 session; the observation boundary excludes cross-browser claims. | — |
-| **Windows** | **committed** | Usable as a product mainline | L0–L2 PR/real Skia; run [47298432638](https://github.com/wzzc-dev/MoUI/actions/runs/47298432638) (2026-12-04) passed the fixed Skia zip extraction regression and recorded `showcase_exit_status=0` and `showcase_first_frame_status=passed`, so `checks/platforms/windows.json` records `runtimeL3=passed`. The artifact does not assert the surface route, so the actual presenter/surface routes remain unverified. | — |
+| **Windows** | **committed** | Usable as a product mainline | L0–L2 PR/real Skia; run [47370389850](https://github.com/wzzc-dev/MoUI/actions/runs/47370389850) (2026-12-04) passed the fixed Skia zip extraction regression and recorded `showcase_exit_status=0`, `showcase_first_frame_status=passed`, and `showcase_route_status=passed`. The live route marker proves `actualPresenterRoute=skia-hybrid`, `actualSurfaceRoute=direct3d-gpu`, and `present_kind=host-gpu-surface`; `checks/platforms/windows.json` records `rendererL2=passed` and `runtimeL3=passed`. | — |
 | **Linux** | **committed** | Usable as a product mainline | L0–L2 PR/real Skia; run [46466951730](https://github.com/wzzc-dev/MoUI/actions/runs/46466951730) (2026-11-30) artifact `moui-linux-platform-evidence` records `raster_first_frame_status=passed` and `auto_first_frame_status=passed`; `gpu_first_frame_status=skipped` because the host has no `/dev/dri/renderD*` render node. The observed route is Skia raster; the Vulkan product surface stays unverified. | — |
 | **Android** | **committed** | Usable as a product mainline on the window-hosted route | L0–L2 PR/real Skia; matching-emulator (Pixel 6 AVD, API 34) runtime evidence with pointer, keyboard/IME text + named keys, resize, app-visible viewport, clipboard write + read (embedder JNI ClipboardManager bridge), AccessibilityNodeProvider semantics publishing (uiautomator text nodes), surface detach/recreate and async image (`checks/platforms/android.json` `runtimeL3=passed`, 2026-11-08, ADR 0066) | GPU seven-gate claim (the route presents through the ANativeWindow CPU blit presenter; vulkan-direct is a separate renderer item) |
 | **iOS** | **committed** | Usable as a product mainline on the window-hosted route | L0–L2 PR/real Skia; matching-simulator (iPhone 17, iOS 26.3) runtime evidence with pointer, keyboard/IME text + named keys (Return submits, backspace deletes), clipboard write + read (UIPasteboard bridge, simctl pbpaste cross-check), UIAccessibilityElement semantics publishing (19 semantic nodes), surface detach/recreate and async image (`checks/platforms/ios.json` `runtimeL3=passed`, 2026-11-08, ADR 0067); device rotation recorded as an evidence limitation, not an R6 gap | GPU seven-gate claim (the route presents through the CALayer CPU blit presenter; metal-direct is a separate renderer item) |
@@ -244,12 +244,12 @@ moon run examples/showcase/macos_skia --target native
 | L2: Windows text/emoji | ✅ Passed | `moui-renderer-real-skia-ci.yml → windows-real-skia --run-text-emoji-smoke` | Every PR |
 | L2: Windows async images | ✅ Passed | `moui-renderer-real-skia-ci.yml → windows-real-skia --run-renderer-smoke` | Every PR |
 | L3: Windows platform-runtime evidence | ℹ️ Historical local | Matching-host capture (2026-08-29): `window/scripts/capture_moui_runtime_evidence.sh windows` full chain — `check_ci.sh` + runtime smoke + `check_moui_runtime_log.sh windows` transcript verification | Local matching-host run, MSVC 2022 (ADR 0031); not refreshed by the scheduled workflow |
-| L3: Windows first-frame presentation | ✅ Passed | Run [47298432638](https://github.com/wzzc-dev/MoUI/actions/runs/47298432638) (2026-12-04) passed the Skia zip extraction regression and recorded `showcase_exit_status=0` and `showcase_first_frame_status=passed`; the artifact does not assert the surface route. | 2026-12-04 |
+| L3: Windows first-frame presentation | ✅ Passed | Run [47370389850](https://github.com/wzzc-dev/MoUI/actions/runs/47370389850) (2026-12-04) passed the Skia zip extraction regression and recorded `showcase_exit_status=0`, `showcase_first_frame_status=passed`, and `showcase_route_status=passed`; the artifact asserts `presenter_route=skia-hybrid`, `surface_route=direct3d-gpu`, and `present_kind=host-gpu-surface`. | 2026-12-04 |
 | L3: Windows IME runtime | ℹ️ Historical local | Runtime transcript IME probe line `enabled=true hint=true surrounding=true cursor=true updated=true updated_hint=true updated_cursor=true disabled=true`, plus IME text delivery (`ime text=a`) before `ready`. This transcript was not refreshed by the 2026-11-10 workflow. | 2026-08-29 (local matching host) |
 
 #### Windows L3 Evidence Record
 
-The Windows runtime transcript was captured on 2026-08-29 on a Windows matching host (MSVC 2022, Windows 10+ deployment floor). It remains a historical local record. The latest scheduled artifact `moui-windows-platform-evidence` (run 47298432638, 2026-12-04) proves the Showcase first frame only; it does not run the runtime transcript. The full historical chain:
+The Windows runtime transcript was captured on 2026-08-29 on a Windows matching host (MSVC 2022, Windows 10+ deployment floor). It remains a historical local record. The latest platform-evidence artifact `moui-windows-platform-evidence` (run 47370389850, 2026-12-04, workflow dispatch) proves the Showcase first frame and product route; it does not run the runtime transcript. The full historical chain:
 
 ```
 # 1. window repository: matching-host CI branch + runtime smoke transcript
@@ -260,7 +260,7 @@ bash window/scripts/capture_moui_runtime_evidence.sh windows \
 bash scripts/windows-platform-evidence.sh
 ```
 
-Current scheduled boundary: `checks/platforms/windows.json` records `runtimeL3=passed` for run 47298432638. The run records `showcase_exit_status=0` and `showcase_first_frame_status=passed`; it does not run the runtime transcript or assert the surface route. The 2026-08-29 transcript remains historical and may not be cited as a current workflow result.
+Current platform-evidence boundary: `checks/platforms/windows.json` records `rendererL2=passed` and `runtimeL3=passed` for run 47370389850. The run records `showcase_exit_status=0`, `showcase_first_frame_status=passed`, `showcase_route_status=passed`, and the live marker `presenter_route=skia-hybrid; surface_route=direct3d-gpu; present_kind=host-gpu-surface`; it does not run the runtime transcript. The 2026-08-29 transcript remains historical and may not be cited as a current workflow result.
 
 The runtime transcript satisfies the `check_moui_runtime_log.sh windows`
 contract: surface probe, nonzero HWND/HINSTANCE with raw display/window
@@ -281,7 +281,7 @@ provider (release cache is resolved automatically from
 
 | Reference | Details |
 |----------|------|
-| CI workflow | `moui-windows-platform-evidence.yml` — scheduled Showcase first-frame evidence |
+| CI workflow | `moui-windows-platform-evidence.yml` — scheduled/manual Showcase first-frame and product-route evidence |
 | First-frame driver | `scripts/windows-platform-evidence.sh` — resolve Skia, build, run, verify marker |
 | Runtime transcript driver | `window/scripts/capture_moui_runtime_evidence.sh windows` + `check_moui_windows_smoke.sh --run` + `check_moui_runtime_log.sh windows` |
 | Evidence recorder | `window/scripts/record_moui_evidence.sh windows` — standard evidence entry |
@@ -424,7 +424,7 @@ SHA `91f596e80d5a5f80d30fa94a8510e5ce4653189e`.
 | Workflow | Run | Artifact | Observed | Boundary |
 |--------|---------|----------------|----------------|----------------|
 | MoUI macOS Platform Evidence | [47358736941](https://github.com/wzzc-dev/MoUI/actions/runs/47358736941) | `moui-macos-platform-evidence` | Showcase first-frame marker passed; real IME fixture passed 8/8 markers; artifact uploaded | `runtimeL3=passed`; actual presenter/surface routes unverified because the logs do not assert `skia-hybrid` / `metal-gpu` |
-| MoUI Windows Platform Evidence | [47298432638](https://github.com/wzzc-dev/MoUI/actions/runs/47298432638) | `moui-windows-platform-evidence` | Skia zip extraction regression passed; first-frame marker passed | `runtimeL3=passed`; surface route not asserted |
+| MoUI Windows Platform Evidence | [47370389850](https://github.com/wzzc-dev/MoUI/actions/runs/47370389850) | `moui-windows-platform-evidence` | Skia zip extraction regression passed; first-frame marker passed; live route marker passed | `rendererL2=passed`; `runtimeL3=passed`; observed `skia-hybrid` / `direct3d-gpu` / `host-gpu-surface` |
 | MoUI Linux Platform Evidence | [46466951730](https://github.com/wzzc-dev/MoUI/actions/runs/46466951730) | `moui-linux-platform-evidence` | `raster_first_frame_status=passed`; `auto_first_frame_status=passed`; `gpu_first_frame_status=skipped` | Raster/auto only; GPU skipped because the host has no `/dev/dri/renderD*` render node |
 | MoUI Runtime Gates | [47192824676](https://github.com/wzzc-dev/MoUI/actions/runs/47192824676) | `web-runtime-presentation-smoke` | Latest refresh cancelled the portable jobs without allocating a runner; last green is 46611563011 | Catalog/Web/TUI now run on `ubuntu-24.04`; host-sim and real Skia stay on macOS; browser evidence remains a named-session reference, not a current green claim |
 
@@ -444,9 +444,9 @@ SHA `91f596e80d5a5f80d30fa94a8510e5ce4653189e`.
 
 | Item | Status | Evidence |
 |--------|---------|----------|
-| Showcase Windows first-frame log | ✅ Completed | `scripts/windows-platform-evidence.sh` → `MOUI_FIRST_FRAME_EXIT=1 moon run examples/showcase/windows_skia --target native`; marker verified in run 47298432638 (2026-12-04). The surface route is not asserted. |
+| Showcase Windows first-frame log | ✅ Completed | `scripts/windows-platform-evidence.sh` → `MOUI_FIRST_FRAME_EXIT=1 moon run examples/showcase/windows_skia --target native`; first-frame and live route markers verified in run 47370389850 (2026-12-04). The route marker records `presenter_route=skia-hybrid`, `surface_route=direct3d-gpu`, and `present_kind=host-gpu-surface`. |
 | Windows IME / platform-service runtime observations | ✅ Completed | `window/scripts/capture_moui_runtime_evidence.sh windows` transcript accepted by `check_moui_runtime_log.sh windows` (IME 8-field probe, pointer/keyboard/IME text delivery, teardown sequence) |
-| Windows status-manifest update | ✅ Current | `checks/platforms/windows.json` records `runtimeL3=passed` from run 47298432638 (2026-12-04); `checks/platform-matrix.json` records `productClass=committed` (ADR 0031). The actual presenter/surface routes remain unverified. |
+| Windows status-manifest update | ✅ Current | `checks/platforms/windows.json` records `rendererL2=passed` and `runtimeL3=passed` from run 47370389850 (2026-12-04), with `actualPresenterRoute=skia-hybrid` and `actualSurfaceRoute=direct3d-gpu`; `checks/platform-matrix.json` records `productClass=committed` (ADR 0031). |
 
 Note: the earlier "Markdown Editor Windows first-frame log" completion item is
 obsolete — the Markdown Editor example has no Windows entrypoint; the Showcase
@@ -454,7 +454,7 @@ route is the canonical Windows presentation evidence. The retired
 `platform-runtime-evidence.json` manifest (removed in `7b48bd5e`) has been
 replaced by the structured `checks/platforms/*.json` records.
 
-Current boundary: the scheduled 2026-11-10 refresh proves the Showcase first frame only and does not rerun the 2026-08-29 runtime transcript; treat the transcript as historical local evidence, not as a current workflow result.
+Current boundary: the latest platform-evidence run (47370389850, 2026-12-04) proves the Showcase first frame and live product route but does not rerun the 2026-08-29 runtime transcript; treat that transcript as historical local evidence, not as a current workflow result.
 
 ### 6.2 Linux L3 — Complete Platform Runtime
 
