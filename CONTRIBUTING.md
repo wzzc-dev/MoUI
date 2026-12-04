@@ -117,9 +117,11 @@ Every PR should:
    `sh scripts/check.sh --profile theme`.
 3. **Update the API surface** when public API changes. Regenerate
    `pkg.generated.mbti` and confirm `node scripts/validate-api-surface.mjs`
-   passes. The maintenance baseline tracks `pub(all)` counts and root facade
-   forwarding counts; if your change moves those numbers, update the ratchet
-   budget in the same PR.
+   and `node scripts/validate-api-freeze.mjs` pass. Additions refresh
+   `checks/api-freeze.json` with a release note; removals or signature changes
+   need the next line and a migration note. The maintenance baseline tracks
+   `pub(all)` counts and root facade forwarding counts; if your change moves
+   those numbers, update the ratchet budget in the same PR.
 4. **Keep docs and guidance in sync.** If your change affects workflow,
    package layout, examples, or text/rendering boundaries, update `docs/`,
    `AGENTS.md`, and the relevant files under `skills/`. The guidance

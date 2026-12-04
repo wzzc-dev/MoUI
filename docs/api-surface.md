@@ -1,10 +1,13 @@
 # API Surface
 
-MoUI is still a prototype, so backward compatibility is not the first priority.
-The project should still keep a readable public shape: application code should
-start from the root `moui` app-loop facade, domain facades, and `moui/views`;
-runtime construction should go through `moui/runtime`, and host/renderer
-packages expose narrower contracts for platform and renderer integration.
+MoUI freezes its public tier entry packages before 1.0. Additions may land in a
+patch, but a frozen declaration is never removed or changed in a patch: those
+changes need the next line and a migration note (see
+[compatibility policy](compatibility-policy.md)). Within that constraint, keep
+a readable public shape: application code should start from the root `moui`
+app-loop facade, domain facades, and `moui/views`; runtime construction should
+go through `moui/runtime`, and host/renderer packages expose narrower contracts
+for platform and renderer integration.
 
 ## Surface Tiers
 

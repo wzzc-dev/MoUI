@@ -201,6 +201,10 @@ sh scripts/check.sh --profile pr
 moon test examples/showcase/app --target native
 ```
 
+公开 API 变更还必须通过 freeze 门禁（`node scripts/validate-api-freeze.mjs`）：
+新增声明需要刷新 manifest 并附发布说明；删除或修改签名需要推进到下一个小版本线，
+并附迁移说明。详见[兼容策略](docs/compatibility-policy.md)。
+
 国内镜像：`git clone https://gitcode.com/wzzc/MoUI.git`。
 环境搭建细节、可选 submodule、`window/` 工作流与完整门禁目录见[开发](docs/development.md)与[测试](docs/testing.md)。包边界与 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 

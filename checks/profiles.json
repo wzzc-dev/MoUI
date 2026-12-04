@@ -173,6 +173,13 @@
           ]
         },
         {
+          "name": "public API freeze",
+          "argv": [
+            "node",
+            "scripts/validate-api-freeze.mjs"
+          ]
+        },
+        {
           "name": "view declarations generation",
           "argv": [
             "node",

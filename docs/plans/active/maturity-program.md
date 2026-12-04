@@ -46,8 +46,10 @@ Chosen routes:
 
 ## Phase 3 — 1.0 readiness (P2)
 
-- **W10 API freeze**: inventory public tiers, freeze `moui`/facades/`views`/
-  `ViewNode`, migration notes/codemods.
+- **W10 API freeze (shipped)**: `checks/api-freeze.json` freezes the tier entry
+  packages plus `moui/core` (`ViewNode`); `pr` runs
+  `node scripts/validate-api-freeze.mjs`, and breaking changes need the next
+  line plus a migration note (ADR 0079).
 - **W11 Performance visibility**: dedicated benchmark runner, per-release
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
@@ -98,3 +100,4 @@ Chosen routes:
 | 2026-11-10 | Android notification/permission slice landed via `wzzc-dev/window@0.5.4-0.2.8` (published) + `moui/backend/android/android_notifications.mbt`; matching-device smoke remains. |
 | 2026-11-10 | Showcase Platform workspace now exercises the notification/permission services end to end (request permission, notify, cancel, status counters). |
 | 2026-11-10 | macOS notification delivery moved to `UNUserNotificationCenter`; `moui run macos` now launches an ad-hoc-signed, LaunchServices-registered dev `.app` so notifications and the Dock icon behave like a bundled app. |
+| 2026-12-04 | W10 landed: `checks/api-freeze.json` records 3,082 declarations across 11 tier entry packages; `pr` fails unrecorded API changes, and approvals require a release note plus the next line for removals or signature changes (ADR 0079). |
