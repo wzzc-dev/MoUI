@@ -15,7 +15,7 @@
   },
   "runtimeL3": {
     "status": "failed",
-    "evidence": "Run 47298124455 (2026-12-04, head a328109b3, artifact moui-macos-platform-evidence): showcase_first_frame_status=passed, but the native IME phase timed out after 60s with 0/4 markers, so ime_runtime_markers=missing. The job reported success only because marker verification did not yet fail the step; this branch makes that step fail. runtimeL3 stays failed until a run records all four IME markers. Earlier run 46798460743 (2026-12-02) was cancelled at the 60-minute job timeout with the same IME timeout; run 45510379331 (2026-11-24) failed both first frame and IME."
+    "evidence": "Run 47298124455 (2026-12-04, head a328109b3, artifact moui-macos-platform-evidence): showcase_first_frame_status=passed, but the native IME phase timed out after 60s with 0/4 markers, so ime_runtime_markers=missing. The job reported success only because marker verification did not yet fail the step; the fixed verification step then failed run 47301075991 (2026-12-04, head b9b45da06) at the marker check. runtimeL3 stays failed until a run records all four IME markers. Earlier run 46798460743 (2026-12-02) was cancelled at the 60-minute job timeout with the same IME timeout; run 45510379331 (2026-11-24) failed both first frame and IME."
   },
   "hostKind": "native-window",
   "deploymentFloor": "current supported macOS runner",
@@ -38,11 +38,11 @@
     "kind": "github-actions",
     "status": "failed",
     "workflow": "MoUI macOS Platform Evidence",
-    "runId": "47298124455",
+    "runId": "47301075991",
     "artifact": "moui-macos-platform-evidence (uploaded by the always-run artifact step; contains first-frame pass, IME timeout, and preflight logs)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298124455",
-    "headSha": "a328109b3ad8bb4aeb3911cf60494bbce462b6b0",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47301075991",
+    "headSha": "b9b45da069ea950ffd05c4249f41d2e1e76645fe",
     "verifiedOn": "2026-12-04",
-    "observed": "The split phases recorded the Showcase first-frame marker, then the IME process timed out after 60s and the process-tree kill ended the phase. The artifact uploaded, but the job concluded success only because the marker step did not yet exit non-zero; this branch fixes that verification step."
+    "observed": "The split phases recorded the Showcase first-frame marker, then the IME process timed out after 60s and the process-tree kill ended the phase. The fixed Verify evidence markers step exited 1 because ime_runtime_markers=missing, so the workflow concluded failure and still uploaded the artifact."
   }
 }
