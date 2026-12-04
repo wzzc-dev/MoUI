@@ -94,6 +94,50 @@
           ]
         },
         {
+          "name": "platform evidence provenance",
+          "argv": [
+            "node",
+            "scripts/validate-platform-provenance.mjs"
+          ]
+        },
+        {
+          "name": "platform evidence provenance tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-platform-provenance.mjs"
+          ]
+        },
+        {
+          "name": "platform claims",
+          "argv": [
+            "node",
+            "scripts/validate-platform-claims.mjs"
+          ]
+        },
+        {
+          "name": "platform claims tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-platform-claims.mjs"
+          ]
+        },
+        {
+          "name": "active plan bookkeeping",
+          "argv": [
+            "node",
+            "scripts/validate-active-plan-bookkeeping.mjs"
+          ]
+        },
+        {
+          "name": "ecosystem metadata",
+          "argv": [
+            "node",
+            "scripts/validate-ecosystem-metadata.mjs"
+          ]
+        },
+        {
           "name": "guidance consistency",
           "argv": [
             "node",

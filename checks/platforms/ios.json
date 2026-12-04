@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "platform": "ios",
+  "owner": "platform/ios",
   "sourceBuild": {
     "status": "passed",
     "windowHosted": "passed",
@@ -24,5 +25,13 @@
   "hostKind": "window-hosted-ios",
   "deploymentFloor": "iOS 15.0",
   "toolchainFloor": "Xcode 26.3 / clang++ direct link / JVM 17 (Gradle only) / iOS deployment target 15.0 / idb for automation",
-  "actualPresenterRoute": "cpu-blit-calayer"
+  "actualPresenterRoute": "cpu-blit-calayer",
+  "evidenceProvenance": {
+    "kind": "matching-host-artifact",
+    "status": "passed",
+    "host": "iPhone 17 simulator, iOS 26.3",
+    "artifact": "artifacts/ios/",
+    "verifiedOn": "2026-11-08",
+    "observed": "installable window-hosted simulator app; first frame through the CALayer CPU blit presenter; pointer, IME text and named keys, clipboard write/read, accessibility, detach/recreate, async image. Device rotation is a recorded evidence limitation, not an R6 gap."
+  }
 }

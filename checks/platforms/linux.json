@@ -1,11 +1,36 @@
 {
   "schemaVersion": 1,
   "platform": "linux",
-  "sourceBuild": {"status": "passed", "evidence": "Ubuntu Wayland CI"},
-  "rendererL2": {"status": "passed", "presenterRoute": "vulkan-wayland-direct"},
-  "runtimeL3": {"status": "passed", "evidence": "matching-host Linux Wayland runtime smoke transcript and Showcase first-frame (2026-08-30, artifacts/platform-evidence/linux/); current-monitor identity exempted on WSLg because the compositor delivers no wl_surface.enter (ADR 0032)"},
+  "owner": "platform/linux",
+  "sourceBuild": {
+    "status": "passed",
+    "verifiedOn": "2026-11-30",
+    "evidence": "MoUI Linux Platform Evidence run 46466951730 built the Skia first-frame smoke under Weston headless; the preflight passed."
+  },
+  "rendererL2": {
+    "status": "partial",
+    "presenterRoute": "skia-hybrid",
+    "surfaceRoute": "vulkan-gpu",
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the vulkan-gpu surface. Renderer-local L2 CI passes; this host has no /dev/dri render node, so the observed runtime route is Skia raster and the Vulkan product surface remains unverified."
+  },
+  "runtimeL3": {
+    "status": "passed",
+    "evidence": "Run 46466951730 (2026-11-30, artifact moui-linux-platform-evidence): raster_first_frame_status=passed, auto_first_frame_status=passed, gpu_first_frame_status=skipped (no /dev/dri/renderD* GPU render node); marker `Linux renderer presented first frame; exiting by request; title=MoUI Text Input Smoke`. This proves raster/auto fallback, not Vulkan-direct."
+  },
   "hostKind": "native-wayland",
   "deploymentFloor": "Wayland compositor",
   "toolchainFloor": "Clang/GCC with Wayland and Vulkan",
-  "actualPresenterRoute": "vulkan-wayland-direct"
+  "actualPresenterRoute": "skia-raster",
+  "actualSurfaceRoute": "raster",
+  "evidenceProvenance": {
+    "kind": "github-actions",
+    "status": "passed",
+    "workflow": "MoUI Linux Platform Evidence",
+    "runId": "46466951730",
+    "artifact": "moui-linux-platform-evidence",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46466951730",
+    "headSha": "85bcb6af81549d268de9a57f3e55c4de8ef3e6ed",
+    "verifiedOn": "2026-11-30",
+    "observed": "raster_first_frame_status=passed; auto_first_frame_status=passed; gpu_first_frame_status=skipped (no /dev/dri/renderD* GPU render node)"
+  }
 }

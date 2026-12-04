@@ -17,8 +17,35 @@ const readJson = relativePath => {
 
 const policy = readJson("checks/compatibility-policy.json");
 const quality = readJson("checks/component-quality.json");
-if (policy.schemaVersion !== 1 || quality.schemaVersion !== 1) {
+const governance = readJson("checks/portfolio-governance.json");
+if (
+  policy.schemaVersion !== 1 ||
+  quality.schemaVersion !== 1 ||
+  governance.schemaVersion !== 1
+) {
   throw new Error("ecosystem metadata must use schemaVersion 1");
+}
+const modulePath = join(repoRoot, "moui/moon.mod");
+if (!existsSync(modulePath)) {
+  throw new Error("missing module manifest: moui/moon.mod");
+}
+const versionMatch = /(?:^|\n)version\s*=\s*"([^"]+)"/.exec(
+  readFileSync(modulePath, "utf8"),
+);
+if (!versionMatch || !/^\d+\.\d+\.\d+$/.test(versionMatch[1])) {
+  throw new Error("moui/moon.mod must declare a numeric semantic version");
+}
+const [major, minor] = versionMatch[1].split(".");
+const releaseLine = `${major}.${minor}.x`;
+if (policy.currentReleaseLine !== releaseLine) {
+  throw new Error(
+    `compatibility policy currentReleaseLine ${policy.currentReleaseLine} must equal module manifest line ${releaseLine}`,
+  );
+}
+if (governance.releaseCoupling?.line !== releaseLine) {
+  throw new Error(
+    `portfolio governance releaseCoupling.line ${governance.releaseCoupling?.line} must equal module manifest line ${releaseLine}`,
+  );
 }
 if (policy.versioning?.scheme !== "semver") {
   throw new Error("compatibility policy must declare semver versioning");
@@ -48,4 +75,6 @@ for (const component of quality.components ?? []) {
 if (!policy.consumerGate?.command.includes("external-consumer-ci.mjs")) {
   throw new Error("compatibility policy must point at the external consumer gate");
 }
-console.log(`ecosystem metadata: ok (${quality.components.length} quality records)`);
+console.log(
+  `ecosystem metadata: ok (${quality.components.length} quality records; release line ${releaseLine})`,
+);
