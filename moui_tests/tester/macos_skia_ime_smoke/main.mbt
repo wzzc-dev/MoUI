@@ -5,7 +5,6 @@ fn main {
   .backend(
     @macos.entry(
       smoke_options=@macos.MacosHostSmokeOptions::new(
-        first_frame_smoke_auto_exit=true,
         native_ime_runtime_smoke=true,
       ),
     ),

@@ -513,13 +513,15 @@ platform-protocol markers are exact whitespace-delimited tokens; suffixed
 labels are not matching-host runtime IME evidence. Renderer-route identity
 comes from the recorded composition-root command and renderer artifact, not
 from a concrete renderer name emitted by the backend.
-For macOS, the first-party producer is the Showcase native Skia
-entrypoint with
-`MOUI_MACOS_NATIVE_IME_EVIDENCE=1 moon run examples/showcase/macos_skia --target native`;
-store that run as
-`artifacts/platform-evidence/macos/ime-showcase-runtime.log` and pass it to
-each macOS native IME recorder log option after confirming it prints the
-Showcase marker. The macOS recorder also requires AppKit
+For macOS, the first-party producer is the real text-input fixture:
+`moon build moui_tests/tester/macos_skia_ime_smoke --target native` followed by
+`_build/native/debug/build/wzzc-dev/moui_tests/tester/macos_skia_ime_smoke/macos_skia_ime_smoke.exe`;
+`scripts/macos-platform-evidence.sh` builds and runs it as
+`artifacts/platform-evidence/macos/ime-text-input-fixture.log` and validates it
+with `scripts/verify-macos-ime-markers.mjs --app text-input-fixture`. The
+fixture must print all eight matching-host markers with
+`app=text-input-fixture`; do not substitute a Showcase run or an environment
+variable that no code reads. The macOS recorder also requires AppKit
 `NSTextInputClient` markers: candidate/surrounding/composition logs must include
 `appkit-setMarkedText` and `appkit-firstRectForCharacterRange`, and
 post-commit logs, including commit/delete, cursor, scroll, scale/DPR, resize,

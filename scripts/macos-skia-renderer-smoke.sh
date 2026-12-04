@@ -1143,23 +1143,9 @@ if [[ $run_ime_smoke -eq 1 ]]; then
   if [[ $ime_status -ne 0 ]]; then
     exit "$ime_status"
   fi
-  ime_prefix="MoUI native IME runtime matching-host native-app renderer=application app=text-input-fixture platform-protocol=macos-marked-text NSTextInputClient"
-  for marker in \
-    "$ime_prefix MoUI native IME candidate anchor passed" \
-    "$ime_prefix MoUI native IME surrounding text passed" \
-    "$ime_prefix MoUI native IME composition visual passed" \
-    "$ime_prefix MoUI native IME commit delete passed" \
-    "$ime_prefix MoUI native IME cursor update passed" \
-    "$ime_prefix MoUI native IME scroll anchor passed" \
-    "$ime_prefix MoUI native IME scale DPR anchor passed" \
-    "$ime_prefix MoUI native IME resize anchor passed"; do
-    require_log_marker "$ime_log" \
-      "$marker" \
-      "moui_tests IME smoke did not print expected marker: $marker"
-  done
-  reject_log_marker "$ime_log" \
-    "MoUI native IME runtime failed" \
-    "moui_tests IME smoke printed a failure marker"
+  node "$repo_root/scripts/verify-macos-ime-markers.mjs" \
+    --log "$ime_log" \
+    --app text-input-fixture
   if [[ $run_gpu_smoke -eq 1 ]]; then
     require_log_marker "$ime_log" \
       "macOS Skia renderer route diagnostics: surface_route=metal-gpu; surface_gpu=true" \

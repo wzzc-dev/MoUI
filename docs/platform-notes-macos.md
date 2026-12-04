@@ -172,11 +172,23 @@ pipeline deterministically.
 
 Known limitations (shared across routes, not renderer-specific):
 
-- The CI platform-evidence IME step is vacuous: it sets
-  `MOUI_MACOS_NATIVE_IME_EVIDENCE=1` on the showcase, which no code reads. Real
-  evidence comes from the per-route smoke fixtures; wire them into
-  `scripts/macos-skia-renderer-smoke.sh --run-ime-smoke` if CI coverage is
-  wanted.
+- The platform-evidence IME step runs the real
+  `moui_tests/tester/macos_skia_ime_smoke` fixture, not the Showcase. The
+  fixture prints the same eight matching-host markers as the per-route smoke
+  and writes `artifacts/platform-evidence/macos/ime-text-input-fixture.log`;
+  `scripts/verify-macos-ime-markers.mjs` requires every marker to carry
+  `app=text-input-fixture` and fails the gate with the missing marker, app, and
+  absolute log path. GitHub-hosted macOS run 47358736941 provided a window
+  server sufficient to make the fixture window key and passed 8/8; if a runner
+  cannot do that, the bounded fixture exits with a failure marker and the gate
+  fails instead of treating the absence of markers as a pass.
+- The reproducible local path on a real Mac with a window server is
+  `sh scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --run-ime-smoke`.
+  This is matching-host evidence for the fixture's Skia raster route; run
+  47358736941 records the same first-frame plus 8/8 IME result on a hosted
+  macOS host. Neither log asserts the Showcase `skia-hybrid` / `metal-gpu`
+  product route, so the platform entry keeps its actual presenter and surface
+  routes unverified until a run records those route markers.
 - Synthetic scroll-wheel injection (CGEvent scroll) is not delivered to the app
   by AppKit in automation contexts, so scripted scroll sweeps cannot drive the
   showcase scroll containers; the scroll pipeline itself (AppKit scrollWheel →

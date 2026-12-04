@@ -47,8 +47,14 @@ page content crops compared via pixel diff; harness scripts live in `/tmp`
 `moui_tests/tester/macos_sun_ime_smoke` / `macos_skia_ime_smoke` — candidate
 anchor, surrounding text, composition visual, commit+delete, cursor update,
 scroll anchor, scale-DPR anchor, resize anchor: **all pass on both routes**
-after the fixes. The CI platform-evidence IME step is vacuous today: it sets
-`MOUI_MACOS_NATIVE_IME_EVIDENCE=1` on the showcase, which nothing reads.
+after the fixes, including the bounded direct phase-0 pump that prevents the
+post-present redraw deadlock. The CI platform-evidence IME step now builds and
+runs `macos_skia_ime_smoke` and validates all eight markers; run 47358736941
+(2026-12-04) passed the Showcase first frame plus 8/8 IME markers on a hosted
+macOS window server. The old `MOUI_MACOS_NATIVE_IME_EVIDENCE=1` Showcase command
+was removed because no code read it. The fixture composes `@render_skia.raster`,
+so the run does not assert the Showcase `skia-hybrid` / `metal-gpu` product
+route.
 
 ### Synthetic drag smoke (40 pointer moves, heavy page)
 
@@ -121,10 +127,11 @@ clean. Showcase first screen unchanged: cold ~32 ms, warm ~10.5 ms.
 
 ## Known limitations / follow-ups
 
-- The macOS window IME fix needs a window release + pin bump; CI evidence for
-  IME currently runs nothing (the platform-evidence env var is unconsumed) —
-  wire the per-route smoke fixtures into `scripts/macos-skia-renderer-smoke.sh`
-  and the platform evidence workflow.
+- The macOS window IME fix needs a window release + pin bump. The platform
+  evidence workflow and `scripts/macos-skia-renderer-smoke.sh --run-ime-smoke`
+  now both run the real fixture and share the strict eight-marker verifier;
+  GitHub-hosted runners that cannot make the fixture window key must fail the
+  gate rather than report vacuous success.
 - Mask caches are fixed-size: a page with >2048 distinct text lines thrashes
   again. A scale-with-page knob or LRU sweep is future work.
 - Debug-build replay is codegen-bound (~2× Skia debug on the heavy page);
@@ -174,7 +181,7 @@ clean. Showcase first screen unchanged: cold ~32 ms, warm ~10.5 ms.
 | 2026-11-21 | Caret even-split root-caused and fixed; `A A` regression test pins exact advances. |
 | 2026-11-21 | Drag smoke built; 360-line mask-cache thrash found (518 ms/frame) and fixed; 4-way cadence measured (Sun release 73.9 fps, within one refresh of Skia). |
 | 2026-11-21 | Real-GUI verification pass: 12-page sweep captures, caret/insert/delete/selection sequences, hover pixel-diff parity, and real WeType IME composition/commit on both routes (the earlier "ASCII only" trace was a probe script bug — it never navigated to the Text Field page). |
-| 2026-11-21 | Platform notes: IME verification status + known limitations (vacuous CI env var, synthetic wheel not delivered, no caret blink, near-boundary click caret variance). |
+| 2026-11-21 | Platform notes: IME verification status + known limitations (synthetic wheel not delivered, no caret blink, near-boundary click caret variance). |
 | 2026-11-21 | User-reported follow-up: caret drawn mid-word after the first CJK commit. Root cause: the commit frame's view-side measure ran BEFORE the lazy CJK face registration (which lived only in the draw path), so carets used the missing-span estimate while the draw already rendered full-width glyphs; no further rebuild kept the stale caret on screen until the next keystroke. Fix: measure_text_layout now runs the same lazy-registration trigger (idempotent flag shared with the draw path). Verified with real WeType input: caret lands after 好 on the commit frame (trace cursor_x 29.2→42 pre/post fix). Regression test pins measure-only carets 你好 → [0, 14, 28]. |
 | 2026-11-21 | window 0.5.4-0.2.13 published (0.2.12 was already taken on 11-18 without the fix); all MoUI consumers aligned; registry download host quirk (download.mooncakes.io 404/DNS vs mooncakes.io working) worked around by pre-warming ~/.moon/registry/cache. |
 | 2026-11-21 | Mixed-script style follow-up: the field showed Arial Latin beside Songti serif CJK, which read as two typefaces. Candidate order now prefers Arial Unicode; the rebuilt release's `Showcase Compone你好nts` field and `Value:` mirror match the Skia capture's sans texture (side-by-side crops near-identical). |

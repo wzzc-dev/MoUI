@@ -105,6 +105,11 @@ fn MacosNativeHostBackend::start_native_ime_runtime_smoke(
     _ => false
   }
   if !window_focused {
+    // The first-present path reveals the primary window with `orderFront:`
+    // only, which is not enough to make it key in automation contexts (or on
+    // an unbundled executable). The IME smoke needs a key window before any
+    // text-input synchronization can resolve the active runtime slot.
+    platform_slot.window.focus_window()
     self.request_platform_redraw(window_id)
     return false
   }

@@ -2,6 +2,9 @@
 let macos_first_present_pump_limit = 16
 
 ///|
+let macos_native_ime_smoke_timeout_ms = 30_000
+
+///|
 /// Renderer-neutral macOS composition entry. Renderer factories are resolved
 /// after AppKit has created a window and supplied its content-view handle.
 pub fn entry(
@@ -125,7 +128,9 @@ fn launch_macos_app(
     smoke_options~,
     window_requests~,
   )
-  if smoke_options.first_frame_smoke_auto_exit {
+  if smoke_options.native_ime_runtime_smoke {
+    run_native_ime_smoke_loop(event_loop, app)
+  } else if smoke_options.first_frame_smoke_auto_exit {
     run_app_until_first_present(event_loop, app)
   } else {
     // Performance smoke uses the normal event loop so platform VSync / redraw
@@ -133,6 +138,55 @@ fn launch_macos_app(
     // from finish_presented_window once duration + samples are met.
     event_loop.run_app(app)
   }
+}
+
+///|
+/// Drive the native IME smoke from outside `finish_presented_window`.
+///
+/// The first present happens while the primary window is still being shown, so
+/// the smoke cannot start until the window becomes key. Once the lifecycle
+/// reports `WindowFocused`, this bounded pump starts phase 0 directly: a plain
+/// platform redraw only reaches `redraw_window`, while the runtime submits no
+/// new frame until the IME phase marks the surface dirty. Later phases still
+/// wait for their own presented frame, and the whole run is bounded so a
+/// headless or unfocused host fails instead of hanging.
+fn run_native_ime_smoke_loop(
+  event_loop : @window_macos.EventLoop,
+  app : MacosNativeHostBackend,
+) -> Unit {
+  let started_ms = macos_perf_now_ms()
+  while !app.native_ime_runtime_smoke_done && !event_loop.exiting() {
+    match event_loop.pump_app_events(Some(1), app) {
+      Exit(_) => return ()
+      Continue => ()
+    }
+    match app.core.lifecycle.active_runtime_slot() {
+      Some(slot) => {
+        if app.native_ime_runtime_smoke_phase == 0 &&
+          !app.native_ime_runtime_smoke_done &&
+          slot.record.phase == WindowFocused {
+          ignore(app.record_native_ime_runtime_smoke(slot.id))
+        }
+        app.request_platform_redraw(slot.id)
+        if slot.record.phase != WindowFocused {
+          match app.core.platform_slots.lookup_host(slot.id) {
+            Some(platform_slot) => platform_slot.window.focus_window()
+            None => ()
+          }
+        }
+      }
+      None => ()
+    }
+    if macos_perf_now_ms() - started_ms >
+      macos_native_ime_smoke_timeout_ms.to_double() {
+      println(
+        "MoUI native IME runtime failed timeout_ms=\{macos_native_ime_smoke_timeout_ms} app=native-ime-smoke",
+      )
+      app.native_ime_runtime_smoke_done = true
+      event_loop.exit()
+    }
+  }
+  event_loop.exit()
 }
 
 ///|
