@@ -1,0 +1,8 @@
+# Plan: Runtime gates and platform evidence recovery
+- **Status / Owner**: active · `platform/windows`, `platform/macos`, `ci`
+- **Goal**: Make runtime gates runner-visible and platform evidence truthful.
+- **Acceptance**:
+  - [x] Catalog/Web/TUI gates on Ubuntu; Windows zip regression; stale-pass guard; timed macOS phases with process-tree kill.
+  - [ ] Windows and macOS matching-host reruns recorded truthfully.
+  - [ ] Interactive GPU resize artifact from a matching host.
+- **Evidence**: Runtime Gates 47192824676 red; Windows 46802938367 failed, last green 42841802314; macOS 46798460743 showcase passed but IME timed out; resize pending. Created 2026-12-04 from WANG-17.

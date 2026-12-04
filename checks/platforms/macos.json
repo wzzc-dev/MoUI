@@ -15,7 +15,7 @@
   },
   "runtimeL3": {
     "status": "failed",
-    "evidence": "Run 45510379331 (2026-11-24, artifact moui-macos-platform-evidence): showcase_first_frame_status=failed and ime_runtime_markers=missing. The matching-host artifact family records `renderer selection failed: skia-hybrid: skia-hybrid GPU runtime unavailable for macos` (run 42839617263); there is no current first-frame or IME runtime pass."
+    "evidence": "Run 45510379331 (2026-11-24, artifact moui-macos-platform-evidence): showcase_first_frame_status=failed and ime_runtime_markers=missing. The matching-host artifact family records `renderer selection failed: skia-hybrid: skia-hybrid GPU runtime unavailable for macos` (run 42839617263); there is no current first-frame or IME runtime pass. The next scheduled refresh, run 46798460743 (2026-12-02, head da5fc84ad), was cancelled at the 60-minute job timeout; its always-run upload still captured a passing first-frame log and the IME timeout log, but the job did not complete."
   },
   "hostKind": "native-window",
   "deploymentFloor": "current supported macOS runner",
@@ -33,5 +33,16 @@
     "verifiedOn": "2026-11-24",
     "observed": "showcase_first_frame_status=failed; ime_runtime_markers=missing",
     "requiredEvidence": "A matching-host macOS run that presents the Showcase through skia-hybrid on the metal-gpu surface and records the first-frame marker plus the IME runtime markers. Until then runtimeL3 stays failed and both actual routes stay unverified."
+  },
+  "latestAttempt": {
+    "kind": "github-actions",
+    "status": "cancelled",
+    "workflow": "MoUI macOS Platform Evidence",
+    "runId": "46798460743",
+    "artifact": "moui-macos-platform-evidence (uploaded by the always-run artifact step; contains first-frame pass, IME timeout, and preflight logs)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46798460743",
+    "headSha": "da5fc84ad",
+    "verifiedOn": "2026-12-02",
+    "observed": "The combined step recorded the Showcase first-frame marker, then the IME process ignored the 60-second watchdog TERM and held the step until the 60-minute job timeout cancelled it. The always-run upload still contains the passing first-frame log and the IME timeout log. The workflow now splits the phases and the script terminates the process tree with TERM then KILL."
   }
 }

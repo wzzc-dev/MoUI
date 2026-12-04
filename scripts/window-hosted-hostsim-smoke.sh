@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Host-sim gate for window-hosted MoUI mobile path (no real emulator required).
 # For device/VM evidence, use scripts/window-hosted-vm-smoke.sh when available.
-set -euo pipefail
+set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 

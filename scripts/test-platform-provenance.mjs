@@ -87,6 +87,28 @@ test("stale passed evidence fails", () => {
   assert.match(result.stderr, /stale/);
 });
 
+test("a later failed attempt cannot keep runtimeL3 passed", () => {
+  const root = makeFixture();
+  const path = "checks/platforms/windows.json";
+  const windows = readJson(root, path);
+  windows.runtimeL3.status = "passed";
+  windows.latestAttempt = {
+    kind: "github-actions",
+    status: "failed",
+    workflow: "MoUI Windows Platform Evidence",
+    runId: "46802938367",
+    artifact: "moui-windows-platform-evidence",
+    url: "https://github.com/wzzc-dev/MoUI/actions/runs/46802938367",
+    headSha: "da5fc84ad",
+    verifiedOn: "2026-12-02",
+    observed: "showcase step failed",
+  };
+  writeJson(root, path, windows);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /runtimeL3=passed/);
+});
+
 test("a passed fact without provenance fails", () => {
   const root = makeFixture();
   const path = "checks/platforms/windows.json";
