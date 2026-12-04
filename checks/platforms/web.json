@@ -1,11 +1,34 @@
 {
   "schemaVersion": 1,
   "platform": "web",
-  "sourceBuild": {"status": "passed", "evidence": "Pages and Web CI"},
-  "rendererL2": {"status": "passed", "presenterRoute": "browser-webgpu"},
-  "runtimeL3": {"status": "passed", "evidence": "browser presentation manifest"},
+  "owner": "platform/web",
+  "sourceBuild": {
+    "status": "passed",
+    "verifiedOn": "2026-12-01",
+    "evidence": "Pages and Web CI build the wasm-gc Showcase."
+  },
+  "rendererL2": {
+    "status": "passed",
+    "presenterRoute": "browser-webgpu",
+    "evidence": "Browser WebGPU presentation through the named Chrome session in artifact web-runtime-presentation-smoke: navigator.gpu present, adapter and device requested, wasm started."
+  },
+  "runtimeL3": {
+    "status": "passed",
+    "evidence": "Run 46611563011 (2026-12-01) job `Web runtime presentation smoke`, artifact web-runtime-presentation-smoke: overallStatus=passed in Chrome/158.0.8127.37. Observation boundary: named-session browser-local observations only; no cross-browser compatibility claim."
+  },
   "hostKind": "browser",
   "deploymentFloor": "WebAssembly GC browser",
   "toolchainFloor": "MoonBit wasm-gc",
-  "actualPresenterRoute": "browser-webgpu"
+  "actualPresenterRoute": "browser-webgpu",
+  "evidenceProvenance": {
+    "kind": "github-actions",
+    "status": "passed",
+    "workflow": "MoUI Runtime Gates",
+    "runId": "46611563011",
+    "artifact": "web-runtime-presentation-smoke",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46611563011",
+    "headSha": "da5fc84ade27a7833e5d2e427deedb41eeda1ea8",
+    "verifiedOn": "2026-12-01",
+    "observed": "overallStatus=passed; Chrome/158.0.8127.37 named session; WebGPU adapter/device requested; no cross-browser claim"
+  }
 }

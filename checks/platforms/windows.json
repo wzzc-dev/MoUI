@@ -1,11 +1,36 @@
 {
   "schemaVersion": 1,
   "platform": "windows",
-  "sourceBuild": {"status": "passed", "evidence": "Windows MSVC package CI"},
-  "rendererL2": {"status": "passed", "presenterRoute": "d3d12-direct"},
-  "runtimeL3": {"status": "passed", "evidence": "matching-host Win32 runtime smoke transcript and Showcase first-frame (2026-08-29, artifacts/platform-evidence/windows/)"},
+  "owner": "platform/windows",
+  "sourceBuild": {
+    "status": "passed",
+    "verifiedOn": "2026-11-10",
+    "evidence": "MoUI Windows Platform Evidence run 42841802314 built the Showcase with the pinned Skia provider; the preflight passed."
+  },
+  "rendererL2": {
+    "status": "partial",
+    "presenterRoute": "skia-hybrid",
+    "surfaceRoute": "direct3d-gpu",
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the direct3d-gpu surface. Renderer-local L2 CI passes; the scheduled first-frame artifact does not identify the surface route, so actualPresenterRoute and actualSurfaceRoute stay unverified."
+  },
+  "runtimeL3": {
+    "status": "passed",
+    "evidence": "Run 42841802314 (2026-11-10, artifact moui-windows-platform-evidence): showcase_exit_status=0, showcase_first_frame_status=passed, marker `Windows renderer presented first frame; exiting by request; title=MoUI Showcase`. The artifact proves first-frame presentation only and does not assert the surface route."
+  },
   "hostKind": "native-window",
   "deploymentFloor": "Windows 10",
   "toolchainFloor": "MSVC 2022",
-  "actualPresenterRoute": "d3d12-direct"
+  "actualPresenterRoute": "unverified",
+  "actualSurfaceRoute": "unverified",
+  "evidenceProvenance": {
+    "kind": "github-actions",
+    "status": "passed",
+    "workflow": "MoUI Windows Platform Evidence",
+    "runId": "42841802314",
+    "artifact": "moui-windows-platform-evidence",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/42841802314",
+    "headSha": "91a90e9f4f69781acc9d49866121f2843ac01b48",
+    "verifiedOn": "2026-11-10",
+    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; first-frame marker present; surface route not asserted"
+  }
 }

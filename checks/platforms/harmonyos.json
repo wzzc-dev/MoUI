@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "platform": "harmonyos",
+  "owner": "platform/harmonyos",
   "sourceBuild": {
     "status": "passed",
     "windowHosted": "passed",
@@ -24,5 +25,13 @@
   "hostKind": "window-hosted-harmonyos",
   "deploymentFloor": "HarmonyOS API 20",
   "toolchainFloor": "HarmonyOS SDK API 21 / target API 21 / model 6.0.1",
-  "actualPresenterRoute": "egl-direct"
+  "actualPresenterRoute": "egl-direct",
+  "evidenceProvenance": {
+    "kind": "matching-host-artifact",
+    "status": "passed",
+    "host": "HUAWEI MateBook Pro, HarmonyOS 7.0.0.107, API 26",
+    "artifact": "artifacts/harmonyos/device-evidence/",
+    "verifiedOn": "2026-10-30",
+    "observed": "signed window-hosted HAP; real Skia first frame through the egl-direct presenter; pointer, keyboard/IME, resize, clipboard, accessibility, detach/recreate, and async image."
+  }
 }

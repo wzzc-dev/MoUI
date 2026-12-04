@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "platform": "wechat",
+  "owner": "platform/wechat",
   "sourceBuild": {
     "status": "partial",
     "evidence": "wasm-gc entrypoint and Mini Program staging template compile; Developer Tools verification is pending"

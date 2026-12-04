@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "platform": "android",
+  "owner": "platform/android",
   "sourceBuild": {
     "status": "passed",
     "windowHosted": "passed",
@@ -24,5 +25,13 @@
   "hostKind": "window-hosted-android",
   "deploymentFloor": "Android 23",
   "toolchainFloor": "AGP 9.2.1 / Kotlin 2.2.10 / Gradle 9.6.1 / JVM 17 / compile SDK 36 / target SDK 35 / NDK 28.2 / CMake 3.22.1",
-  "actualPresenterRoute": "cpu-blit-anative-window"
+  "actualPresenterRoute": "cpu-blit-anative-window",
+  "evidenceProvenance": {
+    "kind": "matching-host-artifact",
+    "status": "passed",
+    "host": "emulator-5554, Pixel 6 AVD, API 34, arm64",
+    "artifact": "artifacts/android/emulator-evidence/",
+    "verifiedOn": "2026-11-08",
+    "observed": "installable window-hosted APK; first frame through the ANativeWindow CPU blit presenter; pointer, resize, IME text and named keys, clipboard write/read, accessibility node publishing, detach/recreate, viewport, and async image."
+  }
 }
