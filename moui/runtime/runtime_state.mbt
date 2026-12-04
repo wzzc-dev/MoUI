@@ -758,6 +758,11 @@ priv struct RenderStats {
   /// idle placement passes skip the traversal entirely; this counter observes
   /// that skip.
   mut overlay_collect_count : Int32
+  /// Cursor resolution work. The resolver runs on every presented frame, so its
+  /// walk must stay linear in the visited nodes. These counters let regression
+  /// tests pin that shape without depending on wall-clock timing.
+  mut cursor_resolve_visit_count : Int32
+  mut cursor_overlay_scan_count : Int32
 }
 
 ///|
@@ -817,6 +822,8 @@ fn RenderStats::new() -> RenderStats {
     last_command_count: 0,
     last_damage_region: DamageRegion::empty(),
     overlay_collect_count: 0,
+    cursor_resolve_visit_count: 0,
+    cursor_overlay_scan_count: 0,
   }
 }
 

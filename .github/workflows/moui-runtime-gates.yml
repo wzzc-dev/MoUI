@@ -26,10 +26,18 @@ on:
         default: true
         type: boolean
 
+permissions:
+  contents: read
+
+concurrency:
+  group: moui-runtime-gates-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   catalog:
     name: Smoke gate catalog
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -50,7 +58,8 @@ jobs:
 
   web-runtime-presentation:
     name: Web runtime presentation smoke
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     needs: catalog
     if: ${{ github.event_name == 'schedule' || inputs.run_web_runtime_presentation }}
     steps:
@@ -79,6 +88,7 @@ jobs:
   window-hosted-hostsim:
     name: Window-hosted host-sim smoke
     runs-on: macos-latest
+    timeout-minutes: 35
     needs: catalog
     if: ${{ github.event_name == 'schedule' || inputs.run_window_hosted_hostsim }}
     steps:
@@ -100,12 +110,11 @@ jobs:
           sh scripts/window-dev-mode.sh on
           trap 'sh scripts/window-dev-mode.sh off' EXIT
           sh scripts/window-hosted-hostsim-smoke.sh
-          rc=$?
-          exit $rc
 
   macos-real-skia:
     name: macOS real Skia release smoke
     runs-on: macos-latest
+    timeout-minutes: 45
     needs: catalog
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_macos_real_skia }}
     steps:
@@ -135,7 +144,8 @@ jobs:
 
   tui-pty-smoke:
     name: TUI real-PTY interaction smoke
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     needs: catalog
     if: ${{ github.event_name == 'schedule' || inputs.run_tui_pty_smoke }}
     steps:
@@ -160,3 +170,35 @@ jobs:
           name: tui-pty-interaction-smoke
           path: artifacts/smoke/tui-pty-smoke/
           if-no-files-found: warn
+
+  summary:
+    name: Runtime Gates summary
+    if: ${{ always() }}
+    needs:
+      - catalog
+      - web-runtime-presentation
+      - window-hosted-hostsim
+      - macos-real-skia
+      - tui-pty-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Write gate summary
+        shell: bash
+        run: |
+          {
+            echo "## MoUI Runtime Gates"
+            echo ""
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| Smoke gate catalog | ${{ needs['catalog'].result }} |"
+            echo "| Web runtime presentation | ${{ needs['web-runtime-presentation'].result }} |"
+            echo "| Window-hosted host-sim | ${{ needs['window-hosted-hostsim'].result }} |"
+            echo "| macOS real Skia | ${{ needs['macos-real-skia'].result }} |"
+            echo "| TUI real-PTY interaction | ${{ needs['tui-pty-smoke'].result }} |"
+            echo ""
+            echo "Portable gates run on ubuntu-24.04 so a macOS runner shortage cannot cancel them."
+            echo "The host-sim gate stays on macOS because the iOS backend stubs require an Apple ObjC++ toolchain."
+            echo ""
+            echo "A \`cancelled\` result means a runner was never allocated or a job timeout fired. Open that job's annotations for the last started step and its timeout."
+          } >> "$GITHUB_STEP_SUMMARY"

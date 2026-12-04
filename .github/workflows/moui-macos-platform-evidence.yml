@@ -38,11 +38,18 @@ on:
           - dynamic
           - auto
 
+permissions:
+  contents: read
+
+concurrency:
+  group: moui-macos-platform-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   macos-platform-evidence:
     name: macOS platform runtime evidence
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: moui_skia
@@ -68,49 +75,72 @@ jobs:
             release-skia-macos-static-
             release-skia-macos-
 
-      - name: Run macOS platform evidence (showcase + ime)
+      - name: Preflight and build Showcase
+        timeout-minutes: 30
         shell: bash
         env:
-          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider }}
-          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode }}
+          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider || 'release' }}
+          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode || 'static' }}
         run: |
-          # `inputs.*` are only populated on workflow_dispatch; scheduled
-          # runs default to the full smoke matrix instead of empty values
-          # that disable every smoke and fail the marker verification.
-          run_showcase="${{ inputs.run_showcase_smoke }}"
-          run_ime="${{ inputs.run_ime_smoke }}"
-          skia_provider="${{ inputs.skia_provider }}"
-          link_mode="${{ inputs.link_mode }}"
-          [[ -z "$run_showcase" ]] && run_showcase=true
-          [[ -z "$run_ime" ]] && run_ime=true
-          [[ -z "$skia_provider" ]] && skia_provider=release
-          [[ -z "$link_mode" ]] && link_mode=static
           log_dir="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos"
           mkdir -p "$log_dir"
-          args=(
-            --log-dir "$log_dir"
-            --skia-provider "$skia_provider"
-            --link-mode "$link_mode"
-          )
-          if [[ "$run_showcase" == "true" ]]; then
-            args+=(--run-showcase-smoke)
-          else
-            args+=(--no-showcase-smoke)
+          bash "$GITHUB_WORKSPACE/scripts/macos-platform-evidence.sh" \
+            --log-dir "$log_dir" \
+            --skia-provider "$MOUI_SKIA_SKIA_PROVIDER" \
+            --link-mode "$MOUI_SKIA_LINK_MODE" \
+            --no-showcase-smoke \
+            --no-ime-smoke
+
+      - name: Run Showcase first-frame smoke
+        if: ${{ always() }}
+        timeout-minutes: 15
+        shell: bash
+        env:
+          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider || 'release' }}
+          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode || 'static' }}
+        run: |
+          run_showcase="${{ inputs.run_showcase_smoke }}"
+          [[ -z "$run_showcase" ]] && run_showcase=true
+          if [[ "$run_showcase" != "true" ]]; then
+            echo "Showcase smoke disabled by workflow input"
+            exit 0
           fi
-          if [[ "$run_ime" == "true" ]]; then
-            args+=(--run-ime-smoke)
-          else
-            args+=(--no-ime-smoke)
+          bash "$GITHUB_WORKSPACE/scripts/macos-platform-evidence.sh" \
+            --log-dir "$GITHUB_WORKSPACE/artifacts/platform-evidence/macos" \
+            --skia-provider "$MOUI_SKIA_SKIA_PROVIDER" \
+            --link-mode "$MOUI_SKIA_LINK_MODE" \
+            --run-showcase-smoke \
+            --no-ime-smoke
+
+      - name: Run native IME runtime smoke
+        if: ${{ always() }}
+        timeout-minutes: 15
+        shell: bash
+        env:
+          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider || 'release' }}
+          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode || 'static' }}
+        run: |
+          run_ime="${{ inputs.run_ime_smoke }}"
+          [[ -z "$run_ime" ]] && run_ime=true
+          if [[ "$run_ime" != "true" ]]; then
+            echo "IME smoke disabled by workflow input"
+            exit 0
           fi
-          bash "$GITHUB_WORKSPACE/scripts/macos-platform-evidence.sh" "${args[@]}"
+          bash "$GITHUB_WORKSPACE/scripts/macos-platform-evidence.sh" \
+            --log-dir "$GITHUB_WORKSPACE/artifacts/platform-evidence/macos" \
+            --skia-provider "$MOUI_SKIA_SKIA_PROVIDER" \
+            --link-mode "$MOUI_SKIA_LINK_MODE" \
+            --no-showcase-smoke \
+            --run-ime-smoke
 
       - name: Run macOS hot reload smoke
         if: ${{ always() && inputs.run_hot_reload_smoke == true }}
+        timeout-minutes: 20
         working-directory: ${{ github.workspace }}
         shell: bash
         env:
-          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider }}
-          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode }}
+          MOUI_SKIA_SKIA_PROVIDER: ${{ inputs.skia_provider || 'release' }}
+          MOUI_SKIA_LINK_MODE: ${{ inputs.link_mode || 'static' }}
           MOUI_HOT_SMOKE_TIMEOUT: 600
         run: |
           bash scripts/macos-hot-reload-smoke.sh --run
@@ -126,22 +156,50 @@ jobs:
       - name: Verify evidence markers
         if: ${{ always() }}
         shell: bash
+        working-directory: ${{ github.workspace }}
         run: |
-          summary="passed"
+          run_showcase="${{ inputs.run_showcase_smoke }}"
+          run_ime="${{ inputs.run_ime_smoke }}"
+          [[ -z "$run_showcase" ]] && run_showcase=true
+          [[ -z "$run_ime" ]] && run_ime=true
+
+          showcase_summary="skipped"
           showcase_log="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/showcase-macos-skia-first-frame.log"
-          if [[ -f "$showcase_log" ]]; then
-            if grep -Fq "macOS renderer presented first frame; exiting by request; title=MoUI Showcase" "$showcase_log"; then
-              echo "Showcase first-frame marker: passed"
-            else
-              echo "Showcase first-frame marker: FAILED"
-              summary="failed"
+          if [[ "$run_showcase" == "true" ]]; then
+            showcase_summary="failed"
+            if [[ -f "$showcase_log" ]] &&
+              grep -Fq "macOS renderer presented first frame; exiting by request; title=MoUI Showcase" "$showcase_log"; then
+              showcase_summary="passed"
             fi
-          else
-            echo "Showcase log not found: $showcase_log"
-            summary="failed"
+            echo "Showcase first-frame marker: $showcase_summary"
           fi
-          echo "summary=$summary" >> "$GITHUB_ENV"
-          echo "macOS platform evidence summary: $summary"
+
+          ime_summary="skipped"
+          ime_log="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/ime-showcase-runtime.log"
+          if [[ "$run_ime" == "true" ]]; then
+            ime_markers=0
+            if [[ -f "$ime_log" ]]; then
+              for marker in NSTextInputClient appkit-setMarkedText appkit-firstRectForCharacterRange appkit-insertText; do
+                if grep -q "$marker" "$ime_log"; then
+                  ime_markers=$((ime_markers + 1))
+                fi
+              done
+            fi
+            if [[ "$ime_markers" -eq 4 ]]; then
+              ime_summary="passed"
+            else
+              ime_summary="failed"
+            fi
+            echo "IME runtime markers: $ime_summary ($ime_markers/4)"
+          fi
+
+          echo "summary=$showcase_summary" >> "$GITHUB_ENV"
+          echo "ime_summary=$ime_summary" >> "$GITHUB_ENV"
+          echo "macOS platform evidence summary: showcase=$showcase_summary ime=$ime_summary"
+          if [[ "$showcase_summary" == "failed" || "$ime_summary" == "failed" ]]; then
+            echo "macOS platform evidence marker verification failed" >&2
+            exit 1
+          fi
 
       - name: Upload macOS platform evidence artifacts
         if: ${{ always() }}
@@ -155,14 +213,18 @@ jobs:
       - name: Write workflow summary
         if: ${{ always() }}
         shell: bash
+        working-directory: ${{ github.workspace }}
         run: |
           {
             echo "## macOS Platform Evidence"
             echo ""
             echo "- Artifact: moui-macos-platform-evidence"
-            echo "- Showcase first-frame: $([[ "${summary:-failed}" == "passed" ]] && echo 'passed' || echo 'failed')"
-            echo "- Skia provider: ${{ inputs.skia_provider }}"
-            echo "- Skia link mode: ${{ inputs.link_mode }}"
+            echo "- Showcase first-frame: ${summary:-failed}"
+            echo "- IME runtime markers: ${ime_summary:-failed}"
+            echo "- Skia provider: ${{ inputs.skia_provider || 'release' }}"
+            echo "- Skia link mode: ${{ inputs.link_mode || 'static' }}"
+            echo ""
+            echo "Steps are split and individually timed so one slow phase cannot cancel the whole 90-minute job before the other evidence is written."
             echo ""
             echo "### Logs"
             echo "- Preflight: artifacts/platform-evidence/macos/macos-platform-evidence-preflight.log"

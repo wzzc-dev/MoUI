@@ -735,39 +735,26 @@ as the `moui-agent-mcp-protocol-smoke` artifact.
 ### Terminal PTY interaction smoke
 
 `smoke/gates.json` carries `tui.pty-interaction-smoke` (nightly tier,
-`mode: run`): it spawns the `examples/counter/terminal`
-and `examples/tui_layers/terminal` native executables inside a real POSIX PTY,
-drives keys and SGR mouse sequences through the slave side, and decodes the ANSI
-byte stream back into a cell grid (100x30 baseline; some cases start narrower or
-resize mid-session). Assertions land on that grid — what a terminal actually
-displays — instead of on byte counts or
-renderer internals, so focus traversal, bordered-list selection, tree folding,
-keypress-without-submit, click/wheel, and resize reflow without ghosting are all
-proven end-to-end. `tui_layers` adds the three proofs the static split demo
-cannot carry: a text field focused by clicking its own cell and then filtered one
-keystroke at a time, a visibility marker read back after a click, and a wheel that
-moves only the hovered pane.
+`mode: run`): it drives the Counter and `tui_layers` terminal entries in a real
+POSIX PTY and decodes ANSI into a 100x30 cell grid. Assertions cover focus,
+selection, tree folding, submit/click/wheel, resize reflow, and the `tui_layers`
+click-focused text input, visibility, and hovered-pane wheel proofs.
 
 ```sh
 sh scripts/tui-pty-smoke.sh
 ```
 
-The suite skips a case when the `MOUI_TUI_*_BIN` variable it needs is unset,
-because a plain `moon test` must not depend on a built artifact. That skip would
-be a false pass here, so the script builds all three entrypoints, verifies each
-executable exists (a missing binary is exit 1), sets
-`TERM`, and points `MOUI_TUI_SMOKE_LOG` at `artifacts/smoke/tui-pty-smoke/`
-(raw bytes are written on failure only). Frame completeness is content-anchored:
-each case waits for the needle that proves its frame landed (`await_frame`) or,
-for attrs-only repaints with no new text, for the first reply bytes
-(`await_reply`), then flushes with a short confirmation window. The quiet window
-is no longer the completion criterion, which is what made the gate safe to
-automate (tui-hardening H3). Sessions remain serialized under one mutex so CPU
-starvation cannot extend the confirmation window into a red.
+The suite skips a case only when its `MOUI_TUI_*_BIN` is unset, so the script
+builds all three entrypoints, verifies each binary exists, sets `TERM`, and
+points `MOUI_TUI_SMOKE_LOG` at `artifacts/smoke/tui-pty-smoke/` (raw bytes on
+failure only). Completion is content-anchored: each case waits for its frame
+needle (`await_frame`) or first reply bytes (`await_reply`), then flushes a short
+confirmation window. Sessions stay serialized under one mutex so CPU starvation
+cannot turn that window red (tui-hardening H3).
 
 The gate runs unattended in CI: `.github/workflows/moui-runtime-gates.yml`
 executes `node scripts/smoke-gate.mjs --suite tui.pty-interaction-smoke --run`
-on the nightly schedule and on manual dispatch, on macos-latest, and uploads the
+on the nightly schedule and on manual dispatch, on ubuntu-24.04, and uploads the
 raw-stream artifact on failure. The catalog command is `mode: run`; developers
 can still run `sh scripts/tui-pty-smoke.sh` directly for local reproduction.
 
@@ -785,14 +772,12 @@ with the new shared label; a compile error keeps generation 3 live; fixing it
 recovers as generation 4 with state intact (Linux also asserts
 `reload-old ... images=1`).
 
-Run `scripts/linux-hot-reload-smoke.sh --run` or
-`scripts/macos-hot-reload-smoke.sh --run`. The macOS gate also runs hosted:
-`gh workflow run moui-macos-platform-evidence.yml -f run_hot_reload_smoke=true`,
-which is the evidence path. Linux runs under Xvfb when `DISPLAY` is unset and
-writes `artifacts/linux-hot-reload/smoke.log`; macOS writes
-`artifacts/macos-hot-reload/smoke.log`. Both use an `EXIT` trap, require
-`node`/`moon`/`cc` plus platform Skia/GLib, and are path-triggered; the macOS
-smoke's four swaps stay inside the 32-swap re-exec budget.
+Run `scripts/linux-hot-reload-smoke.sh --run` or `scripts/macos-hot-reload-smoke.sh
+--run`; the macOS hosted path is `gh workflow run moui-macos-platform-evidence.yml
+-f run_hot_reload_smoke=true`. Linux falls back to Xvfb when `DISPLAY` is unset.
+Logs land under `artifacts/{linux,macos}-hot-reload/`, both scripts use an `EXIT`
+trap, the macOS four swaps stay inside the 32-swap re-exec budget, and the
+macOS workflow times preflight, showcase, IME, and hot reload as separate steps.
 
 The platform-state bridge is covered without a live display: `moon test
 moui_devhost/protocol moui_devhost/host moui_devhost/plugin` covers codec
@@ -867,22 +852,28 @@ directory. The windowed invocation stays a manual matching-host gate;
 hot smoke, matching Linux. Hosted offscreen evidence does not establish
 windowed presentation claims (ADR 0075).
 
+### Windows GPU resize smoke
+
+`smoke/gates.json` carries `windows.gpu-resize` as a matching-host release gate:
+`scripts/windows-gpu-resize-smoke.ps1 -Run` fails on unchanged width, process
+exit, CPU-presenter fallback, or `DXGI_ERROR_INVALID_CALL`; hosted `windows-2022`
+is Session 0. Log: `artifacts/platform-evidence/windows/gpu-resize-status.log`.
+
 ### Embedded runtime backends
 
 Android, iOS, and HarmonyOS all use `wzzc-dev/window` `HostCmd` → `EventLoop`
-→ `ApplicationHandler` → MoUI `*EmbeddedRuntimeBackend`. Run the portable host-sim
-gate after changing an embedded-runtime template, entrypoint, or backend:
+→ `ApplicationHandler` → MoUI `*EmbeddedRuntimeBackend`. Run the host-sim gate
+after changing an embedded-runtime template, entrypoint, or backend:
 
 ```sh
 sh scripts/window-hosted-hostsim-smoke.sh
 ```
 
 It covers the three window host simulators, the MoUI backend packages, and the
-Counter embedded-runtime entrypoints. It runs nightly in CI as the
-`window-hosted-hostsim` job of `moui-runtime-gates.yml` (dev mode is enabled for
-the run and disabled afterwards, so the check never leaves an editable `window`
-workspace behind). `--fallback-skia` builds remain packaging-only
-diagnostics and cannot establish a presenter or runtime claim.
+Counter entrypoints. The nightly `window-hosted-hostsim` job runs on macOS
+because the iOS/HarmonyOS native stubs need its C++/ObjC++ toolchain; dev mode
+is enabled and removed around the run. `--fallback-skia` remains packaging-only
+diagnostics.
 
 For a connected matching target, build and run one platform at a time, then
 record the generated window-hosted verification manifest:
@@ -923,9 +914,9 @@ The catalog check is part of the daily profile; real browser/platform
 smoke remains opt-in. `scripts/smoke-gate.mjs` is the unified runner for suites
 selected from the catalog; it defaults to dry-run and requires `--allow-manual`
 before running commands marked manual. The scheduled/manual
-`.github/workflows/moui-runtime-gates.yml` workflow is the CI entrypoint
-for the Web runtime presentation nightly smoke and the manual macOS real Skia
-release smoke.
+`.github/workflows/moui-runtime-gates.yml` is the CI entrypoint: Catalog, Web,
+and TUI run on `ubuntu-24.04`; host-sim and real Skia use macOS. Jobs carry
+`timeout-minutes`, non-cancelling concurrency, and report `cancelled` runners.
 
 The Web script builds Showcase, serves the repository, records a Chrome/CDP
 browser-session manifest under `artifacts/smoke/web-runtime-presentation/`, and

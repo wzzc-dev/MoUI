@@ -37,6 +37,13 @@
           ]
         },
         {
+          "name": "skia zip extraction regression",
+          "argv": [
+            "bash",
+            "moui_skia/scripts/tests/fetch-release-skia-extract.sh"
+          ]
+        },
+        {
           "name": "skia stub fingerprint test",
           "argv": [
             "bash",

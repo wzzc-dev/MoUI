@@ -16,9 +16,11 @@ fn ElementNode::resolve_cursor_at(
   self : ElementNode,
   point : Point,
   render : RenderNode,
+  stats : RenderStats,
   node_to_screen~ : Transform2D = Transform2D::identity(),
   clip~ : Rect? = None,
 ) -> @core.CursorStyle? {
+  stats.cursor_resolve_visit_count = stats.cursor_resolve_visit_count + 1
   let own_screen_frame = render.screen_frame(node_to_screen)
   let child_clip : Rect? = if render.clips_children {
     Some(runtime_clip_intersection(clip, own_screen_frame))
@@ -40,23 +42,27 @@ fn ElementNode::resolve_cursor_at(
         let child_to_screen = render.child_to_screen(
           node_to_screen, child_render,
         )
-        let overlay_hit = (
-            child_render.is_overlay_child &&
-            runtime_point_hits_frame(
-              point,
-              child_render.screen_frame(child_to_screen),
-              None,
-            )
-          ) ||
+        let child_hits_overlay_frame = child_render.is_overlay_child &&
+          runtime_point_hits_frame(
+            point,
+            child_render.screen_frame(child_to_screen),
+            None,
+          )
+        let overlay_hit = if child_hits_overlay_frame {
+          true
+        } else {
+          stats.cursor_overlay_scan_count = stats.cursor_overlay_scan_count + 1
           child_render.subtree_overlay_contains_in_screen(
             point, child_to_screen,
           )
+        }
         if overlay_hit {
           is_overlay_owner[overlay_index] = true
           match
             self.children[overlay_index].resolve_cursor_at(
               point,
               child_render,
+              stats,
               node_to_screen=child_to_screen,
               clip=None,
             ) {
@@ -90,6 +96,7 @@ fn ElementNode::resolve_cursor_at(
             self.children[index].resolve_cursor_at(
               point,
               child_render,
+              stats,
               node_to_screen=child_to_screen,
               clip=child_clip,
             ) {
@@ -126,7 +133,12 @@ fn RuntimeState::resolve_cursor_at(
   if !inside {
     return @core.CursorStyle::Default
   }
-  match self.element_tree.root.resolve_cursor_at(point, self.render_tree.root) {
+  match
+    self.element_tree.root.resolve_cursor_at(
+      point,
+      self.render_tree.root,
+      self.stats,
+    ) {
     Some(style) => style
     None => @core.CursorStyle::Default
   }
