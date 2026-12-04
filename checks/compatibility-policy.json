@@ -3,10 +3,10 @@
   "currentReleaseLine": "0.10.x",
   "versioning": {
     "scheme": "semver",
-    "patch": "post-1.0: bug fixes and documentation only; pre-1.0 (current 0.x): fixes, documentation, and any API change, provided the release ships an upgrade note with a migration example",
+    "patch": "post-1.0: bug fixes and documentation only; pre-1.0 (current 0.x): fixes, documentation, and additive public API only; a frozen declaration may not be removed or changed in a patch",
     "minor": "backward-compatible app API additions",
     "major": "breaking API, package, or wire-contract changes",
-    "pre1Policy": "0.x minor releases may still contain breaking changes; 0.x patch releases may change the API too, provided the same release ships an upgrade note with a migration example; 1.0.0 restores the strict post-1.0 rules"
+    "pre1Policy": "0.x is a preview line: the freeze manifest is enforced in every PR, additive declarations may land in a patch with a refreshed manifest and release note, and removing or changing a frozen declaration requires the next minor line plus a release note with a migration example; 1.0.0 restores the strict post-1.0 rules"
   },
   "deprecation": {
     "minimumNoticeReleases": 2,
@@ -17,12 +17,20 @@
   "apiTiers": {
     "stable": ["moui", "moui/views", "moui/geometry", "moui/graphics", "moui/animation", "moui/text", "moui/state"],
     "integration": ["moui/backend", "moui/render", "moui/runtime"],
+    "advanced": ["moui/core"],
     "diagnostic": [
       "moui_wgpu_renderer",
       "moui_metal_renderer",
       "moui_sun_renderer",
       "moui_theme"
     ]
+  },
+  "apiFreeze": {
+    "manifest": "checks/api-freeze.json",
+    "command": "node scripts/validate-api-freeze.mjs",
+    "coverage": "entry package of every stable, integration, and advanced tier root",
+    "approval": "refreshing the manifest is the approval record; additive changes need a release note, breaking changes need the next line and a migration note",
+    "exception": "security or legal removal may shorten the deprecation window with an ADR recorded as adr:docs/decisions/<file>.md"
   },
   "consumerGate": {
     "command": "node scripts/external-consumer-ci.mjs --source package --profile base",

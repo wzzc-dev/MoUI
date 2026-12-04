@@ -202,7 +202,7 @@ fn file_budgets() -> Array[FileBudget] {
       path: "tools/moui/validate_maintenance_baseline/moonbit_tool_wrapper_budget.mbt",
       // The wrapper catalog itself carries a ratchet; doc-budget and tool-test
       // coverage wrappers are registered here like every other MoonBit tool.
-      max_lines: 159,
+      max_lines: 160,
     },
     {
       path: "tools/moui/validate_maintenance_baseline/repo_scan_helpers.mbt",

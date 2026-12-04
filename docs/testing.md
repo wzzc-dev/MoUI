@@ -506,7 +506,10 @@ sh scripts/window-hosted-hostsim-smoke.sh
 
 Use `moon test moui_wgpu_renderer --target native` only for the native WGPU
 diagnostic route. Use `moon fmt` before handoff. Run `moon info` and review
-`pkg.generated.mbti` diffs after public API changes.
+`pkg.generated.mbti` diffs after public API changes, then run
+`node scripts/validate-api-freeze.mjs`; refreshing `checks/api-freeze.json` is
+the approval record and needs a release note (and the next line for removals or
+signature changes).
 
 When splitting oversized implementation or test files, reducing source-level
 `pub(all)`, shrinking the root facade, or changing MoonBit-backed validator

@@ -251,6 +251,11 @@ sh scripts/check.sh --profile pr
 moon test examples/showcase/app --target native
 ```
 
+Public API changes also run through the freeze gate
+(`node scripts/validate-api-freeze.mjs`); additions need a refreshed manifest
+and release note, and removals or signature changes need the next line and a
+migration note. See the [compatibility policy](docs/compatibility-policy.md).
+
 China mirror: `git clone https://gitcode.com/wzzc/MoUI.git`.
 Setup details, optional submodules, the `window/` workflow, and the full gate
 catalog live in [Development](docs/development.md) and

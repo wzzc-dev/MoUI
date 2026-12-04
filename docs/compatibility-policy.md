@@ -7,18 +7,35 @@ explains how package consumers should use it.
 
 ## Versioning
 
-MoUI uses SemVer for published modules, in two stages. From `1.0.0` on, patch
-releases contain fixes and docs only, minor releases add backward-compatible
-app APIs, and major releases may change public APIs, package boundaries, or
-host wire contracts. Before `1.0.0` — the current `0.x` line — the rules are
-looser: a release may change public APIs, breaking ones included, as long as
-that same release ships an upgrade note with a migration example. The
-allowance covers patches as well as minors while the line is pre-1.0.
+MoUI uses SemVer for published modules, in two stages. `0.x` is a preview line:
+`stable` below means tested, documented, and maintained by an example, not a
+promise that any declaration survives any release. `1.0.0` is the first line
+that carries the strict promise: patch releases contain fixes and docs only,
+minor releases add backward-compatible app APIs, and major releases may change
+public APIs, package boundaries, or host wire contracts.
 
-A breaking change needs no separate exception ledger: the upgrade note is the
-ledger. `checks/compatibility-policy.json` records the two-stage reading in
-`versioning.patch` and `versioning.pre1Policy`, and `1.0.0` restores the strict
-post-1.0 rules.
+The frozen public surface is enforced now, not at 1.0.
+`checks/api-freeze.json` records one canonical declaration per public symbol in
+the entry package of every `stable`, `integration`, and `advanced` tier root:
+`moui`, the domain facades, `moui/views`, `moui/backend`, `moui/render`,
+`moui/runtime`, and `moui/core` for `ViewNode`. Every PR runs
+`node scripts/validate-api-freeze.mjs`; an unrecorded addition, signature
+change, or removal fails. Refreshing the manifest is the approval record, and
+the PR diff shows the exact declarations that changed:
+
+- additive change: allowed in a patch, with the refreshed manifest and a
+  release note that names the new API
+  (`node scripts/validate-api-freeze.mjs --write --release-note <path>`);
+- removal or signature change: requires the next minor line before `1.0.0`
+  (`0.10.x` -> `0.11.0`) or the next major after `1.0.0`, plus a release note
+  with a migration example (`--release <version>`);
+- security or legal exception: a shorter deprecation window needs an ADR,
+  passed as `--exception adr:docs/decisions/<file>.md`.
+
+`checks/compatibility-policy.json` records the same reading in `versioning`
+and `apiFreeze`. The freeze covers module entry packages; integration
+subpackages remain governed by their host contracts and the generated-interface
+drift gate.
 
 ## 0.10.x Line
 

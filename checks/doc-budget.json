@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Documentation line budget for the main repository. Counts Markdown lines under docs/ only; the generated website mirror (website/web_wasm/docs) and memories/repo are outside the roots, so they never inflate the number a contributor has to cut.",
-  "maxLines": 41800,
-  "note": "Raised from 41625 to 41800 for the 0.10.7 release note: the note covers the scaffold pins, agent CLI, module migration, and verification, bringing the measured total to 41800 lines, so the ceiling moves to that 25-line quantum.",
+  "maxLines": 41975,
+  "note": "Raised from 41800 to 41975 for the API freeze ADR, plan, and compatibility docs: the measured total is 41954 lines after the freeze policy lands, so the ceiling moves to the next 25-line quantum.",
   "roots": [
     "docs"
   ],
