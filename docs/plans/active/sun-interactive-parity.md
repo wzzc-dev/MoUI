@@ -49,9 +49,12 @@ anchor, surrounding text, composition visual, commit+delete, cursor update,
 scroll anchor, scale-DPR anchor, resize anchor: **all pass on both routes**
 after the fixes, including the bounded direct phase-0 pump that prevents the
 post-present redraw deadlock. The CI platform-evidence IME step now builds and
-runs `macos_skia_ime_smoke` and validates all eight markers; the old
-`MOUI_MACOS_NATIVE_IME_EVIDENCE=1` Showcase command was removed because no code
-read it.
+runs `macos_skia_ime_smoke` and validates all eight markers; run 47358736941
+(2026-12-04) passed the Showcase first frame plus 8/8 IME markers on a hosted
+macOS window server. The old `MOUI_MACOS_NATIVE_IME_EVIDENCE=1` Showcase command
+was removed because no code read it. The fixture composes `@render_skia.raster`,
+so the run does not assert the Showcase `skia-hybrid` / `metal-gpu` product
+route.
 
 ### Synthetic drag smoke (40 pointer moves, heavy page)
 
