@@ -67,7 +67,10 @@ for arg in "$@"; do
 done
 exec tar "$@"
 '@
-    Set-Content -LiteralPath $fakeTar -Value $fakeTarSource
+    # The here-string inherits this file's CRLF line endings, which breaks the
+    # fake tar shebang on Linux (`bash\r`). Normalize before writing.
+    $fakeTarSource = $fakeTarSource -replace "\r\n", "\n"
+    [System.IO.File]::WriteAllText($fakeTar, $fakeTarSource, [System.Text.UTF8Encoding]::new($false))
     & chmod +x $fakeTar
 
     $env:PATH = "$fakeBin$([System.IO.Path]::PathSeparator)$env:PATH"
