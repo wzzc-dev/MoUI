@@ -763,9 +763,12 @@ function Expand-ZipArchive {
     try {
       $relativeDestination = $destinationPath
       try {
-        $relativeDestination = (Resolve-Path -LiteralPath $destinationPath -Relative -ErrorAction Stop).Path
+        $relativeDestination = [System.IO.Path]::GetRelativePath($archiveDirectory, $destinationPath)
       } catch {
         [Console]::Error.WriteLine("could not resolve $destinationPath relative to $archiveDirectory; passing the absolute directory to tar -C")
+      }
+      if ([string]::IsNullOrWhiteSpace($relativeDestination)) {
+        $relativeDestination = $destinationPath
       }
       & $tar.Source -xf $archiveLeaf -C $relativeDestination
       if ($LASTEXITCODE -eq 0) {
@@ -782,6 +785,9 @@ function Expand-ZipArchive {
 
   try {
     Expand-Archive -LiteralPath $archivePath -DestinationPath $destinationPath -Force -ErrorAction Stop
+    # A failed tar.exe attempt leaves LASTEXITCODE set; clear it so a successful
+    # fallback does not turn the caller's final process status into a failure.
+    $global:LASTEXITCODE = 0
     return
   } catch {
     [Console]::Error.WriteLine("Expand-Archive could not extract $archivePath ($($_.Exception.Message)); falling back to System.IO.Compression.ZipFile")
@@ -793,6 +799,7 @@ function Expand-ZipArchive {
   Remove-Item -LiteralPath $destinationPath -Recurse -Force
   New-Item -ItemType Directory -Force -Path $destinationPath | Out-Null
   [System.IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $destinationPath)
+  $global:LASTEXITCODE = 0
 }
 
 function Get-Sha256Hex {

@@ -104,6 +104,10 @@ exec tar "$@"
   }
 
   Write-Host "fetch-release-skia extraction regression: ok"
+  # The fallback path deliberately runs a failing fake tar.exe. PowerShell
+  # keeps that native exit status in LASTEXITCODE, so make the regression's
+  # own success explicit instead of inheriting it.
+  exit 0
 } finally {
   Remove-Item -LiteralPath $workRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
