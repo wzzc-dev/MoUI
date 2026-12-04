@@ -46,6 +46,11 @@ jobs:
         shell: bash
         run: ../scripts/ci-moon-update.sh
 
+      - name: Run Skia zip extraction regression
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE/moui_skia/scripts/tests/fetch-release-skia-extract.ps1"
+
       - name: Run Windows Showcase platform evidence
         shell: pwsh
         env:

@@ -22,7 +22,9 @@ Options:
   --link-mode static|dynamic|auto
                           Skia link mode. Default: static.
   --run-showcase-smoke    Run the Showcase first-frame smoke (default: on).
+  --no-showcase-smoke     Skip the Showcase first-frame smoke.
   --run-ime-smoke         Run the Showcase native IME runtime smoke (default: on).
+  --no-ime-smoke          Skip the Showcase native IME runtime smoke.
   --dry-run-config        Print resolved paths and exit without building.
   -h, --help              Show this help.
 
@@ -67,6 +69,21 @@ preflight_log="$resolved_log_dir/macos-platform-evidence-preflight.log"
 summary_log="$resolved_log_dir/macos-platform-evidence-summary.log"
 
 mkdir -p "$resolved_log_dir"
+
+terminate_process_tree() {
+  local pid="$1"
+  local children
+  children="$(pgrep -P "$pid" 2>/dev/null || true)"
+  for child in $children; do
+    kill -TERM "$child" 2>/dev/null || true
+  done
+  kill -TERM "$pid" 2>/dev/null || true
+  sleep 2
+  for child in $children; do
+    kill -KILL "$child" 2>/dev/null || true
+  done
+  kill -KILL "$pid" 2>/dev/null || true
+}
 
 echo "macOS platform evidence run:
   log_dir=$resolved_log_dir
@@ -165,12 +182,15 @@ if [[ $run_showcase -eq 1 ]]; then
     sleep 60
     if kill -0 "$showcase_pid" 2>/dev/null; then
       echo "Showcase first-frame smoke timed out after 60s" >> "$showcase_log"
-      kill "$showcase_pid" 2>/dev/null
+      terminate_process_tree "$showcase_pid"
     fi
   ) &
   watchdog_pid=$!
-  wait "$showcase_pid"
-  showcase_status=$?
+  if wait "$showcase_pid"; then
+    showcase_status=0
+  else
+    showcase_status=$?
+  fi
   kill "$watchdog_pid" 2>/dev/null || true
   wait "$watchdog_pid" 2>/dev/null || true
 
@@ -199,12 +219,15 @@ if [[ $run_ime -eq 1 ]]; then
     sleep 60
     if kill -0 "$ime_pid" 2>/dev/null; then
       echo "Showcase IME smoke timed out after 60s" >> "$ime_log"
-      kill "$ime_pid" 2>/dev/null
+      terminate_process_tree "$ime_pid"
     fi
   ) &
   ime_watchdog=$!
-  wait "$ime_pid"
-  ime_status=$?
+  if wait "$ime_pid"; then
+    ime_status=0
+  else
+    ime_status=$?
+  fi
   kill "$ime_watchdog" 2>/dev/null || true
   wait "$ime_watchdog" 2>/dev/null || true
 

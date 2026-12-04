@@ -74,7 +74,7 @@
       "id": "web.runtime-presentation",
       "tier": "nightly",
       "kind": "browser-runtime-smoke",
-      "host": "macos-latest",
+      "host": "ubuntu-24.04",
       "purpose": "Record and validate a real browser WebGPU/wasm/canvas/input/pixel presentation session.",
       "defaultDevCheck": false,
       "commands": [
@@ -289,8 +289,8 @@
       "id": "mobile.window-hosted-hostsim",
       "tier": "nightly",
       "kind": "window-hosted-hostsim",
-      "host": "any",
-      "purpose": "Validate the Android, iOS, and HarmonyOS HostCmd/EventLoop adapters without requiring an emulator.",
+      "host": "macos-latest",
+      "purpose": "Validate the Android, iOS, and HarmonyOS HostCmd/EventLoop adapters without requiring an emulator. The embedded native stubs need a macOS C++/ObjC++ toolchain.",
       "defaultDevCheck": false,
       "commands": [
         {
@@ -377,11 +377,49 @@
       ]
     },
     {
+      "id": "windows.gpu-resize",
+      "tier": "release",
+      "kind": "matching-host-gpu-resize-smoke",
+      "host": "matching-host",
+      "purpose": "Drive an interactive bottom-right border drag on the GPU-presented Windows Showcase and assert the window width changes without falling back to the CPU presenter or hitting DXGI_ERROR_INVALID_CALL. Hosted windows-2022 is Session 0; run this on an interactive matching host.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "powershell",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "scripts/windows-gpu-resize-smoke.ps1",
+            "-Run"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-windows-platform-evidence.yml",
+        "gate": "matching-host-manual"
+      },
+      "docs": [
+        "docs/testing.md",
+        "docs/plans/active/runtime-gates-recovery.md",
+        "docs/plans/active/window-cross-platform-parity.md"
+      ],
+      "artifacts": [
+        "artifacts/platform-evidence/windows/gpu-resize-status.log",
+        "artifacts/platform-evidence/windows/gpu-resize-showcase.log"
+      ]
+    },
+    {
       "id": "tui.pty-interaction-smoke",
       "tier": "nightly",
       "kind": "real-terminal-interaction-smoke",
       "host": "any",
-      "purpose": "Drive the native terminal entries of examples/tui_layers and examples/counter inside a real POSIX PTY and decode their ANSI byte streams back into a cell grid, so focus traversal, bordered-list selection, file-tree folding, keypress-without-submit, mouse click and wheel, resize reflow with no ghosting, and theme-to-ANSI color delivery are asserted against what a terminal actually displays instead of against renderer internals. tui_layers is the single two-pane acceptance app since tui-hardening H5 (it absorbed the split demo's startup-clip, single-rebuild and pane-cycling assertions); counter carries the label-row-is-click-row invariant that only a button whose label is the control can show. Frame completeness is content-anchored (each case waits for the needle that proves its frame landed, then a short confirmation flush), so the suite runs unattended: the nightly MoUI Runtime Gates workflow executes it on macos-latest.",
+      "purpose": "Drive the native terminal entries of examples/tui_layers and examples/counter inside a real POSIX PTY and decode their ANSI byte streams back into a cell grid, so focus traversal, bordered-list selection, file-tree folding, keypress-without-submit, mouse click and wheel, resize reflow with no ghosting, and theme-to-ANSI color delivery are asserted against what a terminal actually displays instead of against renderer internals. tui_layers is the single two-pane acceptance app since tui-hardening H5 (it absorbed the split demo's startup-clip, single-rebuild and pane-cycling assertions); counter carries the label-row-is-click-row invariant that only a button whose label is the control can show. Frame completeness is content-anchored (each case waits for the needle that proves its frame landed, then a short confirmation flush), so the suite runs unattended: the nightly MoUI Runtime Gates workflow executes it on ubuntu-24.04.",
       "defaultDevCheck": false,
       "commands": [
         {

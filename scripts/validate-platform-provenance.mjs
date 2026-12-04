@@ -19,6 +19,7 @@ const PROVENANCE_STATUSES = new Set([
   "pending",
   "unverified",
 ]);
+const ATTEMPT_STATUSES = new Set(["passed", "failed", "cancelled"]);
 
 // The product route for each platform. These ids and route labels come from
 // checks/platform-matrix.json, checks/portfolio-governance.json, and the
@@ -173,6 +174,71 @@ const validateProvenance = (record, label, errors) => {
   ) {
     errors.push(
       `${label}: sourceBuild.verifiedOn must match evidenceProvenance.verifiedOn`,
+    );
+  }
+};
+
+const validateLatestAttempt = (record, label, errors) => {
+  const attempt = record.latestAttempt;
+  if (attempt == null) return;
+  if (typeof attempt !== "object" || Array.isArray(attempt)) {
+    errors.push(`${label}.latestAttempt must be an object`);
+    return;
+  }
+  if (!PROVENANCE_KINDS.has(attempt.kind)) {
+    errors.push(
+      `${label}.latestAttempt.kind must be one of ${[...PROVENANCE_KINDS].join(", ")}`,
+    );
+  }
+  if (!ATTEMPT_STATUSES.has(attempt.status)) {
+    errors.push(
+      `${label}.latestAttempt.status must be one of ${[...ATTEMPT_STATUSES].join(", ")}`,
+    );
+  }
+  if (!isIsoDate(attempt.verifiedOn)) {
+    errors.push(
+      `${label}.latestAttempt.verifiedOn must be a real ISO date (YYYY-MM-DD)`,
+    );
+  }
+  if (!isNonEmptyString(attempt.artifact)) {
+    errors.push(`${label}.latestAttempt.artifact must not be empty`);
+  }
+  if (attempt.kind === "github-actions") {
+    if (!/^\d+$/.test(String(attempt.runId ?? ""))) {
+      errors.push(
+        `${label}.latestAttempt.runId must be a numeric GitHub Actions run id`,
+      );
+    }
+    if (!isNonEmptyString(attempt.workflow)) {
+      errors.push(`${label}.latestAttempt.workflow must not be empty`);
+    }
+    if (
+      !isNonEmptyString(attempt.url) ||
+      !attempt.url.includes(`/actions/runs/${attempt.runId}`)
+    ) {
+      errors.push(
+        `${label}.latestAttempt.url must point at run ${attempt.runId}`,
+      );
+    }
+    if (!/^[0-9a-f]{7,40}$/.test(String(attempt.headSha ?? ""))) {
+      errors.push(
+        `${label}.latestAttempt.headSha must be a 7-40 character git sha`,
+      );
+    }
+  }
+  const provenance = record.evidenceProvenance;
+  if (
+    isIsoDate(provenance?.verifiedOn) &&
+    isIsoDate(attempt.verifiedOn) &&
+    attempt.verifiedOn < provenance.verifiedOn
+  ) {
+    errors.push(
+      `${label}.latestAttempt.verifiedOn must not predate evidenceProvenance.verifiedOn`,
+    );
+  }
+  if (attempt.status !== "passed" && record.runtimeL3?.status === "passed") {
+    errors.push(
+      `${label}: a later ${attempt.status} attempt cannot keep runtimeL3=passed; record the failed runtime state`,
     );
   }
 };
@@ -345,6 +411,7 @@ export const validateRepository = repoRoot => {
     }
 
     validateProvenance(record, label, errors);
+    validateLatestAttempt(record, label, errors);
     validateStaleness(record, label, errors);
   }
 

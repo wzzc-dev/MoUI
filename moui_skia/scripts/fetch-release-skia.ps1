@@ -746,17 +746,60 @@ function Download-Artifact {
 function Expand-ZipArchive {
   param([Parameter(Mandatory = $true)][string] $Archive, [Parameter(Mandatory = $true)][string] $Destination)
   New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-  # Windows runners ship bsdtar; prefer it over Expand-Archive, whose
-  # ExtractToDirectory overload breaks on some PowerShell/.NET image updates.
+  $archivePath = (Resolve-Path -LiteralPath $Archive -ErrorAction Stop).Path
+  $destinationPath = (Resolve-Path -LiteralPath $Destination -ErrorAction Stop).Path
+
+  # Windows runners ship bsdtar. It is the fastest extractor, but bsdtar reads
+  # an absolute archive path such as C:\cache\Skia.zip as a remote archive
+  # ("C" host), which is the exit-128 failure seen on the Windows showcase
+  # evidence runs. Invoke it from the archive directory with a leaf name and a
+  # relative destination so no argument carries a drive-letter prefix.
   $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
+  $tarError = $null
   if ($null -ne $tar) {
-    & $tar.Source -xf $Archive -C $Destination
-    if ($LASTEXITCODE -ne 0) {
-      throw "tar extraction failed for $Archive (exit $LASTEXITCODE)"
+    $archiveDirectory = Split-Path -Parent $archivePath
+    $archiveLeaf = Split-Path -Leaf $archivePath
+    Push-Location -LiteralPath $archiveDirectory
+    try {
+      $relativeDestination = $destinationPath
+      try {
+        $relativeDestination = [System.IO.Path]::GetRelativePath($archiveDirectory, $destinationPath)
+      } catch {
+        [Console]::Error.WriteLine("could not resolve $destinationPath relative to $archiveDirectory; passing the absolute directory to tar -C")
+      }
+      if ([string]::IsNullOrWhiteSpace($relativeDestination)) {
+        $relativeDestination = $destinationPath
+      }
+      & $tar.Source -xf $archiveLeaf -C $relativeDestination
+      if ($LASTEXITCODE -eq 0) {
+        return
+      }
+      $tarError = "tar.exe exited $LASTEXITCODE"
+    } catch {
+      $tarError = $_.Exception.Message
+    } finally {
+      Pop-Location
     }
-    return
+    [Console]::Error.WriteLine("tar.exe could not extract $archivePath ($tarError); falling back to Expand-Archive")
   }
-  Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
+
+  try {
+    Expand-Archive -LiteralPath $archivePath -DestinationPath $destinationPath -Force -ErrorAction Stop
+    # A failed tar.exe attempt leaves LASTEXITCODE set; clear it so a successful
+    # fallback does not turn the caller's final process status into a failure.
+    $global:LASTEXITCODE = 0
+    return
+  } catch {
+    [Console]::Error.WriteLine("Expand-Archive could not extract $archivePath ($($_.Exception.Message)); falling back to System.IO.Compression.ZipFile")
+  }
+
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  # Reset a partial extraction before the .NET path; the two-argument overload
+  # is the one available on Windows PowerShell 5.1.
+  Remove-Item -LiteralPath $destinationPath -Recurse -Force
+  New-Item -ItemType Directory -Force -Path $destinationPath | Out-Null
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $destinationPath)
+  $global:LASTEXITCODE = 0
 }
 
 function Get-Sha256Hex {
