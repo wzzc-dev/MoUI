@@ -84,6 +84,9 @@ skia_repo="$REPO_ROOT/moui_skia"
 showcase_log="$resolved_log_dir/showcase-windows-skia-first-frame.log"
 preflight_log="$resolved_log_dir/windows-platform-evidence-preflight.log"
 summary_log="$resolved_log_dir/windows-platform-evidence-summary.log"
+route_verifier="$REPO_ROOT/scripts/verify-windows-route-markers.mjs"
+route_artifact="moui-windows-platform-evidence"
+route_repro="bash scripts/windows-platform-evidence.sh --skia-provider release --link-mode static"
 
 mkdir -p "$resolved_log_dir"
 
@@ -275,6 +278,18 @@ else
   showcase_status="failed"
 fi
 
+route_marker="$(grep -F 'Windows renderer route:' "$showcase_log" 2>/dev/null | head -n 1 || true)"
+if [[ -z "$route_marker" ]]; then
+  route_marker="missing"
+fi
+if node "$route_verifier" \
+  --log "$(to_native "$showcase_log")" \
+  --artifact "$route_artifact"; then
+  route_status="passed"
+else
+  route_status="failed"
+fi
+
 {
   echo "Windows platform evidence summary:"
   echo "  route=examples/showcase/windows_skia"
@@ -285,6 +300,10 @@ fi
   echo "  visual_parity_log=$parity_log"
   echo "  showcase_exit_status=$showcase_exit"
   echo "  showcase_first_frame_status=$showcase_status"
+  echo "  showcase_route_status=$route_status"
+  echo "  showcase_route_marker=$route_marker"
+  echo "  showcase_route_verifier=$route_verifier"
+  echo "  showcase_route_reproduce=$route_repro"
   echo "  preflight_log=$preflight_log"
   echo "  showcase_log=$showcase_log"
   echo "  summary_log=$summary_log"
@@ -300,6 +319,11 @@ fi
 
 if [[ "$showcase_status" != "passed" ]]; then
   echo "Showcase Windows Skia first-frame evidence failed; see $showcase_log" >&2
+  exit 1
+fi
+
+if [[ "$route_status" != "passed" ]]; then
+  echo "Showcase Windows Skia route evidence failed; see $showcase_log" >&2
   exit 1
 fi
 

@@ -139,6 +139,14 @@
           ]
         },
         {
+          "name": "Windows route marker verifier tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-windows-route-markers.mjs"
+          ]
+        },
+        {
           "name": "active plan bookkeeping",
           "argv": [
             "node",

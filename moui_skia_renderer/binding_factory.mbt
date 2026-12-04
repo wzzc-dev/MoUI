@@ -1,6 +1,37 @@
 ///|
+/// Print the route a Windows evidence run actually presented with, after the
+/// first successful frame. The line is emitted from live renderer state, not
+/// from the requested provider order or the app entrypoint name.
+fn report_skia_renderer_route_once(
+  platform : NativeGpuPlatform,
+  presenter_route : String,
+  renderer : SkiaRasterRenderer,
+  reported : Ref[Bool],
+) -> Unit {
+  if reported.val || platform != Windows {
+    return
+  }
+  reported.val = true
+  println(
+    "Windows renderer route: presenter_route=" +
+    presenter_route +
+    "; " +
+    renderer.surface_diagnostic_summary(),
+  )
+}
+
+///|
 /// Build a Skia CPU raster provider from the renderer-neutral host contract.
 pub fn raster(
+  font_resolution~ : SkiaFontResolution = SystemFontMgr,
+  on_session_bound~ : (@render.RendererSession) -> Unit = _ => (),
+) -> @render.RendererProvider {
+  raster_for_platform(None, font_resolution~, on_session_bound~)
+}
+
+///|
+fn raster_for_platform(
+  platform : NativeGpuPlatform?,
   font_resolution~ : SkiaFontResolution = SystemFontMgr,
   on_session_bound~ : (@render.RendererSession) -> Unit = _ => (),
 ) -> @render.RendererProvider {
@@ -31,11 +62,21 @@ pub fn raster(
       ) catch {
         err => return Rejected("skia-raster unavailable: " + err.message())
       }
-      let session = renderer.to_renderer_session(
+      let route_reported : Ref[Bool] = Ref(false)
+      let session = renderer.to_renderer_session_with_presented_hook(
         image_source=surface
           .image_source()
           .unwrap_or(@render.HostImageSource::unavailable()),
         image_decoder=Some(image_decoder),
+        on_presented=presented => {
+          match platform {
+            Some(platform) =>
+              report_skia_renderer_route_once(
+                platform, "skia-raster", presented, route_reported,
+              )
+            None => ()
+          }
+        },
       )
       on_session_bound(session)
       Bound(session)
@@ -212,6 +253,7 @@ fn create_skia_gpu_host_renderer(
       }
     },
   )
+  let route_reported : Ref[Bool] = Ref(false)
   let gpu_renderer = create_with_present_target_and_route(
     metrics,
     target,
@@ -237,6 +279,8 @@ fn create_skia_gpu_host_renderer(
         image_source~,
         image_decoder~,
         native_surface=Some(native_surface),
+        platform=Some(platform),
+        route_reported=Some(route_reported),
       )
     }
   }
@@ -288,14 +332,33 @@ fn create_skia_gpu_host_renderer(
   let active_render_frame : (@render.RenderFrameSubmission) -> @render.RenderFrameResult = submission => {
     let frame = submission.frame()
     match fallback.val {
-      Some(renderer) if fallback_active.val => renderer.render_frame(frame)
+      Some(renderer) if fallback_active.val => {
+        let result = renderer.render_frame(frame)
+        if result.presented {
+          report_skia_renderer_route_once(
+            platform, "skia-raster", renderer, route_reported,
+          )
+        }
+        result
+      }
       _ => {
         let result = gpu_renderer.render_frame(frame)
         if result.presented {
+          report_skia_renderer_route_once(
+            platform, "skia-hybrid", gpu_renderer, route_reported,
+          )
           result
         } else if activate_fallback(gpu_renderer.metrics()) {
           match fallback.val {
-            Some(renderer) => renderer.render_frame(frame)
+            Some(renderer) => {
+              let fallback_result = renderer.render_frame(frame)
+              if fallback_result.presented {
+                report_skia_renderer_route_once(
+                  platform, "skia-raster", renderer, route_reported,
+                )
+              }
+              fallback_result
+            }
             None => result
           }
         } else {
@@ -429,14 +492,33 @@ fn create_skia_raster_host_renderer(
   image_source~ : @render.HostImageSource = @render.HostImageSource::unavailable(),
   image_decoder~ : @render.RendererImageDecoder? = None,
   native_surface~ : @render.NativeSurface? = None,
+  platform~ : NativeGpuPlatform? = None,
+  route_reported~ : Ref[Bool]? = None,
 ) -> @render.RendererSession {
+  let reported = match route_reported {
+    Some(reported) => reported
+    None => Ref(false)
+  }
   create_with_present_target(
     metrics,
     target,
     font_resolution~,
     async_image_loading=true,
     surface_damage=@render.SubRect,
-  ).to_renderer_session(image_source~, image_decoder~, native_surface~) catch {
+  ).to_renderer_session_with_presented_hook(
+    image_source~,
+    image_decoder~,
+    native_surface~,
+    on_presented=presented => {
+      match platform {
+        Some(platform) =>
+          report_skia_renderer_route_once(
+            platform, "skia-raster", presented, reported,
+          )
+        None => ()
+      }
+    },
+  ) catch {
     err => abort(err.message())
   }
 }
@@ -628,9 +710,12 @@ fn providers_for_mode(
   on_session_bound~ : (@render.RendererSession) -> Unit = _ => (),
 ) -> Array[@render.RendererProvider] {
   match mode {
-    Some(SkiaRaster) => [raster(on_session_bound~)]
+    Some(SkiaRaster) => [raster_for_platform(Some(platform), on_session_bound~)]
     Some(SkiaGpu) => [gpu(platform~, on_session_bound~)]
     Some(Auto) | None =>
-      [gpu(platform~, on_session_bound~), raster(on_session_bound~)]
+      [
+        gpu(platform~, on_session_bound~),
+        raster_for_platform(Some(platform), on_session_bound~),
+      ]
   }
 }

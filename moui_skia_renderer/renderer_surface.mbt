@@ -304,6 +304,21 @@ pub fn SkiaRasterRenderer::to_renderer_session(
   image_decoder~ : @render.RendererImageDecoder? = None,
   native_surface~ : @render.NativeSurface? = None,
 ) -> @render.RendererSession {
+  self.to_renderer_session_with_presented_hook(
+    image_source~,
+    image_decoder~,
+    native_surface~,
+  )
+}
+
+///|
+fn SkiaRasterRenderer::to_renderer_session_with_presented_hook(
+  self : SkiaRasterRenderer,
+  image_source~ : @render.HostImageSource = @render.HostImageSource::unavailable(),
+  image_decoder~ : @render.RendererImageDecoder? = None,
+  native_surface~ : @render.NativeSurface? = None,
+  on_presented~ : (SkiaRasterRenderer) -> Unit = _renderer => (),
+) -> @render.RendererSession {
   @render.RendererSession::new(
     resize=metrics => {
       match native_surface {
@@ -314,7 +329,13 @@ pub fn SkiaRasterRenderer::to_renderer_session(
         err => println("error resizing Skia renderer: \{err.message()}")
       }
     },
-    render_frame=submission => self.render_frame(submission.frame()),
+    render_frame=submission => {
+      let result = self.render_frame(submission.frame())
+      if result.presented {
+        on_presented(self)
+      }
+      result
+    },
     text_system=() => self.text_system(),
     present_count=() => self.present_count(),
     reset_caches=Some(() => self.reset_host_caches()),
