@@ -69,7 +69,7 @@ exec tar "$@"
 '@
     # The here-string inherits this file's CRLF line endings, which breaks the
     # fake tar shebang on Linux (`bash\r`). Normalize before writing.
-    $fakeTarSource = $fakeTarSource -replace "\r\n", "\n"
+    $fakeTarSource = $fakeTarSource.Replace("`r`n", "`n")
     [System.IO.File]::WriteAllText($fakeTar, $fakeTarSource, [System.Text.UTF8Encoding]::new($false))
     & chmod +x $fakeTar
 
