@@ -79,6 +79,10 @@ fn provider_rules() -> Array[ProviderRule] {
       ["wzzc-dev/moui/backend/", "wzzc-dev/moui_skia", "wzzc-dev/moui_sun"],
     ),
     (
+      "metal",
+      ["wzzc-dev/moui/backend/", "wzzc-dev/moui_skia", "Milky2018/wgpu_mbt"],
+    ),
+    (
       "canvas2d",
       ["wzzc-dev/moui/backend/", "wzzc-dev/moui_skia", "Milky2018/wgpu_mbt"],
     ),

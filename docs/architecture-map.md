@@ -193,6 +193,10 @@ renderers consume `DrawCommand` only.
 | Embedded runtime backend routes | Android/iOS/HarmonyOS are `committed` on recorded matching-target R6 evidence (ADR 0066 / ADR 0067 / ADR 0046); iOS records device rotation as an evidence limitation, not an R6 gap |
 | Product `auto` renderer | Prefer `SkiaGpuNative` when host GPU surface exists; `SkiaRasterNative` explicit/recovery |
 
+Default check profiles select only the Skia mainline. WGPU, Sun, and direct
+Metal suites run under `--profile experimental` (R9, ADR 0079); `moon.work`
+still lists the renderer modules until the phase 2 lab-module split lands.
+
 ## Workspace note
 
 - Active members: `moon.work` (see generated `docs/repository-facts.md`).

@@ -106,8 +106,6 @@ moon test moui_agent/stdio --target native
 moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
-moon test moui_metal_renderer --target native   # macOS host only
-moon test moui_sun_renderer --target native
 moon test moui/backend --target native
 moon test moui_tests/tester --target native
 moon test moui_devtools --target native
@@ -136,9 +134,20 @@ Design Systems is addon diagnostic coverage. Use
 `sh scripts/check.sh --profile theme` when changing `moui_theme` or
 `examples/design_systems`.
 
-Native WGPU is diagnostic. Use `sh scripts/check.sh --profile full`
-when changing that route or when you need the full-workspace hotspot guard.
-The full profile runs the daily maintenance baseline plus
+Native WGPU, Sun CPU raster, and direct Metal are experimental. Their suites
+are selected only by the opt-in `experimental` profile; `pr`, `pr-native`,
+`daily`, `platform`, `visual`, and `full` must not run them (R9, ADR 0079).
+Use focused commands while editing a route:
+
+```sh
+moon test moui_wgpu_renderer --target native
+moon test moui_sun_renderer --target native
+moon test moui_metal_renderer --target native   # macOS host only
+sh scripts/check.sh --profile experimental
+```
+
+The `full` profile remains the full-workspace hotspot guard, not a renderer
+laboratory: it runs the daily maintenance baseline plus
 `moon run tools/moui/validate_maintenance_baseline --target native -- --scope full`
 to report registered large-file hotspots in addon/tool workspaces without
 expanding the daily gate.
@@ -275,8 +284,9 @@ dropped command.
 
 The scenes are geometric only because rasterizing them is pure arithmetic and
 the hashes are host-independent; text and shadow scenes wait for glyph/source
-stability across hosts before their hashes can be checked in. The suite runs in
-the `pr` profile as `moon test moui_tests/golden --target native`. When an
+stability across hosts before their hashes can be checked in. The suite is a
+Sun-only gate and runs in the opt-in `experimental` profile as
+`moon test moui_tests/golden --target native`, not in `pr` or `visual`. When an
 intentional renderer or draw-command change moves a hash, read the actual value
 from the failing test's diff, paste it over the constant in `baselines.mbt`, and
 record the reason in the commit message — the same ratchet flow the maintenance
@@ -346,13 +356,14 @@ matrices first (Skia first, so a host without Skia fails fast), `--report-only`
 prints every number without blocking, and `--self-test` exercises the metric
 and invalidity paths without renderers. A blocking run needs a Skia reference:
 without `--report-only`, a host without a Skia build exits 1 instead of
-skipping. The blocking step opts into the locked release prebuild for its two
-matrix children (the rest of the `visual` profile keeps its default
-prebuild-disabled environment, so host-pinned preview/gallery checks still
-skip). `--report-only` keeps the old skip-and-exit-0 behavior for in-flight
-work. The step is a blocking Linux step in the `visual` profile, thresholds
-3%/10%, and the `visual-profile` CI job runs the whole profile on Ubuntu (see
-[plans/active/sun-visual-parity.md](plans/active/sun-visual-parity.md)).
+skipping. The gate opts into the locked release prebuild for its two
+matrix children, so the comparison runs even though `check.mjs` keeps the
+prebuild disabled by default. `--report-only` keeps the old skip-and-exit-0
+behavior for in-flight work. The gate runs as an opt-in Linux step in the `experimental` profile,
+thresholds 3%/10%; it is no longer a blocking `visual` step (ADR 0079). The
+`visual-profile` CI job now keeps only the Skia control-state matrix and
+preview/gallery checks. See [plans/active/sun-visual-parity.md](plans/active/sun-visual-parity.md)
+and [plans/active/renderer-convergence.md](plans/active/renderer-convergence.md).
 
 ### Gallery screenshots (`moui_tests/gallery_screenshots`)
 
@@ -545,6 +556,7 @@ sh scripts/check.sh --profile daily
 sh scripts/check.sh --profile platform
 sh scripts/check.sh --profile theme
 sh scripts/check.sh --profile full
+sh scripts/check.sh --profile experimental
 ```
 
 CI profile jobs use the shell wrapper. `pr` is composite: `pr-static` (script lint,
@@ -559,8 +571,9 @@ step; `validate-check-profiles` enforces that.
 Three cost rules in `ci.yml` are easy to undo by accident:
 
 - `pr-static` is Linux-host only: run `bash scripts/set_linux_deps.sh --wayland`
-  first, and keep anything needing ObjC++ (the renderer capability tool imports
-  `moui_metal_renderer`) or a real Skia link in `pr-native`; that step's
+  first, and keep anything needing ObjC++ (the renderer capability tool still
+  imports `moui_metal_renderer` until the phase 2 catalog split) or a real Skia
+  link in `pr-native`; that step's
   `"host": "darwin"` makes a local Linux/Windows `pr` run print it as skipped.
 - docs-only pull requests (`docs/`, `memories/`, `website/web_wasm/docs/`, `*.md`)
   skip compile jobs; the static guards still run because they validate docs.

@@ -247,9 +247,72 @@ fn validate_required_profiles(
   profiles : Map[String, Json],
   failures : Array[String],
 ) -> Unit {
-  for required in ["pr", "daily", "platform", "theme", "full"] {
+  for required in ["pr", "daily", "platform", "theme", "experimental", "full"] {
     if !profiles.contains(required) {
       push(failures, "profiles must include " + required)
+    }
+  }
+}
+
+///|
+/// Returns the first experimental-renderer token selected by a step's argv, or
+/// `None` when the step belongs to the default Skia gate. The tokens name
+/// packages and scripts rather than product status so the rule is mechanical.
+fn experimental_renderer_token_in_step(step_json : Json) -> String? {
+  let step = match json_object(step_json) {
+    Some(fields) => fields
+    None => return None
+  }
+  let tokens = [
+    "moui_sun_renderer", "moui_wgpu_renderer", "moui_metal_renderer", "moui_sun/",
+    "moui_tests/golden", "moui_tests/metal_renderer_smoke", "moui_tests/wgpu_renderer_smoke",
+    "macos_sun_drag_smoke", "macos_sun_ime_smoke", "visual-parity-gate", "macos-metal-presentation-smoke",
+  ]
+  for arg_json in json_array_field(step.get("argv")) {
+    match arg_json {
+      Json::String(arg) =>
+        for token in tokens {
+          if arg.contains(token) {
+            return Some(token)
+          }
+        }
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
+/// Mechanizes invariant R9: the default profiles select only mainline Skia
+/// suites. Experimental renderer suites run through the `experimental`
+/// profile, which is the one profile allowed to name them.
+fn validate_experimental_gate_policy(
+  profiles : Map[String, Json],
+  failures : Array[String],
+) -> Unit {
+  for name in ["pr", "pr-native", "daily", "platform", "visual", "full"] {
+    match profiles.get(name) {
+      Some(profile_json) =>
+        match json_object(profile_json) {
+          Some(profile) =>
+            for index, step in json_array_field(profile.get("steps")) {
+              match experimental_renderer_token_in_step(step) {
+                Some(token) =>
+                  push(
+                    failures,
+                    name +
+                    ".steps[" +
+                    index.to_string() +
+                    "] selects the experimental renderer suite '" +
+                    token +
+                    "'; move it to the experimental profile",
+                  )
+                None => ()
+              }
+            }
+          None => ()
+        }
+      None => ()
     }
   }
 }
@@ -293,6 +356,7 @@ fn validate_catalog_text(
       for name, profile in profiles {
         validate_profile(repo_root, profiles, name, profile, failures)
       }
+      validate_experimental_gate_policy(profiles, failures)
       if failures.is_empty() {
         Ok(catalog)
       } else {

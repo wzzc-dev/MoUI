@@ -521,16 +521,6 @@
           ]
         },
         {
-          "name": "golden image regression",
-          "argv": [
-            "moon",
-            "test",
-            "moui_tests/golden",
-            "--target",
-            "native"
-          ]
-        },
-        {
           "name": "native text model tests",
           "argv": [
             "moon",
@@ -891,16 +881,6 @@
           ]
         },
         {
-          "name": "Sun renderer tests",
-          "argv": [
-            "moon",
-            "test",
-            "moui_sun_renderer",
-            "--target",
-            "native"
-          ]
-        },
-        {
           "name": "internal tester harness tests",
           "argv": [
             "moon",
@@ -994,36 +974,6 @@
             "examples/showcase/macos_skia",
             "--target",
             "native"
-          ]
-        },
-        {
-          "name": "Metal renderer tests",
-          "host": "darwin",
-          "argv": [
-            "moon",
-            "test",
-            "moui_metal_renderer",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "Metal text smoke",
-          "host": "darwin",
-          "argv": [
-            "moon",
-            "run",
-            "moui_tests/metal_renderer_smoke/macos",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "Metal first-frame presentation",
-          "host": "darwin",
-          "argv": [
-            "sh",
-            "scripts/macos-metal-presentation-smoke.sh"
           ]
         },
         {
@@ -1297,19 +1247,6 @@
           ]
         },
         {
-          "name": "sun/skia visual parity (blocking)",
-          "host": "linux",
-          "argv": [
-            "node",
-            "scripts/visual-parity-gate.mjs",
-            "--generate",
-            "--max-avg",
-            "3",
-            "--max-worst",
-            "10"
-          ]
-        },
-        {
           "name": "control preview freshness",
           "argv": [
             "node",
@@ -1326,7 +1263,75 @@
           ]
         },
         {
-          "name": "golden image regression",
+          "name": "gallery app tests",
+          "argv": [
+            "moon",
+            "test",
+            "examples/gallery/app",
+            "--target",
+            "native"
+          ]
+        }
+      ]
+    },
+    "experimental": {
+      "description": "Opt-in laboratory gate for the non-Skia renderer routes. Native WGPU stays the diagnostic engineering route, Sun CPU raster stays capability-frozen (ADR 0023), and direct Metal stays the Apple-only experimental route (ADR 0045). None of these steps run in pr/daily/platform/visual; run this profile explicitly with sh scripts/check.sh --profile experimental.",
+      "steps": [
+        {
+          "name": "native WGPU renderer tests",
+          "argv": [
+            "moon",
+            "test",
+            "moui_wgpu_renderer",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "WGPU macOS composition check",
+          "host": "darwin",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/macos_wgpu",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "WGPU Linux composition check",
+          "host": "linux",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/linux_wgpu",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "WGPU Windows composition check",
+          "host": "windows",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/windows_wgpu",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Sun renderer tests",
+          "argv": [
+            "moon",
+            "test",
+            "moui_sun_renderer",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "golden image regression (Sun)",
           "argv": [
             "moon",
             "test",
@@ -1336,11 +1341,88 @@
           ]
         },
         {
-          "name": "gallery app tests",
+          "name": "Sun macOS composition check",
+          "host": "darwin",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/macos_sun",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Sun Linux composition check",
+          "host": "linux",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/linux_sun",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Sun Windows composition check",
+          "host": "windows",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/windows_sun",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "sun/skia visual parity",
+          "host": "linux",
+          "argv": [
+            "node",
+            "scripts/visual-parity-gate.mjs",
+            "--generate",
+            "--max-avg",
+            "3",
+            "--max-worst",
+            "10"
+          ]
+        },
+        {
+          "name": "Metal renderer tests",
+          "host": "darwin",
           "argv": [
             "moon",
             "test",
-            "examples/gallery/app",
+            "moui_metal_renderer",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Metal text smoke",
+          "host": "darwin",
+          "argv": [
+            "moon",
+            "run",
+            "moui_tests/metal_renderer_smoke/macos",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Metal first-frame presentation",
+          "host": "darwin",
+          "argv": [
+            "sh",
+            "scripts/macos-metal-presentation-smoke.sh"
+          ]
+        },
+        {
+          "name": "Metal macOS composition check",
+          "host": "darwin",
+          "argv": [
+            "moon",
+            "check",
+            "examples/showcase/macos_metal",
             "--target",
             "native"
           ]

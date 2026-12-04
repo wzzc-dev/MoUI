@@ -18,7 +18,9 @@ Full table: `docs/invariants.md`. Break only via RFC (`GOVERNANCE.md`).
 - Cross-runtime protocols → `moui/core`; lifecycle trees → `moui/runtime`; backend protocols/state → `moui/backend` / `moui/backend/common`; render protocols/algorithms → `moui/render` / `moui/render/common`; concrete renderers live in independent `moui_*_renderer` modules.
 - Release closure: `wzzc-dev/moui` must not depend on concrete renderers, renderer bindings, diagnostic renderer stacks, or integration-test libraries. Composition roots declare their selected renderer module explicitly.
 - App deps: `wzzc-dev/moui` + domain facades + `views` only (no `runtime` / `render/*` / platform backends).
-- Mainline: Native Skia. Diagnostic: Native WGPU. Reclassify only with RFC.
+- Mainline: Native Skia. Diagnostic: Native WGPU. Sun and direct Metal stay
+  experimental; their suites are opt-in through `--profile experimental`
+  (R9, ADR 0079). Reclassify only with RFC.
 - Embedded-runtime product class: **Android** and **iOS** are `committed` (`ready=true`, `runtimeL3=passed`) on matching-emulator/simulator evidence for all R6 capabilities (ADR 0066, ADR 0067; iOS records device rotation as an evidence limitation, not an R6 gap); **HarmonyOS** is `committed` (`ready=true`, `runtimeL3=passed`) on matching-device evidence for all R6 capabilities. `wzzc-dev/window` hosted entrypoints are canonical. Details: `docs/platform-readiness-declaration.md`, ADR 0021, ADR 0046, ADR 0066, ADR 0067.
 - `moon.work`: no local `./window/modules/window*` members by default (use
   `window-dev-mode.sh on/off`), no `./openseek`.
@@ -87,6 +89,7 @@ sh scripts/check.sh --profile pr
 sh scripts/check.sh --profile daily
 sh scripts/check.sh --profile platform
 sh scripts/check.sh --profile theme
+sh scripts/check.sh --profile experimental
 ```
 
 ## Linux RISC-V64 experimental route

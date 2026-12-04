@@ -12,13 +12,15 @@ fn parsed_cli(args : Array[String]) -> CliOptions {
 ///|
 test "provider rules cover every platform backend and renderer package" {
   let rules = provider_rules()
-  assert_eq(rules.length(), 13)
+  assert_eq(rules.length(), 14)
   assert_eq(rules[0].path, "moui/backend/macos/moon.pkg")
   assert_eq(rules[7].path, "moui/backend/wechat/moon.pkg")
   assert_true(rules[0].forbidden.contains("wzzc-dev/moui_skia_renderer"))
   let paths = rules.map(rule => rule.path)
+  assert_false(paths.contains(""))
   assert_true(paths.contains("moui_skia_renderer/moon.pkg"))
   assert_true(paths.contains("moui_wgpu_renderer/moon.pkg"))
+  assert_true(paths.contains("moui_metal_renderer/moon.pkg"))
   assert_true(paths.contains("moui_web_renderer/canvas2d/moon.pkg"))
   assert_true(paths.contains("moui_web_renderer/moon.pkg"))
   // Backend packages must never depend on a concrete renderer.
@@ -27,6 +29,21 @@ test "provider rules cover every platform backend and renderer package" {
       "wzzc-dev/moui_sun_renderer", "wzzc-dev/moui_metal_renderer", "wzzc-dev/moui_web_renderer",
     ] {
     assert_true(rules[3].forbidden.contains(renderer))
+  }
+  // R8: the direct Metal route links no Skia and no wgpu, and no host backend.
+  let mut metal_rule : ProviderRule? = None
+  for rule in rules {
+    if rule.path == "moui_metal_renderer/moon.pkg" {
+      metal_rule = Some(rule)
+    }
+  }
+  match metal_rule {
+    Some(rule) => {
+      assert_true(rule.forbidden.contains("wzzc-dev/moui/backend/"))
+      assert_true(rule.forbidden.contains("wzzc-dev/moui_skia"))
+      assert_true(rule.forbidden.contains("Milky2018/wgpu_mbt"))
+    }
+    None => fail("metal provider manifest rule is missing")
   }
 }
 

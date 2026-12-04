@@ -116,7 +116,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 
 | Path | Role |
 |---|---|
-| `checks/profiles.json` | `pr` / `daily` / `platform` / `theme` steps |
+| `checks/profiles.json` | `pr` / `daily` / `platform` / `theme` / `visual` / `experimental` steps |
 | `smoke/gates.json` | daily / nightly / release smoke suites |
 | `scripts/check.sh` | Check facade |
 | `node scripts/smoke-gate.mjs` | Smoke catalog runner |

@@ -214,7 +214,7 @@ jobs:
           moon build examples/showcase/linux_skia --target native
 
   visual-profile:
-    name: Sun/Skia visual profile
+    name: Skia visual profile
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -243,20 +243,17 @@ jobs:
 
       # check.mjs keeps MOUI_SKIA_DISABLE_PREBUILD_SKIA=1 by default: the
       # committed docs previews and gallery shots are host-pinned and skip on
-      # this Linux job. The parity step opts into the locked release prebuild
-      # itself, so this profile genuinely compares Sun against Skia.
-      - name: Run visual profile (blocking Sun/Skia parity)
+      # this Linux job. The Skia control-state matrix stays the hard check;
+      # Sun/Skia parity is opt-in through --profile experimental (R9, ADR 0079).
+      - name: Run visual profile
         run: sh scripts/check.sh --profile visual
 
-      - name: Upload visual parity reports
+      - name: Upload visual matrix report
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
         with:
-          name: sun-visual-parity
-          path: |
-            artifacts/vm-sun/report.json
-            artifacts/vm-skia/report.json
-            artifacts/visual-matrix/report.json
+          name: visual-matrix
+          path: artifacts/visual-matrix/report.json
           if-no-files-found: warn
 
   macos-packaging:

@@ -136,11 +136,11 @@ test "validate_profile requires a description and a real step source" {
 }
 
 ///|
-test "validate_catalog_text requires the five standard profiles" {
+test "validate_catalog_text requires the six standard profiles" {
   match validate_catalog_text("", "{}") {
     Ok(_) => fail("empty catalog must be rejected")
     Err(failures) => {
-      assert_eq(failures.length(), 8)
+      assert_eq(failures.length(), 9)
       assert_true(failures.any(message => message == "schemaVersion must be 1"))
       assert_true(failures.any(message => message == "description is required"))
       assert_true(
@@ -148,6 +148,9 @@ test "validate_catalog_text requires the five standard profiles" {
       )
       assert_true(
         failures.any(message => message == "profiles must include pr"),
+      )
+      assert_true(
+        failures.any(message => message == "profiles must include experimental"),
       )
       assert_true(
         failures.any(message => message == "profiles must include full"),
@@ -160,12 +163,13 @@ test "validate_catalog_text requires the five standard profiles" {
     #|"daily":{"description":"d","includes":["pr"]},
     #|"platform":{"description":"p","includes":["pr"]},
     #|"theme":{"description":"t","includes":["pr"]},
+    #|"experimental":{"description":"e","includes":["pr"]},
     #|"full":{"description":"f","includes":["daily","platform","theme"]}}}
   match validate_catalog_text("", valid) {
     Ok(catalog) => {
       assert_eq(catalog.length(), 3)
       match json_object_field(catalog.get("profiles")) {
-        Some(profiles) => assert_eq(profiles.length(), 5)
+        Some(profiles) => assert_eq(profiles.length(), 6)
         None => fail("profiles must be an object")
       }
     }
@@ -177,6 +181,7 @@ test "validate_catalog_text requires the five standard profiles" {
     #|"daily":{"description":"d","includes":["pr"]},
     #|"platform":{"description":"p","includes":["pr"]},
     #|"theme":{"description":"t","includes":["pr"]},
+    #|"experimental":{"description":"e","includes":["pr"]},
     #|"full":{"description":"f","includes":["pr"]}}}
   match validate_catalog_text("", self_include) {
     Ok(_) => fail("self include must be rejected")
@@ -184,5 +189,38 @@ test "validate_catalog_text requires the five standard profiles" {
       assert_true(
         failures.any(message => message == "pr.includes cannot include itself"),
       )
+  }
+}
+
+///|
+test "experimental renderer suites are confined to the experimental profile" {
+  let leaky =
+    #|{"schemaVersion":1,"description":"catalog","profiles":{
+    #|"pr":{"description":"p","steps":[{"name":"test","host":"any","argv":["moon","test"]}]},
+    #|"daily":{"description":"d","steps":[{"name":"sun","host":"any","argv":["moon","test","moui_sun_renderer"]}]},
+    #|"platform":{"description":"p","includes":["pr"]},
+    #|"theme":{"description":"t","includes":["pr"]},
+    #|"visual":{"description":"v","includes":["pr"]},
+    #|"experimental":{"description":"e","steps":[{"name":"sun","host":"any","argv":["moon","test","moui_sun_renderer"]}]},
+    #|"full":{"description":"f","includes":["daily"],"steps":[{"name":"metal","host":"darwin","argv":["sh","macos-metal-presentation-smoke"]}]}}}
+  match validate_catalog_text("", leaky) {
+    Ok(_) => fail("default profiles must not select experimental suites")
+    Err(failures) => {
+      assert_true(
+        failures.any(message => {
+          message ==
+          "daily.steps[0] selects the experimental renderer suite 'moui_sun_renderer'; move it to the experimental profile"
+        }),
+      )
+      assert_true(
+        failures.any(message => {
+          message ==
+          "full.steps[0] selects the experimental renderer suite 'macos-metal-presentation-smoke'; move it to the experimental profile"
+        }),
+      )
+      assert_false(
+        failures.any(message => message.contains("experimental.steps[0]")),
+      )
+    }
   }
 }

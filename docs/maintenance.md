@@ -119,11 +119,13 @@ changes and ratchet their full-only budgets down as each split lands.
 
 ## Diagnostic Routes
 
-Native WGPU is an **experimental** renderer diagnostic route. Its engineering
-gate stays `diagnostic` — runnable, testable, allowed to record observation,
-but **not** a default daily gate and carrying **no** product commitment. It
-stays available through `sh scripts/check.sh --profile full` and focused
-renderer/provider commands, but it is not the native mainline.
+Native WGPU, Sun CPU raster, and direct Metal are **experimental** renderer
+routes. Native WGPU keeps its `diagnostic` engineering gate; Sun is
+capability-frozen (ADR 0023); direct Metal is the Apple-only L1 frame
+(ADR 0045). All three are runnable and testable, carry **no** product
+commitment, and are **not** part of the default daily gate. Their suites are
+selected only by `sh scripts/check.sh --profile experimental` or focused
+renderer/provider commands (R9, ADR 0079).
 
 Design Systems is addon diagnostic coverage. `moui_theme` and
 `examples/design_systems` remain important source-mapped preview/parity
