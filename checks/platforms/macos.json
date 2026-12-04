@@ -4,18 +4,18 @@
   "owner": "platform/macos",
   "sourceBuild": {
     "status": "passed",
-    "verifiedOn": "2026-11-24",
-    "evidence": "MoUI macOS Platform Evidence run 45510379331 built examples/showcase/macos_skia with the pinned Skia provider; the preflight build succeeded, but this is build evidence only."
+    "verifiedOn": "2026-12-04",
+    "evidence": "MoUI macOS Platform Evidence run 47298124455 built examples/showcase/macos_skia with the pinned Skia provider; the preflight and build phases passed."
   },
   "rendererL2": {
     "status": "partial",
     "presenterRoute": "skia-hybrid",
     "surfaceRoute": "metal-gpu",
-    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the metal-gpu surface. Renderer-local L2 CI passes, but the matching-host runtime does not present through this route yet, so the actual presenter/surface route is unverified."
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the metal-gpu surface. Renderer-local L2 CI passes; run 47298124455 presented a first frame but the artifact does not assert the surface route and the IME markers are still missing, so the actual presenter/surface route stays unverified."
   },
   "runtimeL3": {
     "status": "failed",
-    "evidence": "Run 45510379331 (2026-11-24, artifact moui-macos-platform-evidence): showcase_first_frame_status=failed and ime_runtime_markers=missing. The matching-host artifact family records `renderer selection failed: skia-hybrid: skia-hybrid GPU runtime unavailable for macos` (run 42839617263); there is no current first-frame or IME runtime pass. The next scheduled refresh, run 46798460743 (2026-12-02, head da5fc84ad), was cancelled at the 60-minute job timeout; its always-run upload still captured a passing first-frame log and the IME timeout log, but the job did not complete."
+    "evidence": "Run 47298124455 (2026-12-04, head a328109b3, artifact moui-macos-platform-evidence): showcase_first_frame_status=passed, but the native IME phase timed out after 60s with 0/4 markers, so ime_runtime_markers=missing. The job reported success only because marker verification did not yet fail the step; this branch makes that step fail. runtimeL3 stays failed until a run records all four IME markers. Earlier run 46798460743 (2026-12-02) was cancelled at the 60-minute job timeout with the same IME timeout; run 45510379331 (2026-11-24) failed both first frame and IME."
   },
   "hostKind": "native-window",
   "deploymentFloor": "current supported macOS runner",
@@ -26,23 +26,23 @@
     "kind": "github-actions",
     "status": "failed",
     "workflow": "MoUI macOS Platform Evidence",
-    "runId": "45510379331",
-    "artifact": "moui-macos-platform-evidence",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/45510379331",
-    "headSha": "a18074a20572885bd66e9118535523444f2b9c6a",
-    "verifiedOn": "2026-11-24",
-    "observed": "showcase_first_frame_status=failed; ime_runtime_markers=missing",
+    "runId": "47298124455",
+    "artifact": "moui-macos-platform-evidence (contains the passing first-frame log, the IME timeout log, preflight, and summary)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298124455",
+    "headSha": "a328109b3ad8bb4aeb3911cf60494bbce462b6b0",
+    "verifiedOn": "2026-12-04",
+    "observed": "showcase_first_frame_status=passed; ime_runtime_markers=missing (0/4); the IME watchdog ended the phase after 60s with exit 143; the workflow artifact was uploaded",
     "requiredEvidence": "A matching-host macOS run that presents the Showcase through skia-hybrid on the metal-gpu surface and records the first-frame marker plus the IME runtime markers. Until then runtimeL3 stays failed and both actual routes stay unverified."
   },
   "latestAttempt": {
     "kind": "github-actions",
-    "status": "cancelled",
+    "status": "failed",
     "workflow": "MoUI macOS Platform Evidence",
-    "runId": "46798460743",
+    "runId": "47298124455",
     "artifact": "moui-macos-platform-evidence (uploaded by the always-run artifact step; contains first-frame pass, IME timeout, and preflight logs)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46798460743",
-    "headSha": "da5fc84ad",
-    "verifiedOn": "2026-12-02",
-    "observed": "The combined step recorded the Showcase first-frame marker, then the IME process ignored the 60-second watchdog TERM and held the step until the 60-minute job timeout cancelled it. The always-run upload still contains the passing first-frame log and the IME timeout log. The workflow now splits the phases and the script terminates the process tree with TERM then KILL."
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298124455",
+    "headSha": "a328109b3ad8bb4aeb3911cf60494bbce462b6b0",
+    "verifiedOn": "2026-12-04",
+    "observed": "The split phases recorded the Showcase first-frame marker, then the IME process timed out after 60s and the process-tree kill ended the phase. The artifact uploaded, but the job concluded success only because the marker step did not yet exit non-zero; this branch fixes that verification step."
   }
 }

@@ -196,6 +196,10 @@ jobs:
           echo "summary=$showcase_summary" >> "$GITHUB_ENV"
           echo "ime_summary=$ime_summary" >> "$GITHUB_ENV"
           echo "macOS platform evidence summary: showcase=$showcase_summary ime=$ime_summary"
+          if [[ "$showcase_summary" == "failed" || "$ime_summary" == "failed" ]]; then
+            echo "macOS platform evidence marker verification failed" >&2
+            exit 1
+          fi
 
       - name: Upload macOS platform evidence artifacts
         if: ${{ always() }}

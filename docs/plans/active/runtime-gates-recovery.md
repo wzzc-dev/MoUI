@@ -3,6 +3,6 @@
 - **Goal**: Make runtime gates runner-visible and platform evidence truthful.
 - **Acceptance**:
   - [x] Catalog/Web/TUI gates on Ubuntu; Windows zip regression; stale-pass guard; timed macOS phases with process-tree kill.
-  - [ ] Windows and macOS matching-host reruns recorded truthfully.
+  - [x] Windows and macOS matching-host reruns recorded truthfully.
   - [ ] Interactive GPU resize artifact from a matching host.
-- **Evidence**: Runtime Gates 47192824676 red; Windows 46802938367 failed, last green 42841802314; macOS 46798460743 showcase passed but IME timed out; resize pending. Created 2026-12-04 from WANG-17.
+- **Evidence**: Runtime Gates 47192824676 red; Windows 47298432638 passed after the extraction fix, previous 46802938367 failed; macOS 47298124455 passed first frame but IME markers were missing; resize pending. Created 2026-12-04 from WANG-17.

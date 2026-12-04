@@ -4,18 +4,18 @@
   "owner": "platform/windows",
   "sourceBuild": {
     "status": "passed",
-    "verifiedOn": "2026-11-10",
-    "evidence": "MoUI Windows Platform Evidence run 42841802314 built the Showcase with the pinned Skia provider; the preflight passed."
+    "verifiedOn": "2026-12-04",
+    "evidence": "MoUI Windows Platform Evidence run 47298432638 built the Showcase with the pinned Skia provider; the preflight passed and the fixed Skia zip extraction regression passed."
   },
   "rendererL2": {
     "status": "partial",
     "presenterRoute": "skia-hybrid",
     "surfaceRoute": "direct3d-gpu",
-    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the direct3d-gpu surface. Renderer-local L2 CI passes; the scheduled first-frame artifact does not identify the surface route, so actualPresenterRoute and actualSurfaceRoute stay unverified."
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the direct3d-gpu surface. Renderer-local L2 CI passes; run 47298432638 proves first-frame presentation but the artifact does not identify the surface route, so actualPresenterRoute and actualSurfaceRoute stay unverified."
   },
   "runtimeL3": {
-    "status": "failed",
-    "evidence": "The latest scheduled attempts failed before first frame: run 46802938367 (2026-12-02, head da5fc84ad) failed in the moui_sun/softbuffer prebuild after the Skia zip extraction exited 128; runs 45457526186 (2026-11-24) and 44125810788 (2026-11-17) failed the same way. The last successful run remains 42841802314 (2026-11-10, artifact moui-windows-platform-evidence): showcase_exit_status=0, showcase_first_frame_status=passed. runtimeL3 stays failed until a matching-host run passes with the extraction fix; the last artifact proves first-frame presentation only and does not assert the surface route."
+    "status": "passed",
+    "evidence": "Run 47298432638 (2026-12-04, head b0b25d279, artifact moui-windows-platform-evidence): the Skia zip extraction regression passed, softbuffer native smoke passed, visual parity passed (report-only), showcase_exit_status=0, showcase_first_frame_status=passed, and the marker `Windows renderer presented first frame; exiting by request; title=MoUI Showcase` is present. The artifact proves first-frame presentation only and does not assert the surface route; previous failures 46802938367, 45457526186, and 44125810788 remain historical."
   },
   "hostKind": "native-window",
   "deploymentFloor": "Windows 10",
@@ -26,22 +26,22 @@
     "kind": "github-actions",
     "status": "passed",
     "workflow": "MoUI Windows Platform Evidence",
-    "runId": "42841802314",
-    "artifact": "moui-windows-platform-evidence (contains the Showcase first-frame marker and status log)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/42841802314",
-    "headSha": "91a90e9f4f69781acc9d49866121f2843ac01b48",
-    "verifiedOn": "2026-11-10",
-    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; first-frame marker present; surface route not asserted"
+    "runId": "47298432638",
+    "artifact": "moui-windows-platform-evidence (contains the Showcase first-frame marker, summary, preflight, softbuffer, and visual-parity logs)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298432638",
+    "headSha": "b0b25d2794a9ef425d358f7104f2b6c77877ac3a",
+    "verifiedOn": "2026-12-04",
+    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; first-frame marker present; visual parity report-only; surface route not asserted"
   },
   "latestAttempt": {
     "kind": "github-actions",
-    "status": "failed",
+    "status": "passed",
     "workflow": "MoUI Windows Platform Evidence",
-    "runId": "46802938367",
-    "artifact": "moui-windows-platform-evidence (uploaded: preflight + softbuffer log only; no Showcase first-frame log)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46802938367",
-    "headSha": "da5fc84ad",
-    "verifiedOn": "2026-12-02",
-    "observed": "Run Windows Showcase platform evidence failed in the moui_sun/softbuffer native smoke; moui_skia prebuild reported tar extraction failed with exit 128, then RuntimeError: unreachable; the always-run upload produced only the preflight and softbuffer logs, with no Showcase first-frame log."
+    "runId": "47298432638",
+    "artifact": "moui-windows-platform-evidence (contains the Showcase first-frame marker and status log)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298432638",
+    "headSha": "b0b25d2794a9ef425d358f7104f2b6c77877ac3a",
+    "verifiedOn": "2026-12-04",
+    "observed": "Workflow conclusion success; the extraction regression and Showcase evidence steps passed; first-frame marker present; surface route not asserted."
   }
 }

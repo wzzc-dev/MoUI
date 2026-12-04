@@ -148,7 +148,7 @@ This file is generated from repository manifests and validator reports.
 | macos | passed | partial | failed | native-window | current supported macOS runner | Apple Clang with Metal | skia-hybrid | unverified |
 | web | passed | passed | passed | browser | WebAssembly GC browser | MoonBit wasm-gc | browser-webgpu | browser-webgpu |
 | wechat | partial | partial | partial | wechat-mini-program | WeChat Mini Program Skyline Canvas 2D | MoonBit wasm-gc / WeChat Developer Tools | canvas2d-wasm | unverified |
-| windows | passed | partial | failed | native-window | Windows 10 | MSVC 2022 | skia-hybrid | unverified |
+| windows | passed | partial | passed | native-window | Windows 10 | MSVC 2022 | skia-hybrid | unverified |
 
 ## Documentation Catalog
 
