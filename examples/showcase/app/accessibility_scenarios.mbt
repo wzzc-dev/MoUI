@@ -13,10 +13,9 @@ pub fn accessibility_probe_action_command() -> @views.ActionCommand {
 
 ///|
 pub fn accessibility_probe_menu() -> @services.ApplicationMenu {
-  @services.ApplicationMenu::new(
-    title="Accessibility Probe",
-    items=[MenuCommand(accessibility_probe_action_command())],
-  )
+  @services.ApplicationMenu::new(title="Accessibility Probe", items=[
+    MenuCommand(accessibility_probe_action_command()),
+  ])
 }
 
 ///|
