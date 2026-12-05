@@ -56,6 +56,32 @@ fn require_token(
 }
 
 ///|
+fn require_token_order(
+  text : String,
+  first : String,
+  second : String,
+  path : String,
+  failures : Array[String],
+) -> Unit {
+  match text.find(first) {
+    None => failures.push(path + ": missing '" + first + "'")
+    Some(first_at) =>
+      match text[first_at:].find(second) {
+        None =>
+          failures.push(
+            path +
+            ": missing '" +
+            second +
+            "' after '" +
+            first +
+            "' (GPU provider must be offered first)",
+          )
+        Some(_) => ()
+      }
+  }
+}
+
+///|
 fn validate_renderer_policy_source(
   source : String,
   path : String,
@@ -65,10 +91,14 @@ fn validate_renderer_policy_source(
     token in [
       "pub fn raster(", "pub fn gpu(", "pub fn from_env(", "platform~ : NativeGpuPlatform",
       "MOUI_SKIA_RENDERER", "NativeRendererMode::parse", "providers_for_mode(platform, mode",
-      "on_session_bound~", "[gpu(platform~, on_session_bound~), raster(on_session_bound~)]",
+      "fn raster_for_platform(", "on_session_bound~",
     ] {
     require_token(source, token, path, failures)
   }
+  require_token_order(
+    source, "gpu(platform~, on_session_bound~)", "raster_for_platform(Some(platform), on_session_bound~)",
+    path, failures,
+  )
   failures
 }
 

@@ -168,7 +168,7 @@ addressing model.
 |---|---|---|
 | macOS | **committed** | Native Skia raster mainline |
 | Web | **committed** | `wasm-gc` + browser WebGPU host imports (Canvas2D fallback) |
-| Windows | **committed** | Native Skia raster mainline |
+| Windows | **committed** | Native Skia (D3D12 GPU with raster fallback) |
 | Linux | **committed** | Native Skia raster mainline (Wayland) |
 | Android | **committed** | Window-hosted Skia (matching emulator) |
 | iOS | **committed** | Window-hosted Skia (matching simulator) |

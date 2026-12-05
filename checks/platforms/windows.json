@@ -5,43 +5,52 @@
   "sourceBuild": {
     "status": "passed",
     "verifiedOn": "2026-12-04",
-    "evidence": "MoUI Windows Platform Evidence run 47298432638 built the Showcase with the pinned Skia provider; the preflight passed and the fixed Skia zip extraction regression passed."
+    "evidence": "MoUI Windows Platform Evidence run 47370389850 (head 1cfbc6db0, created 2026-12-04T15:56:37Z, completed 2026-12-04T15:59:38Z) built the Showcase with the pinned Skia provider; the preflight passed and the fixed Skia zip extraction regression passed."
   },
   "rendererL2": {
-    "status": "partial",
+    "status": "passed",
     "presenterRoute": "skia-hybrid",
     "surfaceRoute": "direct3d-gpu",
-    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the direct3d-gpu surface. Renderer-local L2 CI passes; run 47298432638 proves first-frame presentation but the artifact does not identify the surface route, so actualPresenterRoute and actualSurfaceRoute stay unverified."
+    "presenterEvidence": {
+      "status": "verified",
+      "kind": "matching-host-gpu-present",
+      "reference": "Run 47370389850 artifact moui-windows-platform-evidence (artifact id 15859149290), log showcase-windows-skia-first-frame.log: `Windows renderer route: presenter_route=skia-hybrid; surface_route=direct3d-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1028x641`, followed by `Windows renderer presented first frame; exiting by request; title=MoUI Showcase`. The marker is emitted from the live renderer after the first presented frame; scripts/verify-windows-route-markers.mjs requires the product presenter, surface, and present kind, and rejects the app entrypoint path route=examples/showcase/windows_skia as evidence."
+    },
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the direct3d-gpu surface. Renderer-local L2 CI passes; run 47370389850 proves the actual Skia presenter and surface route from live renderer diagnostics on a matching Windows host."
   },
   "runtimeL3": {
     "status": "passed",
-    "evidence": "Run 47298432638 (2026-12-04, head b0b25d279, artifact moui-windows-platform-evidence): the Skia zip extraction regression passed, softbuffer native smoke passed, visual parity passed (report-only), showcase_exit_status=0, showcase_first_frame_status=passed, and the marker `Windows renderer presented first frame; exiting by request; title=MoUI Showcase` is present. The artifact proves first-frame presentation only and does not assert the surface route; previous failures 46802938367, 45457526186, and 44125810788 remain historical."
+    "evidence": "Run 47370389850 (2026-12-04, head 1cfbc6db0, artifact moui-windows-platform-evidence id 15859149290): the Skia zip extraction regression passed, softbuffer native smoke passed, visual parity passed (report-only), showcase_exit_status=0, showcase_first_frame_status=passed, and showcase_route_status=passed. The route marker `Windows renderer route: presenter_route=skia-hybrid; surface_route=direct3d-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1028x641` is present in showcase-windows-skia-first-frame.log, followed by the first-frame marker `Windows renderer presented first frame; exiting by request; title=MoUI Showcase`. The route marker reports the active first-presented-frame route, not the declared or requested route. Earlier run 47298432638 proved first-frame presentation only; previous failures 46802938367, 45457526186, and 44125810788 remain historical."
   },
   "hostKind": "native-window",
   "deploymentFloor": "Windows 10",
   "toolchainFloor": "MSVC 2022",
-  "actualPresenterRoute": "unverified",
-  "actualSurfaceRoute": "unverified",
+  "actualPresenterRoute": "skia-hybrid",
+  "actualSurfaceRoute": "direct3d-gpu",
   "evidenceProvenance": {
     "kind": "github-actions",
     "status": "passed",
     "workflow": "MoUI Windows Platform Evidence",
-    "runId": "47298432638",
-    "artifact": "moui-windows-platform-evidence (contains the Showcase first-frame marker, summary, preflight, softbuffer, and visual-parity logs)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298432638",
-    "headSha": "b0b25d2794a9ef425d358f7104f2b6c77877ac3a",
+    "runId": "47370389850",
+    "runCreatedAt": "2026-12-04T15:56:37Z",
+    "runCompletedAt": "2026-12-04T15:59:38Z",
+    "artifact": "moui-windows-platform-evidence (artifact id 15859149290, uploaded 2026-12-04T15:59:31Z; contains showcase-windows-skia-first-frame.log, windows-platform-evidence-summary.log, preflight, softbuffer, and visual-parity logs)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47370389850",
+    "headSha": "1cfbc6db0a0cb0c6aaa799924226226ba345e3c4",
     "verifiedOn": "2026-12-04",
-    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; first-frame marker present; visual parity report-only; surface route not asserted"
+    "route": "skia-hybrid / direct3d-gpu (present_kind=host-gpu-surface)",
+    "routeMarker": "Windows renderer route: presenter_route=skia-hybrid; surface_route=direct3d-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1028x641",
+    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; showcase_route_status=passed; observed presenter_route=skia-hybrid; observed surface_route=direct3d-gpu; observed present_kind=host-gpu-surface; visual parity report-only"
   },
   "latestAttempt": {
     "kind": "github-actions",
     "status": "passed",
     "workflow": "MoUI Windows Platform Evidence",
-    "runId": "47298432638",
-    "artifact": "moui-windows-platform-evidence (contains the Showcase first-frame marker and status log)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47298432638",
-    "headSha": "b0b25d2794a9ef425d358f7104f2b6c77877ac3a",
+    "runId": "47370389850",
+    "artifact": "moui-windows-platform-evidence (artifact id 15859149290; contains the Showcase route marker, first-frame marker, summary, preflight, softbuffer, and visual-parity logs)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47370389850",
+    "headSha": "1cfbc6db0a0cb0c6aaa799924226226ba345e3c4",
     "verifiedOn": "2026-12-04",
-    "observed": "Workflow conclusion success; the extraction regression and Showcase evidence steps passed; first-frame marker present; surface route not asserted."
+    "observed": "Workflow conclusion success; the extraction regression, Showcase first-frame, route-marker verification, and artifact upload steps passed; observed presenter_route=skia-hybrid, surface_route=direct3d-gpu, present_kind=host-gpu-surface."
   }
 }

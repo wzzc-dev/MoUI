@@ -12,7 +12,7 @@ MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，�
 | --- | --- | --- |
 | macOS | **committed** | 产品主线（L0–L2 持续证据；最新 L3 刷新 first-frame 通过，IME 阶段超时，待匹配主机重跑） |
 | Web | **committed** | 产品主线（wasm-gc + WebGPU） |
-| Windows | **committed** | 产品主线（L0–L2 持续证据；最新 L3 刷新通过 first-frame，surface route 未断言） |
+| Windows | **committed** | 产品主线（L0–L2 持续证据；最新 L3 刷新通过 first-frame，并记录 `skia-hybrid` / `direct3d-gpu` / `host-gpu-surface` 实际路由） |
 | Linux | **committed** | 产品主线（L0-L3 证据） |
 | Android | **committed** | 匹配 emulator 验证：ANativeWindow CPU-blit Skia 呈现、指针、键盘/IME、resize、剪贴板读写、无障碍、detach/recreate、异步图片（ADR 0066） |
 | iOS | **committed** | 匹配 simulator 验证：CALayer CPU-blit Skia 呈现、指针、键盘/IME、剪贴板读写、无障碍、detach/recreate、异步图片（ADR 0067） |

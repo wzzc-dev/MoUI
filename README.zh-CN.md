@@ -135,7 +135,7 @@ moui agent validate --project . --json
 |---|---|---|
 | macOS | **committed** | 原生 Skia 光栅化主线 |
 | Web | **committed** | `wasm-gc` + 浏览器 WebGPU host imports（Canvas2D 回退） |
-| Windows | **committed** | 原生 Skia 光栅化主线 |
+| Windows | **committed** | 原生 Skia（D3D12 GPU，光栅化回退） |
 | Linux | **committed** | 原生 Skia 光栅化主线（Wayland） |
 | Android | **committed** | window-hosted Skia（匹配模拟器） |
 | iOS | **committed** | window-hosted Skia（匹配模拟器） |

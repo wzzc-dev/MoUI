@@ -80,6 +80,7 @@ jobs:
         run: |
           $summary = "passed"
           $showcaseLog = "$env:GITHUB_WORKSPACE/artifacts/platform-evidence/windows/showcase-windows-skia-first-frame.log"
+          $routeStatus = "failed"
           if (Test-Path -LiteralPath $showcaseLog) {
             $content = Get-Content -LiteralPath $showcaseLog -Raw
             if ($content -match "Windows renderer presented first frame; exiting by request; title=MoUI Showcase") {
@@ -92,8 +93,21 @@ jobs:
             Write-Host "Showcase log not found: $showcaseLog"
             $summary = "failed"
           }
+          $routeOutput = & node "$env:GITHUB_WORKSPACE/scripts/verify-windows-route-markers.mjs" --log $showcaseLog --artifact "moui-windows-platform-evidence" 2>&1
+          $routeExit = $LASTEXITCODE
+          Write-Host ($routeOutput -join "`n")
+          if ($routeExit -eq 0) {
+            $routeStatus = "passed"
+          } else {
+            $summary = "failed"
+          }
           "summary=$summary" >> $env:GITHUB_ENV
+          "route_status=$routeStatus" >> $env:GITHUB_ENV
           Write-Host "Windows platform evidence summary: $summary"
+          Write-Host "Windows route evidence summary: $routeStatus"
+          if ($summary -ne "passed") {
+            exit 1
+          }
 
       - name: Upload Windows platform evidence artifacts
         if: ${{ always() }}
@@ -119,11 +133,21 @@ jobs:
           # The Sun-vs-Skia parity step records its status in the evidence
           # summary; it stays report-only until CI reproduces the local numbers.
           $parityStatus = "not-recorded"
+          $routeStatus = "not-recorded"
+          $routeMarker = "missing"
           $evidenceSummary = "$env:GITHUB_WORKSPACE/artifacts/platform-evidence/windows/windows-platform-evidence-summary.log"
           if (Test-Path -LiteralPath $evidenceSummary) {
             $parityLine = Select-String -LiteralPath $evidenceSummary -Pattern "^  visual_parity_status=" | Select-Object -First 1
             if ($parityLine) {
               $parityStatus = ($parityLine.Line -split "=", 2)[1].Trim()
+            }
+            $routeLine = Select-String -LiteralPath $evidenceSummary -Pattern "^  showcase_route_status=" | Select-Object -First 1
+            if ($routeLine) {
+              $routeStatus = ($routeLine.Line -split "=", 2)[1].Trim()
+            }
+            $routeMarkerLine = Select-String -LiteralPath $evidenceSummary -Pattern "^  showcase_route_marker=" | Select-Object -First 1
+            if ($routeMarkerLine) {
+              $routeMarker = ($routeMarkerLine.Line -split "=", 2)[1].Trim()
             }
           }
           {
@@ -131,6 +155,8 @@ jobs:
             ""
             "Artifact: moui-windows-platform-evidence"
             "Showcase first-frame: $showcasePassed"
+            "Showcase route: $routeStatus"
+            "Observed route: $routeMarker"
             "Sun-vs-Skia parity: $parityStatus"
             "Skia provider: ${{ inputs.skia_provider || 'release' }}"
             "Skia link mode: ${{ inputs.link_mode || 'static' }}"
