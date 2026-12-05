@@ -161,15 +161,15 @@ token completion and repaint markers are present.
 
 ## Native Accessibility And VoiceOver Boundary
 
-macOS AX L2 passed separately on the Showcase Accessibility Probe with 201
-native AX nodes and 18 actions at commit `784433e4f`; it is not screen-reader
-evidence. Before authorization, the VoiceOver producer truthfully wrote
-`result=blocked`; afterward operator `zc` ran VoiceOver 10 build `993` on
-`zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64), recording six
-`VO+Right` navigations and six exact captions. The validator passed, and the
-manifest, transcript, status snapshots, and L2 reference stay hash-checked under
-gitignored `artifacts/`. Reproduction and exact captions are in the runbook;
-this covers only those observations on this host, not every state or future OS.
+macOS AX L2 passed separately on the Showcase Accessibility Probe with 201 native
+AX nodes and 18 actions at head `352b2c2cb`; it is not screen-reader evidence.
+After authorization, operator `zc` ran an owner-authorized assisted VoiceOver 10
+build `993` session on `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64),
+recording all 11 navigable Probe controls with matching captions and verifying
+`a11y.separator` as native `AXSplitter` structural evidence. The validator passed;
+manifest, transcript, caption screenshots, status snapshots, and L2 reference are
+hash-checked under gitignored `artifacts/`. The runbook has exact captions and
+reproduction; this covers only these observations, not every state or future OS.
 
 ## Text Input And IME (real-system verified)
 

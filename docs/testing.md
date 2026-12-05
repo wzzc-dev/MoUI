@@ -181,19 +181,19 @@ also observes `AXAnnouncementRequested` without moving focus. Missing TCC
 permission or incomplete evidence produces a failed manifest under
 `artifacts/accessibility/macos/`; it never promotes capability.
 
-VoiceOver L3 is a separate matching-host manual gate; the producer observes an
-already-running process and never launches VoiceOver or sends shortcuts. On
-2026-12-05 owner-authorized operator `zc` recorded six `VO+Right` navigations
-and six exact captions at head `784433e4f`; the validator passed. This is local
-evidence scoped to those controls. A blocked write still records `result=blocked`
-and fails `--require-screen-reader`; CI cannot capture it. The owner/transcription
-path and manual gate are in `scripts/macos-voiceover-evidence.md` and
-`accessibility.macos-voiceover-l3`.
+VoiceOver L3 is a separate matching-host gate. The manual producer observes an
+already-running process without launching VoiceOver or sending shortcuts; the
+assisted producer sends ordinary `VO` shortcuts only after owner authorization
+and OCRs VoiceOver's own captions. On 2026-12-05 operator `zc` recorded all 11
+navigable Probe controls with matching captions at head `352b2c2cb`, plus
+`a11y.separator` structural evidence; the validator passed. Blocked evidence
+keeps `result=blocked` and fails `--require-screen-reader`; CI cannot capture it.
+The path and gate are in `scripts/macos-voiceover-evidence.md`.
 
 ```sh
 node scripts/record-macos-voiceover-evidence.mjs --status
 node scripts/record-macos-voiceover-evidence.mjs --write-blocked
-node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover/manifest.json --require-screen-reader
+node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
 ### Linux RISC-V64 Experimental Route

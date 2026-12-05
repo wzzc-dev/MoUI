@@ -21,6 +21,8 @@ start it and explicitly authorize the evidence session.
   recorder. This is checked with `AXIsProcessTrusted()` and without prompting.
 - A passing matching-host AX L2 manifest, normally
   `artifacts/accessibility/macos/manifest.json`.
+- Every canonical Probe ID classified as navigable or structural in
+  `checks/accessibility-probe.json`; currently 11 navigable plus `a11y.separator`.
 - VoiceOver already running. This runbook does not start it.
 - Explicit owner authorization, passed as `--authorized-by`.
 - The Showcase Accessibility Probe running in a real macOS window. The L3
@@ -76,14 +78,25 @@ node scripts/record-macos-voiceover-evidence.mjs --begin-session \
 ```
 
 This writes `session.json`, `status-start.json`, and an empty observation
-section. It does not start VoiceOver or synthesize observations.
+section; it does not start VoiceOver or synthesize observations.
+
+## 4b. Owner-authorized assisted capture
+
+With explicit owner authorization for keyboard automation and caption capture:
+
+```sh
+node scripts/capture-macos-voiceover-session.mjs --authorized-by zc --session artifacts/accessibility/macos/voiceover-full/session.json --l2-manifest artifacts/accessibility/macos/manifest.json --force
+```
+
+It sends ordinary `VO` shortcuts without launching/toggling VoiceOver, OCRs its
+own caption window, uses real `AXPress`/`AXCancel`, and verifies the separator.
 
 ## 5. Navigate with VoiceOver and transcribe what was heard
 
-Use the real VoiceOver session to navigate the probe. A useful minimum is five
-distinct probe targets, covering the button, checkbox, slider, text field, and
-one collection or dialog interaction. `Control+Option` is the VoiceOver
-modifier key (`VO`).
+Use the real VoiceOver session to navigate the probe. Five distinct targets are
+no longer sufficient: a passed manifest must cover every ID in
+`screenReaderCoverage.navigable` (currently 11), with matching speech for each,
+plus structural evidence for `a11y.separator`; `Control+Option` is `VO`.
 
 Edit `session.json` while VoiceOver is still running. Fill the
 `observations` object with the exact timestamps, actions, identifiers, and
@@ -139,9 +152,9 @@ Keep the same VoiceOver process running, then:
 
 ```sh
 node scripts/record-macos-voiceover-evidence.mjs --finalize \
-  --session artifacts/accessibility/macos/voiceover/session.json
+  --session artifacts/accessibility/macos/voiceover-full/session.json
 node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/voiceover/manifest.json \
+  --evidence artifacts/accessibility/macos/voiceover-full/manifest.json \
   --require-screen-reader
 ```
 
@@ -156,8 +169,8 @@ A passed macOS L3 manifest proves that, on the recorded host and commit:
 
 - VoiceOver was running before and after the transcribed session;
 - the operator was explicitly authorized and transcribed actual spoken output;
-- at least five navigation events were observed over the Showcase Accessibility
-  Probe and at least five spoken-output observations were captured;
+- every navigable canonical Probe control was observed with matching spoken
+  output, and every structural control was verified in the native AX tree;
 - every navigation identifier exists in the matching passed AX L2 tree;
 - the transcript, session status snapshots, and L2 manifest artifacts are
   present and hash-verified.
@@ -170,31 +183,39 @@ host and time.
 ## Current Matching-Host Record (2026-12-05)
 
 On `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64), operator `zc`
-completed an owner-authorized VoiceOver 10 build `993` session at commit
-`784433e4f` with VoiceOver PID `75332`. The session ran from
-`2026-12-05T12:56:34Z` to `12:56:58Z` and passed
-`validate-accessibility-foundation.mjs --require-screen-reader` with six
-navigation and six speech-caption observations:
+completed an owner-authorized assisted VoiceOver 10 build `993` session at
+implementation head `352b2c2cb` with VoiceOver PID `75332`. The session ran
+from `2026-12-05T14:40:03Z` to `14:40:20Z` and passed
+`validate-accessibility-foundation.mjs --require-screen-reader` with 11
+navigation/speech events and one structural separator observation:
 
 | Identifier | Action | Observed speech caption |
 |---|---|---|
-| `a11y.checkbox` | `VO+Right` | `Enable feature, 已勾选, checkbox` |
-| `a11y.slider` | `VO+Right` | `66 percent, Coverage, 已折叠, slider` |
-| `a11y.textfield` | `VO+Right` | `mobile-service-probe, 在文本的开头插入的内容。, Probe text, text field` |
-| `a11y.tree` | `VO+Right` | `空的 已折叠, 表格` |
-| `a11y.grid` | `VO+Right` | `Responsive grid, 已折叠, grid, 1行, 2列` |
-| `a11y.scroll` | `VO+Right` | `你当前在文本元素上。` |
+| `a11y.button` | `VO+Left` | `Open probe dialog，已折叠，button` |
+| `a11y.checkbox` | `VO+Right` | `Enable feature，已勾选，checkbox` |
+| `a11y.slider` | `VO+Right` | `66 percent, Coverage，已折叠，slider` |
+| `a11y.textfield` | `VO+Right` | `mobile-service-probe，在文本的开头插入的内容。，Probe text, text field` |
+| `a11y.tree` | `VO+Right` | `空的 已折叠，表格` |
+| `a11y.grid` | `VO+Right` | `Responsive grid，已折叠，grid,1行，2列` |
+| `a11y.scroll` | `VO+Right` | `Scrollable content` |
+| `a11y.status` | `VO+Right` | `Actions:0` |
+| `a11y.alert` | `VO+Right` | `Probe alert` |
+| `a11y.image` | `VO+Right` | `MoonBit logo,image` |
+| `a11y.dialog` | `AXPress a11y.button` | `Probe dialog Dialog body, Probe dialog Dismiss Dialog body Done，已折叠，group` |
+
+The raw OCR text includes a leading caption-window close glyph (`×`/`X`), omitted
+from the table. `a11y.separator` was confirmed as native `AXSplitter` with label
+`Probe separator` and is deliberately not recorded as navigation.
 
 The passed manifest is
-`artifacts/accessibility/macos/voiceover/manifest.json`. The transcript
-`session.json`, `status-start.json`, `status-end.json`, and the referenced L2
-manifest are hash-checked; generated artifacts stay under the repository's
-gitignored `artifacts/` tree. This record proves the six observed probe
-controls on this matching host only. It does not claim exhaustive
-screen-reader coverage, menu/dialog parity, every control state, or future
-macOS releases. The producer continued to avoid launching or toggling
-VoiceOver; the owner-authorized session used real VoiceOver navigation and
-captured its on-screen speech captions.
+`artifacts/accessibility/macos/voiceover-full/manifest.json`. The transcript
+`session.json`, status snapshots, caption screenshots, and L2 manifest are
+hash-checked under gitignored `artifacts/`. This record proves the 11 navigable
+Probe controls and the structural separator on this matching host only, not
+exhaustive screen-reader coverage, every state, menu/dialog parity, or future
+releases. The producer did not launch or toggle VoiceOver; after owner
+authorization the assistant sent ordinary `VO` shortcuts and captured
+VoiceOver's own captions.
 
 ## Blocked Evidence
 

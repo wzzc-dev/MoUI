@@ -21,8 +21,9 @@ MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，�
 Mobile **不是**“只有未接线的胶水层”。Android 基于匹配 emulator 的 R6 证据、
 iOS 基于匹配 simulator 的 R6 证据、HarmonyOS 基于匹配真机的 R6 证据，均为
 **committed**。物理真机 Android/iOS 观察和 GPU seven-gate 仍是开放质量项，
-不是 readiness blocker。macOS 匹配主机已通过六控件 VoiceOver L3；范围仅限
-这些观测、控件状态和当前 OS。参见[平台就绪声明](../platform-readiness-declaration.md)。
+不是 readiness blocker。macOS 匹配主机已通过 11 个可导航控件的 VoiceOver L3
+及 `a11y.separator` 结构证据；范围仅限这些观测、控件状态和当前 OS。参见
+[平台就绪声明](../platform-readiness-declaration.md)。
 
 runtime 管线是显式的：
 

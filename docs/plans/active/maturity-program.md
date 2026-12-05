@@ -35,9 +35,9 @@ Chosen routes:
 
 - **W5 Test assets**: publish `runtime/test_support` as a documented test API,
   add `moui test`, put golden rendering in a profile.
-- **W6 Accessibility**: macOS VoiceOver L3 (six-control probe pass
-  2026-12-05), Windows UIA L2, Linux AT-SPI L2; flip capability flags; AX
-  recorders in nightly/manual workflows.
+- **W6 Accessibility**: macOS VoiceOver L3 (all 11 navigable Probe controls
+  plus structural separator evidence, 2026-12-05), Windows UIA L2, Linux
+  AT-SPI L2; flip capability flags; AX recorders in nightly/manual workflows.
 - **W7 Motion**: wire `SpringSpec` into `View::transition`/`View::presence`,
   add paired exit transitions, integrate `SpringState` frame pumping.
 - **W8 Learning path**: 30-minute tutorial, cookbook, and a preset-example
