@@ -236,6 +236,21 @@ static NSRect moui_ax_screen_frame(NSView *view, NSDictionary *node) {
   return semanticID.length > 0 ? semanticID : [@"moui.ax." stringByAppendingString:self.mouiNodeID ?: @""];
 }
 - (NSString *)accessibilityLabel { return moui_ax_string(self.mouiState[@"label"]); }
+- (NSString *)accessibilityTitle {
+  // VoiceOver reads a control's visible text from AXTitle. The label already
+  // feeds AXDescription, but leaving AXTitle empty makes controls announce
+  // only their role. Static text, headings, live regions, and images carry
+  // their text through AXValue/AXDescription, so they intentionally stay
+  // title-less to avoid duplicate speech.
+  NSString *role = moui_ax_string(self.mouiState[@"role"]);
+  if ([role isEqualToString:@"text"] || [role isEqualToString:@"heading"] ||
+      [role isEqualToString:@"status"] || [role isEqualToString:@"alert"] ||
+      [role isEqualToString:@"image"]) {
+    return nil;
+  }
+  NSString *label = moui_ax_string(self.mouiState[@"label"]);
+  return label.length > 0 ? label : nil;
+}
 - (NSString *)accessibilityHelp { return moui_ax_string(self.mouiState[@"description"]); }
 - (id)accessibilityParent { return self.mouiParent; }
 - (id)accessibilityWindow { return [self.mouiBridge.view accessibilityParent]; }
@@ -739,6 +754,7 @@ int32_t moui_macos_accessibility_view_adapter_test(void) {
         children.count == 1 && navigationChildren.firstObject == root &&
         root.mouiParent == parent && button.mouiParent == root &&
         view.accessibilityFocusedUIElement == button &&
+        [button.accessibilityTitle isEqualToString:@"Run"] &&
         [view accessibilityHitTest:buttonCenter] == button;
 
     [bridge dispose];
