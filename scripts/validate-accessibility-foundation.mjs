@@ -1238,19 +1238,26 @@ export const validateEvidenceManifest = (
       push(failures, "evidence.semanticsCommits", "must contain at least two full/delta commit records for L2 evidence");
     }
     const requiredNativeSources = {
-      macos: "ax-api",
-      web: "chrome-accessibility-tree",
-      windows: "uia-client",
-      linux: "at-spi-client",
+      macos: ["ax-api"],
+      web: ["chrome-accessibility-tree", "macos-axuiElement-webarea"],
+      windows: ["uia-client"],
+      linux: ["at-spi-client"],
     };
-    const requiredSource = requiredNativeSources[manifest.backend] ?? "";
+    const allowedSources = requiredNativeSources[manifest.backend] ?? [];
+    const requiredSourceLabel = allowedSources.length === 1
+      ? allowedSources[0]
+      : allowedSources.join(" or ");
     if (!isObject(manifest.nativeTree) ||
-        (requiredSource ? manifest.nativeTree.source !== requiredSource :
-          typeof manifest.nativeTree.source !== "string" || manifest.nativeTree.source.length === 0)) {
+        (allowedSources.length > 0
+          ? !allowedSources.includes(manifest.nativeTree.source)
+          : typeof manifest.nativeTree.source !== "string" ||
+            manifest.nativeTree.source.length === 0)) {
       push(
         failures,
         "evidence.nativeTree.source",
-        requiredSource ? `must be ${requiredSource} for this L2 manifest` : "must identify the native client for this L2 manifest",
+        allowedSources.length > 0
+          ? `must be ${requiredSourceLabel} for this L2 manifest`
+          : "must identify the native client for this L2 manifest",
       );
     }
     if (!Array.isArray(manifest.actions) || manifest.actions.length === 0 ||

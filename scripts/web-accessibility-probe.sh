@@ -9,6 +9,7 @@ cdp_port="${MOUI_A11Y_CDP_PORT:-9225}"
 base_url="${MOUI_A11Y_WEB_BASE_URL:-http://127.0.0.1:${web_port}}"
 cdp_url="${MOUI_A11Y_WEB_CDP_URL:-http://127.0.0.1:${cdp_port}}"
 manifest="${MOUI_A11Y_WEB_MANIFEST:-artifacts/accessibility/web/manifest.json}"
+ax_artifact="${MOUI_A11Y_WEB_AX_ARTIFACT:-artifacts/accessibility/web/chrome-ax.json}"
 server_pid=""
 chrome_pid=""
 user_data_dir=""
@@ -53,4 +54,11 @@ while ! curl -fsS "$cdp_url/json/version" >/dev/null 2>&1; do
   sleep 1
 done
 
-node scripts/record-web-accessibility-evidence.mjs --base-url "$base_url" --cdp-url "$cdp_url" --manifest "$manifest" --require-passed
+node scripts/record-web-accessibility-evidence.mjs \
+  --browser chrome \
+  --base-url "$base_url" \
+  --cdp-url "$cdp_url" \
+  --manifest "$manifest" \
+  --ax-artifact "$ax_artifact" \
+  --reproduce-command "sh scripts/web-accessibility-probe.sh" \
+  --require-passed

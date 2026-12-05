@@ -8,6 +8,572 @@
     "firefox",
     "safari"
   ],
+  "accessibilityTree": {
+    "source": "checks/accessibility-probe.json#webAccessibilityTree",
+    "level": "L2",
+    "screenReaderEvidence": "not-claimed",
+    "evidenceBoundary": "L2 accessibility-tree evidence only: Chrome 157 and Safari 26.3 were captured on the matching macOS 26.3 arm64 host. Dialog evidence is conditional on activating the canonical Probe button (Chrome CDP Enter on the focused semantic button; Safari AXPress on the AXButton). No screen-reader spoken output or L3 claim is made. Edge shares Chrome's Chromium engine but has no Edge-specific AX snapshot, and Firefox remains blocked by its exact WebGPU adapter failure; neither family inherits another family's AX artifact.",
+    "requiredInitialCanonicalIds": [
+      "a11y.button",
+      "a11y.checkbox",
+      "a11y.slider",
+      "a11y.textfield",
+      "a11y.tree",
+      "a11y.grid",
+      "a11y.scroll",
+      "a11y.status",
+      "a11y.alert",
+      "a11y.image",
+      "a11y.separator"
+    ],
+    "dialogCanonicalId": "a11y.dialog",
+    "requiredFamilies": [
+      "chrome",
+      "safari",
+      "edge",
+      "firefox"
+    ],
+    "engineDistinctFamilies": [
+      "chrome",
+      "safari"
+    ],
+    "families": [
+      {
+        "family": "chrome",
+        "label": "Google Chrome",
+        "engine": "chromium",
+        "engineDistinctRole": "reference-engine",
+        "status": "passed",
+        "captureMethod": "chromium-cdp-accessibility-tree",
+        "platformQuery": "chrome-accessibility-tree",
+        "activationKind": "cdp-keyboard-enter",
+        "idMapping": "CDP DOM.describeNode maps backendDOMNodeId -> data-moui-semantic-id; roles/names/values/properties come only from Accessibility.getFullAXTree",
+        "reason": "Chrome 157.0.8103.38 exposed the canonical Probe nodes in a real CDP AX tree and opened the dialog by keyboard-activating the focused semantic button with a trusted CDP Enter event.",
+        "browser": {
+          "family": "chrome",
+          "engine": "chromium",
+          "product": "Chrome",
+          "version": "157.0.8103.38",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "presenterRoute": "browser-webgpu"
+        },
+        "provenance": {
+          "kind": "matching-host-artifact",
+          "verifiedOn": "2026-12-05",
+          "capturedAt": "2026-12-05T15:36:39.890Z",
+          "host": "zcdeMac-mini.local",
+          "os": "darwin 25.3.0",
+          "architecture": "arm64",
+          "tool": "scripts/record-web-accessibility-evidence.mjs --browser chrome",
+          "artifact": "artifacts/accessibility/web/chrome-ax.json",
+          "artifactSha256": "520b7392810a2474f41d7d8a2178d72005c1fa969bfe0f8b22c98ea03033973d",
+          "manifest": "artifacts/accessibility/web/manifest.json",
+          "reproduceCommand": "sh scripts/web-accessibility-probe.sh"
+        },
+        "nodes": [
+          {
+            "id": "a11y.button",
+            "backendDOMNodeId": 47,
+            "nativeRole": "button",
+            "nativeSubrole": "",
+            "canonicalRole": "button",
+            "name": "Open probe dialog",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.checkbox",
+            "backendDOMNodeId": 48,
+            "nativeRole": "checkbox",
+            "nativeSubrole": "",
+            "canonicalRole": "checkbox",
+            "name": "Enable feature",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "checked": true
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.slider",
+            "backendDOMNodeId": 49,
+            "nativeRole": "slider",
+            "nativeSubrole": "",
+            "canonicalRole": "slider",
+            "name": "Coverage",
+            "value": 0.6600000262260437,
+            "valueDescription": "1",
+            "state": {},
+            "actions": [],
+            "numericRange": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "id": "a11y.textfield",
+            "backendDOMNodeId": 53,
+            "nativeRole": "textbox",
+            "nativeSubrole": "",
+            "canonicalRole": "text_field",
+            "name": "Probe text",
+            "value": "mobile-service-probe",
+            "valueDescription": "",
+            "state": {
+              "editable": true
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.tree",
+            "backendDOMNodeId": 55,
+            "nativeRole": "tree",
+            "nativeSubrole": "",
+            "canonicalRole": "tree",
+            "name": "",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.grid",
+            "backendDOMNodeId": 64,
+            "nativeRole": "grid",
+            "nativeSubrole": "",
+            "canonicalRole": "grid",
+            "name": "Responsive grid",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.scroll",
+            "backendDOMNodeId": 67,
+            "nativeRole": "region",
+            "nativeSubrole": "",
+            "canonicalRole": "scroll_view",
+            "name": "Probe scroll area",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.status",
+            "backendDOMNodeId": 69,
+            "nativeRole": "status",
+            "nativeSubrole": "",
+            "canonicalRole": "status",
+            "name": "Actions: 0",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "polite"
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.alert",
+            "backendDOMNodeId": 70,
+            "nativeRole": "alert",
+            "nativeSubrole": "",
+            "canonicalRole": "alert",
+            "name": "Probe alert",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "assertive"
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.image",
+            "backendDOMNodeId": 71,
+            "nativeRole": "image",
+            "nativeSubrole": "",
+            "canonicalRole": "image",
+            "name": "MoonBit logo",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.separator",
+            "backendDOMNodeId": 72,
+            "nativeRole": "separator",
+            "nativeSubrole": "",
+            "canonicalRole": "separator",
+            "name": "",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          }
+        ],
+        "dialogEvidence": {
+          "dialogInitiallyPresent": false,
+          "backgroundIsolated": true,
+          "initialSemanticIds": [
+            "a11y.button",
+            "a11y.checkbox",
+            "a11y.slider",
+            "a11y.textfield",
+            "a11y.tree",
+            "a11y.grid",
+            "a11y.scroll",
+            "a11y.status",
+            "a11y.alert",
+            "a11y.image",
+            "a11y.separator"
+          ],
+          "afterSemanticIds": [
+            "a11y.dialog"
+          ],
+          "activationTarget": "a11y.button",
+          "activationKind": "cdp-keyboard-enter",
+          "activationReceipt": {
+            "kind": "runtime-accessibility-action",
+            "nativeAction": "Input.dispatchKeyEvent(Enter)",
+            "status": "passed",
+            "beforeGeneration": "2",
+            "afterGeneration": "3"
+          },
+          "node": {
+            "id": "a11y.dialog",
+            "backendDOMNodeId": 101,
+            "nativeRole": "dialog",
+            "nativeSubrole": "",
+            "canonicalRole": "dialog",
+            "name": "Probe dialog Dismiss Dialog body Done",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "modal": true
+            },
+            "actions": []
+          }
+        }
+      },
+      {
+        "family": "safari",
+        "label": "Safari / WebKit",
+        "engine": "webkit",
+        "engineDistinctRole": "distinct-engine",
+        "status": "passed",
+        "captureMethod": "macos-axuiElement-webarea",
+        "platformQuery": "macos-ax-api",
+        "activationKind": "macos-axuiElement-perform-action",
+        "idMapping": "WebDriver element.id from data-moui-semantic-id -> macOS AXDOMIdentifier; roles/names/values/states come only from AX",
+        "reason": "Safari 26.3 exposed the canonical Probe nodes in a real macOS AXWebArea and opened the dialog through AXPress on the AXButton.",
+        "browser": {
+          "family": "safari",
+          "engine": "webkit",
+          "product": "Safari",
+          "version": "26.3",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Safari/605.1.15",
+          "presenterRoute": "browser-webgpu"
+        },
+        "provenance": {
+          "kind": "matching-host-artifact",
+          "verifiedOn": "2026-12-05",
+          "capturedAt": "2026-12-05T15:37:21.451Z",
+          "host": "zcdeMac-mini.local",
+          "os": "darwin 25.3.0",
+          "architecture": "arm64",
+          "tool": "scripts/record-web-accessibility-evidence.mjs --browser safari",
+          "artifact": "artifacts/accessibility/web/safari-ax.json",
+          "artifactSha256": "5a9761f82ce54440dccefd3e31880f2b260214938a6e267bae3dfea3752ae765",
+          "manifest": "artifacts/accessibility/web/safari-manifest.json",
+          "reproduceCommand": "sh scripts/web-safari-accessibility-probe.sh"
+        },
+        "nodes": [
+          {
+            "id": "a11y.button",
+            "domIdentifier": "moui-a11y-7",
+            "nativeRole": "AXButton",
+            "nativeSubrole": "",
+            "canonicalRole": "button",
+            "name": "Open probe dialog",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXPress",
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.checkbox",
+            "domIdentifier": "moui-a11y-8",
+            "nativeRole": "AXCheckBox",
+            "nativeSubrole": "",
+            "canonicalRole": "checkbox",
+            "name": "Enable feature",
+            "value": 1,
+            "valueDescription": "",
+            "state": {
+              "checked": true
+            },
+            "actions": [
+              "AXPress",
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.slider",
+            "domIdentifier": "moui-a11y-9",
+            "nativeRole": "AXSlider",
+            "nativeSubrole": "",
+            "canonicalRole": "slider",
+            "name": "Coverage",
+            "value": 1,
+            "valueDescription": "66 percent",
+            "state": {},
+            "actions": [
+              "AXDecrement",
+              "AXIncrement",
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ],
+            "numericRange": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "id": "a11y.textfield",
+            "domIdentifier": "moui-a11y-10",
+            "nativeRole": "AXTextField",
+            "nativeSubrole": "",
+            "canonicalRole": "text_field",
+            "name": "Probe text",
+            "value": "mobile-service-probe",
+            "valueDescription": "",
+            "state": {
+              "editable": true
+            },
+            "actions": [
+              "AXPress",
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.tree",
+            "domIdentifier": "moui-a11y-19",
+            "nativeRole": "AXOutline",
+            "nativeSubrole": "",
+            "canonicalRole": "tree",
+            "name": "",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.grid",
+            "domIdentifier": "moui-a11y-22",
+            "nativeRole": "AXTable",
+            "nativeSubrole": "",
+            "canonicalRole": "grid",
+            "name": "Responsive grid",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.scroll",
+            "domIdentifier": "moui-a11y-24",
+            "nativeRole": "AXGroup",
+            "nativeSubrole": "AXLandmarkRegion",
+            "canonicalRole": "scroll_view",
+            "name": "Probe scroll area",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.status",
+            "domIdentifier": "moui-a11y-25",
+            "nativeRole": "AXGroup",
+            "nativeSubrole": "AXApplicationStatus",
+            "canonicalRole": "status",
+            "name": "Actions: 0",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "polite"
+            },
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.alert",
+            "domIdentifier": "moui-a11y-26",
+            "nativeRole": "AXGroup",
+            "nativeSubrole": "AXApplicationAlert",
+            "canonicalRole": "alert",
+            "name": "Probe alert",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "assertive"
+            },
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.image",
+            "domIdentifier": "moui-a11y-27",
+            "nativeRole": "AXImage",
+            "nativeSubrole": "",
+            "canonicalRole": "image",
+            "name": "MoonBit logo",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          },
+          {
+            "id": "a11y.separator",
+            "domIdentifier": "moui-a11y-28",
+            "nativeRole": "AXSplitter",
+            "nativeSubrole": "",
+            "canonicalRole": "separator",
+            "name": "",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": [
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          }
+        ],
+        "dialogEvidence": {
+          "dialogInitiallyPresent": false,
+          "backgroundIsolated": true,
+          "initialSemanticIds": [
+            "a11y.button",
+            "a11y.checkbox",
+            "a11y.slider",
+            "a11y.textfield",
+            "a11y.tree",
+            "a11y.grid",
+            "a11y.scroll",
+            "a11y.status",
+            "a11y.alert",
+            "a11y.image",
+            "a11y.separator"
+          ],
+          "afterSemanticIds": [
+            "a11y.dialog"
+          ],
+          "activationTarget": "a11y.button",
+          "activationKind": "macos-axuiElement-perform-action",
+          "activationReceipt": {
+            "kind": "runtime-accessibility-action",
+            "nativeAction": "AXPress",
+            "status": "passed",
+            "beforeGeneration": "2",
+            "afterGeneration": "3"
+          },
+          "node": {
+            "id": "a11y.dialog",
+            "domIdentifier": "moui-a11y-37",
+            "nativeRole": "AXGroup",
+            "nativeSubrole": "AXApplicationDialog",
+            "canonicalRole": "dialog",
+            "name": "Probe dialog Dismiss Dialog body Done",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "modal": true
+            },
+            "actions": [
+              "AXPress",
+              "AXScrollToVisible",
+              "AXShowMenu"
+            ]
+          }
+        }
+      },
+      {
+        "family": "edge",
+        "label": "Microsoft Edge",
+        "engine": "chromium",
+        "engineDistinctRole": "same-engine-product",
+        "status": "unverified",
+        "captureMethod": "not-captured",
+        "platformQuery": "not-run",
+        "activationKind": "not-run",
+        "reason": "Edge 158 uses the same Chromium engine as Chrome. No Edge-specific accessibility-tree snapshot was captured, so the Chrome AX result does not prove Edge and Edge remains unverified. Chromium is not an additional distinct engine.",
+        "browser": {
+          "family": "edge",
+          "engine": "chromium",
+          "product": "Edg",
+          "version": "158.0.4370.61",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+          "presenterRoute": "browser-webgpu"
+        },
+        "blocker": {
+          "kind": "evidence-boundary",
+          "missing": "Edge-specific accessibility-tree snapshot",
+          "detail": "No Edge AX artifact was collected on the matching host. Chrome and Edge share the Chromium engine, so the Chrome AX snapshot is reference-engine evidence only and cannot be relabeled as Edge evidence."
+        }
+      },
+      {
+        "family": "firefox",
+        "label": "Mozilla Firefox",
+        "engine": "gecko",
+        "engineDistinctRole": "not-captured",
+        "status": "blocked",
+        "captureMethod": "not-captured",
+        "platformQuery": "not-run",
+        "activationKind": "not-run",
+        "reason": "Firefox 151.0.4 failed WebGPU adapter creation with the exact error 'No WebGPU adapter available.' and fell back to Canvas2D. The canonical Showcase Probe AX tree was therefore not captured.",
+        "browser": {
+          "family": "firefox",
+          "engine": "gecko",
+          "product": "Mozilla Firefox",
+          "version": "151.0.4",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0",
+          "presenterRoute": "browser-canvas2d"
+        },
+        "blocker": {
+          "kind": "browser-capability",
+          "missing": "WebGPU adapter and accessibility-tree capture",
+          "detail": "navigator.gpu is present in Firefox 151.0.4, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime then reported 'WebGPU unavailable; switching to Canvas2D renderer.', so no canonical Probe AX tree was observed."
+        }
+      }
+    ]
+  },
   "families": [
     {
       "family": "chrome",

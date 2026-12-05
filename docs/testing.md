@@ -153,8 +153,8 @@ CI checkout still rejects uncommitted public-interface drift.
 Accessibility has three evidence levels. L1 package tests validate the
 committed semantics contract, generation checks, focus/modal behavior, and
 Agent wire shape. L2 queries and operates the real platform tree through AX,
-UIA, AT-SPI, or Chrome's accessibility tree; L3 records matching screen-reader
-navigation and spoken output, which an L2 client cannot substitute.
+UIA, AT-SPI, Chrome CDP, or Safari `AXWebArea`; L3 records matching
+screen-reader navigation and spoken output, which an L2 client cannot substitute.
 
 Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; Narrator/NVDA L3 remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
 
@@ -712,8 +712,7 @@ node scripts/validate-gpu-promotion-manifest.mjs docs/gpu-promotion-manifest.exa
 See [gpu-promotion-runbook.md](gpu-promotion-runbook.md).
 
 
-Use smoke runs when behavior depends on a real renderer, browser, or platform
-host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary:
+Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh` and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Safari AX trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Edge has no Edge-specific AX snapshot and Firefox is blocked on `No WebGPU adapter available.`
 
 ```sh
 scripts/macos-skia-renderer-smoke.sh
