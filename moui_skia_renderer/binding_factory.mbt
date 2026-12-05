@@ -4,6 +4,7 @@
 /// from the requested provider order or the app entrypoint name.
 fn route_marker_prefix(platform : NativeGpuPlatform) -> String? {
   match platform {
+    MacOS => Some("macOS renderer route:")
     Windows => Some("Windows renderer route:")
     Linux => Some("Linux renderer route:")
     _ => None

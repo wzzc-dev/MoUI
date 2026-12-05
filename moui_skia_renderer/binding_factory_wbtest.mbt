@@ -19,9 +19,9 @@ test "Skia environment modes select the intended provider order" {
 
 ///|
 test "renderer route markers are emitted only for native evidence hosts" {
+  assert_eq(route_marker_prefix(MacOS), Some("macOS renderer route:"))
   assert_eq(route_marker_prefix(Windows), Some("Windows renderer route:"))
   assert_eq(route_marker_prefix(Linux), Some("Linux renderer route:"))
-  assert_true(route_marker_prefix(MacOS) is None)
   assert_true(route_marker_prefix(Android) is None)
   assert_true(route_marker_prefix(IOS) is None)
   assert_true(route_marker_prefix(HarmonyOS) is None)

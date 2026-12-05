@@ -11,8 +11,9 @@ Collects macOS platform runtime evidence by:
    prebuild compiles the Skia C++ stub and emits the final link config, so no
    package files are patched
 3. Running the Showcase first-frame auto-exit smoke (MOUI_FIRST_FRAME_EXIT=1)
-4. Building and running the native IME text-input fixture
-5. Collecting evidence logs under artifacts/platform-evidence/macos/
+4. Verifying the live Showcase presenter/surface route marker
+5. Building and running the native IME text-input fixture
+6. Collecting evidence logs under artifacts/platform-evidence/macos/
 
 Options:
   --log-dir PATH          Output directory for evidence logs.
@@ -67,6 +68,10 @@ showcase_log="$resolved_log_dir/showcase-macos-skia-first-frame.log"
 ime_log="$resolved_log_dir/ime-text-input-fixture.log"
 preflight_log="$resolved_log_dir/macos-platform-evidence-preflight.log"
 summary_log="$resolved_log_dir/macos-platform-evidence-summary.log"
+route_verification_log="$resolved_log_dir/macos-route-marker-verification.log"
+route_verifier="$REPO_ROOT/scripts/verify-macos-route-markers.mjs"
+route_artifact="moui-macos-platform-evidence"
+route_repro="bash scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --no-ime-smoke"
 
 mkdir -p "$resolved_log_dir"
 
@@ -91,6 +96,7 @@ echo "macOS platform evidence run:
   skia_link_mode=$skia_link_mode
   run_showcase=$run_showcase
   run_ime=$run_ime
+  route_verifier=$route_verifier
 " | tee "$preflight_log"
 
 if [[ $dry_run_config -eq 1 ]]; then
@@ -169,6 +175,10 @@ echo "  Built examples/showcase/macos_skia" | tee -a "$preflight_log"
 # Step 4: Run Showcase with first-frame auto-exit
 #
 showcase_status="skipped"
+showcase_first_frame_status="skipped"
+showcase_route_status="skipped"
+showcase_route_marker="skipped"
+evidence_failure=0
 if [[ $run_showcase -eq 1 ]]; then
   echo "=== Step 4: Run Showcase first-frame smoke ===" | tee -a "$preflight_log"
   cd "$REPO_ROOT"
@@ -196,10 +206,35 @@ if [[ $run_showcase -eq 1 ]]; then
 
   echo "  Showcase exit status: $showcase_status" | tee -a "$preflight_log"
   if grep -Fq "macOS renderer presented first frame; exiting by request; title=MoUI Showcase" "$showcase_log"; then
+    showcase_first_frame_status="passed"
     echo "  Verified Showcase first-frame marker." | tee -a "$preflight_log"
   else
+    showcase_first_frame_status="failed"
+    evidence_failure=1
     echo "  WARNING: Showcase first-frame marker not found." | tee -a "$preflight_log"
   fi
+  if [[ $showcase_status -ne 0 ]]; then
+    evidence_failure=1
+  fi
+
+  echo "=== Step 4.1: Verify live Showcase product route ===" | tee -a "$preflight_log"
+  showcase_route_marker="$(
+    grep -F "macOS renderer route:" "$showcase_log" 2>/dev/null | head -n 1 || true
+  )"
+  if [[ -z "$showcase_route_marker" ]]; then
+    showcase_route_marker="missing"
+  fi
+  if node "$route_verifier" \
+    --log "$showcase_log" \
+    --artifact "$route_artifact" > "$route_verification_log" 2>&1; then
+    showcase_route_status="passed"
+    cat "$route_verification_log" | tee -a "$preflight_log"
+  else
+    showcase_route_status="failed"
+    evidence_failure=1
+    cat "$route_verification_log" | tee -a "$preflight_log"
+  fi
+  echo "  Showcase route marker: $showcase_route_status" | tee -a "$preflight_log"
 fi
 
 #
@@ -264,7 +299,13 @@ echo "=== Step 6: Generate evidence summary ===" | tee -a "$preflight_log"
 {
   echo "macOS platform evidence summary:"
   echo "  skia_commit=$skia_commit"
-  echo "  showcase_first_frame_status=$(grep -Fq "macOS renderer presented first frame; exiting by request; title=MoUI Showcase" "$showcase_log" 2>/dev/null && echo "passed" || echo "failed")"
+  echo "  showcase_exit_status=$showcase_status"
+  echo "  showcase_first_frame_status=$showcase_first_frame_status"
+  echo "  showcase_route_status=$showcase_route_status"
+  echo "  showcase_route_marker=$showcase_route_marker"
+  echo "  showcase_route_verifier=$route_verifier"
+  echo "  showcase_route_verification_log=$route_verification_log"
+  echo "  showcase_route_reproduce=$route_repro"
   echo "  ime_runtime_markers=$ime_markers_status"
   echo "  preflight_log=$preflight_log"
   echo "  showcase_log=$showcase_log"
@@ -275,9 +316,15 @@ echo "=== Step 6: Generate evidence summary ===" | tee -a "$preflight_log"
 echo ""
 echo "macOS platform evidence collected. Logs:"
 echo "  Showcase:           $showcase_log"
+echo "  Route verification: $route_verification_log"
 echo "  IME runtime:        $ime_log"
 echo "  Summary:            $summary_log"
 echo "  Preflight:          $preflight_log"
+
+if [[ $evidence_failure -ne 0 ]]; then
+  echo "macOS platform evidence failed: the Showcase first frame or live product route was not proven; inspect $showcase_log and $route_verification_log" >&2
+  exit 1
+fi
 
 if [[ $ime_verify_status -ne 0 ]]; then
   echo "macOS platform evidence failed: native IME fixture did not prove all required markers; inspect $ime_log" >&2
