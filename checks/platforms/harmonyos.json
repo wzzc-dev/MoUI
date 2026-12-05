@@ -33,5 +33,21 @@
     "artifact": "artifacts/harmonyos/device-evidence/",
     "verifiedOn": "2026-10-30",
     "observed": "signed window-hosted HAP; real Skia first frame through the egl-direct presenter; pointer, keyboard/IME, resize, clipboard, accessibility, detach/recreate, and async image."
+  },
+  "screenReader": {
+    "recordId": "harmonyos-device-screen-reader",
+    "status": "blocked",
+    "deviceKind": "unknown",
+    "physicalDeviceClaim": false,
+    "semanticsEvidence": {
+      "kind": "harmonyos-arkui-accessibility-provider",
+      "status": "documented",
+      "artifact": "checks/platforms/harmonyos.json",
+      "note": "The ArkUI accessibility provider registered and published 87 nodes in runtimeL3. Provider publication is semantics evidence only, not screen-reader navigation or spoken output.",
+      "relation": "separate-from-screen-reader"
+    },
+    "artifact": "artifacts/accessibility/mobile/harmonyos/",
+    "observedAt": "2026-12-05T14:45:05Z",
+    "reason": "hdc list targets returned [Empty] at 2026-12-05T14:45:05Z; no matching HarmonyOS device or HVD was available for a screen-reader session. Provider publication remains semantics-only."
   }
 }

@@ -46,6 +46,11 @@
   announcements.
 - [ ] macOS VoiceOver navigation evidence (screen-reader session over the
   probe; `unverifiedCapabilities` records `voiceover` pending).
+- [ ] Mobile physical screen-reader evidence: a real-device TalkBack, iOS
+  VoiceOver, and HarmonyOS screen-reader session with navigation, spoken
+  output, and prerequisites recorded in
+  `checks/accessibility-mobile-screen-reader.json`; emulator/simulator
+  semantics never satisfy this gate.
 - [x] Windows and Linux remain `native_accessibility_available=false` until
   real UIA/AT-SPI client evidence exists.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
@@ -126,6 +131,7 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Use stable SemanticId values for declarations and resolve committed relations to SemanticsNodeId values in runtime. |
 | 2026-08-12 | Make the macOS Showcase Probe plus VoiceOver the first native vertical-slice acceptance target. |
 | 2026-08-12 | Separate PR L1, controlled-host L2, and matching-screen-reader L3 evidence. |
+| 2026-12-05 | Mobile screen-reader evidence is a distinct lane: UIAccessibilityElement trees, Android AccessibilityNodeProvider dumps, and ArkUI provider publishes are semantics evidence, never TalkBack/VoiceOver spoken output; emulator/simulator records stay `physicalDeviceClaim=false`. |
 
 ## Progress
 
@@ -139,3 +145,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
+| 2026-12-05 | Added the mobile screen-reader catalog, producer, strict validator, and tests. Android emulator TalkBack produced genuine window-state speech but content nodes rejected ACTION_ACCESSIBILITY_FOCUS, so the record is partial; iOS physical VoiceOver and HarmonyOS screen-reader sessions are blocked with exact prerequisites; `--require-passed` fails closed. |

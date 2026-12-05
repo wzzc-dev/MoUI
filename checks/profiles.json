@@ -87,6 +87,13 @@
           ]
         },
         {
+          "name": "mobile screen-reader evidence",
+          "argv": [
+            "node",
+            "scripts/validate-mobile-screen-reader-evidence.mjs"
+          ]
+        },
+        {
           "name": "platform matrix",
           "argv": [
             "node",
@@ -886,6 +893,14 @@
           "argv": [
             "node",
             "scripts/test-accessibility-foundation.mjs"
+          ]
+        },
+        {
+          "name": "mobile screen-reader evidence validator tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-mobile-screen-reader-evidence.mjs"
           ]
         },
         {
