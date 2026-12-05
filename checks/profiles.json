@@ -147,6 +147,22 @@
           ]
         },
         {
+          "name": "Linux GPU host prerequisite tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-linux-host-prerequisites.mjs"
+          ]
+        },
+        {
+          "name": "Linux route marker verifier tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-linux-route-markers.mjs"
+          ]
+        },
+        {
           "name": "active plan bookkeeping",
           "argv": [
             "node",
