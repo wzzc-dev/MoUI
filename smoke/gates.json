@@ -292,6 +292,83 @@
       ]
     },
     {
+      "id": "accessibility.macos-scenario-ax",
+      "tier": "nightly",
+      "kind": "native-accessibility-client-evidence",
+      "host": "matching-host",
+      "purpose": "Validate matching-host macOS AX L2 evidence for native menu, modal dialog, text/IME, dynamic live-region, and multi-window scenarios at the recorded commit.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-macos-accessibility-scenarios.mjs",
+            "--manifest",
+            "artifacts/accessibility/macos/scenarios/manifest.json",
+            "--require-passed",
+            "--require-head"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "nightly-macos"
+      },
+      "docs": [
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/macos/scenarios/manifest.json",
+        "artifacts/accessibility/macos/scenarios/showcase.log",
+        "artifacts/accessibility/macos/scenarios/multi-window.log",
+        "artifacts/accessibility/macos/scenarios/ime.log"
+      ]
+    },
+    {
+      "id": "accessibility.macos-scenario-voiceover",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate the owner-authorized VoiceOver L3 captions for the same five macOS scenarios, tied to the passed AX L2 manifest and current commit.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-macos-accessibility-scenarios.mjs",
+            "--manifest",
+            "artifacts/accessibility/macos/scenarios/manifest.json",
+            "--voiceover-manifest",
+            "artifacts/accessibility/macos/scenarios/voiceover/manifest.json",
+            "--require-passed",
+            "--require-head",
+            "--require-voiceover"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/macos/scenarios/manifest.json",
+        "artifacts/accessibility/macos/scenarios/voiceover/manifest.json"
+      ]
+    },
+    {
       "id": "accessibility.web-chrome-ax-probe",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",

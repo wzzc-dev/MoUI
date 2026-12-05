@@ -94,6 +94,14 @@
           ]
         },
         {
+          "name": "macOS accessibility scenario matrix tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-macos-accessibility-scenarios.mjs"
+          ]
+        },
+        {
           "name": "platform matrix",
           "argv": [
             "node",
