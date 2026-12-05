@@ -123,13 +123,13 @@ extern "C" fn windows_accessibility_dispose_native(hwnd : UInt64) -> Unit = "mou
 
 ///|
 #borrow(message)
-extern "C" fn windows_accessibility_record_evidence_native(message : Bytes) -> Unit = "moui_windows_accessibility_record_evidence"
+extern "C" fn windows_accessibility_record_evidence_native(
+  message : Bytes,
+) -> Unit = "moui_windows_accessibility_record_evidence"
 
 ///|
 fn windows_accessibility_evidence(message : String) -> Unit {
-  windows_accessibility_record_evidence_native(
-    @utf8.encode(message, bom=false),
-  )
+  windows_accessibility_record_evidence_native(@utf8.encode(message, bom=false))
 }
 
 ///|
@@ -569,7 +569,9 @@ fn windows_action_kind_name(kind : @core.SemanticsActionKind) -> String {
 }
 
 ///|
-fn windows_action_node_name(request : @apphost.PerformSemanticsActionRequest) -> String {
+fn windows_action_node_name(
+  request : @apphost.PerformSemanticsActionRequest,
+) -> String {
   match request.target {
     ByNodeId(id) => id.to_wire()
     BySemanticId(id) => id.value()
@@ -601,7 +603,9 @@ fn WindowsNativeHostBackend::dispatch_windows_accessibility_actions(
             )
         }
       None =>
-        windows_accessibility_evidence("action-rejected kind=decode error=invalid_request")
+        windows_accessibility_evidence(
+          "action-rejected kind=decode error=invalid_request",
+        )
     }
   }
 }
