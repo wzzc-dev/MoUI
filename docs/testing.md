@@ -157,43 +157,39 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows and Linux candidate adapters remain below L2. Windows requires an MSVC
-plus Windows SDK build against a released window-host message hook, followed by
-a UIA client action/query trace. Linux requires AT-SPI accessibility-bus and
-Registry registration followed by a real AT-SPI client trace. A process-local
-hook preflight or ordinary session-bus object export does not promote either
-platform's native capability.
+Windows has a matching-host L2 UIA path. The producer launches the Showcase in
+the logged-in desktop session, queries external UIA by `a11y.*` identifiers,
+performs eight real actions including modal dialog open/close, checks focus and
+live-region events, and pairs actions with generation-checked receipts. Any
+missing or mismatched tree/action/focus/dialog/host/commit/provenance or broken
+causality fails closed. Screen-reader L3 remains unverified: Narrator/NVDA
+speech, text selection, slider increment/decrement, and tree
+expand/collapse/select patterns remain listed; Linux stays below L2 pending a
+real AT-SPI trace.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1
+node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json ; node scripts/test-windows-uia-accessibility-evidence.mjs
+```
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:
 
 ```sh
 scripts/macos-accessibility-probe.sh --require-passed
-node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/manifest.json \
-  --require-native-client
+node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/manifest.json --require-native-client
 ```
 
-The producer launches the Showcase Accessibility Probe, queries the external
-AX tree by stable `a11y.*` identifiers, performs actions, and matches each
-native action to the bridge request and exact-generation runtime receipt. It
-also observes `AXAnnouncementRequested` without moving focus. Missing TCC
-permission or incomplete evidence produces a failed manifest under
-`artifacts/accessibility/macos/`; it never promotes capability.
+The producer queries the external AX tree by `a11y.*`, performs actions, and
+matches each to the bridge request and exact-generation receipt while observing
+`AXAnnouncementRequested`; missing TCC or incomplete evidence fails closed.
 
-VoiceOver L3 is a separate matching-host gate. The manual producer observes an
-already-running process without launching VoiceOver or sending shortcuts; the
-assisted producer sends ordinary `VO` shortcuts only after owner authorization
-and OCRs VoiceOver's own captions. On 2026-12-05 operator `zc` recorded all 11
-navigable Probe controls with matching captions at head `352b2c2cb`, plus
-`a11y.separator` structural evidence; the validator passed. Blocked evidence
-keeps `result=blocked` and fails `--require-screen-reader`; CI cannot capture it.
-The path and gate are in `scripts/macos-voiceover-evidence.md`.
+VoiceOver L3 is a separate matching-host gate: observe or, after owner
+authorization, drive VoiceOver and OCR its captions; blocked evidence fails
+`--require-screen-reader`. The 2026-12-05 session passed 11 navigable controls plus structural `a11y.separator`; see `scripts/macos-voiceover-evidence.md`.
 
 ```sh
-node scripts/record-macos-voiceover-evidence.mjs --status
-node scripts/record-macos-voiceover-evidence.mjs --write-blocked
-node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
+node scripts/record-macos-voiceover-evidence.mjs --write-blocked ; node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
 ### Linux RISC-V64 Experimental Route

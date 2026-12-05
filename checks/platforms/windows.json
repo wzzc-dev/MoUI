@@ -27,6 +27,52 @@
   "toolchainFloor": "MSVC 2022",
   "actualPresenterRoute": "skia-hybrid",
   "actualSurfaceRoute": "direct3d-gpu",
+  "accessibility": {
+    "status": "passed",
+    "level": "L2",
+    "route": "showcase/accessibility-probe",
+    "client": "System.Windows.Automation (UIA)",
+    "host": "LAPTOP-9MQ4MLTN",
+    "os": "Windows 10.0.26300.0",
+    "architecture": "x86_64",
+    "session": 1,
+    "interactive": true,
+    "commit": "3ef9908018a070183dd59994bfbd89c07c9f4145",
+    "verifiedOn": "2026-12-05",
+    "observedAt": "2026-12-05T16:49:12.2028430Z",
+    "runId": "20261205T164850Z-788fb1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1 -RunId 20261205T164850Z-788fb1 -TimeoutMs 30000",
+    "evidence": "The matching-host System.Windows.Automation client observed 12/12 canonical Probe identifiers with expected UIA control types, eight native actions, a modal dialog opened by InvokePattern and dismissed by WindowPattern.Close, keyboard/accessibility focus transitions, notification and live-region events for a11y.status and a11y.alert, and eight runtime requests paired with generation-checked receipts.",
+    "manifest": {
+      "path": "artifacts/accessibility/windows/manifest.json",
+      "sha256": "bb69081cacf94f557ddde508d96f32c64165859ac16b87abcbb85dc78052c949"
+    },
+    "artifacts": [
+      {
+        "kind": "uia-client-probe",
+        "path": "artifacts/accessibility/windows/runs/20261205T164850Z-788fb1/uia-probe.json",
+        "sha256": "2fddc1bf309e5b906af14f683cabe604a943e5245953310e89558671d1fc6a55"
+      },
+      {
+        "kind": "showcase-app-log",
+        "path": "artifacts/accessibility/windows/runs/20261205T164850Z-788fb1/showcase.stderr.log",
+        "sha256": "c0b26abb43de81a02fa88934296024322ea69d404a2145acc6fca3a96b743692"
+      },
+      {
+        "kind": "build-log",
+        "path": "artifacts/accessibility/windows/runs/20261205T164850Z-788fb1/build.log",
+        "sha256": "29c7d343dd907457e009dbb341a9c2cc97be85fb6ce4934c6a6c7c4db5bf17af"
+      }
+    ],
+    "unverifiedCapabilities": [
+      "narrator",
+      "nvda",
+      "screen-reader-spoken-output",
+      "uia-text-selection-pattern",
+      "uia-slider-increment-decrement-pattern",
+      "uia-tree-expand-collapse-select-patterns"
+    ]
+  },
   "evidenceProvenance": {
     "kind": "github-actions",
     "status": "passed",

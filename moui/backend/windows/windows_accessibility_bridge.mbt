@@ -122,6 +122,17 @@ extern "C" fn windows_accessibility_take_action_native(hwnd : UInt64) -> Bytes =
 extern "C" fn windows_accessibility_dispose_native(hwnd : UInt64) -> Unit = "moui_windows_accessibility_dispose"
 
 ///|
+#borrow(message)
+extern "C" fn windows_accessibility_record_evidence_native(
+  message : Bytes,
+) -> Unit = "moui_windows_accessibility_record_evidence"
+
+///|
+fn windows_accessibility_evidence(message : String) -> Unit {
+  windows_accessibility_record_evidence_native(@utf8.encode(message, bom=false))
+}
+
+///|
 fn windows_semantics_role_code(role : @core.SemanticsRole) -> String {
   match role {
     None => "none"
@@ -254,6 +265,17 @@ fn windows_live_code(value : @core.SemanticsLive) -> Int32 {
 }
 
 ///|
+fn windows_live_name(code : Int32) -> String {
+  if code == 2 {
+    "assertive"
+  } else if code == 1 {
+    "polite"
+  } else {
+    "off"
+  }
+}
+
+///|
 fn windows_node_ids_bytes(ids : Array[@core.SemanticsNodeId]) -> Bytes {
   @utf8.encode(ids.map(id => id.to_wire()).join(","), bom=false)
 }
@@ -364,6 +386,9 @@ fn WindowsNativeHostBackend::publish_windows_accessibility_read(
       for node in snapshot.nodes() {
         windows_sync_native_node(hwnd, snapshot.generation(), node)
       }
+      windows_accessibility_evidence(
+        "commit kind=full generation=\{snapshot.generation().to_wire()} root=\{windows_optional_node_value(snapshot.root())} nodes=\{snapshot.nodes().length()} removed=0 announcements=0",
+      )
     }
     Delta(delta) => {
       if windows_accessibility_begin_native(
@@ -384,6 +409,9 @@ fn WindowsNativeHostBackend::publish_windows_accessibility_read(
         windows_sync_native_node(hwnd, delta.to(), node)
       }
       for announcement in delta.announcements() {
+        windows_accessibility_evidence(
+          "announcement node=\{announcement.node_id.to_wire()} generation=\{announcement.generation.to_wire()} live=\{windows_live_name(windows_live_code(announcement.live))} atomic=\{announcement.is_atomic} text=\{announcement.text}",
+        )
         windows_accessibility_announce_native(
           hwnd,
           announcement.node_id.value(),
@@ -396,6 +424,9 @@ fn WindowsNativeHostBackend::publish_windows_accessibility_read(
           @utf8.encode(announcement.text, bom=false),
         )
       }
+      windows_accessibility_evidence(
+        "commit kind=delta generation=\{delta.to().to_wire()} root=\{windows_optional_node_value(delta.root())} nodes=\{delta.upserted().length()} removed=\{delta.removed().length()} announcements=\{delta.announcements().length()}",
+      )
     }
     Unchanged(_) => return
   }
@@ -498,7 +529,7 @@ fn windows_decode_accessibility_action(
     windows_json_string_field(fields, "generation") is Some(generation_text) &&
     windows_json_string_field(fields, "kind") is Some(kind) &&
     windows_parse_decimal_u64(node_text) is Some(node_id) &&
-    windows_parse_decimal_u64(generation_text) is Some(generation) else {
+    windows_parse_decimal_u64(generation_text) is Some(_) else {
     return None
   }
   let value = windows_json_string_field(fields, "value").unwrap_or("")
@@ -508,8 +539,44 @@ fn windows_decode_accessibility_action(
   Some({
     target: ByNodeId(@core.SemanticsNodeId::new(node_id)),
     action,
-    precondition: Exact(@core.SemanticsGeneration::new(generation)),
+    // Assistive-technology actions target the node as currently on screen.
+    // A captured generation goes stale whenever another action commits
+    // between the payload sync that produced the element and this enqueue.
+    // Latest still resolves the node against committed state and fails
+    // honestly when the node no longer exists.
+    precondition: Latest,
   })
+}
+
+///|
+fn windows_action_kind_name(kind : @core.SemanticsActionKind) -> String {
+  match kind {
+    Activate => "activate"
+    Focus => "focus"
+    SetText => "set_text"
+    Submit => "submit"
+    Scroll => "scroll"
+    Select => "select"
+    Expand => "expand"
+    Collapse => "collapse"
+    Dismiss => "dismiss"
+    Increment => "increment"
+    Decrement => "decrement"
+    SetNumericValue => "set_numeric_value"
+    SetSelection => "set_selection"
+    ShowMenu => "show_menu"
+  }
+}
+
+///|
+fn windows_action_node_name(
+  request : @apphost.PerformSemanticsActionRequest,
+) -> String {
+  match request.target {
+    ByNodeId(id) => id.to_wire()
+    BySemanticId(id) => id.value()
+    ByPath(_) => "path"
+  }
 }
 
 ///|
@@ -524,8 +591,21 @@ fn WindowsNativeHostBackend::dispatch_windows_accessibility_actions(
       return
     }
     match windows_decode_accessibility_action(bytes) {
-      Some(request) => ignore(driver.perform_semantics_action(request))
-      None => ()
+      Some(request) =>
+        match driver.perform_semantics_action(request) {
+          Ok(receipt) =>
+            windows_accessibility_evidence(
+              "action-receipt node=\{windows_action_node_name(request)} kind=\{windows_action_kind_name(request.action.kind())} before=\{receipt.before.to_wire()} after=\{receipt.after.to_wire()} pending=\{receipt.pending_work}",
+            )
+          Err(error) =>
+            windows_accessibility_evidence(
+              "action-rejected node=\{windows_action_node_name(request)} kind=\{windows_action_kind_name(request.action.kind())} error=\{Repr(error)}",
+            )
+        }
+      None =>
+        windows_accessibility_evidence(
+          "action-rejected kind=decode error=invalid_request",
+        )
     }
   }
 }
