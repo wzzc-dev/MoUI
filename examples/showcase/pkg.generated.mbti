@@ -18,6 +18,8 @@ pub fn diagnostics_input(@backend.HostCapabilitySummary, Array[@render.RendererP
 
 pub fn env_flag(String) -> Bool
 
+pub fn env_int(String) -> Int32?
+
 pub fn route_host(source~ : @services.RouteSource, push~ : (String) -> Unit, replace~ : (String) -> Unit, back~ : () -> Unit, forward~ : () -> Unit) -> @app.ShowcaseRouteHost
 
 pub fn runtime(host_summary~ : @backend.HostCapabilitySummary, environment? : @services.AppEnvironment, renderer_providers? : Array[@render.RendererProvider], route? : String, route_host? : @app.ShowcaseRouteHost?, initial_section_code? : Int32, width? : Double, height? : Double, transient_transport? : @core.ProgramStateTransport?) -> @runtime.AppRuntime

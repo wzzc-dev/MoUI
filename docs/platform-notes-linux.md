@@ -338,13 +338,9 @@ contract. The backend encodes enabled command rows for a desktop menu picker,
 dispatches the selected `ActionCommand` through `HostRuntimeDriver`, and reports
 an unavailable response when the configured desktop menu tool is absent.
 
-Linux AT-SPI accessibility work stays behind `backend/linux`: the neutral
-binding and native GDBus transport publish committed snapshots/deltas, carry
-exact-generation actions back through the shared runtime entrypoint, and tear
-down window-scoped objects. Native accessibility readiness remains false until
-the transport registers on the AT-SPI accessibility bus/Registry and a real
-AT-SPI client proves tree queries, actions, focus, deletion, and announcements.
-Session-bus object export and package tests are not matching-host evidence.
+Linux AT-SPI accessibility stays behind `backend/linux`: committed snapshots/deltas publish through GDBus, actions return through the shared runtime entrypoint, and windows tear down cleanly. On matching host `ubunutu2404` (Ubuntu 24.04.3 LTS, kernel `6.8.0-147-generic`, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0), `node scripts/record-linux-accessibility-evidence.mjs --require-passed` (self-wrapped in isolated D-Bus) then `node scripts/validate-linux-accessibility-evidence.mjs` passed L2 with 12/12 IDs, 14/14 actions, real dialog open/dismiss, focus/live signals, generation-tracked runtime receipts, clean disposal, and hashed host/commit artifact provenance; tree, action, focus, dialog, lifecycle, host, commit, or artifact drift fails closed.
+
+This raises only L2 AT-SPI client capability, so `native_accessibility_bridge_available=true` means a real client can query and operate the Probe tree. It does not claim a physical desktop session, screen-reader navigation, spoken output, keyboard focus traversal, the optional libatspi action cache, or Vulkan/GPU; session-bus object export and package tests alone remain insufficient matching-host evidence.
 
 ### Remaining Gaps
 

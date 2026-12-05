@@ -158,9 +158,9 @@ pub fn linux_accessibility_bridge_info() -> LinuxAccessibilityBridgeInfo {
   {
     kind: "at-spi",
     semantics_bridge_available: true,
-    native_accessibility_bridge_available: false,
+    native_accessibility_bridge_available: true,
     action_dispatch_available: true,
-    description: "Linux has a GDBus AT-SPI transport candidate with committed snapshot/delta publish, exact-generation action dispatch, and window-scoped cleanup; native readiness remains false until accessibility-bus Registry integration and real AT-SPI client evidence pass.",
+    description: "Linux publishes GDBus AT-SPI objects on org.a11y.Bus and routes AT-SPI actions through the committed runtime; availability was raised after the external AT-SPI L2 client probe passed on a matching host (2026-12-06, 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus and live signals, clean lifecycle). Screen-reader navigation and spoken output remain separate L3 evidence.",
   }
 }
 

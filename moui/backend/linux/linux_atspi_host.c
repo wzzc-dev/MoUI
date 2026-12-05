@@ -30,6 +30,12 @@ struct MouiAtspiNode {
   gboolean readonly;
   gboolean multiline;
   gboolean password;
+  gboolean pressed;
+  gboolean expanded;
+  gboolean invalid;
+  gboolean required;
+  gboolean busy;
+  gboolean modal;
   gdouble current;
   gdouble minimum;
   gdouble maximum;
@@ -69,23 +75,47 @@ typedef struct {
   guint64 semantic_focused;
   guint64 previous_focused;
   gboolean structure_changed;
+  gboolean full_commit;
+  guint64 removed_count;
+  guint64 announcement_count;
+  guint64 commit_nodes;
+  guint64 last_commit_nodes;
   GQueue *actions;
 } MouiAtspiWindow;
 
+static GDBusConnection *g_session_connection = NULL;
 static GDBusConnection *g_connection = NULL;
 static GHashTable *g_nodes = NULL;
 static GHashTable *g_windows = NULL;
+static GPtrArray *g_root_windows = NULL;
 static GMainContext *g_context = NULL;
 static gboolean g_ready = FALSE;
+static gboolean g_embedded = FALSE;
+static gboolean g_embed_pending = FALSE;
+static gboolean g_evidence = FALSE;
+static gint g_app_id = 0;
+static gchar *g_accessibility_bus_address = NULL;
+static GArray *g_root_registrations = NULL;
 static GMutex g_lock;
 
+static const gchar *k_app_root_path = "/org/a11y/atspi/accessible/root";
+
 static void free_node(gpointer data);
+static gboolean atspi_keepalive(gpointer user_data);
 
 static const gchar *k_xml =
     "<node>"
     "<interface name='org.a11y.atspi.Accessible'>"
+    "<property name='Name' type='s' access='read'/>"
+    "<property name='Description' type='s' access='read'/>"
+    "<property name='Parent' type='(so)' access='read'/>"
+    "<property name='ChildCount' type='i' access='read'/>"
+    "<property name='Locale' type='s' access='read'/>"
+    "<property name='AccessibleId' type='s' access='read'/>"
+    "<property name='HelpText' type='s' access='read'/>"
     "<method name='GetRole'><arg type='u' direction='out'/></method>"
     "<method name='GetRoleName'><arg type='s' direction='out'/></method>"
+    "<method name='GetLocalizedRoleName'><arg type='s' direction='out'/></method>"
     "<method name='GetState'><arg type='au' direction='out'/></method>"
     "<method name='GetAttributes'><arg type='a{ss}' direction='out'/></method>"
     "<method name='GetApplication'><arg type='(so)' direction='out'/></method>"
@@ -98,6 +128,7 @@ static const gchar *k_xml =
     "<method name='GetToolkitVersion'><arg type='s' direction='out'/></method>"
     "<method name='GetAtspiVersion'><arg type='s' direction='out'/></method>"
     "<method name='GetLocale'><arg type='s' direction='out'/></method>"
+    "<method name='GetInterfaces'><arg type='as' direction='out'/></method>"
     "</interface>"
     "<interface name='org.a11y.atspi.Event.Object'>"
     "<signal name='PropertyChange'><arg type='s'/><arg type='v'/></signal>"
@@ -107,11 +138,11 @@ static const gchar *k_xml =
     "<signal name='TextChanged'><arg type='s'/><arg type='i'/></signal>"
     "</interface>"
     "<interface name='org.a11y.atspi.Component'>"
-    "<method name='GetExtents'><arg type='u' direction='in'/><arg type='(dddd)' direction='out'/></method>"
-    "<method name='GetPosition'><arg type='u' direction='in'/><arg type='(dd)' direction='out'/></method>"
-    "<method name='GetSize'><arg type='(dd)' direction='out'/></method>"
+    "<method name='GetExtents'><arg type='u' direction='in'/><arg type='(iiii)' direction='out'/></method>"
+    "<method name='GetPosition'><arg type='u' direction='in'/><arg type='i' direction='out'/><arg type='i' direction='out'/></method>"
+    "<method name='GetSize'><arg type='i' direction='out'/><arg type='i' direction='out'/></method>"
     "<method name='GetLayer'><arg type='u' direction='out'/></method>"
-    "<method name='GetMDIZOrder'><arg type='i' direction='out'/></method>"
+    "<method name='GetMDIZOrder'><arg type='n' direction='out'/></method>"
     "<method name='GrabFocus'><arg type='b' direction='out'/></method>"
     "<method name='GetAlpha'><arg type='d' direction='out'/></method>"
     "</interface>"
@@ -132,6 +163,10 @@ static const gchar *k_xml =
     "<method name='GetCharacterCount'><arg type='i' direction='out'/></method>"
     "<method name='GetCaretOffset'><arg type='i' direction='out'/></method>"
     "<method name='SetCaretOffset'><arg type='i' direction='in'/><arg type='b' direction='out'/></method>"
+    "<method name='SetSelection'><arg type='i' direction='in'/><arg type='i' direction='in'/><arg type='i' direction='in'/><arg type='b' direction='out'/></method>"
+    "</interface>"
+    "<interface name='org.a11y.atspi.EditableText'>"
+    "<method name='SetTextContents'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
     "</interface>"
     "<interface name='org.a11y.atspi.Selection'>"
     "<method name='GetNSelections'><arg type='i' direction='out'/></method>"
@@ -140,7 +175,42 @@ static const gchar *k_xml =
     "</interface>"
     "</node>";
 
+static const gchar *k_root_xml =
+    "<node>"
+    "<interface name='org.a11y.atspi.Accessible'>"
+    "<property name='Name' type='s' access='read'/>"
+    "<property name='Description' type='s' access='read'/>"
+    "<property name='Parent' type='(so)' access='read'/>"
+    "<property name='ChildCount' type='i' access='read'/>"
+    "<property name='Locale' type='s' access='read'/>"
+    "<property name='AccessibleId' type='s' access='read'/>"
+    "<property name='HelpText' type='s' access='read'/>"
+    "<method name='GetRole'><arg type='u' direction='out'/></method>"
+    "<method name='GetRoleName'><arg type='s' direction='out'/></method>"
+    "<method name='GetLocalizedRoleName'><arg type='s' direction='out'/></method>"
+    "<method name='GetState'><arg type='au' direction='out'/></method>"
+    "<method name='GetAttributes'><arg type='a{ss}' direction='out'/></method>"
+    "<method name='GetApplication'><arg type='(so)' direction='out'/></method>"
+    "<method name='GetParent'><arg type='(so)' direction='out'/></method>"
+    "<method name='GetChildAtIndex'><arg type='i' direction='in'/><arg type='(so)' direction='out'/></method>"
+    "<method name='GetChildren'><arg type='a(so)' direction='out'/></method>"
+    "<method name='GetIndexInParent'><arg type='i' direction='out'/></method>"
+    "<method name='GetRelationSet'><arg type='a(ua(so))' direction='out'/></method>"
+    "<method name='GetInterfaces'><arg type='as' direction='out'/></method>"
+    "</interface>"
+    "<interface name='org.a11y.atspi.Application'>"
+    "<property name='ToolkitName' type='s' access='read'/>"
+    "<property name='ToolkitVersion' type='s' access='read'/>"
+    "<property name='AtspiVersion' type='s' access='read'/>"
+    "<property name='InterfaceVersion' type='i' access='read'/>"
+    "<property name='Id' type='i' access='readwrite'/>"
+    "</interface>"
+    "</node>";
+
 static GDBusNodeInfo *g_node_info = NULL;
+static GDBusNodeInfo *g_root_info = NULL;
+
+static gchar *bytes_text(moonbit_bytes_t bytes);
 
 static gchar *path_for(guint64 window_id, guint64 id) {
   return g_strdup_printf("/org/moui/Accessibility/w%llu/n%llu",
@@ -177,6 +247,32 @@ static const gchar *bus_name(void) {
   return name ? name : "";
 }
 
+static gboolean evidence_enabled(void) {
+  if (!g_evidence) {
+    const gchar *flag = g_getenv("MOUI_ACCESSIBILITY_EVIDENCE");
+    g_evidence = flag && g_strcmp0(flag, "1") == 0;
+  }
+  return g_evidence;
+}
+
+MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_evidence_enabled(void) {
+  return evidence_enabled() ? 1 : 0;
+}
+
+static void record_evidence(const gchar *message) {
+  if (!evidence_enabled() || !message) return;
+  fprintf(stderr, "moui-a11y %s\n", message);
+  fflush(stderr);
+}
+
+MOONBIT_FFI_EXPORT void moui_linux_atspi_record_evidence(
+    moonbit_bytes_t message) {
+  if (!evidence_enabled()) return;
+  gchar *text = bytes_text(message);
+  record_evidence(text);
+  g_free(text);
+}
+
 static gchar *bytes_text(moonbit_bytes_t bytes) {
   return g_strndup((const gchar *)bytes, (gsize)Moonbit_array_length(bytes));
 }
@@ -211,6 +307,18 @@ static gboolean enqueue_action_locked(MouiAtspiNode *node, const gchar *kind,
     g_free(g_queue_pop_head(window->actions));
   }
   g_queue_push_tail(window->actions, payload);
+  if (kind && evidence_enabled()) {
+    gchar *escaped_value = g_strescape(value ? value : "", NULL);
+    gchar line[512];
+    g_snprintf(line, sizeof(line),
+               "action-request id=%s node=%llu generation=%llu kind=%s value=%s",
+               node->semantic_id && *node->semantic_id ? node->semantic_id : "",
+               (unsigned long long)node->id,
+               (unsigned long long)node->generation, kind,
+               escaped_value ? escaped_value : "");
+    record_evidence(line);
+    g_free(escaped_value);
+  }
   return TRUE;
 }
 
@@ -232,18 +340,33 @@ static void return_children(GDBusMethodInvocation *invocation,
                                         g_variant_new("(a(so))", &builder));
 }
 
-static guint state_mask(MouiAtspiNode *node) {
-  guint state = 0;
+static guint64 state_mask(MouiAtspiNode *node) {
+  guint64 state = 0;
   if (!node) return state;
-  if (node->disabled) state |= 1u << 0;
-  if (node->focused) state |= 1u << 1;
-  if (node->selected) state |= 1u << 2;
-  if (node->checked) state |= 1u << 3;
-  if (node->mixed) state |= 1u << 4;
-  if (node->readonly) state |= 1u << 5;
-  if (node->editable) state |= 1u << 6;
-  if (node->multiline) state |= 1u << 7;
-  if (node->password) state |= 1u << 8;
+  /* Bits are the AtspiStateType enumeration values, not MoUI request flags. */
+  if (!node->disabled) {
+    state |= (guint64)1 << 8;  /* ENABLED */
+    state |= (guint64)1 << 24; /* SENSITIVE */
+  }
+  state |= (guint64)1 << 25; /* SHOWING */
+  state |= (guint64)1 << 30; /* VISIBLE */
+  if (node->focused) state |= (guint64)1 << 12;
+  if (node->selected) state |= (guint64)1 << 23;
+  if (node->checked) state |= (guint64)1 << 4;
+  if (node->mixed) state |= (guint64)1 << 32;
+  if (node->readonly) state |= (guint64)1 << 43;
+  if (node->editable) state |= (guint64)1 << 7;
+  if (node->multiline) state |= (guint64)1 << 17;
+  if (node->pressed) state |= (guint64)1 << 20;
+  if (node->expanded) state |= (guint64)1 << 10;
+  if (node->invalid) state |= (guint64)1 << 36;
+  if (node->required) state |= (guint64)1 << 33;
+  if (node->busy) state |= (guint64)1 << 3;
+  if (node->modal) state |= (guint64)1 << 16;
+  if (node->actions & (1u << 1)) state |= (guint64)1 << 11;
+  if (node->actions & ((1u << 6) | (1u << 7))) state |= (guint64)1 << 9;
+  if (node->role == 7 || node->role == 44)
+    state |= (guint64)1 << 41; /* CHECKABLE */
   return state;
 }
 
@@ -280,23 +403,28 @@ static guint role_code(const gchar *role) {
   if (g_strcmp0(role, "alert") == 0) return 2;
   if (g_strcmp0(role, "check box") == 0) return 7;
   if (g_strcmp0(role, "dialog") == 0) return 16;
-  if (g_strcmp0(role, "entry") == 0) return 29;
-  if (g_strcmp0(role, "image") == 0) return 26;
+  if (g_strcmp0(role, "entry") == 0) return 79;
+  if (g_strcmp0(role, "image") == 0) return 27;
   if (g_strcmp0(role, "link") == 0) return 88;
-  if (g_strcmp0(role, "list") == 0) return 30;
-  if (g_strcmp0(role, "list item") == 0) return 31;
-  if (g_strcmp0(role, "progress bar") == 0) return 41;
-  if (g_strcmp0(role, "push button") == 0) return 42;
-  if (g_strcmp0(role, "radio button") == 0) return 43;
-  if (g_strcmp0(role, "separator") == 0) return 49;
-  if (g_strcmp0(role, "slider") == 0) return 50;
-  if (g_strcmp0(role, "table") == 0) return 54;
-  if (g_strcmp0(role, "table cell") == 0) return 55;
-  if (g_strcmp0(role, "table row") == 0) return 89;
-  if (g_strcmp0(role, "tree") == 0) return 66;
-  if (g_strcmp0(role, "tree item") == 0) return 67;
-  if (g_strcmp0(role, "status") == 0) return 48;
-  return 38;
+  if (g_strcmp0(role, "list") == 0) return 31;
+  if (g_strcmp0(role, "list item") == 0) return 32;
+  if (g_strcmp0(role, "progress bar") == 0) return 42;
+  if (g_strcmp0(role, "push button") == 0) return 43;
+  if (g_strcmp0(role, "radio button") == 0) return 44;
+  if (g_strcmp0(role, "scroll pane") == 0) return 49;
+  if (g_strcmp0(role, "separator") == 0) return 50;
+  if (g_strcmp0(role, "slider") == 0) return 51;
+  if (g_strcmp0(role, "status bar") == 0 || g_strcmp0(role, "status") == 0)
+    return 54;
+  if (g_strcmp0(role, "table") == 0) return 55;
+  if (g_strcmp0(role, "table cell") == 0) return 56;
+  if (g_strcmp0(role, "tree") == 0) return 65;
+  if (g_strcmp0(role, "window") == 0) return 69;
+  if (g_strcmp0(role, "application") == 0) return 75;
+  if (g_strcmp0(role, "heading") == 0) return 83;
+  if (g_strcmp0(role, "table row") == 0) return 90;
+  if (g_strcmp0(role, "tree item") == 0) return 91;
+  return 39;
 }
 
 static void add_relation(GVariantBuilder *relations, guint relation_type,
@@ -312,12 +440,161 @@ static void add_relation(GVariantBuilder *relations, guint relation_type,
                         g_variant_builder_end(&target_builder));
 }
 
+static guint root_window_count(void) {
+  return g_root_windows ? g_root_windows->len : 0;
+}
+
+static void rebuild_root_windows_locked(void) {
+  if (!g_root_windows) g_root_windows = g_ptr_array_new_with_free_func(g_free);
+  g_ptr_array_set_size(g_root_windows, 0);
+  if (!g_windows) return;
+  GHashTableIter iter;
+  gpointer key = NULL;
+  gpointer value = NULL;
+  g_hash_table_iter_init(&iter, g_windows);
+  while (g_hash_table_iter_next(&iter, &key, &value)) {
+    MouiAtspiWindow *window = value;
+    if (!window || window->root == 0) continue;
+    g_ptr_array_add(g_root_windows, path_for(window->id, window->root));
+  }
+}
+
+static guint64 window_node_count(guint64 window_id) {
+  if (!g_nodes) return 0;
+  GHashTableIter iter;
+  gpointer value = NULL;
+  guint64 count = 0;
+  g_hash_table_iter_init(&iter, g_nodes);
+  while (g_hash_table_iter_next(&iter, NULL, &value)) {
+    MouiAtspiNode *node = value;
+    if (node && node->window_id == window_id) count += 1;
+  }
+  return count;
+}
+
+static void return_root_children(GDBusMethodInvocation *invocation) {
+  GVariantBuilder builder;
+  g_variant_builder_init(&builder, G_VARIANT_TYPE("a(so)"));
+  for (guint i = 0; g_root_windows && i < g_root_windows->len; ++i) {
+    g_variant_builder_add(&builder, "(so)", bus_name(),
+                          (const gchar *)g_ptr_array_index(g_root_windows, i));
+  }
+  g_dbus_method_invocation_return_value(invocation,
+                                        g_variant_new("(a(so))", &builder));
+}
+
+static void root_application_reference(GVariantBuilder *builder) {
+  g_variant_builder_add(builder, "(so)", bus_name(), k_app_root_path);
+}
+
+static gboolean node_has_value(MouiAtspiNode *node) {
+  if (!node) return FALSE;
+  return node->role == 51 || node->role == 42;
+}
+
+static gboolean node_has_text(MouiAtspiNode *node) {
+  if (!node) return FALSE;
+  return node->role == 79 || node->editable || node->multiline ||
+         (node->value && *node->value);
+}
+
+static gboolean node_has_selection(MouiAtspiNode *node) {
+  if (!node) return FALSE;
+  return node->selection_start >= 0 || (node->actions & (1u << 12));
+}
+
+static gboolean node_has_editable_text(MouiAtspiNode *node) {
+  return node && node->editable;
+}
+
+static void append_node_interfaces(GVariantBuilder *builder,
+                                   MouiAtspiNode *node) {
+  g_variant_builder_add(builder, "s", "org.a11y.atspi.Accessible");
+  g_variant_builder_add(builder, "s", "org.a11y.atspi.Component");
+  if (node && node->actions)
+    g_variant_builder_add(builder, "s", "org.a11y.atspi.Action");
+  if (node_has_value(node))
+    g_variant_builder_add(builder, "s", "org.a11y.atspi.Value");
+  if (node_has_text(node))
+    g_variant_builder_add(builder, "s", "org.a11y.atspi.Text");
+  if (node_has_selection(node))
+    g_variant_builder_add(builder, "s", "org.a11y.atspi.Selection");
+  if (node_has_editable_text(node))
+    g_variant_builder_add(builder, "s", "org.a11y.atspi.EditableText");
+}
+
 static void method_call(GDBusConnection *connection, const gchar *sender,
                         const gchar *object_path, const gchar *interface_name,
                         const gchar *method_name, GVariant *parameters,
                         GDBusMethodInvocation *invocation, gpointer user_data) {
   (void)connection; (void)sender; (void)user_data;
+  if (evidence_enabled()) {
+    gchar *line = g_strdup_printf("rpc object=%s interface=%s method=%s",
+                                  object_path, interface_name, method_name);
+    record_evidence(line);
+    g_free(line);
+  }
   g_mutex_lock(&g_lock);
+  if (g_strcmp0(object_path, k_app_root_path) == 0) {
+    if (g_strcmp0(interface_name, "org.a11y.atspi.Accessible") == 0) {
+      if (g_strcmp0(method_name, "GetRole") == 0)
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", 75u));
+      else if (g_strcmp0(method_name, "GetRoleName") == 0 ||
+               g_strcmp0(method_name, "GetLocalizedRoleName") == 0)
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", "application"));
+      else if (g_strcmp0(method_name, "GetState") == 0) {
+        /* libatspi decodes GetState as a packed 64-bit state bitfield in two
+         * uint32 values: low word first, high word second. */
+        guint64 mask = ((guint64)1 << 8) | ((guint64)1 << 24) |
+                       ((guint64)1 << 25) | ((guint64)1 << 30);
+        guint32 words[2] = {(guint32)(mask & 0xffffffffu),
+                            (guint32)(mask >> 32)};
+        GVariantBuilder states; g_variant_builder_init(&states, G_VARIANT_TYPE("au"));
+        g_variant_builder_add(&states, "u", words[0]);
+        g_variant_builder_add(&states, "u", words[1]);
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(au)", &states));
+      } else if (g_strcmp0(method_name, "GetAttributes") == 0) {
+        GVariantBuilder attributes; g_variant_builder_init(&attributes, G_VARIANT_TYPE("a{ss}"));
+        g_variant_builder_add(&attributes, "{ss}", "toolkit", "moui");
+        g_variant_builder_add(&attributes, "{ss}", "atspi-version", "2.1");
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(a{ss})", &attributes));
+      } else if (g_strcmp0(method_name, "GetApplication") == 0)
+        g_dbus_method_invocation_return_value(
+            invocation, g_variant_new("((so))", bus_name(), k_app_root_path));
+      else if (g_strcmp0(method_name, "GetParent") == 0)
+        g_dbus_method_invocation_return_value(
+            invocation, g_variant_new("((so))", "org.a11y.atspi.Registry", k_app_root_path));
+      else if (g_strcmp0(method_name, "GetChildren") == 0)
+        return_root_children(invocation);
+      else if (g_strcmp0(method_name, "GetChildAtIndex") == 0) {
+        gint index = 0; g_variant_get(parameters, "(i)", &index);
+        if (!g_root_windows || index < 0 || (guint)index >= g_root_windows->len)
+          g_dbus_method_invocation_return_value(invocation, empty_pair());
+        else
+          g_dbus_method_invocation_return_value(
+              invocation, g_variant_new("((so))", bus_name(),
+                                        (gchar *)g_ptr_array_index(g_root_windows, index)));
+      } else if (g_strcmp0(method_name, "GetIndexInParent") == 0)
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(i)", -1));
+      else if (g_strcmp0(method_name, "GetRelationSet") == 0) {
+        GVariantBuilder relations; g_variant_builder_init(&relations, G_VARIANT_TYPE("a(ua(so))"));
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(a(ua(so)))", &relations));
+      } else if (g_strcmp0(method_name, "GetInterfaces") == 0) {
+        GVariantBuilder interfaces; g_variant_builder_init(&interfaces, G_VARIANT_TYPE("as"));
+        g_variant_builder_add(&interfaces, "s", "org.a11y.atspi.Accessible");
+        g_variant_builder_add(&interfaces, "s", "org.a11y.atspi.Application");
+        g_dbus_method_invocation_return_value(invocation, g_variant_new("(as)", &interfaces));
+      } else {
+        g_dbus_method_invocation_return_dbus_error(
+            invocation, "org.a11y.atspi.Error.UnknownMethod", "unknown application method");
+      }
+    } else if (g_strcmp0(interface_name, "org.a11y.atspi.Application") == 0) {
+      g_dbus_method_invocation_return_dbus_error(
+          invocation, "org.a11y.atspi.Error.UnknownMethod", "application properties only");
+    }
+    g_mutex_unlock(&g_lock);
+    return;
+  }
   MouiAtspiNode *node = node_for_path(object_path);
   if (!node) {
     g_mutex_unlock(&g_lock);
@@ -328,18 +605,34 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
   if (g_strcmp0(interface_name, "org.a11y.atspi.Accessible") == 0) {
     if (g_strcmp0(method_name, "GetRole") == 0)
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", node->role));
-    else if (g_strcmp0(method_name, "GetRoleName") == 0)
+    else if (g_strcmp0(method_name, "GetRoleName") == 0 ||
+             g_strcmp0(method_name, "GetLocalizedRoleName") == 0)
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", node->role_name));
     else if (g_strcmp0(method_name, "GetState") == 0) {
+      guint64 mask = state_mask(node);
+      guint32 words[2] = {(guint32)(mask & 0xffffffffu),
+                          (guint32)(mask >> 32)};
       GVariantBuilder states; g_variant_builder_init(&states, G_VARIANT_TYPE("au"));
-      g_variant_builder_add(&states, "u", state_mask(node));
+      g_variant_builder_add(&states, "u", words[0]);
+      g_variant_builder_add(&states, "u", words[1]);
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(au)", &states));
     } else if (g_strcmp0(method_name, "GetAttributes") == 0) {
       GVariantBuilder attributes; g_variant_builder_init(&attributes, G_VARIANT_TYPE("a{ss}"));
-      g_variant_builder_add(&attributes, "{ss}", "semantic-id", node->semantic_id);
-      g_variant_builder_add(&attributes, "{ss}", "name", node->name);
+      gchar number[64];
+      g_variant_builder_add(&attributes, "{ss}", "semantic-id",
+                            node->semantic_id ? node->semantic_id : "");
+      g_variant_builder_add(&attributes, "{ss}", "name",
+                            node->name ? node->name : "");
       if (node->description && *node->description)
         g_variant_builder_add(&attributes, "{ss}", "description", node->description);
+      g_snprintf(number, sizeof(number), "%d", node->row_count);
+      g_variant_builder_add(&attributes, "{ss}", "row-count", number);
+      g_snprintf(number, sizeof(number), "%d", node->column_count);
+      g_variant_builder_add(&attributes, "{ss}", "column-count", number);
+      g_snprintf(number, sizeof(number), "%d", node->set_size);
+      g_variant_builder_add(&attributes, "{ss}", "set-size", number);
+      g_snprintf(number, sizeof(number), "%d", node->set_position);
+      g_variant_builder_add(&attributes, "{ss}", "set-position", number);
       if (node->live == 1)
         g_variant_builder_add(&attributes, "{ss}", "live", "polite");
       else if (node->live == 2)
@@ -348,11 +641,8 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
         g_variant_builder_add(&attributes, "{ss}", "atomic", "true");
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(a{ss})", &attributes));
     } else if (g_strcmp0(method_name, "GetApplication") == 0) {
-      MouiAtspiWindow *window = window_for(node->window_id, FALSE);
-      gchar *root_path = window ? path_for(window->id, window->root) : NULL;
       g_dbus_method_invocation_return_value(
-          invocation, g_variant_new("((so))", bus_name(), root_path ? root_path : "/"));
-      g_free(root_path);
+          invocation, g_variant_new("((so))", bus_name(), k_app_root_path));
     }
     else if (g_strcmp0(method_name, "GetParent") == 0)
       g_dbus_method_invocation_return_value(invocation, node->parent_path ? g_variant_new("((so))", bus_name(), node->parent_path) : g_variant_new("((so))", "", "/"));
@@ -364,7 +654,18 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
     } else if (g_strcmp0(method_name, "GetChildren") == 0) return_children(invocation, node);
     else if (g_strcmp0(method_name, "GetIndexInParent") == 0) {
       gint index = -1;
-      if (node->parent_path) {
+      if (node->parent_path &&
+          g_strcmp0(node->parent_path, k_app_root_path) == 0) {
+        MouiAtspiWindow *window = window_for(node->window_id, FALSE);
+        gchar *root_path = window ? path_for(window->id, window->root) : NULL;
+        if (root_path && g_root_windows) {
+          for (guint i = 0; i < g_root_windows->len; ++i) {
+            if (g_strcmp0(g_ptr_array_index(g_root_windows, i), root_path) == 0)
+              index = (gint)i;
+          }
+        }
+        g_free(root_path);
+      } else if (node->parent_path) {
         MouiAtspiNode *parent = node_for_path(node->parent_path);
         if (parent && parent->children) for (guint i = 0; i < parent->children->len; ++i) if (g_strcmp0(g_ptr_array_index(parent->children, i), object_path) == 0) index = (gint)i;
       }
@@ -378,12 +679,28 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(a(ua(so)))", &relations));
     } else if (g_strcmp0(method_name, "GetToolkitName") == 0 || g_strcmp0(method_name, "GetToolkitVersion") == 0 || g_strcmp0(method_name, "GetAtspiVersion") == 0 || g_strcmp0(method_name, "GetLocale") == 0)
       g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", "moui"));
+    else if (g_strcmp0(method_name, "GetInterfaces") == 0) {
+      GVariantBuilder interfaces; g_variant_builder_init(&interfaces, G_VARIANT_TYPE("as"));
+      append_node_interfaces(&interfaces, node);
+      g_dbus_method_invocation_return_value(invocation, g_variant_new("(as)", &interfaces));
+    }
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Component") == 0) {
-    if (g_strcmp0(method_name, "GetExtents") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("((dddd))", node->frame_x, node->frame_y, node->frame_width, node->frame_height));
-    else if (g_strcmp0(method_name, "GetPosition") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("((dd))", node->frame_x, node->frame_y));
-    else if (g_strcmp0(method_name, "GetSize") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("((dd))", node->frame_width, node->frame_height));
+    if (g_strcmp0(method_name, "GetExtents") == 0)
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("((iiii))", (gint)node->frame_x,
+                                    (gint)node->frame_y, (gint)node->frame_width,
+                                    (gint)node->frame_height));
+    else if (g_strcmp0(method_name, "GetPosition") == 0)
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("(ii)", (gint)node->frame_x,
+                                    (gint)node->frame_y));
+    else if (g_strcmp0(method_name, "GetSize") == 0)
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("(ii)", (gint)node->frame_width,
+                                    (gint)node->frame_height));
     else if (g_strcmp0(method_name, "GetLayer") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", 0u));
-    else if (g_strcmp0(method_name, "GetMDIZOrder") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(i)", 0));
+    else if (g_strcmp0(method_name, "GetMDIZOrder") == 0)
+      g_dbus_method_invocation_return_value(invocation, g_variant_new("(n)", (gint16)0));
     else if (g_strcmp0(method_name, "GrabFocus") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", enqueue_action_locked(node, "focus", "")));
     else if (g_strcmp0(method_name, "GetAlpha") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(d)", 1.0));
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Action") == 0) {
@@ -420,7 +737,18 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
               enqueue_action_locked(node, "set_numeric_value", buffer)));
     }
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Text") == 0) {
-    if (g_strcmp0(method_name, "GetText") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", node->value));
+    if (g_strcmp0(method_name, "GetText") == 0) {
+      gint start = 0;
+      gint end = -1;
+      g_variant_get(parameters, "(ii)", &start, &end);
+      gint count = (gint)g_utf8_strlen(node->value ? node->value : "", -1);
+      if (start < 0) start = 0;
+      if (end < 0 || end > count) end = count;
+      if (end < start) end = start;
+      gchar *text = g_utf8_substring(node->value ? node->value : "", start, end);
+      g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", text));
+      g_free(text);
+    }
     else if (g_strcmp0(method_name, "GetCharacterCount") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(i)", (gint)g_utf8_strlen(node->value, -1)));
     else if (g_strcmp0(method_name, "GetCaretOffset") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(i)", node->caret));
     else if (g_strcmp0(method_name, "SetCaretOffset") == 0) {
@@ -432,6 +760,27 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
           invocation, g_variant_new("(b)",
               (node->actions & (1u << 12)) &&
               enqueue_action_locked(node, "set_selection", buffer)));
+    } else if (g_strcmp0(method_name, "SetSelection") == 0) {
+      gint selection = 0;
+      gint start = 0;
+      gint end = 0;
+      gchar buffer[64];
+      g_variant_get(parameters, "(iii)", &selection, &start, &end);
+      (void)selection;
+      g_snprintf(buffer, sizeof(buffer), "%d,%d", start, end);
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("(b)",
+              (node->actions & (1u << 12)) &&
+              enqueue_action_locked(node, "set_selection", buffer)));
+    }
+  } else if (g_strcmp0(interface_name, "org.a11y.atspi.EditableText") == 0) {
+    if (g_strcmp0(method_name, "SetTextContents") == 0) {
+      const gchar *text = "";
+      g_variant_get(parameters, "(&s)", &text);
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("(b)",
+              (node->actions & (1u << 2)) &&
+              enqueue_action_locked(node, "set_text", text)));
     }
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Selection") == 0) {
     if (g_strcmp0(method_name, "GetNSelections") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(i)", node->selection_start >= 0 ? 1 : 0));
@@ -445,25 +794,264 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
   g_mutex_unlock(&g_lock);
 }
 
+static GVariant *node_get_property(GDBusConnection *connection,
+                                   const gchar *sender, const gchar *object_path,
+                                   const gchar *interface_name,
+                                   const gchar *property_name, GError **error,
+                                   gpointer user_data) {
+  (void)connection; (void)sender; (void)user_data;
+  g_mutex_lock(&g_lock);
+  MouiAtspiNode *node = node_for_path(object_path);
+  if (!node) {
+    g_mutex_unlock(&g_lock);
+    g_set_error(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "object unavailable");
+    return NULL;
+  }
+  GVariant *result = NULL;
+  if (g_strcmp0(interface_name, "org.a11y.atspi.Accessible") == 0) {
+    if (g_strcmp0(property_name, "Name") == 0)
+      result = g_variant_new_string(node->name ? node->name : "");
+    else if (g_strcmp0(property_name, "Description") == 0)
+      result = g_variant_new_string(node->description ? node->description : "");
+    else if (g_strcmp0(property_name, "Parent") == 0) {
+      if (node->parent_path)
+        result = g_variant_new("(so)", bus_name(), node->parent_path);
+      else
+        result = g_variant_new("(so)", "", "/");
+    } else if (g_strcmp0(property_name, "ChildCount") == 0)
+      result = g_variant_new_int32(node->children ? (gint)node->children->len : 0);
+    else if (g_strcmp0(property_name, "Locale") == 0)
+      result = g_variant_new_string("C");
+    else if (g_strcmp0(property_name, "AccessibleId") == 0)
+      result = g_variant_new_string(
+          node->semantic_id && *node->semantic_id ? node->semantic_id : object_path);
+    else if (g_strcmp0(property_name, "HelpText") == 0)
+      result = g_variant_new_string("");
+  }
+  g_mutex_unlock(&g_lock);
+  if (!result)
+    g_set_error(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+                "unsupported property %s", property_name);
+  return result;
+}
+
+static gboolean node_set_property(GDBusConnection *connection,
+                                  const gchar *sender, const gchar *object_path,
+                                  const gchar *interface_name,
+                                  const gchar *property_name, GVariant *value,
+                                  GError **error, gpointer user_data) {
+  (void)connection; (void)sender; (void)object_path; (void)interface_name;
+  (void)value; (void)user_data;
+  g_set_error(error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED,
+              "%s is read-only", property_name);
+  return FALSE;
+}
+
+static GVariant *root_get_property(GDBusConnection *connection,
+                                   const gchar *sender, const gchar *object_path,
+                                   const gchar *interface_name,
+                                   const gchar *property_name, GError **error,
+                                   gpointer user_data) {
+  (void)connection; (void)sender; (void)object_path; (void)user_data;
+  g_mutex_lock(&g_lock);
+  GVariant *result = NULL;
+  if (g_strcmp0(interface_name, "org.a11y.atspi.Accessible") == 0) {
+    if (g_strcmp0(property_name, "Name") == 0)
+      result = g_variant_new_string("MoUI Showcase");
+    else if (g_strcmp0(property_name, "Description") == 0)
+      result = g_variant_new_string("MoUI AT-SPI accessibility application");
+    else if (g_strcmp0(property_name, "Parent") == 0)
+      result = g_variant_new("(so)", "org.a11y.atspi.Registry", k_app_root_path);
+    else if (g_strcmp0(property_name, "ChildCount") == 0)
+      result = g_variant_new_int32((gint)root_window_count());
+    else if (g_strcmp0(property_name, "Locale") == 0)
+      result = g_variant_new_string("C");
+    else if (g_strcmp0(property_name, "AccessibleId") == 0)
+      result = g_variant_new_string("moui.application");
+    else if (g_strcmp0(property_name, "HelpText") == 0)
+      result = g_variant_new_string("");
+  } else if (g_strcmp0(interface_name, "org.a11y.atspi.Application") == 0) {
+    if (g_strcmp0(property_name, "ToolkitName") == 0)
+      result = g_variant_new_string("MoUI");
+    else if (g_strcmp0(property_name, "ToolkitVersion") == 0)
+      result = g_variant_new_string("0.1");
+    else if (g_strcmp0(property_name, "AtspiVersion") == 0)
+      result = g_variant_new_string("2.1");
+    else if (g_strcmp0(property_name, "InterfaceVersion") == 0)
+      result = g_variant_new_int32(1);
+    else if (g_strcmp0(property_name, "Id") == 0)
+      result = g_variant_new_int32(g_app_id);
+  }
+  g_mutex_unlock(&g_lock);
+  if (!result)
+    g_set_error(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+                "unsupported application property %s", property_name);
+  return result;
+}
+
+static gboolean root_set_property(GDBusConnection *connection,
+                                  const gchar *sender, const gchar *object_path,
+                                  const gchar *interface_name,
+                                  const gchar *property_name, GVariant *value,
+                                  GError **error, gpointer user_data) {
+  (void)connection; (void)sender; (void)object_path; (void)user_data;
+  if (g_strcmp0(interface_name, "org.a11y.atspi.Application") == 0 &&
+      g_strcmp0(property_name, "Id") == 0 &&
+      g_variant_is_of_type(value, G_VARIANT_TYPE_INT32)) {
+    g_mutex_lock(&g_lock);
+    g_app_id = g_variant_get_int32(value);
+    g_mutex_unlock(&g_lock);
+    return TRUE;
+  }
+  g_set_error(error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED,
+              "%s is read-only", property_name);
+  return FALSE;
+}
+
 static const GDBusInterfaceVTable k_vtable = {
     .method_call = method_call,
-    .get_property = NULL,
-    .set_property = NULL,
+    .get_property = node_get_property,
+    .set_property = node_set_property,
+};
+
+static const GDBusInterfaceVTable k_root_vtable = {
+    .method_call = method_call,
+    .get_property = root_get_property,
+    .set_property = root_set_property,
 };
 
 static gboolean ensure_bus(void) {
   if (g_ready) return TRUE;
   GError *error = NULL;
   g_context = g_main_context_default();
-  g_connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
-  if (!g_connection) { g_clear_error(&error); return FALSE; }
+  g_session_connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+  if (!g_session_connection) {
+    g_clear_error(&error);
+    return FALSE;
+  }
+  const gchar *override = g_getenv("MOUI_ATSPI_BUS_ADDRESS");
+  if (override && *override) {
+    g_accessibility_bus_address = g_strdup(override);
+  } else {
+    GVariant *address_reply = g_dbus_connection_call_sync(
+        g_session_connection, "org.a11y.Bus", "/org/a11y/bus",
+        "org.a11y.Bus", "GetAddress", NULL, G_VARIANT_TYPE("(s)"),
+        G_DBUS_CALL_FLAGS_NONE, -1, NULL, &error);
+    if (!address_reply) {
+      g_clear_error(&error);
+      return FALSE;
+    }
+    const gchar *address = NULL;
+    g_variant_get(address_reply, "(&s)", &address);
+    g_accessibility_bus_address = g_strdup(address ? address : "");
+    g_variant_unref(address_reply);
+  }
+  if (!g_accessibility_bus_address || !*g_accessibility_bus_address) {
+    return FALSE;
+  }
+  g_connection = g_dbus_connection_new_for_address_sync(
+      g_accessibility_bus_address,
+      G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
+          G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
+      NULL, NULL, &error);
+  if (!g_connection) {
+    g_clear_error(&error);
+    return FALSE;
+  }
+  g_dbus_connection_set_exit_on_close(g_connection, FALSE);
   g_nodes = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, free_node);
   g_windows = g_hash_table_new_full(g_int64_hash, g_int64_equal, g_free,
                                     free_window);
+  g_root_windows = g_ptr_array_new_with_free_func(g_free);
+  g_root_registrations = g_array_new(FALSE, FALSE, sizeof(guint));
   g_node_info = g_dbus_node_info_new_for_xml(k_xml, &error);
-  if (!g_node_info) { g_clear_error(&error); return FALSE; }
+  if (!g_node_info) {
+    g_clear_error(&error);
+    return FALSE;
+  }
+  g_root_info = g_dbus_node_info_new_for_xml(k_root_xml, &error);
+  if (!g_root_info) {
+    g_clear_error(&error);
+    return FALSE;
+  }
+  for (guint i = 0; g_root_info->interfaces[i]; ++i) {
+    guint registration = g_dbus_connection_register_object(
+        g_connection, k_app_root_path, g_root_info->interfaces[i],
+        &k_root_vtable, NULL, NULL, &error);
+    if (!registration) {
+      g_clear_error(&error);
+      return FALSE;
+    }
+    g_array_append_val(g_root_registrations, registration);
+  }
+  // The Wayland host loop otherwise blocks in poll(2) forever once the app is
+  // idle. This coarse source gives `moui_linux_timer_pump` a deadline so the
+  // loop wakes often enough to dispatch AT-SPI D-Bus requests.
+  g_timeout_add(8, atspi_keepalive, NULL);
   g_ready = TRUE;
+  if (evidence_enabled()) {
+    gchar *line = g_strdup_printf("bus status=attached name=%s", bus_name());
+    record_evidence(line);
+    g_free(line);
+  }
   return TRUE;
+}
+
+static void embed_finished(GObject *source, GAsyncResult *result,
+                           gpointer user_data) {
+  (void)user_data;
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_finish(
+      G_DBUS_CONNECTION(source), result, &error);
+  g_mutex_lock(&g_lock);
+  g_embed_pending = FALSE;
+  if (reply) {
+    g_embedded = TRUE;
+    g_variant_unref(reply);
+    record_evidence("embed status=embedded");
+  } else {
+    record_evidence(error && error->message
+                        ? error->message
+                        : "embed status=failed");
+    g_clear_error(&error);
+  }
+  g_mutex_unlock(&g_lock);
+}
+
+static gboolean atspi_keepalive(gpointer user_data) {
+  (void)user_data;
+  return TRUE;
+}
+
+static gboolean ensure_embedded(void) {
+  if (g_embedded) return TRUE;
+  if (!g_ready || !g_connection || root_window_count() == 0) return FALSE;
+  g_mutex_lock(&g_lock);
+  if (g_embed_pending) {
+    g_mutex_unlock(&g_lock);
+    return FALSE;
+  }
+  g_embed_pending = TRUE;
+  g_mutex_unlock(&g_lock);
+  g_dbus_connection_call(
+      g_connection, "org.a11y.atspi.Registry", k_app_root_path,
+      "org.a11y.atspi.Socket", "Embed",
+      g_variant_new("((so))", bus_name(), k_app_root_path),
+      G_VARIANT_TYPE("((so))"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL,
+      embed_finished, NULL);
+  return FALSE;
+}
+
+static void unembed_application(void) {
+  if (!g_embedded || !g_connection) return;
+  GError *error = NULL;
+  g_dbus_connection_call_sync(
+      g_connection, "org.a11y.atspi.Registry", k_app_root_path,
+      "org.a11y.atspi.Socket", "Unembed",
+      g_variant_new("((so))", bus_name(), k_app_root_path),
+      G_VARIANT_TYPE("()"), G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &error);
+  g_clear_error(&error);
+  g_embedded = FALSE;
 }
 
 static void free_node(gpointer data) {
@@ -549,6 +1137,10 @@ MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(
   window->previous_focused = window->focused;
   window->focused = focused;
   window->semantic_focused = semantic_focused;
+  window->full_commit = full != 0;
+  window->removed_count = 0;
+  window->announcement_count = 0;
+  window->commit_nodes = 0;
   g_mutex_unlock(&g_lock);
   return 1;
 }
@@ -607,10 +1199,16 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_upsert(
   node->disabled = (state & 1u) != 0;
   node->focused = (state & 2u) != 0;
   node->selected = (state & 4u) != 0;
+  node->pressed = (state & 8u) != 0;
+  node->expanded = (state & 16u) != 0;
   node->readonly = (state & 32u) != 0;
   node->editable = (state & 64u) != 0;
   node->multiline = (state & 128u) != 0;
   node->password = (state & 256u) != 0;
+  node->invalid = (state & 512u) != 0;
+  node->required = (state & 1024u) != 0;
+  node->busy = (state & 2048u) != 0;
+  node->modal = (state & 4096u) != 0;
   node->checked = checked == 1;
   node->mixed = checked == 2;
   if (numeric_flags & 1) node->current = current;
@@ -647,7 +1245,20 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_upsert(
   node->controls = id_paths(window_id, controls_text);
   node->error_message = id_paths(window_id, error_message_text);
   node->active_descendant = id_paths(window_id, active_descendant_text);
+  if (window) window->commit_nodes += 1;
   if (inserted && window) window->structure_changed = TRUE;
+  if (evidence_enabled() && semantic_id_text && *semantic_id_text) {
+    gchar *line = g_strdup_printf(
+        "node id=%s node_id=%llu generation=%llu role=%s actions=0x%x "
+        "state=0x%x children=%d focused=%d",
+        semantic_id_text, (unsigned long long)node_id,
+        (unsigned long long)generation, role_text ? role_text : "",
+        actions, state,
+        node->children ? (gint)node->children->len : 0,
+        node->focused ? 1 : 0);
+    record_evidence(line);
+    g_free(line);
+  }
   g_mutex_unlock(&g_lock);
 
   g_free(children_text);
@@ -667,6 +1278,7 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_remove(uint64_t window_id,
   MouiAtspiWindow *window = window_for(window_id, FALSE);
   if (g_hash_table_remove(g_nodes, path) && window) {
     window->structure_changed = TRUE;
+    window->removed_count += 1;
   }
   g_mutex_unlock(&g_lock);
   g_free(path);
@@ -678,6 +1290,16 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t window_id) {
   MouiAtspiWindow *window = window_for(window_id, FALSE);
   if (window) {
     rebuild_parents(window_id);
+    rebuild_root_windows_locked();
+    if (window->root) {
+      gchar *root_path = path_for(window_id, window->root);
+      MouiAtspiNode *root = node_for_path(root_path);
+      if (root) {
+        g_free(root->parent_path);
+        root->parent_path = g_strdup(k_app_root_path);
+      }
+      g_free(root_path);
+    }
     if (window->focused != window->previous_focused) {
       if (window->previous_focused) {
         gchar *old_path = path_for(window_id, window->previous_focused);
@@ -693,10 +1315,31 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t window_id) {
                                       g_variant_new("(b)", TRUE), NULL);
         g_free(new_path);
       }
+      gchar line[256];
+      g_snprintf(line, sizeof(line),
+                 "focus generation=%llu previous=%llu current=%llu semantic=%llu",
+                 (unsigned long long)window->generation,
+                 (unsigned long long)window->previous_focused,
+                 (unsigned long long)window->focused,
+                 (unsigned long long)window->semantic_focused);
+      record_evidence(line);
+    }
+    window->last_commit_nodes = window_node_count(window_id);
+    if (evidence_enabled()) {
+      gchar line[256];
+      g_snprintf(line, sizeof(line),
+                 "commit kind=%s generation=%llu nodes=%llu removed=%llu announcements=%llu",
+                 window->full_commit ? "full" : "delta",
+                 (unsigned long long)window->generation,
+                 (unsigned long long)window->last_commit_nodes,
+                 (unsigned long long)window->removed_count,
+                 (unsigned long long)window->announcement_count);
+      record_evidence(line);
     }
     window->structure_changed = FALSE;
   }
   g_mutex_unlock(&g_lock);
+  ensure_embedded();
   if (g_context) {
     while (g_main_context_pending(g_context))
       g_main_context_iteration(g_context, FALSE);
@@ -709,12 +1352,27 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_announce(
   if (!g_ready) return;
   gchar *path = path_for(window_id, node_id);
   gchar *text_value = bytes_text(text);
+  g_mutex_lock(&g_lock);
+  MouiAtspiWindow *window = window_for(window_id, FALSE);
+  if (window) window->announcement_count += 1;
+  g_mutex_unlock(&g_lock);
   g_dbus_connection_emit_signal(
       g_connection, NULL, path, "org.a11y.atspi.Event.Object", "TextChanged",
       g_variant_new("(si)", live == 2 ? "assertive" : "polite",
                     (gint)g_utf8_strlen(text_value, -1)),
       NULL);
   (void)atomic;
+  if (evidence_enabled()) {
+    gchar *escaped = g_strescape(text_value, NULL);
+    gchar line[512];
+    g_snprintf(line, sizeof(line),
+               "announcement node=%llu live=%s atomic=%s text=%s",
+               (unsigned long long)node_id,
+               live == 2 ? "assertive" : "polite",
+               atomic ? "true" : "false", escaped ? escaped : "");
+    record_evidence(line);
+    g_free(escaped);
+  }
   g_free(text_value);
   g_free(path);
 }
@@ -738,9 +1396,17 @@ moui_linux_atspi_take_action(uint64_t window_id) {
 MOONBIT_FFI_EXPORT void moui_linux_atspi_dispose(uint64_t window_id) {
   if (!g_ready) return;
   g_mutex_lock(&g_lock);
+  guint64 removed = window_node_count(window_id);
   remove_window_nodes(window_id);
   if (g_windows) g_hash_table_remove(g_windows, &window_id);
   g_mutex_unlock(&g_lock);
+  if (evidence_enabled()) {
+    gchar line[128];
+    g_snprintf(line, sizeof(line),
+               "lifecycle window=%llu status=disposed nodes_removed=%llu",
+               (unsigned long long)window_id, (unsigned long long)removed);
+    record_evidence(line);
+  }
 }
 
 #else
@@ -758,6 +1424,8 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_announce(uint64_t,uint64_t,int32_t,int32_t,moonbit_bytes_t) {}
 MOONBIT_FFI_EXPORT moonbit_bytes_t moui_linux_atspi_take_action(uint64_t) { return moonbit_make_bytes(0, 0); }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_dispose(uint64_t) {}
+MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_evidence_enabled(void) { return 0; }
+MOONBIT_FFI_EXPORT void moui_linux_atspi_record_evidence(moonbit_bytes_t) {}
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
