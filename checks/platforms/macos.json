@@ -4,46 +4,52 @@
   "owner": "platform/macos",
   "sourceBuild": {
     "status": "passed",
-    "verifiedOn": "2026-12-04",
-    "evidence": "MoUI macOS Platform Evidence run 47358736941 (head 1c833a3bd7f5a6923ef62a04e154b2c1619e91a5) built examples/showcase/macos_skia and the native IME text-input fixture with the pinned Skia provider; the preflight and both builds passed."
+    "verifiedOn": "2026-12-05",
+    "evidence": "Local matching-host route evidence at implementation head b7fc07a62fb1ea8398bee10bc36d89acf5fae004 built examples/showcase/macos_skia with the pinned release Skia provider commit 6d73578a36506d10bc044e920cc71037982e481d on 2026-12-05; the build and Showcase route run passed. Earlier MoUI macOS Platform Evidence run 47358736941 (head 1c833a3bd7f5a6923ef62a04e154b2c1619e91a5) built the Showcase and native IME text-input fixture with the same pinned provider; that preflight and both builds passed."
   },
   "rendererL2": {
-    "status": "partial",
+    "status": "passed",
     "presenterRoute": "skia-hybrid",
     "surfaceRoute": "metal-gpu",
-    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the metal-gpu surface. Renderer-local L2 CI passes. Run 47358736941 presented the Showcase first frame and proved the IME fixture through @render_skia.raster, but neither log asserts the Showcase skia-hybrid/metal-gpu route, so actualPresenterRoute and actualSurfaceRoute stay unverified."
+    "presenterEvidence": {
+      "status": "verified",
+      "kind": "matching-host-gpu-present",
+      "reference": "Local matching-host macOS run on 2026-12-05 at implementation head b7fc07a62fb1ea8398bee10bc36d89acf5fae004, artifact artifacts/platform-evidence/macos/, log showcase-macos-skia-first-frame.log: `macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=2200x1360`, followed by `macOS renderer presented first frame; exiting by request; title=MoUI Showcase`. The marker is emitted from live Skia renderer state only after a successful present, not from the requested provider order or the app entrypoint. scripts/verify-macos-route-markers.mjs passed the log and rejects missing/mismatched fields, raster fallback, fixture provenance, app-entrypoint-only logs, and ambiguous markers."
+    },
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the metal-gpu surface. Renderer-local L2 CI passes, and the local matching-host Showcase run recorded the live skia-hybrid/metal-gpu/host-gpu-surface route marker after first-frame presentation. Run 47358736941 did not assert the Showcase product route; its Showcase first-frame and 8/8 IME fixture evidence remains supporting runtime evidence only."
   },
   "runtimeL3": {
     "status": "passed",
-    "evidence": "Run 47358736941 (2026-12-04, head 1c833a3bd, artifact moui-macos-platform-evidence): showcase_first_frame_status=passed and ime_runtime_markers=passed with 8/8 markers from moui_tests/tester/macos_skia_ime_smoke. The fixture log records app=text-input-fixture, NSTextInputClient, candidate anchor, surrounding text, composition visual, commit/delete, cursor update, scroll anchor, scale/DPR anchor, and resize anchor. The IME fixture source composes @render_skia.raster; the Showcase log does not assert the product skia-hybrid/metal-gpu route, so both actual route fields remain unverified. Earlier run 47298124455 timed out after 60s with 0/4 markers because the step ran the Showcase with an unconsumed env var; run 47301075991 failed the marker check; both remain historical."
+    "evidence": "Local matching-host route evidence (2026-12-05, implementation head b7fc07a62fb1ea8398bee10bc36d89acf5fae004, artifact artifacts/platform-evidence/macos/): showcase_exit_status=0, showcase_first_frame_status=passed, and showcase_route_status=passed. The live marker records presenter_route=skia-hybrid, surface_route=metal-gpu, surface_gpu=true, gpu_context=available, present_kind=host-gpu-surface, and dimensions=2200x1360; scripts/verify-macos-route-markers.mjs accepted exactly one marker from the Showcase log. Independent run 47358736941 (2026-12-04, head 1c833a3bd, artifact moui-macos-platform-evidence) preserved the earlier runtime proof: showcase_first_frame_status=passed and ime_runtime_markers=passed with 8/8 markers from moui_tests/tester/macos_skia_ime_smoke. The fixture log records app=text-input-fixture, NSTextInputClient, candidate anchor, surrounding text, composition visual, commit/delete, cursor update, scroll anchor, scale/DPR anchor, and resize anchor; the IME fixture source composes @render_skia.raster and is not used as product-route evidence. Earlier run 47298124455 timed out after 60s with 0/4 markers because the step ran the Showcase with an unconsumed env var; run 47301075991 failed the marker check; both remain historical."
   },
   "hostKind": "native-window",
   "deploymentFloor": "current supported macOS runner",
   "toolchainFloor": "Apple Clang with Metal",
-  "actualPresenterRoute": "unverified",
-  "actualSurfaceRoute": "unverified",
+  "actualPresenterRoute": "skia-hybrid",
+  "actualSurfaceRoute": "metal-gpu",
   "evidenceProvenance": {
-    "kind": "github-actions",
+    "kind": "matching-host-artifact",
     "status": "passed",
-    "workflow": "MoUI macOS Platform Evidence",
-    "runId": "47358736941",
-    "artifact": "moui-macos-platform-evidence (contains showcase-macos-skia-first-frame.log, ime-text-input-fixture.log, preflight, and summary)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47358736941",
-    "headSha": "1c833a3bd7f5a6923ef62a04e154b2c1619e91a5",
-    "verifiedOn": "2026-12-04",
-    "route": "skia-raster (macos_skia_ime_smoke fixture); product skia-hybrid/metal-gpu not asserted",
-    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; ime_runtime_markers=passed (8/8); IME fixture app=text-input-fixture; artifact uploaded",
-    "requiredEvidence": "The first-frame and IME runtime evidence is now passed. A route diagnostic that asserts the Showcase skia-hybrid presenter on the metal-gpu surface is still required before either actual route can leave unverified."
+    "host": "macOS 26.3 (25D125), Apple M4 10-core GPU, Metal 4, 3840x2160 main display, Aqua/WindowServer session",
+    "artifact": "artifacts/platform-evidence/macos/ (showcase-macos-skia-first-frame.log, macos-route-marker-verification.log, macos-platform-evidence-summary.log, macos-platform-evidence-preflight.log)",
+    "verifiedOn": "2026-12-05",
+    "verifiedAt": "2026-12-05T14:01:39+08:00",
+    "headSha": "b7fc07a62fb1ea8398bee10bc36d89acf5fae004",
+    "command": "sh scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --no-ime-smoke",
+    "route": "skia-hybrid / metal-gpu (surface_gpu=true, gpu_context=available, present_kind=host-gpu-surface, dimensions=2200x1360)",
+    "routeMarker": "macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=2200x1360",
+    "observed": "showcase_exit_status=0; showcase_first_frame_status=passed; showcase_route_status=passed; exact local route verifier output: `macOS route markers passed: presenter_route=skia-hybrid surface_route=metal-gpu present_kind=host-gpu-surface surface_gpu=true gpu_context=available dimensions=2200x1360`",
+    "supportingRun": "MoUI macOS Platform Evidence run 47358736941 (2026-12-04, head 1c833a3bd7f5a6923ef62a04e154b2c1619e91a5) remains the source of the 8/8 native IME runtime markers and earlier Showcase first-frame pass; it did not assert the Showcase product route.",
+    "requiredEvidence": "Refresh with a matching Mac that has a live WindowServer session and Metal-capable release Skia. The gate now fails closed if the Showcase log lacks exactly one post-present route marker with presenter_route=skia-hybrid, surface_route=metal-gpu, surface_gpu=true, gpu_context=available, present_kind=host-gpu-surface, and positive dimensions."
   },
   "latestAttempt": {
-    "kind": "github-actions",
+    "kind": "matching-host-artifact",
     "status": "passed",
-    "workflow": "MoUI macOS Platform Evidence",
-    "runId": "47358736941",
-    "artifact": "moui-macos-platform-evidence (uploaded by the always-run artifact step; contains first-frame pass, 8/8 IME markers, and preflight logs)",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47358736941",
-    "headSha": "1c833a3bd7f5a6923ef62a04e154b2c1619e91a5",
-    "verifiedOn": "2026-12-04",
-    "observed": "Workflow conclusion success; the Showcase first-frame step and native IME fixture step passed; the marker verifier reported 8/8 for app=text-input-fixture; the Showcase product route was not asserted."
+    "host": "macOS 26.3 (25D125), Apple M4, Metal 4",
+    "artifact": "artifacts/platform-evidence/macos/ (Showcase first-frame and route verification logs)",
+    "verifiedOn": "2026-12-05",
+    "headSha": "b7fc07a62fb1ea8398bee10bc36d89acf5fae004",
+    "command": "sh scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --no-ime-smoke",
+    "observed": "Local run exited 0; showcase_exit_status=0; showcase_first_frame_status=passed; showcase_route_status=passed; observed presenter_route=skia-hybrid, surface_route=metal-gpu, present_kind=host-gpu-surface, surface_gpu=true, gpu_context=available, dimensions=2200x1360. The run skipped the IME fixture; its 8/8 markers remain recorded from run 47358736941."
   }
 }

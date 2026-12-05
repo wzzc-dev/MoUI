@@ -26,7 +26,7 @@
 
 MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，共享平台无关的应用逻辑。原生宿主核心拥有窗口、事件、服务和生命周期，再通过平台渲染器提供方包（renderer provider packages）接入具体的渲染器。
 
-产品主线为原生 Skia 光栅化 + Web `wasm-gc + window/web + 浏览器 WebGPU host imports` 路径。原生 WGPU 仍是实验性诊断路线，等待 MoonBit WGPU 生态进一步成熟。
+产品主线为原生 Skia 的平台 GPU 路线（在支持时使用 Metal/D3D12 上的 `skia-hybrid`，并保留显式光栅化回退）+ Web `wasm-gc + window/web + 浏览器 WebGPU host imports` 路径。原生 WGPU 仍是实验性诊断路线，等待 MoonBit WGPU 生态进一步成熟。
 
 ## MoUI 能给你什么
 
@@ -133,7 +133,7 @@ moui agent validate --project . --json
 
 | 平台 | 产品形态 | 路线 |
 |---|---|---|
-| macOS | **committed** | 原生 Skia 光栅化主线 |
+| macOS | **committed** | 原生 Skia（`skia-hybrid` / `metal-gpu`，光栅化回退） |
 | Web | **committed** | `wasm-gc` + 浏览器 WebGPU host imports（Canvas2D 回退） |
 | Windows | **committed** | 原生 Skia（D3D12 GPU，光栅化回退） |
 | Linux | **committed** | 原生 Skia（Wayland；Vulkan GPU 路由证据需匹配的 GPU/Wayland 主机） |

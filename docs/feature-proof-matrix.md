@@ -95,7 +95,7 @@ the product-default gate.
 | Platform | Backend | Skia renderer-local route | Phase 1 source | Phase 2 promotion |
 | --- | --- | --- | --- | --- |
 | iOS | Metal | `SkiaSurfaceRoute::MetalGpuSurfaceRoute` | worker-owned source; simulator GPU build/first frame | pending physical-device manifest |
-| macOS | Metal | `SkiaSurfaceRoute::MetalGpuSurfaceRoute` | worker-owned context/picture replay/present; local first-frame smoke | matching-host claim recorded 2026-07-14 |
+| macOS | Metal | `SkiaSurfaceRoute::MetalGpuSurfaceRoute` | worker-owned context/picture replay/present; live product-route marker verified locally at `b7fc07a62` (2026-12-05): `skia-hybrid` / `metal-gpu` / `host-gpu-surface`, `surface_gpu=true`, `gpu_context=available` | pending matching-host seven-gate quality manifest |
 | Android | Vulkan / GLES | `SkiaSurfaceRoute::VulkanGpuSurfaceRoute` / `SkiaSurfaceRoute::EglGpuSurfaceRoute` | worker-owned source; minSdk 23 GPU APK build | pending Vulkan and GLES device manifests |
 | HarmonyOS | EGL/GLES | `SkiaSurfaceRoute::EglGpuSurfaceRoute` | worker-owned source; native/HAP build | pending signed-device manifest |
 | Windows | Direct3D 12 | `SkiaSurfaceRoute::Direct3DGpuSurfaceRoute` | worker-owned source; matching-host MSVC first frame and D3D12 route verified (run 47370389850, 2026-12-04) | pending matching-device seven-gate manifest |

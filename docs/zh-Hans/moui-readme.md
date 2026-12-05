@@ -4,13 +4,13 @@ MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，�
 
 欢迎贡献，请参阅 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
 
-当前主线是原生 Skia 光栅化，加上 Web 的 `wasm-gc + window/web + browser WebGPU host imports` 路径。随着 MoonBit WGPU 生态成熟，原生 WGPU 仍作为实验性诊断路线可用。
+当前主线是原生 Skia 的平台 GPU 路线（在支持时使用 Metal/D3D12 上的 `skia-hybrid`，并保留显式光栅化回退），加上 Web 的 `wasm-gc + window/web + browser WebGPU host imports` 路径。随着 MoonBit WGPU 生态成熟，原生 WGPU 仍作为实验性诊断路线可用。
 
 ### 支持的平台（产品等级）
 
 | 平台 | 等级 | 含义 |
 | --- | --- | --- |
-| macOS | **committed** | 产品主线（L0–L2 持续证据；最新 L3 刷新 first-frame 通过，IME 阶段超时，待匹配主机重跑） |
+| macOS | **committed** | 产品主线（L0–L2 持续证据；first-frame 与 8/8 IME 通过，匹配主机已记录 `skia-hybrid` / `metal-gpu` / `host-gpu-surface` 实际路由） |
 | Web | **committed** | 产品主线（wasm-gc + WebGPU） |
 | Windows | **committed** | 产品主线（L0–L2 持续证据；最新 L3 刷新通过 first-frame，并记录 `skia-hybrid` / `direct3d-gpu` / `host-gpu-surface` 实际路由） |
 | Linux | **committed** | 产品主线（L0–L2 持续证据；平台证据门禁在无 `/dev/dri/renderD*`、live Wayland socket 或非 CPU Vulkan 设备时 fail-closed，Vulkan 实际路由待匹配 GPU/Wayland 主机） |

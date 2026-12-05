@@ -145,7 +145,7 @@ This file is generated from repository manifests and validator reports.
 | harmonyos | passed | passed | passed | window-hosted-harmonyos | HarmonyOS API 20 | HarmonyOS SDK API 21 / target API 21 / model 6.0.1 | egl-direct | egl-direct |
 | ios | passed | passed | passed | window-hosted-ios | iOS 15.0 | Xcode 26.3 / clang++ direct link / JVM 17 (Gradle only) / iOS deployment target 15.0 / idb for automation | cpu-blit-calayer | cpu-blit-calayer |
 | linux | partial | partial | failed | native-wayland | Wayland compositor | Clang/GCC with Wayland and Vulkan | skia-hybrid | unverified |
-| macos | passed | partial | passed | native-window | current supported macOS runner | Apple Clang with Metal | skia-hybrid | unverified |
+| macos | passed | passed | passed | native-window | current supported macOS runner | Apple Clang with Metal | skia-hybrid | skia-hybrid |
 | web | passed | passed | passed | browser | WebAssembly GC browser | MoonBit wasm-gc | browser-webgpu | browser-webgpu |
 | wechat | partial | partial | partial | wechat-mini-program | WeChat Mini Program Skyline Canvas 2D | MoonBit wasm-gc / WeChat Developer Tools | canvas2d-wasm | unverified |
 | windows | passed | passed | passed | native-window | Windows 10 | MSVC 2022 | skia-hybrid | skia-hybrid |

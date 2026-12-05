@@ -29,7 +29,8 @@ platform-neutral application logic. Native host cores own windows, events,
 services, and lifecycle, then receive concrete renderers through platform
 renderer provider packages.
 
-The product mainline is native Skia raster plus the Web
+The product mainline is native Skia with the platform GPU route (`skia-hybrid`
+on Metal/D3D12 where available, with explicit raster fallback) plus the Web
 `wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains
 an experimental diagnostic route while the MoonBit WGPU ecosystem matures.
 
@@ -166,7 +167,7 @@ addressing model.
 
 | Platform | Product class | Route |
 |---|---|---|
-| macOS | **committed** | Native Skia raster mainline |
+| macOS | **committed** | Native Skia (`skia-hybrid` / `metal-gpu`, raster fallback) |
 | Web | **committed** | `wasm-gc` + browser WebGPU host imports (Canvas2D fallback) |
 | Windows | **committed** | Native Skia (D3D12 GPU with raster fallback) |
 | Linux | **committed** | Native Skia (Wayland; Vulkan GPU route evidence gated on a matching GPU/Wayland host) |

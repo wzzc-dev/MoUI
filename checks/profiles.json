@@ -154,6 +154,14 @@
           ]
         },
         {
+          "name": "macOS route marker verifier tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-macos-route-markers.mjs"
+          ]
+        },
+        {
           "name": "Windows route marker verifier tests",
           "argv": [
             "node",

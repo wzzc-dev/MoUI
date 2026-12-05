@@ -7,7 +7,7 @@ the MoonBit registry. A repo-local window checkout is no longer part of normal
 development. The fork package currently supplies target support that the
 upstream package does not yet cover for MoUI.
 The main checkout now includes `moui_skia`, which provides the editable Skia
-binding used by the native Skia raster mainline renderer.
+binding used by the native Skia renderer, with explicit raster fallback.
 
 ## Shared Host Contract
 
