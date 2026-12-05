@@ -34,8 +34,7 @@
   restores a stable target without retaining an obsolete `ElementId`.
 - [x] Accessibility browsing focus is distinct from keyboard input focus.
 - [x] Live-region deltas produce announcements without moving either focus.
-- [x] Web exposes legal DOM/ARIA roles, relations, ranges, collections, modal,
-  and live metadata through a real Chrome accessibility-tree smoke.
+- [x] Web exposes legal DOM/ARIA roles, relations, ranges, collections, modal, and live metadata through real Chrome CDP and Safari macOS `AXWebArea` trees, with dialog evidence only after real button activation; screen-reader L3 remains open.
 - [x] macOS publishes real NSAccessibility objects and passes AX query/action
   evidence for the Showcase Probe:
   `node scripts/record-macos-accessibility-evidence.mjs --timeout-ms 45000
@@ -139,3 +138,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
+| 2026-12-05 | Extended the Web L2 matrix beyond Chrome: Chrome 157.0.8103.38 CDP and Safari 26.3 macOS `AXWebArea` both passed all canonical Probe IDs and dialog evidence via real button activation on a matching macOS 26.3 arm64 host. Edge remains unverified without an Edge-specific AX snapshot, Firefox is blocked on `No WebGPU adapter available.`, and screen-reader L3 stays open. |
