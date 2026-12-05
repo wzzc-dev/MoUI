@@ -286,7 +286,9 @@
       ],
       "artifacts": [
         "artifacts/accessibility/macos/voiceover/manifest.json",
-        "artifacts/accessibility/macos/voiceover/status.json"
+        "artifacts/accessibility/macos/voiceover/session.json",
+        "artifacts/accessibility/macos/voiceover/status-start.json",
+        "artifacts/accessibility/macos/voiceover/status-end.json"
       ]
     },
     {

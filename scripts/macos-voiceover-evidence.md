@@ -167,6 +167,35 @@ macOS releases. The plan records those limits explicitly. A blocked manifest
 proves only that the matching prerequisites above were absent at the recorded
 host and time.
 
+## Current Matching-Host Record (2026-12-05)
+
+On `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64), operator `zc`
+completed an owner-authorized VoiceOver 10 build `993` session at commit
+`784433e4f` with VoiceOver PID `75332`. The session ran from
+`2026-12-05T12:56:34Z` to `12:56:58Z` and passed
+`validate-accessibility-foundation.mjs --require-screen-reader` with six
+navigation and six speech-caption observations:
+
+| Identifier | Action | Observed speech caption |
+|---|---|---|
+| `a11y.checkbox` | `VO+Right` | `Enable feature, 已勾选, checkbox` |
+| `a11y.slider` | `VO+Right` | `66 percent, Coverage, 已折叠, slider` |
+| `a11y.textfield` | `VO+Right` | `mobile-service-probe, 在文本的开头插入的内容。, Probe text, text field` |
+| `a11y.tree` | `VO+Right` | `空的 已折叠, 表格` |
+| `a11y.grid` | `VO+Right` | `Responsive grid, 已折叠, grid, 1行, 2列` |
+| `a11y.scroll` | `VO+Right` | `你当前在文本元素上。` |
+
+The passed manifest is
+`artifacts/accessibility/macos/voiceover/manifest.json`. The transcript
+`session.json`, `status-start.json`, `status-end.json`, and the referenced L2
+manifest are hash-checked; generated artifacts stay under the repository's
+gitignored `artifacts/` tree. This record proves the six observed probe
+controls on this matching host only. It does not claim exhaustive
+screen-reader coverage, menu/dialog parity, every control state, or future
+macOS releases. The producer continued to avoid launching or toggling
+VoiceOver; the owner-authorized session used real VoiceOver navigation and
+captured its on-screen speech captions.
+
 ## Blocked Evidence
 
 The current producer writes blocked evidence when macOS, Accessibility

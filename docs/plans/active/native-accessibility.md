@@ -44,11 +44,9 @@
   slider increment/set_numeric_value, text-field focus/text/selection/submit,
   tree/grid/select), three-phase keyboard focus, accessibility focus, and
   announcements.
-- [ ] macOS VoiceOver navigation evidence (screen-reader session over the
-  probe; `unverifiedCapabilities` records `voiceover` pending). This remains
-  blocked/unchecked until a real owner-authorized VoiceOver session is
-  transcribed through `scripts/macos-voiceover-evidence.md`; the L2 AX probe
-  cannot satisfy it.
+- [x] macOS VoiceOver navigation evidence: owner-authorized session on
+  2026-12-05 recorded six `VO+Right` navigations and six speech captions; the
+  passed manifest stays under gitignored `artifacts/`, separate from AX L2.
 - [x] Windows and Linux remain `native_accessibility_available=false` until
   real UIA/AT-SPI client evidence exists.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
@@ -62,16 +60,16 @@ zero-window display-session gap.
 
 ### macOS VoiceOver L3 boundary (2026-12-05)
 
-The L2 AX record is unchanged and is not screen-reader evidence. On 2026-12-05,
-host `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64) had VoiceOver 10
-installed but not running, with no owner authorization to start it or send
-shortcuts. No navigation or speech was observed.
-`node scripts/record-macos-voiceover-evidence.mjs --write-blocked` recorded
-`artifacts/accessibility/macos/voiceover/manifest.json` as `result=blocked` with
-empty navigation/spoken arrays and exact host/prerequisites. It validates as
-blocked but fails `--require-screen-reader`; L3 needs a passed host AX L2
-manifest, an owner-started session, and owner-transcribed navigation/speech.
-See `scripts/macos-voiceover-evidence.md` for the manual commands.
+The L2 AX record remains separate and cannot satisfy L3; before authorization,
+the producer truthfully recorded `result=blocked` because VoiceOver was not
+running. At commit `784433e4f`, owner-authorized operator `zc` ran VoiceOver 10
+build `993` (PID `75332`) on `zcdeMac-mini.local` (macOS 26.3 build `25D125`,
+arm64). The session recorded six `VO+Right` navigations and six matching
+speech captions; the screen-reader validator passed. Transcript, status
+snapshots, and the L2 reference are hash-checked under gitignored `artifacts/`;
+the claim covers only these observations, not all states, menu/dialog parity,
+or future releases. Reproduction remains in
+`scripts/macos-voiceover-evidence.md`.
 
 ## Agent work protocol
 
@@ -115,4 +113,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
-| 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. The L2 AX pass is preserved separately; VoiceOver L3 remains unchecked and blocked because no authorized VoiceOver session was available. |
+| 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. After owner authorization, a real matching-host VoiceOver 10 session passed L3 with six navigation events, six speech-caption observations, and hash-checked provenance; AX L2 remains separately recorded and unmodified. |

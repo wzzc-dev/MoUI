@@ -161,15 +161,15 @@ token completion and repaint markers are present.
 
 ## Native Accessibility And VoiceOver Boundary
 
-macOS AX L2 passed on 2026-11-07 (199 nodes, 11 identifiers, 18 actions, focus,
-and announcements); it is not screen-reader evidence. On 2026-12-05 host
-`zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64) had VoiceOver 10
-installed but not running, with no owner authorization to start it or send
-shortcuts. No navigation or speech was observed.
-The fail-closed `artifacts/accessibility/macos/voiceover/manifest.json` records
-`result=blocked`, validates as blocked, and fails `--require-screen-reader`;
-VoiceOver L3 remains unclaimed. `scripts/macos-voiceover-evidence.md` documents
-the owner-started manual path.
+macOS AX L2 passed separately on the Showcase Accessibility Probe with 201
+native AX nodes and 18 actions at commit `784433e4f`; it is not screen-reader
+evidence. Before authorization, the VoiceOver producer truthfully wrote
+`result=blocked`; afterward operator `zc` ran VoiceOver 10 build `993` on
+`zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64), recording six
+`VO+Right` navigations and six exact captions. The validator passed, and the
+manifest, transcript, status snapshots, and L2 reference stay hash-checked under
+gitignored `artifacts/`. Reproduction and exact captions are in the runbook;
+this covers only those observations on this host, not every state or future OS.
 
 ## Text Input And IME (real-system verified)
 

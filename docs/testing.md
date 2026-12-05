@@ -181,13 +181,14 @@ also observes `AXAnnouncementRequested` without moving focus. Missing TCC
 permission or incomplete evidence produces a failed manifest under
 `artifacts/accessibility/macos/`; it never promotes capability.
 
-VoiceOver L3 is a separate matching-host manual gate; the producer only
-observes an already-running VoiceOver process and never launches it or sends
-shortcuts. The owner must explicitly authorize a session and transcribe actual
-navigation and speech; see `scripts/macos-voiceover-evidence.md`. A blocked
-write records `result=blocked` with host/prerequisites and fails
-`--require-screen-reader`; CI cannot capture this on a shared runner. The
-manual gate is `accessibility.macos-voiceover-l3` in `smoke/gates.json`.
+VoiceOver L3 is a separate matching-host manual gate; the producer observes an
+already-running process and never launches VoiceOver or sends shortcuts. On
+2026-12-05 owner-authorized operator `zc` recorded six `VO+Right` navigations
+and six exact captions at head `784433e4f`; the validator passed. This is local
+evidence scoped to those controls. A blocked write still records `result=blocked`
+and fails `--require-screen-reader`; CI cannot capture it. The owner/transcription
+path and manual gate are in `scripts/macos-voiceover-evidence.md` and
+`accessibility.macos-voiceover-l3`.
 
 ```sh
 node scripts/record-macos-voiceover-evidence.mjs --status

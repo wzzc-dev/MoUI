@@ -59,7 +59,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [platform-readiness-declaration.md](platform-readiness-declaration.md) | `canonical` | Product class / readiness claims |
 | [platform-notes.md](platform-notes.md) | `canonical` | Cross-platform caveats hub |
 | [platform-notes-macos.md](platform-notes-macos.md) | `deep` | macOS |
-| [macos-voiceover-evidence.md](../scripts/macos-voiceover-evidence.md) | `deep` | Owner-authorized macOS VoiceOver L3 capture and fail-closed blocked evidence |
+| [macos-voiceover-evidence.md](../scripts/macos-voiceover-evidence.md) | `deep` | Owner-authorized macOS VoiceOver L3 capture, the 2026-12-05 six-control pass, and fail-closed blocked evidence |
 | [platform-notes-windows.md](platform-notes-windows.md) | `deep` | Windows |
 | [platform-notes-linux.md](platform-notes-linux.md) | `deep` | Linux |
 | [platform-notes-web.md](platform-notes-web.md) | `deep` | Web |
