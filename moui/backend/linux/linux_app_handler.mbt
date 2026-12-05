@@ -103,6 +103,24 @@ pub impl @window_linux.ApplicationHandler for LinuxNativeHostBackend with fn abo
   self,
   event_loop,
 ) {
+  // Accessibility evidence probes drive the tree from another process. Once
+  // the deadline passes, dispose the windows first so the AT-SPI lifecycle
+  // receipts are emitted, then leave the host loop through the normal path.
+  match self.accessibility_probe_exit_at_ms {
+    Some(deadline) if linux_monotonic_now_ms() >= deadline => {
+      self.accessibility_probe_exit_at_ms = None
+      let window_ids : Array[@host.WindowId] = []
+      for slot in self.core.lifecycle.runtime_slots().open_slots() {
+        window_ids.push(slot.id)
+      }
+      for window_id in window_ids {
+        self.dispose_window(window_id)
+      }
+      event_loop.exit()
+      return
+    }
+    _ => ()
+  }
   // Drain pending platform-view commands through any installed plugins.
   for slot in self.core.platform_slots.slots {
     let handle = slot.window.wl_surface()
@@ -131,6 +149,18 @@ pub impl @window_linux.ApplicationHandler for LinuxNativeHostBackend with fn abo
     (Some(plugin), None) => Some(plugin)
     (None, Some(timer)) => Some(timer)
     (None, None) => None
+  }
+  let deadline = match (deadline, self.accessibility_probe_exit_at_ms) {
+    (Some(current), Some(exit_at)) =>
+      Some(
+        if current < exit_at.to_int64() {
+          current
+        } else {
+          exit_at.to_int64()
+        },
+      )
+    (None, Some(exit_at)) => Some(exit_at.to_int64())
+    (current, None) => current
   }
   match deadline {
     Some(deadline) =>

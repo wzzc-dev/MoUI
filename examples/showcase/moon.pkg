@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/env",
+  "moonbitlang/core/string" @strconv,
   "examples/showcase/app",
   "examples/showcase/app/diagnostics",
   "wzzc-dev/moui",

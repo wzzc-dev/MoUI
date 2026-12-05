@@ -59,3 +59,11 @@ pub fn route_host(
 pub fn env_flag(name : String) -> Bool {
   @env.get_env_var(name) == Some("1")
 }
+
+///|
+pub fn env_int(name : String) -> Int32? {
+  match @env.get_env_var(name) {
+    Some(value) => Some(@strconv.parse_int(value)) catch { _ => None }
+    None => None
+  }
+}

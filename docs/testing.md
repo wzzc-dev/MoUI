@@ -157,12 +157,11 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows and Linux candidate adapters remain below L2. Windows requires an MSVC
-plus Windows SDK build against a released window-host message hook, followed by
-a UIA client action/query trace. Linux requires AT-SPI accessibility-bus and
-Registry registration followed by a real AT-SPI client trace. A process-local
-hook preflight or ordinary session-bus object export does not promote either
-platform's native capability.
+Windows remains below L2. It requires an MSVC plus Windows SDK build against a released window-host message hook, followed by a UIA client action/query trace; a process-local hook preflight or ordinary session-bus object export does not promote native capability.
+
+Linux passes L2 on matching host `ubunutu2404` (Ubuntu 24.04.3 LTS, kernel `6.8.0-147-generic`, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0). Record with `node scripts/record-linux-accessibility-evidence.mjs --require-passed` (the recorder self-wraps in isolated D-Bus), then validate with `node scripts/validate-linux-accessibility-evidence.mjs`.
+
+The manifest records 12/12 canonical Probe IDs, 14/14 required AT-SPI actions, `a11y.dialog` opened by the real button action and dismissed, focus and polite/assertive live signals, generation-tracked runtime receipts, and clean lifecycle disposal with exit code 0. The validator rehashes artifacts and fails closed on mismatched tree, action, focus, dialog, lifecycle, host, commit, or provenance. This promotes only L2 AT-SPI client capability; physical desktop, screen-reader navigation/spoken output, keyboard traversal, libatspi action cache, and Vulkan/GPU remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:

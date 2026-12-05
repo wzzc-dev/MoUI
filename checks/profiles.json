@@ -94,6 +94,13 @@
           ]
         },
         {
+          "name": "Linux AT-SPI evidence validator tests",
+          "argv": [
+            "node",
+            "scripts/test-linux-accessibility-evidence.mjs"
+          ]
+        },
+        {
           "name": "platform matrix",
           "argv": [
             "node",

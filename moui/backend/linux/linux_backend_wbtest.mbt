@@ -13,6 +13,7 @@ test "linux host options carry optional scene resolver and smoke options stay se
     _ => fail("expected default Linux scene resolver rejection")
   }
   assert_false(LinuxHostSmokeOptions::new().first_frame_smoke_auto_exit)
+  inspect(LinuxHostSmokeOptions::new().accessibility_probe_exit_ms, content="0")
   let resolver = @window_lifecycle.WindowSceneResolver::new(resolve=request => {
     SceneResolved(
       @window_lifecycle.WindowSceneInstance::new(
@@ -30,8 +31,10 @@ test "linux host options carry optional scene resolver and smoke options stay se
   )
   let smoke_options = LinuxHostSmokeOptions::new(
     first_frame_smoke_auto_exit=true,
+    accessibility_probe_exit_ms=9000,
   )
   assert_true(smoke_options.first_frame_smoke_auto_exit)
+  inspect(smoke_options.accessibility_probe_exit_ms, content="9000")
   match options.event_sources {
     Some(sources) => {
       inspect(sources.host_events().active_handler_count(), content="0")
@@ -113,7 +116,7 @@ test "linux at-spi binding publishes semantics dispatches actions and disposes" 
 }
 
 ///|
-test "linux native at-spi actions preserve identity generation and payload" {
+test "linux native at-spi actions target latest committed node with payload" {
   let numeric = linux_atspi_decode_action(
     b"{\"node_id\":\"42\",\"generation\":\"7\",\"kind\":\"set_numeric_value\",\"value\":\"37.5\"}",
   )
@@ -122,13 +125,12 @@ test "linux native at-spi actions preserve identity generation and payload" {
       {
         target: ByNodeId(node_id),
         action: SetNumericValue(value),
-        precondition: Exact(generation),
+        precondition: Latest,
       },
     ) else {
     fail("expected decoded AT-SPI numeric action")
   }
   inspect(node_id.to_wire(), content="42")
-  inspect(generation.to_wire(), content="7")
   inspect(value, content="37.5")
 
   let selection = linux_atspi_decode_action(

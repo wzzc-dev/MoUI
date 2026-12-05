@@ -101,3 +101,58 @@ pub fn[Msg] semantic_dismiss_action_control(
     },
   )
 }
+
+///|
+priv struct SemanticActionGroupControl {
+  role : @core.SemanticsRole?
+  composition : @core.SemanticsComposition
+}
+
+///|
+impl @core.ViewNode for SemanticActionGroupControl with fn identity(_self) {
+  @core.ViewIdentity::new(kind="SemanticActionGroup")
+}
+
+///|
+impl @core.ViewNode for SemanticActionGroupControl with fn child_constraints(
+  _self,
+  constraints,
+) {
+  constraints
+}
+
+///|
+impl @core.ViewNode for SemanticActionGroupControl with fn layout(_self, ctx) {
+  let child_size = @common.first_child_size(ctx.child_sizes)
+  @core.ViewLayoutResult::new(size=child_size, child_frames=[
+    @core.Rect::new(
+      x=0.0,
+      y=0.0,
+      width=child_size.width,
+      height=child_size.height,
+    ),
+  ])
+}
+
+///|
+impl @core.ViewNode for SemanticActionGroupControl with fn semantics(self) {
+  @core.ViewSemanticsInfo::new(composition=self.composition, role?=self.role)
+}
+
+///|
+/// Attach several semantic action handlers to one container without merging
+/// away its descendants. Collection-like controls use this so assistive
+/// technology can invoke the container action set while still walking the
+/// published rows.
+pub fn[Msg] semantic_action_group_control(
+  child : @core.View[Msg],
+  role~ : @core.SemanticsRole,
+  handlers~ : Array[@core.ViewSemanticsActionHandler[Msg]],
+  composition~ : @core.SemanticsComposition = Boundary,
+) -> @core.View[Msg] {
+  @core.View::from_node(
+    SemanticActionGroupControl::{ role: Some(role), composition, },
+    children=_node => [child],
+    semantics_actions=_node => handlers,
+  )
+}
