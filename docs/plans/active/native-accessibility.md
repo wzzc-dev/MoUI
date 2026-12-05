@@ -48,6 +48,11 @@
 - [x] Windows raised `native_accessibility_available=true` after matching-host UIA L2 observed the canonical tree, actions, dialog, focus, live events, and receipts.
 - [ ] Windows screen-reader L3 remains unverified.
 - [x] Linux passes L2 AT-SPI client evidence on the matching host; screen-reader navigation and spoken output stay open as L3.
+- [ ] Mobile physical screen-reader evidence: a real-device TalkBack, iOS
+  VoiceOver, and HarmonyOS screen-reader session with navigation, spoken
+  output, and prerequisites recorded in
+  `checks/accessibility-mobile-screen-reader.json`; emulator/simulator
+  semantics never satisfy this gate.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
   the same committed generation/action/receipt protocol as native adapters.
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
@@ -100,6 +105,7 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Use stable SemanticId values for declarations and resolve committed relations to SemanticsNodeId values in runtime. |
 | 2026-08-12 | Make the macOS Showcase Probe plus VoiceOver the first native vertical-slice acceptance target. |
 | 2026-08-12 | Separate PR L1, controlled-host L2, and matching-screen-reader L3 evidence. |
+| 2026-12-05 | Mobile screen-reader evidence is a distinct lane: UIAccessibilityElement trees, Android AccessibilityNodeProvider dumps, and ArkUI provider publishes are semantics evidence, never TalkBack/VoiceOver spoken output; emulator/simulator records stay `physicalDeviceClaim=false`. |
 
 ## Progress
 
@@ -116,3 +122,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. After owner authorization, a real matching-host VoiceOver 10 session passed L3 with all 11 navigable Probe controls, OCR-verified speech captions, structural separator evidence, and hash-checked provenance; AX L2 remains separately recorded and unmodified. |
 | 2026-12-05 | Added the Windows matching-host UIA client evidence path. `scripts/windows-accessibility-evidence.ps1` launched the Showcase Probe in the user's interactive session, recorded 12/12 canonical identifiers, eight real UIA actions, modal dialog open/close, focus transitions, notification/live-region events, and causality-checked runtime receipts. Windows `native_accessibility_bridge_available` is now `true` for that L2 surface; Narrator/NVDA L3 and unsupported UIA patterns remain open. |
 | 2026-12-06 | Implemented the real Linux AT-SPI client probe and matching-host recorder/validator. On `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64, Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0), `node scripts/record-linux-accessibility-evidence.mjs --require-passed` (self-wrapped in isolated D-Bus) passed L2 with 12/12 Probe IDs, 14/14 AT-SPI actions, dialog open/dismiss, focus and polite/assertive live signals, generation-checked runtime receipts, clean lifecycle disposal, and hashed artifact provenance. Raised only Linux `native_accessibility_bridge_available=true`; physical desktop, screen-reader navigation, spoken output, keyboard focus traversal, libatspi action cache, and Vulkan/GPU remain unverified. |
+| 2026-12-05 | Added the mobile screen-reader catalog, producer, strict validator, and tests. Android emulator TalkBack produced genuine window-state speech but content nodes rejected ACTION_ACCESSIBILITY_FOCUS, so the record is partial; iOS physical VoiceOver and HarmonyOS screen-reader sessions are blocked with exact prerequisites; `--require-passed` fails closed. |

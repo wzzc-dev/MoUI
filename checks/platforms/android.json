@@ -34,19 +34,38 @@
     "verifiedOn": "2026-11-08",
     "observed": "installable window-hosted APK; first frame through the ANativeWindow CPU blit presenter; pointer, resize, IME text and named keys, clipboard write/read, accessibility node publishing, detach/recreate, viewport, and async image."
   },
+  "screenReader": {
+    "recordId": "android-emulator-talkback",
+    "relatedRecordIds": [
+      "android-physical-talkback"
+    ],
+    "status": "partial",
+    "deviceKind": "emulator",
+    "physicalDeviceClaim": false,
+    "semanticsEvidence": {
+      "kind": "android-uiautomator-accessibility-node-tree",
+      "status": "passed",
+      "artifact": "artifacts/accessibility/mobile/android/uiautomator-semantics.xml",
+      "note": "uiautomator dump exposes the MoUI text nodes with bounds and role classNames. This is semantics-node evidence only, not TalkBack navigation or spoken output.",
+      "relation": "separate-from-screen-reader"
+    },
+    "artifact": "artifacts/accessibility/mobile/android/",
+    "observedAt": "2026-12-05T14:36:22Z",
+    "reason": "TalkBack on emulator-5554 produced genuine spoken window-state output, but MoUI content nodes rejected ACTION_ACCESSIBILITY_FOCUS; physical TalkBack remains blocked."
+  },
   "physicalDevice": {
     "status": "blocked",
     "deviceKind": "unknown",
     "deviceIdentity": null,
     "os": "unknown",
     "transport": "adb",
-    "observedAt": "2026-12-05T05:18:36Z",
+    "observedAt": "2026-12-05T14:45:05Z",
     "firstFrameMarkers": [],
     "presenterRoute": "unverified",
     "surfaceRoute": "unverified",
     "artifact": "",
     "runProvenance": "blocked",
     "command": "adb devices -l; after attaching/authorizing a physical device: moui build android showcase --mobile-config examples/showcase/moui.mobile.json; adb -s <physical-serial> install -r artifacts/android/showcase.apk; moui verify android showcase --device <physical-serial> --require-passed",
-    "reason": "adb devices -l at 2026-12-05T05:18:36Z reported no attached Android devices. No physical target existed to install or launch, so no physical first frame, route, artifact, or run was observed. The existing emulator-5554 record above remains emulator-only and is not substituted for this boundary."
+    "reason": "adb devices -l at 2026-12-05T14:45:05Z listed only emulator-5554 (emulator) and no physical Android device. No physical target existed to install or launch, so no physical first frame, route, artifact, or run was observed. The emulator-5554 records above remain emulator-only and are not substituted for this boundary."
   }
 }

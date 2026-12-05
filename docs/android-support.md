@@ -116,17 +116,13 @@ input, surface detach/recreate, IME, clipboard, accessibility, and async-image
 observations. Emulator evidence stays emulator-only; the separate physical
 record is described below.
 
-### Physical-device boundary (2026-12-05)
+### Physical-device boundary and TalkBack (2026-12-05)
 
-`physicalDevice.status=blocked`, `deviceKind=unknown`, with no identity,
-first-frame marker, presenter/surface route, or artifact. `adb devices -l`
-printed only `List of devices attached` at 2026-12-05T05:18:36Z (rechecked
-05:22:31Z; `/opt/homebrew/bin/adb` 36.0.0). Prerequisites are USB debugging,
-host authorization, and a `device` state (not `offline`/`unauthorized`); then
-build, install, and run `moui verify android showcase --device <serial>
---require-passed`. Explicit ids must exist in observed inventory, and the
-platform-provenance validator only accepts a complete physical record with
-`cpu-blit-anative-window`/`anative-window` routes.
+`physicalDevice.status=blocked`, `deviceKind=unknown`, no identity/first-frame marker/presenter-surface route/artifact. SDK `adb` 37.0.1 at 2026-12-05T14:45:05Z listed only `emulator-5554` (`device`); no physical target was attached. Prerequisites are USB debugging, host authorization, and a `device` state (not `offline`/`unauthorized`); then build/install and run `moui verify android showcase --device <serial> --require-passed`. Explicit ids must exist in observed inventory, and the provenance validator needs `cpu-blit-anative-window`/`anative-window` routes.
+
+TalkBack 14.2.0.618048417 on matching emulator-5554 produced genuine window-state speech (`MoUI Showcase`, `keyboard hidden`, `Showing English (US) (QWERTY)`), but `ACTION_ACCESSIBILITY_FOCUS` returned false for MoUI virtual nodes (starting with `Back`). Swipe-by-node navigation and double-tap activation on content nodes were not observed, so the record is `status=partial` with no passed markers and is not a physical pass.
+
+The uiautomator dump in `runtimeL3` (`artifacts/accessibility/mobile/android/uiautomator-semantics.xml`) remains semantics-node evidence with labels, bounds, and role classNames; it does not populate TalkBack navigation or spoken output. Physical TalkBack stays blocked until a physical serial is attached, authorized, provisioned with the Showcase APK, and navigated; exact prerequisites are in `checks/accessibility-mobile-screen-reader.json` under `android-physical-talkback`.
 
 ## Matching-Emulator Evidence (2026-11-07)
 
