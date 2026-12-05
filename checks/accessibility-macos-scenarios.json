@@ -115,7 +115,7 @@
         "oneWindowAfterClose"
       ],
       "voiceOverExpect": {
-        "main-window": {"all": ["MoUI Multi-Window"]},
+        "main-window": {"all": ["Multi-Window"], "any": ["MoUI Multi-Window", "MoUl Multi-Window"]},
         "open-button": {"all": ["Open Inspector"]},
         "inspector": {"all": ["Inspector"]}
       }

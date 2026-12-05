@@ -445,6 +445,16 @@ test("accepted VoiceOver scenario manifest passes", () => {
   assert.deepEqual(fixture.voiceOverFailures(), []);
 });
 
+test("VoiceOver accepts the observed I/l OCR ambiguity in the window title", () => {
+  const fixture = makeAccepted();
+  const scenario = fixture.voiceOver.scenarios.find(
+    item => item.id === "macos.multiwindow",
+  );
+  scenario.events.find(event => event.expectation === "main-window").caption =
+    "application, MoUl Multi-Window，窗口 MoUl Multi-Window";
+  assert.deepEqual(fixture.voiceOverFailures(), []);
+});
+
 test("VoiceOver caption expectations are enforced", () => {
   const fixture = makeAccepted();
   const scenario = fixture.voiceOver.scenarios.find(

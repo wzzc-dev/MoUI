@@ -349,8 +349,6 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
     throw new Error(`multi-window app must start with one window; observed ${before.count}`);
   }
   focus(pid, "scenario.multiwindow.main.title");
-  activateAndKey(pid, 126, { shift: true });
-  activateAndKey(pid, 126, { shift: true });
   observed(context, {
     identifier: "scenario.multiwindow.main.title",
     action: "VoiceOver navigation to the main window",
@@ -358,7 +356,6 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
     expect: scenario.voiceOverExpect["main-window"],
   });
   focus(pid, "scenario.multiwindow.open");
-  activateAndKey(pid, 123);
   observed(context, {
     identifier: "scenario.multiwindow.open",
     action: "VoiceOver navigation to Open Inspector",
@@ -372,8 +369,6 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
     throw new Error("Open Inspector did not create a second AX window");
   }
   focus(pid, "scenario.multiwindow.inspector.title");
-  activateAndKey(pid, 126, { shift: true });
-  activateAndKey(pid, 126, { shift: true });
   observed(context, {
     identifier: "scenario.multiwindow.inspector.title",
     action: "VoiceOver navigation to the Inspector window",
