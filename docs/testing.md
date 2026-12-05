@@ -157,48 +157,39 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows has a matching-host L2 UIA path. The producer builds and launches the
-Showcase in the logged-in desktop session, queries the external UIA tree by
-stable `a11y.*` identifiers, performs eight real actions, opens and dismisses
-the modal dialog, verifies focus plus notification/live-region events, and
-pairs each action with a generation-checked runtime receipt. A missing tree,
-action, focus, or dialog, wrong host/commit/provenance, dirty source tree, or
-broken causality fails closed and does not promote capability.
+Windows has a matching-host L2 UIA path. The producer launches the Showcase in
+the logged-in desktop session, queries external UIA by `a11y.*` identifiers,
+performs eight real actions including modal dialog open/close, checks focus and
+live-region events, and pairs actions with generation-checked receipts. Any
+missing or mismatched tree/action/focus/dialog/host/commit/provenance or broken
+causality fails closed. Screen-reader L3 remains unverified: Narrator/NVDA
+speech, text selection, slider increment/decrement, and tree
+expand/collapse/select patterns remain listed; Linux stays below L2 pending a
+real AT-SPI trace.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1
-node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json
-node scripts/test-windows-uia-accessibility-evidence.mjs
+node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json ; node scripts/test-windows-uia-accessibility-evidence.mjs
 ```
-
-Screen-reader L3 remains unverified: Narrator/NVDA spoken output, text
-selection, slider increment/decrement, and tree expand/collapse/select patterns
-are retained in the manifest. The producer self-promotes from a non-interactive
-agent session to the matching interactive desktop session. Linux remains below
-L2 pending a real AT-SPI client trace.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:
 
 ```sh
 scripts/macos-accessibility-probe.sh --require-passed
-node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/manifest.json \
-  --require-native-client
+node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/manifest.json --require-native-client
 ```
 
-The producer launches the Showcase Accessibility Probe, queries the external
-AX tree by stable `a11y.*` identifiers, performs actions, and matches each
-native action to the bridge request and exact-generation runtime receipt. It
-also observes `AXAnnouncementRequested` without moving focus. Missing TCC
-permission or incomplete evidence produces a failed manifest under
-`artifacts/accessibility/macos/`; it never promotes capability. VoiceOver L3
-remains the separate release gate:
+The producer queries the external AX tree by `a11y.*`, performs actions, and
+matches each to the bridge request and exact-generation receipt while observing
+`AXAnnouncementRequested`; missing TCC or incomplete evidence fails closed.
+
+VoiceOver L3 is a separate matching-host gate: observe or, after owner
+authorization, drive VoiceOver and OCR its captions; blocked evidence fails
+`--require-screen-reader`. The 2026-12-05 session passed 11 navigable controls plus structural `a11y.separator`; see `scripts/macos-voiceover-evidence.md`.
 
 ```sh
-node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/manifest.json \
-  --require-screen-reader
+node scripts/record-macos-voiceover-evidence.mjs --write-blocked ; node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
 ### Linux RISC-V64 Experimental Route

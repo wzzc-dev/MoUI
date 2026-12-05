@@ -7,10 +7,12 @@ import Foundation
 private struct Options {
   let pid: pid_t
   let timeout: TimeInterval
+  let status: Bool
 
   static func parse() throws -> Options {
     var pid: pid_t?
     var timeout: TimeInterval = 15.0
+    var status = false
     var index = 1
     while index < CommandLine.arguments.count {
       switch CommandLine.arguments[index] {
@@ -28,15 +30,25 @@ private struct Options {
           throw ProbeError.usage("--timeout requires positive seconds")
         }
         timeout = value
+      case "--status":
+        status = true
       case "--help", "-h":
-        throw ProbeError.usage("Usage: macos-accessibility-probe --pid PID [--timeout SECONDS]")
+        throw ProbeError.usage(
+          "Usage: macos-accessibility-probe --status | --pid PID [--timeout SECONDS]"
+        )
       default:
         throw ProbeError.usage("unknown argument: \(CommandLine.arguments[index])")
       }
       index += 1
     }
+    if status {
+      guard pid == nil else {
+        throw ProbeError.usage("--status cannot be combined with --pid")
+      }
+      return Options(pid: 0, timeout: timeout, status: true)
+    }
     guard let pid else { throw ProbeError.usage("--pid is required") }
-    return Options(pid: pid, timeout: timeout)
+    return Options(pid: pid, timeout: timeout, status: false)
   }
 }
 
@@ -540,8 +552,43 @@ private func writeJSON(_ value: [String: Any]) {
   FileHandle.standardOutput.write(Data("\n".utf8))
 }
 
+private func voiceOverStatus() -> [String: Any] {
+  let appPath = "/System/Library/CoreServices/VoiceOver.app"
+  let bundle = Bundle(path: appPath)
+  let processes = NSWorkspace.shared.runningApplications.filter {
+    $0.bundleIdentifier == "com.apple.VoiceOver"
+  }
+  let process = processes.first
+  let formatter = ISO8601DateFormatter()
+  return [
+    "installed": FileManager.default.fileExists(atPath: appPath),
+    "running": !processes.isEmpty,
+    "pid": process.map { Int($0.processIdentifier) } ?? NSNull(),
+    "launchDate": process?.launchDate.map { formatter.string(from: $0) } ?? NSNull(),
+    "appPath": appPath,
+    "bundleIdentifier": bundle?.bundleIdentifier ?? "com.apple.VoiceOver",
+    "version": bundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? NSNull(),
+    "build": bundle?.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? NSNull(),
+  ]
+}
+
+private func runStatus() -> [String: Any] {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  return [
+    "result": "status",
+    "observedAt": formatter.string(from: Date()),
+    "accessibilityTrusted": AXIsProcessTrusted(),
+    "voiceOver": voiceOverStatus(),
+  ]
+}
+
 do {
   let options = try Options.parse()
+  if options.status {
+    writeJSON(runStatus())
+    exit(0)
+  }
   writeJSON(try runProbe(options: options))
 } catch {
   let message = String(describing: error)

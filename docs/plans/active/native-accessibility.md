@@ -37,15 +37,16 @@
 - [x] Web exposes legal DOM/ARIA roles, relations, ranges, collections, modal,
   and live metadata through a real Chrome accessibility-tree smoke.
 - [x] macOS publishes real NSAccessibility objects and passes AX query/action
-  evidence for the Showcase Probe:
-  `node scripts/record-macos-accessibility-evidence.mjs --timeout-ms 45000
-  --require-passed` records `result=passed` with 199 committed AX nodes, all
-  11 probe identifiers, 18 native actions (press, dialog dismiss, checkbox,
-  slider increment/set_numeric_value, text-field focus/text/selection/submit,
-  tree/grid/select), three-phase keyboard focus, accessibility focus, and
+  evidence for the Showcase Probe; `record-macos-accessibility-evidence.mjs
+  --require-passed` records 201 AX nodes, all 12 canonical probe identifiers
+  (11 initial-tree plus dialog when open), and 18 native actions (press, dialog
+  dismiss, checkbox, slider, text field focus/text/selection/submit,
+  tree/grid/select) plus three-phase keyboard focus, accessibility focus, and
   announcements.
-- [ ] macOS VoiceOver navigation evidence (screen-reader session over the
-  probe; `unverifiedCapabilities` records `voiceover` pending).
+- [x] macOS VoiceOver navigation evidence: the owner-authorized 2026-12-05
+  session recorded all 11 navigable Probe controls with matching speech
+  captions and verified `a11y.separator` as structural native evidence; the
+  passed manifest stays under gitignored `artifacts/`, separate from AX L2.
 - [x] Windows raised `native_accessibility_available=true` only after the
   matching-host UIA L2 client observed the canonical Probe tree, actions,
   modal dialog, focus, live events, and runtime receipts; Linux remains
@@ -58,15 +59,11 @@
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
   matching screen-reader hosts; generated evidence stays under `artifacts/`.
 
+Historical macOS fixes and VoiceOver L3 (2026-11-07/2026-12-05): explicit
+`Option` JSON, `Latest` AX dispatch, and causal receipts resolved the AX record;
+owner-authorized VoiceOver 10 on `zcdeMac-mini.local` later recorded all 11
+navigable controls plus structural `a11y.separator`, hash-checked in `artifacts/`.
 
-### macOS diagnosis (2026-11-07 session)
-
-- The native layer published a healthy 97-element AX tree, but `Option` fields
-  serialized as one-element arrays, leaving `semantic_id` empty; node JSON now
-  serializes scalars/objects explicitly, covered by payload and route wbtests.
-- Recording later passed once the display was live and AX actions used
-  `Latest` with causal receipt pairing; the earlier blocker was an
-  environmental display session, not the code changes.
 ## Agent work protocol
 
 Work ownership and dependency order are canonical in
@@ -109,4 +106,5 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
+| 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. After owner authorization, a real matching-host VoiceOver 10 session passed L3 with all 11 navigable Probe controls, OCR-verified speech captions, structural separator evidence, and hash-checked provenance; AX L2 remains separately recorded and unmodified. |
 | 2026-12-05 | Added the Windows matching-host UIA client evidence path. `scripts/windows-accessibility-evidence.ps1` launched the Showcase Probe in the user's interactive session, recorded 12/12 canonical identifiers, eight real UIA actions, modal dialog open/close, focus transitions, notification/live-region events, and causality-checked runtime receipts. Windows `native_accessibility_bridge_available` is now `true` for that L2 surface; Narrator/NVDA L3 and unsupported UIA patterns remain open. |

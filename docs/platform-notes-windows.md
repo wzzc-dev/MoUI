@@ -162,20 +162,15 @@ It depends on the narrow `mbw_install_native_message_hook` API in
 `WM_GETOBJECT` without subclassing the HWND. Matching-host UIA L2 passed on
 2026-12-05: the external `System.Windows.Automation` client observed 12/12
 canonical identifiers, eight real actions, modal dialog `InvokePattern` /
-`WindowPattern.Close`, focus transitions, notification/live-region events, and
-generation-checked runtime receipts. `native_accessibility_bridge_available`
-is true for that L2 surface, not screen-reader L3: Narrator/NVDA spoken output,
-text selection, slider increment/decrement, and tree expand/collapse/select
-remain unverified in the manifest. Run the real probe with:
+`WindowPattern.Close`, focus/live-region events, and generation-checked
+receipts. `native_accessibility_bridge_available` is true for that L2 surface,
+not screen-reader L3; the producer self-promotes to the interactive desktop
+and fails closed on dirty provenance, writing under `artifacts/accessibility/windows/`.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1
-node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1 ; node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json
 ```
 
-The producer self-promotes from the non-interactive agent session to the
-matching interactive desktop, fails closed on missing or dirty provenance, and
-leaves generated evidence under `artifacts/accessibility/windows/`.
 Right-click context-menu requests use the same `TrackPopupMenu` path and dispatch
 the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are

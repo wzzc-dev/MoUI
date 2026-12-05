@@ -94,6 +94,13 @@
           ]
         },
         {
+          "name": "macOS VoiceOver accessibility evidence tests",
+          "argv": [
+            "node",
+            "scripts/test-macos-voiceover-accessibility.mjs"
+          ]
+        },
+        {
           "name": "platform matrix",
           "argv": [
             "node",
