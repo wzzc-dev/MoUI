@@ -159,6 +159,18 @@ matching window's redraw, while stale or disposed tokens are ignored. The real
 Skia smoke records matching-host async second-frame evidence only when the
 token completion and repaint markers are present.
 
+## Native Accessibility And VoiceOver Boundary
+
+macOS AX L2 passed on 2026-11-07 (199 nodes, 11 identifiers, 18 actions, focus,
+and announcements); it is not screen-reader evidence. On 2026-12-05 host
+`zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64) had VoiceOver 10
+installed but not running, with no owner authorization to start it or send
+shortcuts. No navigation or speech was observed.
+The fail-closed `artifacts/accessibility/macos/voiceover/manifest.json` records
+`result=blocked`, validates as blocked, and fails `--require-screen-reader`;
+VoiceOver L3 remains unclaimed. `scripts/macos-voiceover-evidence.md` documents
+the owner-started manual path.
+
 ## Text Input And IME (real-system verified)
 
 Real-system IME verification (WeType pinyin, synthetic keyboard events, real

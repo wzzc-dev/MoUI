@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_PROBE = "checks/accessibility-probe.json";
 const DEFAULT_WORK_PACKAGES = "checks/accessibility-work-packages.json";
+const DEFAULT_REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const SEMANTICS_CONTRACT_PATH = "moui/core/semantics.mbt";
 const REQUIRED_WORK_PACKAGES = Array.from(
   { length: 10 },
@@ -51,6 +53,32 @@ const REQUIRED_SCREEN_READER_FIELDS = [
   "navigation",
   "spokenOutput",
 ];
+const SCREEN_READER_ARTIFACT_KINDS = new Set([
+  "voiceover-transcript",
+  "voiceover-status-start",
+  "voiceover-status-end",
+  "ax-l2-manifest",
+  "audio-recording",
+]);
+const BLOCKED_ARTIFACT_KINDS = new Set([
+  "voiceover-status",
+  "voiceover-session-transcript",
+]);
+const SPOKEN_OUTPUT_SOURCES = new Set([
+  "listened",
+  "recorded-audio",
+  "voiceover-speech-log",
+]);
+const PLACEHOLDER_TEXTS = new Set([
+  "todo",
+  "tbd",
+  "unknown",
+  "n/a",
+  "na",
+  "placeholder",
+  "example",
+  "sample",
+]);
 const REQUIRED_HANDOFF_FIELDS = [
   "task",
   "changed_files",
@@ -71,6 +99,18 @@ const ALLOWED_SCHEMA_TYPES = new Set([
 
 const isObject = value =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isNonEmptyString = value =>
+  typeof value === "string" && value.trim().length > 0;
+
+const isIsoTimestamp = value =>
+  isNonEmptyString(value) && !Number.isNaN(Date.parse(value));
+
+const isSafeArtifactPath = value =>
+  isNonEmptyString(value) &&
+  !value.startsWith("/") &&
+  !value.includes("..") &&
+  value.startsWith("artifacts/");
 
 const push = (failures, path, message) => {
   failures.push(`${path}: ${message}`);
@@ -430,20 +470,569 @@ export const validateHandoff = (handoff, workPackages) => {
   return failures;
 };
 
+const isPlaceholderText = value => {
+  const normalized = value.trim().toLowerCase();
+  return normalized.length < 2 ||
+    PLACEHOLDER_TEXTS.has(normalized) ||
+    /^<[^>]+>$/.test(normalized);
+};
+
+const sha256 = path => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+const validateArtifactRecords = (
+  manifest,
+  failures,
+  repoRoot,
+  artifactKinds,
+) => {
+  const artifacts = manifest.artifacts;
+  if (!Array.isArray(artifacts) || artifacts.length === 0) {
+    push(failures, "evidence.artifacts", "must contain at least one artifact");
+    return [];
+  }
+  const seenPaths = new Set();
+  const seenKinds = new Set();
+  for (const [index, artifact] of artifacts.entries()) {
+    const path = `evidence.artifacts[${index}]`;
+    if (!isObject(artifact)) {
+      push(failures, path, "must be an object");
+      continue;
+    }
+    if (!isSafeArtifactPath(artifact.path)) {
+      push(failures, `${path}.path`, "must be a repository-relative artifacts/ path");
+      continue;
+    }
+    if (seenPaths.has(artifact.path)) {
+      push(failures, "evidence.artifacts", `contains duplicate path ${artifact.path}`);
+    }
+    seenPaths.add(artifact.path);
+    if (!/^[0-9a-f]{64}$/.test(String(artifact.sha256 ?? ""))) {
+      push(failures, `${path}.sha256`, "must be a lowercase SHA-256 digest");
+    }
+    if (!isNonEmptyString(artifact.kind) || !artifactKinds.has(artifact.kind)) {
+      push(failures, `${path}.kind`, `must be one of ${[...artifactKinds].join(", ")}`);
+    }
+    seenKinds.add(artifact.kind);
+    if (repoRoot) {
+      const absolute = resolve(repoRoot, artifact.path);
+      const workspacePath = relative(repoRoot, absolute);
+      if (!workspacePath.startsWith("artifacts/")) {
+        push(failures, `${path}.path`, "resolves outside the repository artifacts directory");
+      } else if (!existsSync(absolute)) {
+        push(failures, `${path}.path`, "artifact file does not exist");
+      } else if (/^[0-9a-f]{64}$/.test(String(artifact.sha256 ?? "")) &&
+          sha256(absolute) !== artifact.sha256) {
+        push(failures, `${path}.sha256`, "does not match the artifact file");
+      }
+    }
+  }
+  if (!isSafeArtifactPath(manifest.artifactPath)) {
+    push(failures, "evidence.artifactPath", "must be a repository-relative artifacts/ path");
+  } else if (!seenPaths.has(manifest.artifactPath)) {
+    push(failures, "evidence.artifactPath", "must match an entry in evidence.artifacts");
+  }
+  return artifacts;
+};
+
+const validateScreenReaderPermissions = (manifest, failures, allowUnknown) => {
+  const permissions = manifest.permissions;
+  if (!isObject(permissions)) {
+    push(failures, "evidence.permissions", "must be an object");
+    return;
+  }
+  for (const field of [
+    "accessibilityTrusted",
+    "automationUsed",
+    "voiceOverRunningAtBegin",
+    "voiceOverRunningAtEnd",
+  ]) {
+    if (typeof permissions[field] !== "boolean" &&
+        !(allowUnknown && permissions[field] === null)) {
+      push(failures, `evidence.permissions.${field}`, "must be boolean");
+    }
+  }
+  if (!isNonEmptyString(permissions.automationPermission)) {
+    push(
+      failures,
+      "evidence.permissions.automationPermission",
+      "must record whether automation permission was granted, absent, or not required",
+    );
+  }
+};
+
+const validateScreenReaderSession = (manifest, failures, requirePassed) => {
+  const session = manifest.screenReaderSession;
+  if (!isObject(session)) {
+    push(failures, "evidence.screenReaderSession", "must be an object");
+    return;
+  }
+  for (const field of ["mode", "app", "route"]) {
+    if (!isNonEmptyString(session[field])) {
+      push(failures, `evidence.screenReaderSession.${field}`, "must be a non-empty string");
+    }
+  }
+  if (session.route !== manifest.window) {
+    push(
+      failures,
+      "evidence.screenReaderSession.route",
+      "must match the probe window identity",
+    );
+  }
+  if (requirePassed) {
+    if (!isIsoTimestamp(session.startedAt) || !isIsoTimestamp(session.endedAt) ||
+        Date.parse(session.endedAt) <= Date.parse(session.startedAt)) {
+      push(
+        failures,
+        "evidence.screenReaderSession",
+        "passed evidence requires ordered session start/end timestamps",
+      );
+    }
+    if (!Number.isInteger(session.voiceOverPid) || session.voiceOverPid <= 0) {
+      push(
+        failures,
+        "evidence.screenReaderSession.voiceOverPid",
+        "passed evidence must identify the observed VoiceOver process",
+      );
+    }
+    if (!isNonEmptyString(session.voiceOverVersion)) {
+      push(
+        failures,
+        "evidence.screenReaderSession.voiceOverVersion",
+        "passed evidence must identify the observed VoiceOver version",
+      );
+    }
+  }
+};
+
+const validateProvenance = (
+  manifest,
+  failures,
+  repoRoot,
+  artifacts,
+  requirePassed,
+) => {
+  const provenance = manifest.provenance;
+  if (!isObject(provenance)) {
+    push(failures, "evidence.provenance", "must be an object");
+    return;
+  }
+  if (!isIsoTimestamp(provenance.recordedAt)) {
+    push(failures, "evidence.provenance.recordedAt", "must be an ISO timestamp");
+  }
+  if (!isNonEmptyString(provenance.command)) {
+    push(failures, "evidence.provenance.command", "must record the evidence command");
+  } else if (provenance.command !== manifest.command) {
+    push(failures, "evidence.provenance.command", "must match evidence.command");
+  }
+  const artifactPaths = new Map(artifacts.map(artifact => [artifact.kind, artifact.path]));
+  const requireArtifact = (kind, path, message) => {
+    if (!isNonEmptyString(path)) {
+      push(failures, `evidence.provenance.${kind}`, message);
+    } else if (artifactPaths.get(kind) !== path) {
+      push(
+        failures,
+        `evidence.provenance.${kind}`,
+        `must match the ${kind} artifact path`,
+      );
+    }
+  };
+  if (!requirePassed) {
+    requireArtifact(
+      "voiceover-status",
+      provenance.statusPath,
+      "must identify the recorded VoiceOver status artifact",
+    );
+    return;
+  }
+  if (!isNonEmptyString(provenance.recordedBy)) {
+    push(failures, "evidence.provenance.recordedBy", "must identify the operator");
+  }
+  if (!isNonEmptyString(provenance.transcriptionMethod)) {
+    push(
+      failures,
+      "evidence.provenance.transcriptionMethod",
+      "must record how spoken output was captured",
+    );
+  }
+  if (!isNonEmptyString(provenance.sessionCommand)) {
+    push(
+      failures,
+      "evidence.provenance.sessionCommand",
+      "must record the command that created the session transcript",
+    );
+  }
+  requireArtifact(
+    "voiceover-transcript",
+    provenance.transcriptPath,
+    "must identify the VoiceOver session transcript artifact",
+  );
+  requireArtifact(
+    "ax-l2-manifest",
+    provenance.l2ManifestPath,
+    "must identify the matching AX L2 manifest artifact",
+  );
+  if (provenance.transcriptPath !== manifest.artifactPath) {
+    push(
+      failures,
+      "evidence.artifactPath",
+      "must point at the VoiceOver session transcript",
+    );
+  }
+  for (const kind of [
+    "voiceover-transcript",
+    "voiceover-status-start",
+    "voiceover-status-end",
+    "ax-l2-manifest",
+  ]) {
+    if (!artifactPaths.has(kind)) {
+      push(failures, "evidence.artifacts", `is missing ${kind}`);
+    }
+  }
+  if (!repoRoot) return;
+  const l2Path = resolve(repoRoot, provenance.l2ManifestPath);
+  if (!existsSync(l2Path)) {
+    push(failures, "evidence.provenance.l2ManifestPath", "L2 manifest does not exist");
+    return;
+  }
+  let l2;
+  try {
+    l2 = JSON.parse(readFileSync(l2Path, "utf8"));
+  } catch (error) {
+    push(failures, "evidence.provenance.l2ManifestPath", `is not valid JSON: ${error.message}`);
+    return;
+  }
+  if (l2.level !== "L2" || l2.result !== "passed") {
+    push(
+      failures,
+      "evidence.provenance.l2ManifestPath",
+      "must reference a passed L2 AX manifest",
+    );
+  }
+  for (const field of ["commit", "host", "os", "architecture", "window", "backend"]) {
+    if (l2[field] !== manifest[field]) {
+      push(
+        failures,
+        `evidence.provenance.l2ManifestPath`,
+        `L2 ${field} must match the L3 manifest`,
+      );
+    }
+  }
+  if (l2.backend !== "macos" || l2.nativeTree?.source !== "ax-api") {
+    push(
+      failures,
+      "evidence.provenance.l2ManifestPath",
+      "must reference the macOS AX L2 artifact",
+    );
+  }
+  if (!Array.isArray(l2.actions) || l2.actions.length === 0 || l2.failures?.length > 0) {
+    push(
+      failures,
+      "evidence.provenance.l2ManifestPath",
+      "must contain passed AX actions and no failures",
+    );
+  }
+  const nativeIdentifiers = new Set(
+    (Array.isArray(l2.nativeTree?.nodes) ? l2.nativeTree.nodes : [])
+      .map(node => node?.identifier)
+      .filter(identifier => isNonEmptyString(identifier)),
+  );
+  if (isNonEmptyString(l2.nativeTree?.dialog?.identifier)) {
+    nativeIdentifiers.add(l2.nativeTree.dialog.identifier);
+  }
+  for (const [index, event] of (manifest.navigation ?? []).entries()) {
+    if (!nativeIdentifiers.has(event?.identifier)) {
+      push(
+        failures,
+        `evidence.navigation[${index}].identifier`,
+        `is absent from the referenced AX L2 tree: ${event?.identifier ?? "<missing>"}`,
+      );
+    }
+  }
+};
+
+const validateNavigationAndSpeech = (manifest, probe, failures) => {
+  const navigation = manifest.navigation;
+  const observations = manifest.spokenOutputObservations;
+  const spokenOutput = manifest.spokenOutput;
+  if (!Array.isArray(navigation) || navigation.length < 5) {
+    push(
+      failures,
+      "evidence.navigation",
+      "passed evidence requires at least five observed VoiceOver navigation events",
+    );
+  }
+  if (!Array.isArray(spokenOutput) || spokenOutput.length < 5) {
+    push(
+      failures,
+      "evidence.spokenOutput",
+      "passed evidence requires at least five actual spoken-output observations",
+    );
+  }
+  if (!Array.isArray(observations) || observations.length < 5) {
+    push(
+      failures,
+      "evidence.spokenOutputObservations",
+      "passed evidence requires at least five spoken-output observation records",
+    );
+  }
+  if (!Array.isArray(navigation) || !Array.isArray(observations) ||
+      !Array.isArray(spokenOutput)) {
+    return;
+  }
+  const distinctIdentifiers = new Set(
+    navigation.map(event => event?.identifier).filter(isNonEmptyString),
+  );
+  if (distinctIdentifiers.size < 5) {
+    push(
+      failures,
+      "evidence.navigation",
+      "passed evidence requires at least five distinct probe identifiers",
+    );
+  }
+  const allowedIdentifiers = new Set(probe.controls.map(control => control.id));
+  const session = manifest.screenReaderSession;
+  const start = isIsoTimestamp(session?.startedAt) ? Date.parse(session.startedAt) : null;
+  const end = isIsoTimestamp(session?.endedAt) ? Date.parse(session.endedAt) : null;
+  const inSession = value =>
+    isIsoTimestamp(value) &&
+    (start === null || Date.parse(value) >= start - 1000) &&
+    (end === null || Date.parse(value) <= end + 1000);
+
+  const navigationBySequence = new Map();
+  for (const [index, event] of navigation.entries()) {
+    const path = `evidence.navigation[${index}]`;
+    if (!isObject(event)) {
+      push(failures, path, "must be an object");
+      continue;
+    }
+    if (event.sequence !== index + 1) {
+      push(failures, `${path}.sequence`, "must be contiguous starting at 1");
+    } else {
+      navigationBySequence.set(event.sequence, event);
+    }
+    if (!inSession(event.at)) {
+      push(failures, `${path}.at`, "must be an observed timestamp inside the session");
+    }
+    if (!isNonEmptyString(event.action)) {
+      push(failures, `${path}.action`, "must record the VoiceOver or focus action");
+    }
+    if (!isNonEmptyString(event.focusTraversal)) {
+      push(failures, `${path}.focusTraversal`, "must record the observed focus path");
+    }
+    if (!allowedIdentifiers.has(event.identifier)) {
+      push(failures, `${path}.identifier`, "must be a canonical a11y.* Probe identifier");
+    }
+    if (event.result !== "observed") {
+      push(failures, `${path}.result`, "must be observed; failed navigation cannot pass L3");
+    }
+  }
+
+  const seenNavigationSequences = new Set();
+  for (const [index, observation] of observations.entries()) {
+    const path = `evidence.spokenOutputObservations[${index}]`;
+    if (!isObject(observation)) {
+      push(failures, path, "must be an object");
+      continue;
+    }
+    if (observation.sequence !== index + 1) {
+      push(failures, `${path}.sequence`, "must be contiguous starting at 1");
+    }
+    if (!Number.isInteger(observation.navigationSequence) ||
+        !navigationBySequence.has(observation.navigationSequence)) {
+      push(failures, `${path}.navigationSequence`, "must reference an observed navigation event");
+    } else {
+      seenNavigationSequences.add(observation.navigationSequence);
+    }
+    if (!inSession(observation.at)) {
+      push(failures, `${path}.at`, "must be an observed timestamp inside the session");
+    }
+    if (!isNonEmptyString(observation.text) || isPlaceholderText(observation.text)) {
+      push(failures, `${path}.text`, "must contain actual spoken text, not a placeholder");
+    }
+    if (!SPOKEN_OUTPUT_SOURCES.has(observation.source)) {
+      push(
+        failures,
+        `${path}.source`,
+        `must be one of ${[...SPOKEN_OUTPUT_SOURCES].join(", ")}`,
+      );
+    }
+    if (observation.result !== "observed") {
+      push(failures, `${path}.result`, "must be observed; failed speech capture cannot pass L3");
+    }
+  }
+  for (const sequence of navigationBySequence.keys()) {
+    if (!seenNavigationSequences.has(sequence)) {
+      push(
+        failures,
+        "evidence.spokenOutputObservations",
+        `is missing spoken output for navigation sequence ${sequence}`,
+      );
+    }
+  }
+  for (const [index, text] of spokenOutput.entries()) {
+    if (!isNonEmptyString(text) || isPlaceholderText(text)) {
+      push(failures, `evidence.spokenOutput[${index}]`, "must contain actual spoken text");
+    } else if (observations[index]?.text !== text) {
+      push(
+        failures,
+        `evidence.spokenOutput[${index}]`,
+        "must match the ordered spoken-output observation",
+      );
+    }
+  }
+};
+
+const validateBlockedScreenReaderEvidence = (
+  manifest,
+  failures,
+  repoRoot,
+) => {
+  if (manifest.screenReaderActive !== false) {
+    push(failures, "evidence.screenReaderActive", "must be false for blocked evidence");
+  }
+  if (manifest.navigation?.length !== 0 || manifest.spokenOutput?.length !== 0 ||
+      manifest.spokenOutputObservations?.length !== 0) {
+    push(
+      failures,
+      "evidence",
+      "blocked evidence must not contain fabricated navigation or spoken output",
+    );
+  }
+  const blocked = manifest.blocked;
+  if (!isObject(blocked)) {
+    push(failures, "evidence.blocked", "is required when result=blocked");
+    return;
+  }
+  if (!isNonEmptyString(blocked.reason) || blocked.reason.trim().length < 20) {
+    push(failures, "evidence.blocked.reason", "must explain the missing prerequisite");
+  }
+  if (!isIsoTimestamp(blocked.observedAt)) {
+    push(failures, "evidence.blocked.observedAt", "must be an ISO timestamp");
+  }
+  if (!isNonEmptyString(blocked.host) || blocked.host !== manifest.host) {
+    push(failures, "evidence.blocked.host", "must match the observed host");
+  }
+  if (![true, false, null].includes(blocked.voiceOverRunning) ||
+      ![true, false, null].includes(blocked.accessibilityTrusted)) {
+    push(
+      failures,
+      "evidence.blocked",
+      "must record VoiceOver and Accessibility permission state, including unknown",
+    );
+  }
+  if (!isNonEmptyString(blocked.command)) {
+    push(failures, "evidence.blocked.command", "must record the fail-closed command");
+  }
+  if (!isNonEmptyString(blocked.runbook) ||
+      !(blocked.runbook.startsWith("docs/") || blocked.runbook.startsWith("scripts/"))) {
+    push(failures, "evidence.blocked.runbook", "must point at the manual runbook");
+  } else if (repoRoot && !existsSync(resolve(repoRoot, blocked.runbook))) {
+    push(failures, "evidence.blocked.runbook", "runbook file does not exist");
+  }
+  if (!Array.isArray(blocked.missingPrerequisites) ||
+      blocked.missingPrerequisites.length === 0 ||
+      blocked.missingPrerequisites.some(item => !isNonEmptyString(item))) {
+    push(
+      failures,
+      "evidence.blocked.missingPrerequisites",
+      "must list at least one concrete missing prerequisite",
+    );
+  }
+};
+
+const validateScreenReaderEvidence = (
+  manifest,
+  probe,
+  failures,
+  { requirePassed = false, repoRoot = null } = {},
+) => {
+  if (!isObject(manifest)) return;
+  if (!isNonEmptyString(manifest.screenReader)) {
+    push(failures, "evidence.screenReader", "must identify the screen reader");
+  }
+  if (manifest.backend === "macos" && manifest.screenReader !== "VoiceOver") {
+    push(failures, "evidence.screenReader", "must be VoiceOver for macOS L3 evidence");
+  }
+  if (typeof manifest.screenReaderActive !== "boolean") {
+    push(failures, "evidence.screenReaderActive", "must record whether the screen reader was active");
+  }
+  if (manifest.window !== probe.route) {
+    push(failures, "evidence.window", `must be the ${probe.route} probe route`);
+  }
+  if (!isIsoTimestamp(manifest.timestamp)) {
+    push(failures, "evidence.timestamp", "must be an ISO timestamp");
+  }
+  if (!isNonEmptyString(manifest.command)) {
+    push(failures, "evidence.command", "must record the evidence command");
+  }
+  const passed = manifest.result === "passed";
+  validateScreenReaderPermissions(manifest, failures, !passed);
+  validateScreenReaderSession(manifest, failures, passed);
+
+  const artifactKinds = passed ? SCREEN_READER_ARTIFACT_KINDS : BLOCKED_ARTIFACT_KINDS;
+  const artifacts = validateArtifactRecords(manifest, failures, repoRoot, artifactKinds);
+  validateProvenance(manifest, failures, repoRoot, artifacts, passed);
+
+  if (passed) {
+    if (manifest.screenReaderActive !== true) {
+      push(failures, "evidence.screenReaderActive", "must be true for passed L3 evidence");
+    }
+    if (manifest.permissions?.accessibilityTrusted !== true) {
+      push(
+        failures,
+        "evidence.permissions.accessibilityTrusted",
+        "must be true for passed L3 evidence",
+      );
+    }
+    if (manifest.permissions?.voiceOverRunningAtBegin !== true ||
+        manifest.permissions?.voiceOverRunningAtEnd !== true) {
+      push(
+        failures,
+        "evidence.permissions",
+        "must show VoiceOver running at session begin and end",
+      );
+    }
+    if (manifest.screenReaderSession?.mode !== "manual") {
+      push(
+        failures,
+        "evidence.screenReaderSession.mode",
+        "must be manual for the supported VoiceOver transcript path",
+      );
+    }
+    if (manifest.failures?.length > 0) {
+      push(failures, "evidence.failures", "must be empty for passed L3 evidence");
+    }
+    validateNavigationAndSpeech(manifest, probe, failures);
+  } else if (manifest.result === "blocked") {
+    validateBlockedScreenReaderEvidence(manifest, failures, repoRoot);
+  } else {
+    push(failures, "evidence.result", "must be passed or blocked for L3 evidence");
+  }
+  if (requirePassed && manifest.result !== "passed") {
+    push(failures, "evidence.result", "must be passed when screen-reader evidence is required");
+  }
+};
+
 export const validateEvidenceManifest = (
   manifest,
   probe,
   requireScreenReader = false,
   requireNativeClient = false,
+  options = {},
 ) => {
   const failures = [];
   validateValueAgainstSchema(manifest, probe.evidence.manifestSchema, "evidence", failures);
-  if (requireScreenReader && isObject(manifest)) {
+  const isL3 = isObject(manifest) && manifest.level === "L3";
+  if ((requireScreenReader || isL3) && isObject(manifest)) {
     for (const field of probe.evidence.screenReaderRequired) {
       if (!Object.hasOwn(manifest, field)) {
         push(failures, "evidence", `is missing screen-reader field ${field}`);
       }
     }
+    validateScreenReaderEvidence(manifest, probe, failures, {
+      requirePassed: requireScreenReader,
+      repoRoot: options.repoRoot ?? null,
+    });
   }
   if (requireNativeClient && isObject(manifest)) {
     if (manifest.level !== "L2") {
@@ -573,6 +1162,7 @@ const main = () => {
           probe,
           options.requireScreenReader,
           options.requireNativeClient,
+          { repoRoot: DEFAULT_REPO_ROOT },
         ),
       );
     } catch (error) {

@@ -113,10 +113,29 @@ const screenReaderEvidence = {
   ...evidence,
   level: "L3",
   screenReader: "VoiceOver",
+  result: "passed",
   navigation: [],
   spokenOutput: [],
 };
-assert.deepEqual(validateEvidenceManifest(screenReaderEvidence, probe, true), []);
+const incompleteScreenReaderFailures = validateEvidenceManifest(screenReaderEvidence, probe, true);
+assert(
+  incompleteScreenReaderFailures.some(failure =>
+    failure.includes("screen-reader field screenReaderActive"),
+  ),
+  "L3 evidence must record whether VoiceOver was active",
+);
+assert(
+  incompleteScreenReaderFailures.some(failure =>
+    failure.includes("at least five observed VoiceOver navigation events"),
+  ),
+  "empty L3 navigation must not pass screen-reader validation",
+);
+assert(
+  incompleteScreenReaderFailures.some(failure =>
+    failure.includes("at least five actual spoken-output observations"),
+  ),
+  "empty L3 spoken output must not pass screen-reader validation",
+);
 
 const nativeEvidence = {
   ...evidence,

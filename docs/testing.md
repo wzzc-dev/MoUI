@@ -179,13 +179,20 @@ AX tree by stable `a11y.*` identifiers, performs actions, and matches each
 native action to the bridge request and exact-generation runtime receipt. It
 also observes `AXAnnouncementRequested` without moving focus. Missing TCC
 permission or incomplete evidence produces a failed manifest under
-`artifacts/accessibility/macos/`; it never promotes capability. VoiceOver L3
-remains the separate release gate:
+`artifacts/accessibility/macos/`; it never promotes capability.
+
+VoiceOver L3 is a separate matching-host manual gate; the producer only
+observes an already-running VoiceOver process and never launches it or sends
+shortcuts. The owner must explicitly authorize a session and transcribe actual
+navigation and speech; see `scripts/macos-voiceover-evidence.md`. A blocked
+write records `result=blocked` with host/prerequisites and fails
+`--require-screen-reader`; CI cannot capture this on a shared runner. The
+manual gate is `accessibility.macos-voiceover-l3` in `smoke/gates.json`.
 
 ```sh
-node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/manifest.json \
-  --require-screen-reader
+node scripts/record-macos-voiceover-evidence.mjs --status
+node scripts/record-macos-voiceover-evidence.mjs --write-blocked
+node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover/manifest.json --require-screen-reader
 ```
 
 ### Linux RISC-V64 Experimental Route

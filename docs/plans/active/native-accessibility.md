@@ -45,7 +45,10 @@
   tree/grid/select), three-phase keyboard focus, accessibility focus, and
   announcements.
 - [ ] macOS VoiceOver navigation evidence (screen-reader session over the
-  probe; `unverifiedCapabilities` records `voiceover` pending).
+  probe; `unverifiedCapabilities` records `voiceover` pending). This remains
+  blocked/unchecked until a real owner-authorized VoiceOver session is
+  transcribed through `scripts/macos-voiceover-evidence.md`; the L2 AX probe
+  cannot satisfy it.
 - [x] Windows and Linux remain `native_accessibility_available=false` until
   real UIA/AT-SPI client evidence exists.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
@@ -53,50 +56,23 @@
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
   matching screen-reader hosts; generated evidence stays under `artifacts/`.
 
+Historical macOS fixes (2026-11-07): explicit `Option` JSON serialization,
+`Latest` AX action dispatch, causal request/receipt pairing, and a resolved
+zero-window display-session gap.
 
-### macOS diagnosis (2026-11-07 session)
+### macOS VoiceOver L3 boundary (2026-12-05)
 
-- The native layer publishes a healthy remote AX tree: a manual `AXUIElement`
-  walk of the Showcase window listed 97 elements with correct roles
-  (AXButton/AXStaticText/AXTextField/AXScrollArea/AXGroup/AXCheckBox/AXSlider/
-  AXOutline/AXGrid) and a full parent/child hierarchy.
-- The probe still failed because `moui_macos_accessibility_sync` serialized
-  every `Option`-typed node field through the derived `Option[T] : ToJson`
-  shape, which wraps `Some(v)` as a one-element JSON array (`[v]`). The native
-  bridge reads scalars/dictionaries, so `semantic_id` arrived empty for all 97
-  nodes and every element fell back to the `moui.ax.<node_id>` identifier —
-  the probe's `a11y.*` identifier contract could never match.
-- Fix: `macos_semantics_node_json` now serializes `semantic_id`, `level`,
-  `numeric`, `text`, `collection`, and `focus_order` explicitly (scalar or
-  object or null), matching the native reader expectations. Unit coverage:
-  `moui/backend/macos/macos_accessibility_payload_wbtest.mbt`; route
-  regression: `examples/showcase/initial_section_probe_wbtest.mbt` proves
-  `initial_section_code=2` lands on the probe route.
-- End-to-end AX evidence recording is currently blocked by the local machine's
-  display session (freshly launched apps — including Calculator via
-  LaunchServices — report 0 windows through System Events, so no AX tree is
-  reachable). Re-run `node scripts/record-macos-accessibility-evidence.mjs`
-  on a host with a live display session; VoiceOver navigation evidence stays
-  open.
-- Status 2026-11-07 (evidence session): after the user reconnected the
-  remote display, the recorder passed end to end. Two more real defects were
-  fixed on the way:
-  1. The bridge dispatched AX actions with an `Exact(element generation)`
-     precondition, but back-to-back actions commit semantics in between, so
-     the captured generation went stale and the runtime rejected the action
-     (`StaleGeneration(3 vs 4)`); AX actions now dispatch with `Latest`.
-  2. The recorder's request/receipt pairing required
-     `receipt.before === request.generation`, which only held under the old
-     Exact behavior; it now checks the causal contract
-     (`receipt.before >= request.generation`, same node and kind).
-  Earlier status (display down): 82 probes from 03:54 to 10:07 all reported
-  `Calculator windows=0` via System Events; a control experiment confirmed
-  the blocker was environmental, not the code changes. The serializer fix
-  and its unit/route regression tests are committed; resume by re-running
-  `node scripts/record-macos-accessibility-evidence.mjs --timeout-ms 45000`
-  once any freshly launched app reports a nonzero window count, then check
-  the acceptance box above only with the recorder's `--require-passed`
-  evidence (matching-host provenance).
+The L2 AX record is unchanged and is not screen-reader evidence. On 2026-12-05,
+host `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64) had VoiceOver 10
+installed but not running, with no owner authorization to start it or send
+shortcuts. No navigation or speech was observed.
+`node scripts/record-macos-voiceover-evidence.mjs --write-blocked` recorded
+`artifacts/accessibility/macos/voiceover/manifest.json` as `result=blocked` with
+empty navigation/spoken arrays and exact host/prerequisites. It validates as
+blocked but fails `--require-screen-reader`; L3 needs a passed host AX L2
+manifest, an owner-started session, and owner-transcribed navigation/speech.
+See `scripts/macos-voiceover-evidence.md` for the manual commands.
+
 ## Agent work protocol
 
 Work ownership and dependency order are canonical in
@@ -139,3 +115,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
+| 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. The L2 AX pass is preserved separately; VoiceOver L3 remains unchecked and blocked because no authorized VoiceOver session was available. |

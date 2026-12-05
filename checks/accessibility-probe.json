@@ -53,10 +53,24 @@
         "failures": {"type": "array", "items": {"type": "string"}},
         "unverifiedCapabilities": {"type": "array", "items": {"type": "string"}},
         "screenReader": {"type": "string"},
+        "screenReaderActive": {"type": "boolean"},
         "navigation": {"type": "array", "items": {"type": "object"}},
-        "spokenOutput": {"type": "array", "items": {"type": "string"}}
+        "spokenOutput": {"type": "array", "items": {"type": "string"}},
+        "spokenOutputObservations": {"type": "array", "items": {"type": "object"}},
+        "permissions": {"type": "object"},
+        "screenReaderSession": {"type": "object"},
+        "provenance": {"type": "object"},
+        "timestamp": {"type": "string"},
+        "command": {"type": "string"},
+        "artifactPath": {"type": "string"},
+        "artifacts": {"type": "array", "items": {"type": "object"}},
+        "blocked": {"type": "object"}
       }
     },
-    "screenReaderRequired": ["screenReader", "navigation", "spokenOutput"]
+    "screenReaderRequired": [
+      "screenReader", "screenReaderActive", "navigation", "spokenOutput",
+      "spokenOutputObservations", "permissions", "screenReaderSession",
+      "provenance", "timestamp", "command", "artifactPath", "artifacts"
+    ]
   }
 }
