@@ -116,6 +116,21 @@
           ]
         },
         {
+          "name": "Web browser support matrix",
+          "argv": [
+            "node",
+            "scripts/validate-web-browser-support-matrix.mjs"
+          ]
+        },
+        {
+          "name": "Web browser support matrix tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-web-browser-support-matrix.mjs"
+          ]
+        },
+        {
           "name": "platform claims",
           "argv": [
             "node",

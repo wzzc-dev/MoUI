@@ -1,12 +1,12 @@
 # Web Wasm-GC Platform Notes
 
 The Web path is the canonical browser target: `wasm-gc + window/web + browser
-WebGPU host imports`. It requires browser WebGPU. Startup fails clearly if
-`navigator.gpu`, an adapter, or a device is unavailable. There is no JS-target
-fallback branch. Browser Canvas measurement and WebGPU glyph drawing share the
-same CSS `system-ui` font stack generated from `FontSpec`; app-registered embedded fonts
-can be surfaced through browser font APIs, but remote font loading is not part
-of the backend contract.
+WebGPU host imports`. A WebGPU pass requires `navigator.gpu`, an adapter, and a
+device; when unavailable, the runtime reports the failure and falls back to Canvas2D, which is
+not accepted as WebGPU evidence. There is no JS-target fallback branch. Browser Canvas measurement
+and WebGPU glyph drawing share the CSS `system-ui` font stack from `FontSpec`; app fonts surface
+through browser APIs, but remote loading is not in the backend contract.
+`checks/web-browser-support.json` records separate family evidence: Chrome-only CI, matching-host Edge/Safari, blocked Firefox.
 WebGPU entrypoints may opt into `webgpu.textSelection.enabled` when a canvas
 page needs browser-native selection/copy for drawn static text. That creates a
 transparent DOM text layer from each presented frame's `DrawText` bounds while
