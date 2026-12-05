@@ -128,17 +128,9 @@ const hasDialog = pid => ax("has-dialog", String(pid)).stdout === "true";
 const windowState = pid => JSON.parse(ax("windows", String(pid)).stdout);
 
 const activateAndKey = (pid, keyCode, { shift = false } = {}) => {
-  const modifiers = shift
-    ? "{control down, option down, shift down}"
-    : "{control down, option down}";
-  run("osascript", [
-    "-e",
-    "tell application \"System Events\"\n" +
-    `  set frontmost of first process whose unix id is ${pid} to true\n` +
-    "  delay 0.2\n" +
-    `  key code ${keyCode} using ${modifiers}\n` +
-    "end tell",
-  ]);
+  const args = ["key", String(pid), String(keyCode), "--vo", "--no-activate"];
+  if (shift) args.push("--shift");
+  ax(...args);
 };
 const activateApp = pid => {
   run("osascript", [

@@ -168,14 +168,13 @@ case "activate":
 case "key":
   guard arguments.count >= 4, let pid = pid_t(arguments[2]),
         let keyCode = UInt16(arguments[3]) else {
-    fail("key requires <pid> <keyCode> [--vo] [--shift] [--command]")
+    fail("key requires <pid> <keyCode> [--vo] [--shift] [--command] [--no-activate]")
   }
   guard let app = NSRunningApplication(processIdentifier: pid) else {
     fail("no running application for pid \(pid)")
   }
-  _ = app.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
-  usleep(250_000)
   var flags: CGEventFlags = []
+  var activate = true
   for option in arguments.dropFirst(4) {
     switch option {
     case "--vo":
@@ -185,9 +184,15 @@ case "key":
       flags.insert(.maskShift)
     case "--command":
       flags.insert(.maskCommand)
+    case "--no-activate":
+      activate = false
     default:
       fail("unknown key option: \(option)")
     }
+  }
+  if activate {
+    _ = app.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+    usleep(250_000)
   }
   guard let source = CGEventSource(stateID: .combinedSessionState) else {
     fail("could not create a CGEventSource")
