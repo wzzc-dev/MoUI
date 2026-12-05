@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <deque>
 #include <map>
 #include <memory>
@@ -33,10 +34,12 @@ constexpr UINT kWmGetObject = 0x003d;
 constexpr uint64_t kActionActivate = 1ULL << 0;
 constexpr uint64_t kActionFocus = 1ULL << 1;
 constexpr uint64_t kActionSetText = 1ULL << 2;
+constexpr uint64_t kActionSubmit = 1ULL << 3;
 constexpr uint64_t kActionScroll = 1ULL << 4;
 constexpr uint64_t kActionSelect = 1ULL << 5;
 constexpr uint64_t kActionExpand = 1ULL << 6;
 constexpr uint64_t kActionCollapse = 1ULL << 7;
+constexpr uint64_t kActionDismiss = 1ULL << 8;
 constexpr uint64_t kActionIncrement = 1ULL << 9;
 constexpr uint64_t kActionDecrement = 1ULL << 10;
 constexpr uint64_t kActionSetNumeric = 1ULL << 11;
@@ -142,6 +145,17 @@ static std::string bytes_string(moonbit_bytes_t bytes) {
              : std::string();
 }
 
+static bool evidence_enabled() {
+  const char *value = getenv("MOUI_ACCESSIBILITY_EVIDENCE");
+  return value != nullptr && strcmp(value, "1") == 0;
+}
+
+static void evidence_log(const std::string &message) {
+  if (!evidence_enabled() || message.empty()) return;
+  fprintf(stderr, "moui-a11y %s\n", message.c_str());
+  fflush(stderr);
+}
+
 static std::vector<uint64_t> parse_ids(moonbit_bytes_t bytes) {
   std::vector<uint64_t> ids;
   std::string source = bytes_string(bytes);
@@ -238,11 +252,22 @@ static void enqueue_action(HWND hwnd, uint64_t node_id, const char *kind,
   NodeData *node = node_for(hwnd, node_id);
   if (!window || !node) return;
   std::ostringstream out;
-  out << "{\"node_id\":\"" << node_id << "\",\"generation\":\""
+  out << "{\"node_id\":\"" << node_id << "\",\"semantic_id\":\""
+      << json_escape(node->semantic_id) << "\",\"generation\":\""
       << node->generation << "\",\"kind\":\"" << kind
       << "\",\"value\":\"" << json_escape(value) << "\"}";
   while (window->actions.size() >= 256) window->actions.pop_front();
   window->actions.push_back(out.str());
+  std::ostringstream evidence;
+  evidence << "action-request id="
+           << (node->semantic_id.empty() ? "-" : node->semantic_id)
+           << " node=" << node_id << " generation=" << node->generation
+           << " kind=" << kind << " value=" << json_escape(value);
+  evidence_log(evidence.str());
+  // Accessibility actions are consumed by the host loop on its next turn.
+  // Posting a no-op message lets an idle loop wake immediately instead of
+  // waiting for the next pointer or timer event.
+  PostMessageW(hwnd, WM_NULL, 0, 0);
 }
 
 static HRESULT require_action(HWND hwnd, uint64_t node_id, uint64_t action) {
@@ -261,7 +286,8 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
                               public IRangeValueProvider,
                               public IExpandCollapseProvider,
                               public ISelectionItemProvider,
-                              public IScrollProvider {
+                              public IScrollProvider,
+                              public IWindowProvider {
  public:
   MouiUiaProvider(HWND hwnd, uint64_t node_id)
       : hwnd_(hwnd), node_id_(node_id) {}
@@ -288,7 +314,7 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
              node_id_ == window->root)
       *out = static_cast<IRawElementProviderFragmentRoot *>(this);
     else if (iid == __uuidof(IInvokeProvider) &&
-             (node->actions & kActionActivate))
+             (node->actions & (kActionActivate | kActionSubmit)))
       *out = static_cast<IInvokeProvider *>(this);
     else if (iid == __uuidof(IToggleProvider) && node->checked >= 0 &&
              (node->actions & kActionActivate))
@@ -307,6 +333,9 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
     else if (iid == __uuidof(IScrollProvider) &&
              (node->actions & kActionScroll))
       *out = static_cast<IScrollProvider *>(this);
+    else if (iid == __uuidof(IWindowProvider) &&
+             (node->actions & kActionDismiss))
+      *out = static_cast<IWindowProvider *>(this);
     else
       return E_NOINTERFACE;
     AddRef();
@@ -343,6 +372,9 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
                             reinterpret_cast<void **>(value));
     if (pattern == UIA_ScrollPatternId)
       return QueryInterface(__uuidof(IScrollProvider),
+                            reinterpret_cast<void **>(value));
+    if (pattern == UIA_WindowPatternId)
+      return QueryInterface(__uuidof(IWindowProvider),
                             reinterpret_cast<void **>(value));
     return S_OK;
   }
@@ -465,9 +497,16 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
   HRESULT STDMETHODCALLTYPE GetFocus(IRawElementProviderFragment **value) override;
 
   HRESULT STDMETHODCALLTYPE Invoke() override {
-    HRESULT supported = require_action(hwnd_, node_id_, kActionActivate);
-    if (FAILED(supported)) return supported;
-    enqueue_action(hwnd_, node_id_, "activate");
+    std::lock_guard<std::recursive_mutex> lock(g_mutex);
+    NodeData *node = node_for(hwnd_, node_id_);
+    if (!node) return UIA_E_ELEMENTNOTAVAILABLE;
+    if (node->actions & kActionActivate) {
+      enqueue_action(hwnd_, node_id_, "activate");
+    } else if (node->actions & kActionSubmit) {
+      enqueue_action(hwnd_, node_id_, "submit");
+    } else {
+      return UIA_E_NOTSUPPORTED;
+    }
     return S_OK;
   }
 
@@ -654,6 +693,80 @@ class MouiUiaProvider final : public IRawElementProviderSimple,
   HRESULT STDMETHODCALLTYPE get_VerticallyScrollable(BOOL *value) override {
     if (!value) return E_INVALIDARG;
     *value = TRUE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE Close() override {
+    std::lock_guard<std::recursive_mutex> lock(g_mutex);
+    NodeData *node = node_for(hwnd_, node_id_);
+    if (!node) return UIA_E_ELEMENTNOTAVAILABLE;
+    if (!(node->actions & kActionDismiss)) return UIA_E_NOTSUPPORTED;
+    enqueue_action(hwnd_, node_id_, "dismiss");
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE SetVisualState(WindowVisualState) override {
+    return UIA_E_NOTSUPPORTED;
+  }
+
+  HRESULT STDMETHODCALLTYPE WaitForInputIdle(int milliseconds,
+                                             BOOL *value) override {
+    if (!value) return E_INVALIDARG;
+    DWORD process_id = 0;
+    GetWindowThreadProcessId(hwnd_, &process_id);
+    HANDLE process = process_id
+                         ? OpenProcess(SYNCHRONIZE, FALSE, process_id)
+                         : nullptr;
+    if (!process) return UIA_E_ELEMENTNOTAVAILABLE;
+    DWORD wait = ::WaitForInputIdle(process, static_cast<DWORD>(
+                                                 std::max(0, milliseconds)));
+    CloseHandle(process);
+    *value = wait == 0 ? TRUE : FALSE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_CanMaximize(BOOL *value) override {
+    if (!value) return E_INVALIDARG;
+    *value = FALSE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_CanMinimize(BOOL *value) override {
+    if (!value) return E_INVALIDARG;
+    *value = FALSE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_IsModal(BOOL *value) override {
+    if (!value) return E_INVALIDARG;
+    std::lock_guard<std::recursive_mutex> lock(g_mutex);
+    NodeData *node = node_for(hwnd_, node_id_);
+    if (!node) return UIA_E_ELEMENTNOTAVAILABLE;
+    *value = (node->state & 2048) ? TRUE : FALSE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_IsTopmost(BOOL *value) override {
+    if (!value) return E_INVALIDARG;
+    *value = FALSE;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_WindowInteractionState(
+      WindowInteractionState *value) override {
+    if (!value) return E_INVALIDARG;
+    std::lock_guard<std::recursive_mutex> lock(g_mutex);
+    NodeData *node = node_for(hwnd_, node_id_);
+    if (!node) return UIA_E_ELEMENTNOTAVAILABLE;
+    *value = (node->state & 2) ? WindowInteractionState_BlockedByModalWindow
+                               : WindowInteractionState_Running;
+    return S_OK;
+  }
+
+  HRESULT STDMETHODCALLTYPE get_WindowVisualState(
+      WindowVisualState *value) override {
+    if (!value) return E_INVALIDARG;
+    *value = WindowVisualState_Normal;
     return S_OK;
   }
 
@@ -850,6 +963,20 @@ extern "C" MOONBIT_FFI_EXPORT int32_t moui_windows_accessibility_begin(
   if (!window) return 0;
   window->previous_focused = window->focused;
   window->generation = generation;
+  if (root != window->root && window->root != 0) {
+    // The semantics root changes when a modal subtree becomes the visible
+    // tree (and again when it is dismissed). The HWND fragment root is
+    // resolved from window->root on every WM_GETOBJECT, so an old root
+    // provider left connected makes UIA clients keep returning the stale
+    // subtree. Disconnect it before the new root takes over.
+    auto old_root = window->providers.find(window->root);
+    if (old_root != window->providers.end()) {
+      UiaDisconnectProvider(
+          static_cast<IRawElementProviderSimple *>(old_root->second));
+      old_root->second->Release();
+      window->providers.erase(old_root);
+    }
+  }
   window->root = root;
   window->focused = focused;
   window->semantic_focused = semantic_focused;
@@ -970,12 +1097,29 @@ extern "C" MOONBIT_FFI_EXPORT void moui_windows_accessibility_announce(
   std::wstring wide = utf8_to_wide(bytes_string(text));
   BSTR display = SysAllocString(wide.c_str());
   BSTR activity = SysAllocString(L"moui.live");
-  UiaRaiseNotificationEvent(provider, NotificationKind_Other,
-                            live == 2 ? NotificationProcessing_ImportantMostRecent
-                                      : NotificationProcessing_MostRecent,
-                            display, activity);
+  HRESULT notification_result =
+      UiaRaiseNotificationEvent(provider, NotificationKind_Other,
+                                live == 2
+                                    ? NotificationProcessing_ImportantMostRecent
+                                    : NotificationProcessing_MostRecent,
+                                display, activity);
+  // Some UIA client stacks do not forward the newer notification event from a
+  // server-side provider. Live-region change is the interoperable companion
+  // event for the same announcement and carries the node's LiveSetting.
+  HRESULT live_result = UiaRaiseAutomationEvent(provider, UIA_LiveRegionChangedEventId);
+  std::ostringstream evidence;
+  evidence << "announce-event node=" << node_id << " live=" << live
+           << " notification=0x" << std::hex
+           << static_cast<unsigned long>(notification_result) << " liveevent=0x"
+           << static_cast<unsigned long>(live_result);
+  evidence_log(evidence.str());
   SysFreeString(display);
   SysFreeString(activity);
+}
+
+extern "C" MOONBIT_FFI_EXPORT void
+moui_windows_accessibility_record_evidence(moonbit_bytes_t message) {
+  evidence_log(bytes_string(message));
 }
 
 extern "C" MOONBIT_FFI_EXPORT moonbit_bytes_t
@@ -1024,6 +1168,8 @@ extern "C" MOONBIT_FFI_EXPORT void moui_windows_accessibility_upsert(
 extern "C" MOONBIT_FFI_EXPORT void moui_windows_accessibility_end(uint64_t) {}
 extern "C" MOONBIT_FFI_EXPORT void moui_windows_accessibility_announce(
     uint64_t, uint64_t, int32_t, int32_t, moonbit_bytes_t) {}
+extern "C" MOONBIT_FFI_EXPORT void
+moui_windows_accessibility_record_evidence(moonbit_bytes_t) {}
 extern "C" MOONBIT_FFI_EXPORT moonbit_bytes_t
 moui_windows_accessibility_take_action(uint64_t) {
   return moonbit_make_bytes(0, 0);

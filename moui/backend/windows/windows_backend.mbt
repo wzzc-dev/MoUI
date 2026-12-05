@@ -345,9 +345,9 @@ pub fn windows_accessibility_bridge_info() -> WindowsAccessibilityBridgeInfo {
   {
     kind: "uiautomation",
     semantics_bridge_available: true,
-    native_accessibility_bridge_available: false,
+    native_accessibility_bridge_available: true,
     action_dispatch_available: true,
-    description: "Windows exposes a UI Automation accessibility bridge contract over the shared semantics tree; real UIA provider binding is still a backend follow-up.",
+    description: "Windows exposes a real UI Automation provider over the committed semantics tree. Matching-host UIA L2 client evidence covers tree queries, actions, modal dialog open/close, focus, live notifications, and generation-checked receipts; screen-reader L3 remains unverified.",
   }
 }
 

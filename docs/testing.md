@@ -157,12 +157,43 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows and Linux candidate adapters remain below L2. Windows requires an MSVC
-plus Windows SDK build against a released window-host message hook, followed by
-a UIA client action/query trace. Linux requires AT-SPI accessibility-bus and
-Registry registration followed by a real AT-SPI client trace. A process-local
-hook preflight or ordinary session-bus object export does not promote either
-platform's native capability.
+Windows now has an L2 UIA client path on the matching host. The producer builds
+the Showcase with MSVC plus the Windows SDK, launches it in the logged-in user's
+interactive desktop session, queries the external UIA tree by stable `a11y.*`
+identifiers, and performs the real button, dialog, checkbox, slider, text-field,
+and scroll actions. It validates the modal dialog open/close, keyboard and
+accessibility focus, notification/live-region events, and pairs each native
+action with the runtime request and generation-checked receipt. A process-local
+hook preflight or in-memory bridge test is not accepted as this evidence.
+
+Windows screen-reader L3 remains open: Narrator/NVDA navigation and spoken
+output, text selection, slider increment/decrement, and tree
+expand/collapse/select patterns are explicitly listed as unverified in the
+manifest.
+
+Run the Windows evidence producer from the matching host:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File `
+  scripts/windows-accessibility-evidence.ps1
+node scripts/validate-windows-uia-accessibility-evidence.mjs `
+  --manifest artifacts/accessibility/windows/manifest.json
+node scripts/validate-accessibility-foundation.mjs `
+  --evidence artifacts/accessibility/windows/manifest.json `
+  --require-native-client
+node scripts/test-windows-uia-accessibility-evidence.mjs
+```
+
+The producer self-promotes from a non-interactive agent session to the
+matching user's interactive session. A missing tree, mismatched role, missing
+action, missing focus or dialog transition, wrong host/OS/commit, fabricated
+provenance, dirty source tree, or broken receipt causality fails the manifest
+and does not promote the capability. Generated evidence stays under
+`artifacts/accessibility/windows/`.
+
+Linux remains below L2. It requires AT-SPI accessibility-bus and Registry
+registration followed by a real AT-SPI client trace; ordinary session-bus
+object export does not promote the native capability.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:

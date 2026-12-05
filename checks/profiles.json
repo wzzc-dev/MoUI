@@ -87,6 +87,13 @@
           ]
         },
         {
+          "name": "Windows UIA accessibility evidence tests",
+          "argv": [
+            "node",
+            "scripts/test-windows-uia-accessibility-evidence.mjs"
+          ]
+        },
+        {
           "name": "platform matrix",
           "argv": [
             "node",

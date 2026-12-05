@@ -153,16 +153,43 @@ The native app entrypoint applies that reported theme to the runtime environment
 before creating the host driver, matching the macOS startup path. Windows
 theme-change events use the shared `Event::ThemeChanged` runtime path when
 emitted by the local window backend.
-The UI Automation bridge in `backend/windows` is a candidate native adapter.
-It consumes committed semantics snapshots/deltas, creates fragment providers,
-and returns UIA actions through the exact-generation runtime action entrypoint.
+The UI Automation bridge in `backend/windows` is a native adapter. It consumes
+committed semantics snapshots/deltas, creates fragment providers, and returns
+UIA actions through the runtime action entrypoint using the latest committed
+node state.
 It depends on the narrow `mbw_install_native_message_hook` API in
 `wzzc-dev/window/windows` so the window-owned WndProc can delegate
 `WM_GETOBJECT` without subclassing the HWND. The hook must first be released in
 the pinned window package and the adapter must compile with MSVC plus the
-Windows SDK. Native accessibility readiness remains false until a real UIA
-client proves tree queries, patterns, actions, focus, deletion, and live
-notifications; package tests and non-Windows fallback builds are only L1.
+Windows SDK. The matching-host UIA L2 client passed on 2026-12-05 with the
+canonical Showcase Accessibility Probe: the external
+`System.Windows.Automation` client observed all 12 canonical identifiers,
+button/dialog/checkbox/slider/text-field/scroll actions, keyboard and
+accessibility focus transitions, a modal dialog opened by `InvokePattern` and
+dismissed by `WindowPattern.Close`, notification and live-region events for
+the status and alert nodes, and runtime action requests/receipts with causal
+generation bounds. `native_accessibility_bridge_available` is therefore true
+for that UIA L2 surface.
+
+This is not screen-reader L3. Narrator/NVDA navigation and spoken output,
+text-selection patterns, slider increment/decrement, and tree
+expand/collapse/select patterns remain unverified and are recorded as gaps in
+the evidence manifest. Run the real probe with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File `
+  scripts/windows-accessibility-evidence.ps1
+node scripts/validate-windows-uia-accessibility-evidence.mjs `
+  --manifest artifacts/accessibility/windows/manifest.json
+node scripts/validate-accessibility-foundation.mjs `
+  --evidence artifacts/accessibility/windows/manifest.json `
+  --require-native-client
+```
+
+The evidence script promotes itself from the non-interactive agent session to
+the matching user's interactive session, fails closed on a missing or dirty
+source tree, and leaves generated evidence under
+`artifacts/accessibility/windows/`.
 Right-click context-menu requests use the same `TrackPopupMenu` path and dispatch
 the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are
