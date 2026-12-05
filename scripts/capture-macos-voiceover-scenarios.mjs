@@ -31,9 +31,10 @@ const usage = () => {
     "--authorized-by NAME [--l2-manifest PATH] [--manifest PATH] " +
     "[--timeout-ms N] [--force]\n" +
     "\nThis owner-authorized assisted capture launches the two matrix apps, " +
-    "sends ordinary VO keyboard shortcuts and AX actions, and records only " +
-    "the on-screen VoiceOver caption decoded with Vision OCR. It never launches " +
-    "or toggles VoiceOver and never copies source labels into caption evidence.",
+    "uses VoiceOver semantic-search commands to move its cursor, performs AX " +
+    "actions, and records only the on-screen VoiceOver caption decoded with " +
+    "Vision OCR. It never launches or toggles VoiceOver and never copies " +
+    "source labels into caption evidence.",
   );
 };
 
@@ -120,13 +121,40 @@ const ocr = path =>
     .replace(/\s+/g, " ")
     .trim();
 const captionWindowNumber = () => ax("caption-window").stdout;
-const focus = (pid, identifier) => ax("focus", String(pid), identifier);
 const press = (pid, identifier, action) =>
   ax("press", String(pid), identifier, action);
 const menuOpen = (pid, title) => ax("menu-open", String(pid), title);
 const hasDialog = pid => ax("has-dialog", String(pid)).stdout === "true";
 const windowState = pid => JSON.parse(ax("windows", String(pid)).stdout);
 
+const osascript = (script, args = []) =>
+  run("osascript", ["-e", script, ...(args.length > 0 ? ["--", ...args] : [])]).stdout;
+const voiceOverReset = () => osascript(
+  "tell application \"VoiceOver\"\n" +
+  "  tell vo cursor to move to first item\n" +
+  "  delay 0.2\n" +
+  "  return text under cursor of vo cursor\n" +
+  "end tell",
+);
+const voiceOverFind = (command, target, maxSteps = 100) => {
+  const script =
+    "on run argv\n" +
+    "set theCommand to item 1 of argv\n" +
+    "set targetText to item 2 of argv\n" +
+    "set maxSteps to item 3 of argv as integer\n" +
+    "tell application \"VoiceOver\"\n" +
+    "  tell vo cursor to move to first item\n" +
+    "  repeat with step from 1 to maxSteps\n" +
+    "    tell commander to perform command theCommand\n" +
+    "    delay 0.12\n" +
+    "    set currentText to text under cursor of vo cursor\n" +
+    "    if currentText contains targetText then return currentText\n" +
+    "  end repeat\n" +
+    "end tell\n" +
+    "error \"VoiceOver target not found: \" & targetText\n" +
+    "end run";
+  return osascript(script, [command, target, String(maxSteps)]);
+};
 const activateAndKey = (pid, keyCode, { shift = false } = {}) => {
   const args = ["key", String(pid), String(keyCode), "--vo", "--no-activate"];
   if (shift) args.push("--shift");
@@ -244,8 +272,15 @@ const addEvent = (scenario, event) => {
   });
 };
 
-const observed = (context, { identifier, action, expectation, expect }) => {
-  const evidence = captureCaption({ ...context, expectation, expect });
+const observed = (context, {
+  identifier,
+  action,
+  expectation,
+  expect,
+  cursorText,
+  ...captureOptions
+}) => {
+  const evidence = captureCaption({ ...context, expectation, expect, ...captureOptions });
   addEvent(context.scenario, {
     identifier,
     action,
@@ -253,6 +288,7 @@ const observed = (context, { identifier, action, expectation, expect }) => {
     caption: evidence.caption,
     screenshot: evidence.screenshot,
     screenshotSha256: evidence.screenshotSha256,
+    ...(cursorText ? { cursorText } : {}),
   });
   return evidence;
 };
@@ -261,6 +297,7 @@ const captureMenuScenario = (pid, captionWindow, catalog) => {
   const menu = scenarioFor(catalog, "macos.menu.command");
   activateApp(pid);
   sleep(300);
+  voiceOverReset();
   menuOpen(pid, "Accessibility Probe");
   observed(contextFor("macos.menu.command", captionWindow), {
     identifier: "menu:Accessibility Probe",
@@ -281,13 +318,13 @@ const captureDialogScenario = (pid, captionWindow, catalog) => {
   const dialog = scenarioFor(catalog, "macos.dialog.modal");
   activateApp(pid);
   sleep(300);
-  focus(pid, "a11y.button");
-  activateAndKey(pid, 124);
+  const cursorText = voiceOverFind("find next button", "Open probe dialog");
   observed(contextFor("macos.dialog.modal", captionWindow), {
     identifier: "a11y.button",
-    action: "VoiceOver navigation to a11y.button",
+    action: "VoiceOver find next button reached a11y.button",
     expectation: "button",
     expect: dialog.voiceOverExpect.button,
+    cursorText,
   });
   press(pid, "a11y.button", "AXPress");
   if (!hasDialog(pid)) throw new Error("AXPress on a11y.button did not open a11y.dialog");
@@ -306,13 +343,13 @@ const captureTextScenario = (pid, captionWindow, catalog) => {
   const text = scenarioFor(catalog, "macos.text.ime");
   activateApp(pid);
   sleep(300);
-  focus(pid, "a11y.textfield");
-  activateAndKey(pid, 124);
+  const cursorText = voiceOverFind("find next text field", "Probe text");
   observed(contextFor("macos.text.ime", captionWindow), {
     identifier: "a11y.textfield",
-    action: "VoiceOver navigation to a11y.textfield",
+    action: "VoiceOver find next text field reached a11y.textfield",
     expectation: "textfield",
     expect: text.voiceOverExpect.textfield,
+    cursorText,
   });
 };
 
@@ -320,13 +357,13 @@ const captureDynamicScenario = (pid, captionWindow, catalog) => {
   const dynamic = scenarioFor(catalog, "macos.dynamic.live-region");
   activateApp(pid);
   sleep(300);
-  focus(pid, "a11y.checkbox");
-  activateAndKey(pid, 124);
+  const cursorText = voiceOverFind("find next checkbox", "Enable feature");
   observed(contextFor("macos.dynamic.live-region", captionWindow), {
     identifier: "a11y.checkbox",
-    action: "VoiceOver navigation to a11y.checkbox",
+    action: "VoiceOver find next checkbox reached a11y.checkbox",
     expectation: "checkbox",
     expect: dynamic.voiceOverExpect.checkbox,
+    cursorText,
   });
   press(pid, "a11y.checkbox", "AXPress");
   observed(contextFor("macos.dynamic.live-region", captionWindow), {
@@ -334,8 +371,8 @@ const captureDynamicScenario = (pid, captionWindow, catalog) => {
     action: "AXPress changed the checkbox and VoiceOver announced the live status",
     expectation: "live-announcement",
     expect: dynamic.voiceOverExpect["live-announcement"],
-    initialDelayMs: 1400,
-    attempts: 12,
+    initialDelayMs: 1200,
+    attempts: 16,
   });
 };
 
@@ -348,19 +385,21 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
   if (before.count !== 1) {
     throw new Error(`multi-window app must start with one window; observed ${before.count}`);
   }
-  focus(pid, "scenario.multiwindow.main.title");
+  const mainCursorText = voiceOverReset();
   observed(context, {
     identifier: "scenario.multiwindow.main.title",
-    action: "VoiceOver navigation to the main window",
+    action: "VoiceOver moved to the first item in the main window",
     expectation: "main-window",
     expect: scenario.voiceOverExpect["main-window"],
+    cursorText: mainCursorText,
   });
-  focus(pid, "scenario.multiwindow.open");
+  const openCursorText = voiceOverFind("find next button", "Open Inspector", 20);
   observed(context, {
     identifier: "scenario.multiwindow.open",
-    action: "VoiceOver navigation to Open Inspector",
+    action: "VoiceOver find next button reached Open Inspector",
     expectation: "open-button",
     expect: scenario.voiceOverExpect["open-button"],
+    cursorText: openCursorText,
   });
   press(pid, "scenario.multiwindow.open", "AXPress");
   const deadline = Date.now() + 5000;
@@ -368,14 +407,14 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
   if (windowState(pid).count !== 2) {
     throw new Error("Open Inspector did not create a second AX window");
   }
-  sleep(500);
-  focus(pid, "scenario.multiwindow.inspector.title");
-  activateAndKey(pid, 125, { shift: true });
+  sleep(700);
+  const inspectorCursorText = voiceOverReset();
   observed(context, {
     identifier: "scenario.multiwindow.inspector.title",
-    action: "VoiceOver navigation to the Inspector window",
+    action: "VoiceOver moved to the first item in the Inspector window",
     expectation: "inspector",
     expect: scenario.voiceOverExpect.inspector,
+    cursorText: inspectorCursorText,
   });
   press(pid, "scenario.multiwindow.close", "AXPress");
   const closeDeadline = Date.now() + 5000;
@@ -425,6 +464,7 @@ const buildVoiceOverManifest = ({
       endedAt,
       mode: "owner-authorized-assisted",
       transcriptionMethod: "voiceover-caption-ocr",
+      navigationMethod: "voiceover-applescript-semantic-search",
       voiceOverPid: status.voiceOver.pid,
       operator: options.authorizedBy,
     },
