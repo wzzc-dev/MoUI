@@ -53,8 +53,8 @@ runs `macos_skia_ime_smoke` and validates all eight markers; run 47358736941
 (2026-12-04) passed the Showcase first frame plus 8/8 IME markers on a hosted
 macOS window server. The old `MOUI_MACOS_NATIVE_IME_EVIDENCE=1` Showcase command
 was removed because no code read it. The fixture composes `@render_skia.raster`,
-so the run does not assert the Showcase `skia-hybrid` / `metal-gpu` product
-route.
+so the fixture is not used as Showcase product-route evidence. A separate local
+matching-host run at implementation head `b7fc07a62` (2026-12-05) verified the live `skia-hybrid` / `metal-gpu` / `host-gpu-surface` marker, while raster remains fixture-local evidence only.
 
 ### Synthetic drag smoke (40 pointer moves, heavy page)
 

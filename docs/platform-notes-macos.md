@@ -184,11 +184,11 @@ Known limitations (shared across routes, not renderer-specific):
   fails instead of treating the absence of markers as a pass.
 - The reproducible local path on a real Mac with a window server is
   `sh scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --run-ime-smoke`.
-  This is matching-host evidence for the fixture's Skia raster route; run
-  47358736941 records the same first-frame plus 8/8 IME result on a hosted
-  macOS host. Neither log asserts the Showcase `skia-hybrid` / `metal-gpu`
-  product route, so the platform entry keeps its actual presenter and surface
-  routes unverified until a run records those route markers.
+  The Showcase portion requires the live `macOS renderer route:` marker after a
+  successful present; the matching-host run on 2026-12-05 at implementation head
+  `b7fc07a62fb1ea8398bee10bc36d89acf5fae004` observed `presenter_route=skia-hybrid`,
+  `surface_route=metal-gpu`, `surface_gpu=true`, `gpu_context=available`, `present_kind=host-gpu-surface`, and `dimensions=2200x1360`, accepted by `scripts/verify-macos-route-markers.mjs`.
+  The verifier fails closed on missing/ambiguous/mismatched fields, unavailable GPU context, raster fallback, or fixture/app-entrypoint provenance; `checks/platforms/macos.json` now records the actual routes as verified while preserving run 47358736941's first-frame and 8/8 IME record.
 - Synthetic scroll-wheel injection (CGEvent scroll) is not delivered to the app
   by AppKit in automation contexts, so scripted scroll sweeps cannot drive the
   showcase scroll containers; the scroll pipeline itself (AppKit scrollWheel →

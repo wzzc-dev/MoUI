@@ -100,13 +100,13 @@ include `MoUI Skia GPU Metal renderer smoke passed route=metal-gpu
 surface_gpu=true present_count=1 pixel-markers`; that marker proves explicit
 GPU route creation, GPU-backed offscreen surface rendering, readback, and the
 existing pixel-present callback. In the same helper, `--run-gpu-smoke` also
-sets `MOUI_MACOS_SKIA_SURFACE_ROUTE=metal-gpu` for Showcase first-frame runs,
-and its log must include `surface_route=metal-gpu;
-surface_gpu=true` provider diagnostics before the normal first-frame marker.
-The renderer-only GPU smoke remains offscreen/readback evidence only. The
-macOS first-frame smoke additionally proves `SkPicture` handoff to a native
-worker that owns the Ganesh/Metal context, acquires a `CAMetalDrawable`, replays,
-flushes, presents, and emits `Presented` without calling `read_pixels`.
+sets `MOUI_MACOS_SKIA_SURFACE_ROUTE=metal-gpu` for Showcase first-frame runs;
+that requested environment setting is diagnostic context, not product-route
+evidence. `scripts/macos-platform-evidence.sh` requires the live
+`macOS renderer route:` marker from renderer state after the first successful
+present, with `presenter_route=skia-hybrid`, `surface_route=metal-gpu`,
+`surface_gpu=true`, `gpu_context=available`, `present_kind=host-gpu-surface`,
+and positive dimensions; `scripts/verify-macos-route-markers.mjs` fails closed on requested/app-entrypoint/fixture/fallback evidence. The renderer-only GPU smoke remains offscreen/readback evidence only; the macOS first-frame smoke additionally proves `SkPicture` handoff to a native worker that owns the Ganesh/Metal context, acquires a `CAMetalDrawable`, replays, flushes, presents, and emits `Presented` without calling `read_pixels`.
 The same worker owns D3D12 swapchains/fences, Vulkan acquire/render-finished
 synchronization, and EGL contexts/surfaces in the other native providers.
 Android and HarmonyOS cross-build those paths; iOS simulator selects the Metal

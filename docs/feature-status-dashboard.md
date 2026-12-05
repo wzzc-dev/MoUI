@@ -145,9 +145,9 @@ the GPU readback elimination plan (iOS/macOS Metal, Android Vulkan/GLES,
 HarmonyOS EGL/GLES, Windows D3D12, Linux Wayland Vulkan). The native worker
 proves safe `SkPicture`/POD handoff on an independent thread. Its macOS branch
 now owns Ganesh/Metal context and drawable presentation and emits `Presented`
-after a local first-frame smoke; remaining platform worker ownership and all
-promotion manifests are still pending. The Phase 2 promotion gate scaffolding
-has L1 package-test proof:
+after a local first-frame smoke; the local matching-host route run at
+implementation head `b7fc07a62` (2026-12-05) verified the live `skia-hybrid` /
+`metal-gpu` / `host-gpu-surface` marker with `surface_gpu=true` and `gpu_context=available`, so the product presenter/surface route is no longer unverified; remaining platform worker ownership and all Phase 2 promotion manifests are still pending. The Phase 2 promotion gate scaffolding has L1 package-test proof:
 
 | Gate | L1 proof |
 | --- | --- |

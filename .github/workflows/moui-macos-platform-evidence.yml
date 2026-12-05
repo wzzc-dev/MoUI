@@ -200,6 +200,22 @@ jobs:
             echo "IME runtime markers: $ime_summary"
           fi
 
+          route_marker="missing"
+          if [[ -f "$showcase_log" ]]; then
+            route_marker="$(sed -n 's/^macOS renderer route: //p' "$showcase_log" | head -n 1)"
+          fi
+          marker_summary_log="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/macos-evidence-marker-summary.log"
+          {
+            echo "macOS platform evidence marker summary:"
+            echo "  showcase_first_frame_status=$showcase_summary"
+            echo "  showcase_route_status=$route_summary"
+            echo "  showcase_route_marker=${route_marker:-missing}"
+            echo "  ime_runtime_markers=$ime_summary"
+            echo "  showcase_log=$showcase_log"
+            echo "  route_verification_log=$route_verification_log"
+            echo "  ime_log=$ime_log"
+          } > "$marker_summary_log"
+
           echo "summary=$showcase_summary" >> "$GITHUB_ENV"
           echo "route_summary=$route_summary" >> "$GITHUB_ENV"
           echo "ime_summary=$ime_summary" >> "$GITHUB_ENV"
@@ -224,7 +240,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           route_marker="missing"
-          evidence_summary="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/macos-platform-evidence-summary.log"
+          evidence_summary="$GITHUB_WORKSPACE/artifacts/platform-evidence/macos/macos-evidence-marker-summary.log"
           if [[ -f "$evidence_summary" ]]; then
             route_marker="$(sed -n 's/^  showcase_route_marker=//p' "$evidence_summary" | head -n 1)"
           fi
@@ -247,4 +263,5 @@ jobs:
             echo "- Route verification: artifacts/platform-evidence/macos/macos-route-marker-verification.log"
             echo "- IME text-input fixture: artifacts/platform-evidence/macos/ime-text-input-fixture.log"
             echo "- Summary: artifacts/platform-evidence/macos/macos-platform-evidence-summary.log"
+            echo "- Marker summary: artifacts/platform-evidence/macos/macos-evidence-marker-summary.log"
           } >> "$GITHUB_STEP_SUMMARY"
