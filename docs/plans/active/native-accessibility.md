@@ -43,10 +43,8 @@
   dismiss, checkbox, slider, text field focus/text/selection/submit,
   tree/grid/select) plus three-phase keyboard focus, accessibility focus, and
   announcements.
-- [x] macOS VoiceOver navigation evidence: the owner-authorized 2026-12-05
-  session recorded all 11 navigable Probe controls with matching speech
-  captions and verified `a11y.separator` as structural native evidence; the
-  passed manifest stays under gitignored `artifacts/`, separate from AX L2.
+- [x] macOS VoiceOver and five-scenario AX/L3 evidence stay separate and
+  scoped to the recorded matching host and observations.
 - [x] Windows and Linux remain `native_accessibility_available=false` until
   real UIA/AT-SPI client evidence exists.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
@@ -54,22 +52,23 @@
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
   matching screen-reader hosts; generated evidence stays under `artifacts/`.
 
-Historical macOS fixes (2026-11-07): explicit `Option` JSON serialization,
-`Latest` AX action dispatch, causal request/receipt pairing, and a resolved
-zero-window display-session gap.
+Historical macOS fixes (2026-11-07): `Option` serialization, `Latest` dispatch,
+causal request/receipt pairing, and a resolved zero-window display gap.
 
-### macOS VoiceOver L3 boundary (2026-12-05)
+### macOS AX and VoiceOver scenario evidence
 
-The L2 AX record remains separate and cannot satisfy L3; before authorization,
-the producer truthfully recorded `result=blocked` because VoiceOver was not
-running. At head `352b2c2cb`, owner-authorized operator `zc` ran VoiceOver 10
-build `993` (PID `75332`) on `zcdeMac-mini.local` (macOS 26.3 build `25D125`,
-arm64). The assisted session recorded all 11 navigable Probe controls with
-matching captions and confirmed `a11y.separator` as `AXSplitter` with label
-`Probe separator`, outside linear navigation. The validator passed; transcript,
-status snapshots, caption screenshots, and L2 reference are hash-checked under
-gitignored `artifacts/`, covering only these observations, not all states,
-menu/dialog parity, or future releases. Reproduction is in the runbook.
+AX L2 and VoiceOver L3 remain separate; neither proves mature macOS accessibility.
+A 2026-12-05 authorized session recorded 11 navigable Probe controls plus `a11y.separator` at head `352b2c2cb`.
+`checks/accessibility-macos-scenarios.json` covers menu, modal dialog,
+text/native IME, dynamic live region, and multi-window. AX actions and runtime
+announcements stay separate from OCR captions but bind to one clean commit;
+missing evidence fails closed, with claims scoped rather than exhaustive.
+
+```sh
+scripts/macos-accessibility-scenarios.sh record --require-passed
+scripts/macos-accessibility-scenarios.sh capture --authorized-by zc
+scripts/macos-accessibility-scenarios.sh validate --require-passed --require-head --require-voiceover
+```
 
 ## Agent work protocol
 

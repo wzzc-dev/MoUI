@@ -15,6 +15,12 @@ import {
 }
 
 // Values
+pub fn accessibility_probe_action_command() -> @core.ActionCommand
+
+pub fn accessibility_probe_menu() -> @services.ApplicationMenu
+
+pub fn accessibility_probe_menus() -> Array[@services.ApplicationMenu]
+
 pub fn global_catalog_groups() -> Array[CatalogGroup]
 
 pub fn global_catalog_items() -> Array[CatalogItem]

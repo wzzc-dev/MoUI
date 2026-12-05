@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "description": "Per-component macOS AX L2 and VoiceOver L3 scenario contract. Each scenario names the app, semantic ids, and the observations that the fail-closed validator must find in matching-host evidence.",
+  "evidence": {
+    "axManifest": "artifacts/accessibility/macos/scenarios/manifest.json",
+    "voiceOverManifest": "artifacts/accessibility/macos/scenarios/voiceover/manifest.json",
+    "imeLog": "artifacts/accessibility/macos/scenarios/ime.log"
+  },
+  "apps": [
+    {
+      "id": "showcase",
+      "route": "showcase/accessibility-probe",
+      "binary": "examples/showcase/macos_skia",
+      "executable": "_build/native/debug/build/examples/showcase/macos_skia/macos_skia.exe",
+      "launchEnv": {
+        "MOUI_ACCESSIBILITY_PROBE": "1",
+        "MOUI_ACCESSIBILITY_EVIDENCE": "1",
+        "MOUI_FIRST_FRAME_EXIT": "0"
+      }
+    },
+    {
+      "id": "multi-window",
+      "route": "examples/multi_window",
+      "binary": "examples/multi_window/macos_skia",
+      "executable": "_build/native/debug/build/examples/multi_window/macos_skia/macos_skia.exe",
+      "launchEnv": {}
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "macos.menu.command",
+      "title": "Native application menu command",
+      "app": "showcase",
+      "components": ["application menu", "command dispatch", "live status"],
+      "probeIds": ["a11y.status"],
+      "axRequirements": [
+        "menuBarItem:A11yProbe",
+        "menuItem:ProbeMenuAction",
+        "statusIncrement",
+        "axAnnouncement"
+      ],
+      "voiceOverExpect": {
+        "menu-summary": {"all": ["Accessibility Probe"], "any": ["menu", "菜单"]},
+        "menu-item": {"all": ["Probe menu action"]}
+      }
+    },
+    {
+      "id": "macos.dialog.modal",
+      "title": "Modal dialog activation and dismissal",
+      "app": "showcase",
+      "components": ["dialog", "modal focus", "dismiss action"],
+      "probeIds": ["a11y.button", "a11y.dialog"],
+      "axRequirements": [
+        "buttonPress",
+        "dialogModal",
+        "dialogFocus",
+        "dialogCancel"
+      ],
+      "voiceOverExpect": {
+        "button": {"all": ["Open probe dialog"], "any": ["button", "boutton"]},
+        "dialog": {"all": ["Probe dialog"], "any": ["Dialog body"]}
+      }
+    },
+    {
+      "id": "macos.text.ime",
+      "title": "Text editing and native IME input",
+      "app": "showcase",
+      "components": ["text field", "selection", "submit", "native IME fixture"],
+      "probeIds": ["a11y.textfield"],
+      "axRequirements": [
+        "textfieldFocus",
+        "textfieldValue",
+        "textfieldSelection",
+        "textfieldConfirm",
+        "imeMarkers"
+      ],
+      "voiceOverExpect": {
+        "textfield": {"all": ["Probe text"], "any": ["text field", "文本"]}
+      }
+    },
+    {
+      "id": "macos.dynamic.live-region",
+      "title": "Dynamic live-region status and alert",
+      "app": "showcase",
+      "components": ["status live region", "alert live region", "checkbox action"],
+      "probeIds": ["a11y.checkbox", "a11y.status", "a11y.alert"],
+      "axRequirements": [
+        "statusIncrement",
+        "checkboxValueChange",
+        "axAnnouncement:Actions"
+      ],
+      "voiceOverExpect": {
+        "checkbox": {"all": ["Enable feature"], "any": ["checkbox"]},
+        "live-announcement": {"all": ["Actions:"]}
+      }
+    },
+    {
+      "id": "macos.multiwindow",
+      "title": "Second window, focus transfer, and close",
+      "app": "multi-window",
+      "components": ["multi-window", "window focus", "window close", "status"],
+      "probeIds": [
+        "scenario.multiwindow.main.title",
+        "scenario.multiwindow.status",
+        "scenario.multiwindow.open",
+        "scenario.multiwindow.focus",
+        "scenario.multiwindow.close",
+        "scenario.multiwindow.inspector.title"
+      ],
+      "axRequirements": [
+        "oneWindowBefore",
+        "twoWindowsAfterOpen",
+        "distinctWindowTrees",
+        "focusInspector",
+        "oneWindowAfterClose"
+      ],
+      "voiceOverExpect": {
+        "main-window": {"all": ["Multi-Window"], "any": ["MoUI Multi-Window", "MoUl Multi-Window"]},
+        "open-button": {"all": ["Open Inspector"]},
+        "inspector": {"all": ["Inspector"]}
+      }
+    }
+  ]
+}

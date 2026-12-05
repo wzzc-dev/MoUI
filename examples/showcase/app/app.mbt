@@ -76,9 +76,15 @@ fn ShowcaseModel::program_with_optional_route_host(
       model.subscriptions(route_host~, timer_source=environment.timer())
     },
   ).with_commands(commands=_model => {
-    @platform.program_commands().map(command => {
-      command.map(msg => PlatformMsg(msg))
-    })
+    [
+      @moui.ProgramCommand::new(
+        command=accessibility_probe_action_command(),
+        message=ComponentsMsg(ProbeAction),
+      ),
+      ..@platform.program_commands().map(command => {
+        command.map(msg => PlatformMsg(msg))
+      }),
+    ]
   })
 }
 
