@@ -136,13 +136,13 @@ moui agent validate --project . --json
 | macOS | **committed** | 原生 Skia 光栅化主线 |
 | Web | **committed** | `wasm-gc` + 浏览器 WebGPU host imports（Canvas2D 回退） |
 | Windows | **committed** | 原生 Skia（D3D12 GPU，光栅化回退） |
-| Linux | **committed** | 原生 Skia 光栅化主线（Wayland） |
+| Linux | **committed** | 原生 Skia（Wayland；Vulkan GPU 路由证据需匹配的 GPU/Wayland 主机） |
 | Android | **committed** | window-hosted Skia（匹配模拟器） |
 | iOS | **committed** | window-hosted Skia（匹配模拟器） |
 | HarmonyOS | **committed** | window-hosted Skia（匹配真机） |
 | 微信小程序 | **experimental** | Skyline Canvas 2D；无产品承诺 |
 
-原生 WGPU、Sun 与终端输出路线属于诊断/实验表面，不是产品默认。Tier、L0–L3 证据与 `product_class` 是相互独立的维度；权威定义与证据见[平台就绪声明](docs/platform-readiness-declaration.md)与[平台说明](docs/platform-notes.md)。
+原生 WGPU、Sun 与终端输出路线属于诊断/实验表面，不是产品默认。Tier、L0–L3 证据与 `product_class` 是相互独立的维度；权威定义与证据见[平台就绪声明](docs/platform-readiness-declaration.md)与[平台说明](docs/platform-notes.md)。Linux 平台证据门禁在缺少 `/dev/dri/renderD*`、live Wayland socket 或非 CPU Vulkan 设备时 fail-closed，详见 [Linux 平台说明](docs/platform-notes-linux.md)。
 
 ## 示例
 

@@ -32,7 +32,8 @@ jobs:
             fonts-noto-color-emoji fonts-noto-cjk \
             pkg-config unzip \
             ninja-build \
-            libegl1 libegl-mesa0 libgles2
+            libegl1 libegl-mesa0 libgles2 \
+            vulkan-tools mesa-vulkan-drivers
 
       - name: Install Linux Skia smoke dependencies
         shell: bash
@@ -93,6 +94,15 @@ jobs:
           echo "WAYLAND_DISPLAY=moui-linux-evidence" >> "$GITHUB_ENV"
           echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
 
+      - name: Check Linux GPU/Wayland host prerequisites
+        shell: bash
+        env:
+          WAYLAND_DISPLAY: moui-linux-evidence
+        run: |
+          bash scripts/linux-platform-evidence.sh \
+            --host-check-only \
+            --log-dir artifacts/platform-evidence/linux
+
       - name: Run Linux platform evidence
         shell: bash
         env:
@@ -112,27 +122,39 @@ jobs:
             wait "$weston_pid" 2>/dev/null || true
           fi
 
-      - name: Verify evidence marker
+      - name: Verify evidence markers
         if: ${{ always() }}
         shell: bash
         run: |
           summary="passed"
+          route_status="failed"
           first_frame_log="artifacts/platform-evidence/linux/linux-skia-first-frame.log"
+          gpu_first_frame_log="artifacts/platform-evidence/linux/linux-skia-gpu-first-frame.log"
 
-          if [[ -f "$first_frame_log" ]]; then
-            if grep -Fq "Linux renderer presented first frame; exiting by request; title=MoUI Text Input Smoke" "$first_frame_log"; then
-              echo "First-frame marker: passed"
-            else
-              echo "First-frame marker: FAILED (marker not found in log)"
-              summary="failed"
-            fi
+          if [[ -f "$first_frame_log" ]] && \
+            grep -Fq "Linux renderer presented first frame; exiting by request; title=MoUI Text Input Smoke" "$first_frame_log"; then
+            echo "First-frame marker: passed"
           else
-            echo "First-frame log not found: $first_frame_log"
+            echo "First-frame marker: FAILED (log missing or marker not found)"
+            summary="failed"
+          fi
+
+          if node scripts/verify-linux-route-markers.mjs \
+            --log "$gpu_first_frame_log" \
+            --artifact moui-linux-platform-evidence; then
+            route_status="passed"
+          else
+            echo "Linux route marker: FAILED"
             summary="failed"
           fi
 
           echo "summary=$summary" >> "$GITHUB_ENV"
+          echo "route_status=$route_status" >> "$GITHUB_ENV"
           echo "Linux platform evidence summary: $summary"
+          echo "Linux route evidence summary: $route_status"
+          if [[ "$summary" != "passed" ]]; then
+            exit 1
+          fi
 
       - name: Upload Linux platform evidence artifacts
         if: ${{ always() }}
@@ -152,11 +174,16 @@ jobs:
             echo ""
             echo "- Artifact: moui-linux-platform-evidence"
             echo "- First-frame evidence: $(grep -q '^summary=passed' <<<"${summary:-failed}" && echo 'passed' || echo 'failed')"
+            echo "- Host prerequisite gate: $(sed -n 's/^[[:space:]]*host_check_status=//p' artifacts/platform-evidence/linux/linux-platform-evidence-summary.log 2>/dev/null | head -n 1)"
             echo "- GPU first-frame: $(sed -n 's/^[[:space:]]*gpu_first_frame_status=//p' artifacts/platform-evidence/linux/linux-platform-evidence-summary.log 2>/dev/null | head -n 1)"
+            echo "- Live route verification: ${route_status:-failed}"
+            echo "- Observed route: $(sed -n 's/^[[:space:]]*route_marker=//p' artifacts/platform-evidence/linux/linux-platform-evidence-summary.log 2>/dev/null | head -n 1)"
             echo ""
             echo "### Logs"
             echo "- Preflight: artifacts/platform-evidence/linux/linux-platform-evidence-preflight.log"
             echo "- First-frame: artifacts/platform-evidence/linux/linux-skia-first-frame.log"
+            echo "- GPU first-frame: artifacts/platform-evidence/linux/linux-skia-gpu-first-frame.log"
+            echo "- Host prerequisites: artifacts/platform-evidence/linux/linux-host-prerequisites.log"
             echo "- Summary: artifacts/platform-evidence/linux/linux-platform-evidence-summary.log"
             echo "- Weston: artifacts/platform-evidence/linux/weston-headless.log"
           } >> "$GITHUB_STEP_SUMMARY"

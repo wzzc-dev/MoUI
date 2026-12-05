@@ -1,5 +1,17 @@
 ///|
-/// Print the route a Windows evidence run actually presented with, after the
+/// The marker prefix used by the native evidence hosts. Keeping this in the
+/// renderer module makes both markers come from live renderer state instead of
+/// from the requested provider order or the app entrypoint name.
+fn route_marker_prefix(platform : NativeGpuPlatform) -> String? {
+  match platform {
+    Windows => Some("Windows renderer route:")
+    Linux => Some("Linux renderer route:")
+    _ => None
+  }
+}
+
+///|
+/// Print the route a native evidence run actually presented with, after the
 /// first successful frame. The line is emitted from live renderer state, not
 /// from the requested provider order or the app entrypoint name.
 fn report_skia_renderer_route_once(
@@ -8,12 +20,17 @@ fn report_skia_renderer_route_once(
   renderer : SkiaRasterRenderer,
   reported : Ref[Bool],
 ) -> Unit {
-  if reported.val || platform != Windows {
+  if reported.val {
     return
+  }
+  let prefix = match route_marker_prefix(platform) {
+    Some(prefix) => prefix
+    None => return
   }
   reported.val = true
   println(
-    "Windows renderer route: presenter_route=" +
+    prefix +
+    " presenter_route=" +
     presenter_route +
     "; " +
     renderer.surface_diagnostic_summary(),

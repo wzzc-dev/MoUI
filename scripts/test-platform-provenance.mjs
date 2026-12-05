@@ -77,11 +77,11 @@ test("experimental metal-direct as a product route fails", () => {
 
 test("stale passed evidence fails", () => {
   const root = makeFixture();
-  const path = "checks/platforms/linux.json";
-  const linux = readJson(root, path);
-  linux.evidenceProvenance.verifiedOn = "2020-01-01";
-  linux.sourceBuild.verifiedOn = "2020-01-01";
-  writeJson(root, path, linux);
+  const path = "checks/platforms/windows.json";
+  const windows = readJson(root, path);
+  windows.evidenceProvenance.verifiedOn = "2020-01-01";
+  windows.sourceBuild.verifiedOn = "2020-01-01";
+  writeJson(root, path, windows);
   const result = runValidator(root);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /stale/);
