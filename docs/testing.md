@@ -153,9 +153,9 @@ CI checkout still rejects uncommitted public-interface drift.
 Accessibility has three separate evidence levels. L1 package tests validate
 the committed semantics contract, generation checks, focus/modal behavior,
 and Agent wire shape. L2 must query and operate the real platform tree through
-AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
-spoken output from a matching screen reader; an L2 client cannot substitute
-for it.
+AX, UIA, AT-SPI, Chrome's CDP accessibility tree, or Safari's macOS
+`AXWebArea`. L3 records navigation and spoken output from a matching screen
+reader; an L2 client cannot substitute for it.
 
 Windows and Linux candidate adapters remain below L2. Windows requires an MSVC
 plus Windows SDK build against a released window-host message hook, followed by
@@ -702,8 +702,7 @@ node scripts/validate-gpu-promotion-manifest.mjs docs/gpu-promotion-manifest.exa
 See [gpu-promotion-runbook.md](gpu-promotion-runbook.md).
 
 
-Use smoke runs when behavior depends on a real renderer, browser, or platform
-host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary:
+Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh` and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Safari AX trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Edge has no Edge-specific AX snapshot and Firefox is blocked on `No WebGPU adapter available.`
 
 ```sh
 scripts/macos-skia-renderer-smoke.sh

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   CdpSession,
@@ -11,10 +11,23 @@ import {
   fetchJson,
 } from "./lib/web-runtime-cdp.mjs";
 import { validateEvidenceManifest } from "./validate-accessibility-foundation.mjs";
+import {
+  sha256File,
+  WEB_ACCESSIBILITY_MATRIX_SOURCE,
+  normalizeChromeAccessibilityNode,
+  validateWebAccessibilityCanonicalNodes,
+  validateWebAccessibilityDialog,
+  webAccessibilityDialogId,
+  webAccessibilityInitialIds,
+} from "./lib/web-accessibility-tree.mjs";
+import { runSafariWebAccessibilityProbe } from "./lib/web-safari-accessibility.mjs";
+import {
+  inferBrowserIdentity,
+  splitBrowserProduct,
+} from "./lib/web-browser-identity.mjs";
 
 const repoRoot = resolve(new URL("..", import.meta.url).pathname);
 const probe = JSON.parse(readFileSync(resolve(repoRoot, "checks/accessibility-probe.json"), "utf8"));
-const defaultManifest = resolve(repoRoot, "artifacts/accessibility/web/manifest.json");
 const stableIds = probe.controls.map(control => control.id);
 const expectedRoles = new Map([
   ["a11y.button", "button"],
@@ -33,37 +46,90 @@ const expectedRoles = new Map([
 
 const args = process.argv.slice(2);
 const options = {
+  browser: "chrome",
   baseUrl: "",
   cdpUrl: "",
-  manifest: defaultManifest,
+  webdriverUrl: "",
+  safariPid: 0,
+  manifest: "",
+  axArtifact: "",
   timeoutMs: 20000,
   requirePassed: false,
+  reproduceCommand: "",
 };
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
-  if (["--base-url", "--cdp-url", "--manifest", "--timeout-ms"].includes(arg)) {
+  if ([
+    "--browser", "--base-url", "--cdp-url", "--webdriver-url", "--safari-pid",
+    "--manifest", "--ax-artifact", "--timeout-ms", "--reproduce-command",
+  ].includes(arg)) {
     const value = args[index + 1];
     if (!value) throw new Error(`${arg} requires a value`);
+    if (arg === "--browser") options.browser = value;
     if (arg === "--base-url") options.baseUrl = value.replace(/\/+$/, "");
     if (arg === "--cdp-url") options.cdpUrl = value.replace(/\/+$/, "");
+    if (arg === "--webdriver-url") options.webdriverUrl = value.replace(/\/+$/, "");
+    if (arg === "--safari-pid") options.safariPid = Number(value);
     if (arg === "--manifest") options.manifest = resolve(repoRoot, value);
+    if (arg === "--ax-artifact") options.axArtifact = resolve(repoRoot, value);
     if (arg === "--timeout-ms") options.timeoutMs = Number(value);
+    if (arg === "--reproduce-command") options.reproduceCommand = value;
     index += 1;
   } else if (arg === "--require-passed") {
     options.requirePassed = true;
   } else if (arg === "--help" || arg === "-h") {
-    console.error("Usage: node scripts/record-web-accessibility-evidence.mjs --base-url URL --cdp-url URL [--manifest PATH] [--timeout-ms N] [--require-passed]");
+    console.error(
+      "Usage: node scripts/record-web-accessibility-evidence.mjs " +
+      "--browser <chrome|safari> --base-url URL " +
+      "[--cdp-url URL | --webdriver-url URL --safari-pid PID] " +
+      "[--manifest PATH] [--ax-artifact PATH] [--timeout-ms N] " +
+      "[--reproduce-command CMD] [--require-passed]",
+    );
     process.exit(0);
   } else {
     throw new Error(`unknown argument: ${arg}`);
   }
 }
-if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.baseUrl) ||
+if (!new Set(["chrome", "safari"]).has(options.browser)) {
+  throw new Error("--browser must be chrome or safari");
+}
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.baseUrl)) {
+  throw new Error("--base-url must be a local HTTP URL");
+}
+if (options.browser === "chrome" &&
     !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.cdpUrl)) {
-  throw new Error("--base-url and --cdp-url must be local HTTP URLs");
+  throw new Error("--cdp-url must be a local HTTP URL for Chrome");
+}
+if (options.browser === "safari" &&
+    !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.webdriverUrl)) {
+  throw new Error("--webdriver-url must be a local HTTP URL for Safari");
 }
 if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0) {
   throw new Error("--timeout-ms must be positive");
+}
+if (options.browser === "safari" && options.safariPid < 0) {
+  throw new Error("--safari-pid must be positive when provided");
+}
+if (!options.manifest) {
+  options.manifest = resolve(
+    repoRoot,
+    options.browser === "chrome"
+      ? "artifacts/accessibility/web/manifest.json"
+      : "artifacts/accessibility/web/safari-manifest.json",
+  );
+}
+if (!options.axArtifact) {
+  options.axArtifact = resolve(
+    repoRoot,
+    options.browser === "chrome"
+      ? "artifacts/accessibility/web/chrome-ax.json"
+      : "artifacts/accessibility/web/safari-ax.json",
+  );
+}
+if (!options.reproduceCommand) {
+  options.reproduceCommand = options.browser === "chrome"
+    ? "sh scripts/web-accessibility-probe.sh"
+    : "sh scripts/web-safari-accessibility-probe.sh";
 }
 
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms));
@@ -87,6 +153,11 @@ const propertyMap = properties => Object.fromEntries(
   (properties ?? []).map(property => [property.name, property.value?.value ?? null]),
 );
 const semanticSelector = id => `[data-moui-semantic-id="${id}"]`;
+const presenterRouteFromLog = log => {
+  if (`${log ?? ""}`.includes("WebGPU ready.")) return "browser-webgpu";
+  if (`${log ?? ""}`.includes("switching to Canvas2D renderer")) return "browser-canvas2d";
+  return "";
+};
 
 const pageState = async session => evaluate(session, `(() => {
   const nodes = [...document.querySelectorAll('[data-moui-semantic-id]')];
@@ -102,6 +173,8 @@ const pageState = async session => evaluate(session, `(() => {
     activeTag: active?.tagName?.toLowerCase?.() ?? '',
     statusText: nodes.find(node => node.getAttribute('data-moui-semantic-id') === 'a11y.status')?.textContent ?? '',
     alertText: nodes.find(node => node.getAttribute('data-moui-semantic-id') === 'a11y.alert')?.textContent ?? '',
+    runtimeLog: document.querySelector('#log')?.textContent ?? '',
+    userAgent: navigator.userAgent,
     attributes: Object.fromEntries(nodes.map(node => [
       node.getAttribute('data-moui-semantic-id'),
       Object.fromEntries([...node.attributes].map(attribute => [attribute.name, attribute.value])),
@@ -169,13 +242,42 @@ const nativeDomTree = async (session, axNodes) => {
   return nodes;
 };
 
-const collectTree = async session => {
+const collectRawTree = async session => {
   const tree = await session.send("Accessibility.getFullAXTree");
+  const rawNodes = tree.nodes ?? [];
   return {
     source: "chrome-accessibility-tree",
-    nodes: await nativeDomTree(session, tree.nodes ?? []),
-    nodeCount: tree.nodes?.length ?? 0,
+    rawNodes,
+    nodeCount: rawNodes.length,
   };
+};
+
+const collectTree = async (session, requiredIds = []) => {
+  const deadline = Date.now() + options.timeoutMs;
+  let lastTree = {
+    source: "chrome-accessibility-tree",
+    rawNodes: [],
+    nodes: [],
+    nodeCount: 0,
+  };
+  while (Date.now() < deadline) {
+    const tree = await collectRawTree(session);
+    if (tree.rawNodes.length > 0) {
+      lastTree = { ...tree, nodes: await nativeDomTree(session, tree.rawNodes) };
+      if (requiredIds.length === 0 ||
+          requiredIds.every(id => lastTree.nodes.some(node => node.semanticId === id))) {
+        return lastTree;
+      }
+    } else {
+      lastTree = { ...tree, nodes: [] };
+    }
+    await sleep(150);
+  }
+  throw new Error(
+    requiredIds.length > 0
+      ? `timed out waiting for AX nodes ${requiredIds.join(", ")}`
+      : "timed out waiting for the Chrome accessibility tree",
+  );
 };
 
 const runAction = async (session, id, action, operation, actions, focusLog) => {
@@ -210,12 +312,40 @@ const runAction = async (session, id, action, operation, actions, focusLog) => {
 };
 
 const key = async (session, keyValue, code = keyValue) => {
-  await session.send("Input.dispatchKeyEvent", { type: "keyDown", key: keyValue, code });
-  await session.send("Input.dispatchKeyEvent", { type: "keyUp", key: keyValue, code });
+  const virtualKeyCode = {
+    Enter: 13,
+    Escape: 27,
+    ArrowLeft: 37,
+    ArrowUp: 38,
+    ArrowRight: 39,
+    ArrowDown: 40,
+  }[keyValue] ?? 0;
+  await session.send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key: keyValue,
+    code,
+    windowsVirtualKeyCode: virtualKeyCode,
+    nativeVirtualKeyCode: virtualKeyCode,
+  });
+  await session.send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key: keyValue,
+    code,
+    windowsVirtualKeyCode: virtualKeyCode,
+    nativeVirtualKeyCode: virtualKeyCode,
+  });
 };
 const focus = session => evaluate(session, "document.activeElement?.blur();");
 const focusSemantic = (session, id) => evaluate(session, `document.querySelector(${JSON.stringify(semanticSelector(id))})?.focus()`);
 const clickSemantic = (session, id) => evaluate(session, `document.querySelector(${JSON.stringify(semanticSelector(id))})?.click()`);
+const activateSemantic = async (session, id) => {
+  await focusSemantic(session, id);
+  const state = await pageState(session);
+  if (state.activeSemanticId !== id) {
+    throw new Error(`semantic button ${id} did not receive focus before activation`);
+  }
+  await key(session, "Enter");
+};
 
 const main = async () => {
   const common = {
@@ -239,17 +369,27 @@ const main = async () => {
     unverifiedCapabilities: ["voiceover", "narrator", "orca"],
   };
   if (!options.baseUrl || !options.cdpUrl) throw new Error("CDP arguments are required");
+  const dialogId = webAccessibilityDialogId(probe);
+  const initialIds = webAccessibilityInitialIds(probe);
   let target;
   let session;
   try {
+    const version = await fetchJson(`${options.cdpUrl}/json/version`);
+    const browserProduct = splitBrowserProduct(version.Browser ?? "unknown");
     target = await createPageTarget(options.cdpUrl);
     session = new CdpSession(target.webSocketDebuggerUrl, options.timeoutMs);
     await session.connect();
-    for (const domain of ["Page", "Runtime", "DOM", "Accessibility"]) await session.send(`${domain}.enable`);
+    for (const domain of ["Page", "Runtime", "DOM"]) await session.send(`${domain}.enable`);
     await session.send("Page.navigate", {
       url: `${options.baseUrl}/examples/showcase/web_wasm/index.html?section=accessibility-probe&debug=1&observation=${Date.now()}`,
     });
-    await waitForIds(session, stableIds.filter(id => id !== "a11y.dialog"));
+    await waitForIds(session, initialIds);
+    await waitFor(
+      async () => presenterRouteFromLog((await pageState(session)).runtimeLog),
+      session,
+      "Chrome runtime presenter route",
+    );
+    await session.send("Accessibility.enable");
     const generations = new Set();
     const focusLog = [];
     const semanticsCommits = [];
@@ -272,13 +412,34 @@ const main = async () => {
     const initial = await pageState(session);
     await recordSemanticsCommits();
     generations.add(initial.generation);
-    const initialTree = await collectTree(session);
+    const initialTree = await collectTree(session, initialIds);
     const initialById = new Map(initialTree.nodes.map(node => [node.semanticId, node]));
-    for (const id of stableIds.filter(item => item !== "a11y.dialog")) {
+    for (const id of initialIds) {
       const node = initialById.get(id);
       if (!node) common.failures.push(`AX tree is missing ${id}`);
       else if (expectedRoles.get(id) !== node.role) common.failures.push(`${id} AX role ${node.role} != ${expectedRoles.get(id)}`);
     }
+    const initialCanonicalNodes = initialIds.map(id => {
+      const node = initialById.get(id);
+      return node
+        ? normalizeChromeAccessibilityNode(probe, node)
+        : normalizeChromeAccessibilityNode(probe, {
+            semanticId: id,
+            backendDOMNodeId: null,
+            role: "",
+            name: "",
+            value: null,
+            properties: [],
+            actions: [],
+          });
+    });
+    common.failures.push(
+      ...validateWebAccessibilityCanonicalNodes(
+        probe,
+        "chrome",
+        initialCanonicalNodes,
+      ),
+    );
     if (initialById.get("a11y.checkbox")?.properties?.checked !== "true") {
       common.failures.push("AX checkbox did not expose checked=true");
     }
@@ -291,14 +452,51 @@ const main = async () => {
     if (statusAttributes["aria-live"] !== "polite" || statusAttributes["aria-atomic"] !== "true") common.failures.push("status live attributes are incomplete");
     if (alertAttributes["aria-live"] !== "assertive" || alertAttributes["aria-atomic"] !== "true") common.failures.push("alert live attributes are incomplete");
 
-    await runAction(session, "a11y.button", "activate", () => clickSemantic(session, "a11y.button"), common.actions, focusLog);
-    const modalState = await waitForIds(session, ["a11y.dialog"]);
-    for (const id of stableIds.filter(item => item !== "a11y.dialog")) {
+    await runAction(
+      session,
+      "a11y.button",
+      "activate",
+      () => activateSemantic(session, "a11y.button"),
+      common.actions,
+      focusLog,
+    );
+    const buttonAction = common.actions.at(-1);
+    const modalState = await waitForIds(session, [dialogId]);
+    for (const id of initialIds) {
       if (modalState.ids.includes(id)) common.failures.push(`modal semantics did not isolate background node ${id}`);
     }
-    const dialogTree = await collectTree(session);
-    const dialog = dialogTree.nodes.find(node => node.semanticId === "a11y.dialog");
-    if (!dialog || dialog.role !== "dialog" || dialog.attributes["aria-modal"] !== "true") common.failures.push("opened dialog is missing AX dialog/aria-modal");
+    const dialogTree = await collectTree(session, [dialogId]);
+    const dialog = dialogTree.nodes.find(node => node.semanticId === dialogId);
+    if (!dialog) common.failures.push("opened dialog is missing from the Chrome AX tree");
+    const dialogCanonicalNode = normalizeChromeAccessibilityNode(probe, dialog ?? {
+      semanticId: dialogId,
+      backendDOMNodeId: null,
+      role: "",
+      name: "",
+      value: null,
+      properties: [],
+      actions: [],
+    });
+    const dialogEvidence = {
+      dialogInitiallyPresent: initial.ids.includes(dialogId),
+      backgroundIsolated:
+        modalState.ids.length === 1 && modalState.ids[0] === dialogId,
+      initialSemanticIds: initial.ids,
+      afterSemanticIds: modalState.ids,
+      activationTarget: probe.webAccessibilityTree.dialogActivation.target,
+      activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+      activationReceipt: {
+        kind: "runtime-accessibility-action",
+        nativeAction: "Input.dispatchKeyEvent(Enter)",
+        status: buttonAction?.result ?? "failed",
+        beforeGeneration: buttonAction?.before ?? "",
+        afterGeneration: buttonAction?.after ?? "",
+      },
+      node: dialogCanonicalNode,
+    };
+    common.failures.push(
+      ...validateWebAccessibilityDialog(probe, "chrome", dialogEvidence),
+    );
     generations.add((await pageState(session)).generation);
 
     await runAction(session, "a11y.dialog", "dismiss", async () => {
@@ -314,12 +512,12 @@ const main = async () => {
     generations.add(closedState.generation);
 
     await runAction(session, "a11y.checkbox", "activate", () => clickSemantic(session, "a11y.checkbox"), common.actions, focusLog);
-    const checkboxTree = await collectTree(session);
+    const checkboxTree = await collectTree(session, ["a11y.checkbox"]);
     if (checkboxTree.nodes.find(node => node.semanticId === "a11y.checkbox")?.properties?.checked !== "false") common.failures.push("checkbox action did not expose checked=false");
     await runAction(session, "a11y.slider", "increment", async () => { await focusSemantic(session, "a11y.slider"); await key(session, "ArrowRight", "ArrowRight"); }, common.actions, focusLog);
     await runAction(session, "a11y.slider", "decrement", async () => { await focusSemantic(session, "a11y.slider"); await key(session, "ArrowLeft", "ArrowLeft"); }, common.actions, focusLog);
     await runAction(session, "a11y.slider", "set-numeric-value", async () => evaluate(session, `(() => { const node = document.querySelector(${JSON.stringify(semanticSelector("a11y.slider"))}); node.focus(); node.value = "0.7"; node.dispatchEvent(new Event("input", { bubbles: true })); })()`), common.actions, focusLog);
-    const sliderAfter = (await collectTree(session)).nodes.find(node => node.semanticId === "a11y.slider");
+    const sliderAfter = (await collectTree(session, ["a11y.slider"])).nodes.find(node => node.semanticId === "a11y.slider");
     if (sliderAfter?.attributes?.["aria-valuenow"] !== "0.7") common.failures.push("slider set numeric value was not reflected in AX DOM attributes");
 
     await runAction(session, "a11y.textfield", "focus", () => focusSemantic(session, "a11y.textfield"), common.actions, focusLog);
@@ -331,7 +529,7 @@ const main = async () => {
 
     const finalState = await pageState(session);
     await recordSemanticsCommits();
-    const finalTree = await collectTree(session);
+    const finalTree = await collectTree(session, stableIds.filter(id => id !== "a11y.dialog"));
     common.generations = [...generations, ...common.actions.flatMap(action => [action.requestGeneration, action.before, action.after])]
       .filter(Boolean)
       .filter((value, index, values) => values.indexOf(value) === index)
@@ -340,6 +538,97 @@ const main = async () => {
       [...initialTree.nodes, ...dialogTree.nodes, ...finalTree.nodes]
         .map(node => [node.semanticId, node]),
     ).values()];
+    const presenterRoute = presenterRouteFromLog(finalState.runtimeLog);
+    const browserIdentity = inferBrowserIdentity(
+      browserProduct.product,
+      finalState.userAgent,
+    );
+    const capturedAt = new Date().toISOString();
+    const browser = {
+      family: browserIdentity.family,
+      engine: browserIdentity.engine,
+      product: browserProduct.product,
+      version: browserProduct.version,
+      userAgent: finalState.userAgent,
+      presenterRoute,
+    };
+    if (browser.family !== "chrome" || browser.engine !== "chromium") {
+      common.failures.push("Chrome session product/user-agent did not identify Chromium");
+    }
+    if (!["browser-webgpu", "browser-canvas2d"].includes(presenterRoute)) {
+      common.failures.push("Chrome runtime log did not expose an observed presenter route");
+    }
+    const initialMapping = Object.fromEntries(
+      initialTree.nodes
+        .filter(node => node.semanticId && Number.isInteger(node.backendDOMNodeId))
+        .map(node => [`${node.backendDOMNodeId}`, node.semanticId]),
+    );
+    const dialogMapping = Object.fromEntries(
+      dialogTree.nodes
+        .filter(node => node.semanticId && Number.isInteger(node.backendDOMNodeId))
+        .map(node => [`${node.backendDOMNodeId}`, node.semanticId]),
+    );
+    const axArtifact = {
+      schemaVersion: 1,
+      mode: "web-accessibility-tree",
+      source: WEB_ACCESSIBILITY_MATRIX_SOURCE,
+      capture: {
+        method: probe.webAccessibilityTree.captureMethods.chrome.method,
+        platformQuery: probe.webAccessibilityTree.captureMethods.chrome.platformQuery,
+        activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+        browser,
+        host: common.host,
+        os: common.os,
+        architecture: common.architecture,
+        capturedAt,
+        url: await evaluate(session, "location.href"),
+        windowTitle: await evaluate(session, "document.title"),
+      },
+      initial: {
+        nodeCount: initialTree.nodeCount,
+        nodes: initialTree.rawNodes,
+        mapping: { semanticIdByBackendNodeId: initialMapping },
+      },
+      dialogActivation: dialogEvidence,
+      dialog: {
+        nodeCount: dialogTree.nodeCount,
+        nodes: dialogTree.rawNodes,
+        mapping: { semanticIdByBackendNodeId: dialogMapping },
+      },
+    };
+    mkdirSync(dirname(options.axArtifact), { recursive: true });
+    writeFileSync(options.axArtifact, `${JSON.stringify(axArtifact, null, 2)}\n`);
+    const matrixEntry = {
+      family: "chrome",
+      label: "Google Chrome",
+      engine: "chromium",
+      engineDistinctRole: "reference-engine",
+      status: common.failures.length === 0 ? "passed" : "failed",
+      captureMethod: probe.webAccessibilityTree.captureMethods.chrome.method,
+      platformQuery: probe.webAccessibilityTree.captureMethods.chrome.platformQuery,
+      activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+      idMapping:
+        "CDP DOM.describeNode maps backendDOMNodeId -> data-moui-semantic-id; roles/names/values/properties come only from Accessibility.getFullAXTree",
+      reason:
+        `Chrome ${browser.version} exposed the canonical Probe nodes in a real CDP AX tree and opened the dialog by keyboard-activating the focused semantic button with a trusted CDP Enter event.`,
+      browser,
+      provenance: {
+        kind: "matching-host-artifact",
+        verifiedOn: capturedAt.slice(0, 10),
+        capturedAt,
+        host: common.host,
+        os: common.os,
+        architecture: common.architecture,
+        tool: "scripts/record-web-accessibility-evidence.mjs --browser chrome",
+        artifact: relative(repoRoot, options.axArtifact),
+        artifactSha256: sha256File(options.axArtifact),
+        manifest: relative(repoRoot, options.manifest),
+        reproduceCommand: options.reproduceCommand,
+      },
+      nodes: initialCanonicalNodes,
+      dialogEvidence,
+    };
+    common.matrixEvidence = matrixEntry;
     common.nativeTree = {
       source: "chrome-accessibility-tree",
       requiredIdentifiers: stableIds,
@@ -374,7 +663,25 @@ const main = async () => {
   if (options.requirePassed && common.failures.length > 0) process.exit(1);
 };
 
-main().catch(error => {
-  console.error(error.stack || error.message);
-  process.exit(1);
-});
+if (options.browser === "safari") {
+  runSafariWebAccessibilityProbe({
+    repoRoot,
+    probe,
+    webdriverUrl: options.webdriverUrl,
+    safariPid: options.safariPid,
+    manifest: options.manifest,
+    axArtifact: options.axArtifact,
+    timeoutMs: options.timeoutMs,
+    requirePassed: options.requirePassed,
+    reproduceCommand: options.reproduceCommand,
+    baseUrl: options.baseUrl,
+  }).catch(error => {
+    console.error(error.stack || error.message);
+    process.exit(1);
+  });
+} else {
+  main().catch(error => {
+    console.error(error.stack || error.message);
+    process.exit(1);
+  });
+}

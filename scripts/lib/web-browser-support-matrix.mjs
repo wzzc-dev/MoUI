@@ -1,5 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  loadWebAccessibilityProbe,
+  validateWebAccessibilityTreeSection,
+} from "./web-accessibility-tree.mjs";
 
 export const WEB_BROWSER_SUPPORT_MATRIX_PATH =
   "checks/web-browser-support.json";
@@ -301,10 +305,14 @@ const validatePlatformWebRecord = (web, entries, errors) => {
   }
 };
 
-export const validateWebBrowserSupportMatrix = repoRoot => {
+export const validateWebBrowserSupportMatrix = (
+  repoRoot,
+  { requireArtifacts = false } = {},
+) => {
   const root = resolve(repoRoot);
   const matrix = readJson(root, WEB_BROWSER_SUPPORT_MATRIX_PATH);
   const web = readJson(root, "checks/platforms/web.json");
+  const probe = loadWebAccessibilityProbe(root);
   const errors = [];
   if (matrix.schemaVersion !== 1) errors.push("schemaVersion must be 1");
   if (matrix.platform !== "web") errors.push("platform must be web");
@@ -340,6 +348,18 @@ export const validateWebBrowserSupportMatrix = repoRoot => {
     }
     validatePlatformWebRecord(web, matrix.families, errors);
   }
+  errors.push(
+    ...validateWebAccessibilityTreeSection(
+      root,
+      matrix.accessibilityTree,
+      probe,
+      { requireArtifacts },
+    ),
+  );
   if (errors.length > 0) throw new Error(errors.join("\n"));
-  return { familyCount: matrix.families.length };
+  return {
+    familyCount: matrix.families.length,
+    accessibilityFamilyCount: matrix.accessibilityTree.families.length,
+    artifactsRequired: requireArtifacts,
+  };
 };
