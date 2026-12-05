@@ -29,13 +29,19 @@ pub fn verify_usage() -> String {
     #|Verify app runtime evidence for the embedded-runtime path.
     #|Build artifacts must exist under artifacts/<platform>/<app>.<ext> and the
     #|device must be connected. The command writes `verify-manifest.json`.
+    #|iOS simulator UDIDs use `simctl`; physical iPhone/iPad UDIDs use the
+    #|machine-readable `devicectl` path. An offline/unavailable physical device
+    #|produces a blocked, failed observation set; simulator evidence never
+    #|satisfies the physical-device boundary.
     #|
     #|Arguments:
     #|  platform     Target platform: android, ios, or harmonyos.
     #|  app          Application id (matches moui.mobile.json `id`).
     #|
     #|Options:
-    #|  --device ID             Target device id. Defaults to the first device.
+    #|  --device ID             Target device id. Defaults to the first online
+    #|                          physical device, else the first online simulator
+    #|                          or emulator.
     #|  --build-dir PATH        Build artifact directory. Defaults to
     #|                          `artifacts/<platform>`.
     #|  --output PATH           Manifest output path. Defaults to
@@ -179,6 +185,7 @@ pub fn verify_manifest_to_json(
   probe : ProbeResult,
   fallback_skia : Bool?,
   provenance : String,
+  device? : Device,
 ) -> Json {
   let fields : Map[String, Json] = Map([])
   fields["schemaVersion"] = Json::number(1.0)
@@ -198,6 +205,53 @@ pub fn verify_manifest_to_json(
     "moui_cli verify " + platform + " " + app_id,
   )
   fields["build"] = Json::object(build_fields)
+  let device_fields : Map[String, Json] = Map([])
+  let device_kind = match device {
+    Some(value) => value.kind
+    None => "unknown"
+  }
+  let device_id = match device {
+    Some(value) => value.id
+    None => "unknown"
+  }
+  let device_name = match device {
+    Some(value) => value.name
+    None => "unknown"
+  }
+  let device_state = match device {
+    Some(value) => value.state
+    None => "unknown"
+  }
+  let device_os = match device {
+    Some(value) => value.os_version
+    None => "unknown"
+  }
+  let device_model = match device {
+    Some(value) => value.model
+    None => "unknown"
+  }
+  let device_serial = match device {
+    Some(value) => value.serial
+    None => "unknown"
+  }
+  let device_transport = match device {
+    Some(value) => value.transport
+    None => "unknown"
+  }
+  let device_discovery = match device {
+    Some(value) => value.discovery
+    None => "unknown"
+  }
+  device_fields["id"] = Json::string(device_id)
+  device_fields["name"] = Json::string(device_name)
+  device_fields["state"] = Json::string(device_state)
+  device_fields["kind"] = Json::string(device_kind)
+  device_fields["osVersion"] = Json::string(device_os)
+  device_fields["model"] = Json::string(device_model)
+  device_fields["serial"] = Json::string(device_serial)
+  device_fields["transport"] = Json::string(device_transport)
+  device_fields["discovery"] = Json::string(device_discovery)
+  fields["device"] = Json::object(device_fields)
   // Observations map directly from the probe result.
   let observations : Array[Json] = []
   for obs in probe.observations {
@@ -209,6 +263,130 @@ pub fn verify_manifest_to_json(
     observations.push(Json::object(obs_fields))
   }
   fields["observations"] = Json::array(observations)
+  let first_frame_markers : Array[Json] = []
+  let mut first_frame_passed = false
+  for obs in probe.observations {
+    if probe.ok &&
+      obs.kind == "stability" &&
+      obs.name == "first_frame" &&
+      obs.passed {
+      first_frame_markers.push(
+        Json::string("stability:first_frame=" + obs.value),
+      )
+      first_frame_passed = true
+    }
+  }
+  let physical_status = match device {
+    Some(value) =>
+      if value.kind == "physical" {
+        if !device_is_online(value) {
+          "blocked"
+        } else {
+          // The runtime probe can observe first-frame markers, but it does not
+          // assert the presenter or surface route. Keep the physical-device
+          // evidence boundary unverified so a first-frame-only probe is never
+          // promoted into a full physical-device pass.
+          "unverified"
+        }
+      } else {
+        "unverified"
+      }
+    None => "unverified"
+  }
+  let runtime_probe_status = if probe.ok { "passed" } else { "failed" }
+  let physical_first_frame_runtime_observed = match device {
+    Some(value) =>
+      value.kind == "physical" &&
+      device_is_online(value) &&
+      probe.ok &&
+      first_frame_passed
+    None => false
+  }
+  let physical_reason = match device {
+    Some(value) =>
+      if value.kind != "physical" {
+        "selected device kind=" +
+        value.kind +
+        "; simulator/emulator evidence does not satisfy physical-device evidence"
+      } else if !device_is_online(value) {
+        "selected physical device state=" +
+        value.state +
+        "; the transport is not online, so no runtime claim is made"
+      } else if probe.ok && first_frame_passed {
+        "physical-device runtime probe observed a passed first-frame marker; presenter/surface routes are not asserted by this manifest, so physical-device evidence remains unverified"
+      } else if probe.ok {
+        "physical-device probe reported success but no passed first-frame marker; no runtime claim is made"
+      } else {
+        "physical device is online but the probe did not pass; no runtime claim is made"
+      }
+    None => "no device was selected; physical-device evidence is unverified"
+  }
+  let physical_fields : Map[String, Json] = Map([])
+  physical_fields["status"] = Json::string(physical_status)
+  physical_fields["runtimeProbeStatus"] = Json::string(runtime_probe_status)
+  physical_fields["deviceKind"] = Json::string(device_kind)
+  physical_fields["deviceIdentity"] = match device {
+    Some(value) =>
+      Json::object({
+        "id": Json::string(value.id),
+        "name": Json::string(value.name),
+        "model": Json::string(value.model),
+        "serial": Json::string(value.serial),
+        "state": Json::string(value.state),
+      })
+    None => Json::null()
+  }
+  physical_fields["os"] = Json::string(device_os)
+  physical_fields["transport"] = Json::string(device_transport)
+  physical_fields["firstFrameMarkers"] = Json::array(first_frame_markers)
+  physical_fields["reason"] = Json::string(physical_reason)
+  physical_fields["presenterRoute"] = Json::string("unverified")
+  physical_fields["surfaceRoute"] = Json::string("unverified")
+  physical_fields["artifact"] = Json::string(artifact)
+  physical_fields["runProvenance"] = Json::string(provenance)
+  let probe_command = match device {
+    Some(value) =>
+      if platform == "ios" && value.kind == "physical" {
+        "xcrun devicectl device process launch --device " +
+        value.id +
+        " --terminate-existing --console --timeout 30 " +
+        app_id
+      } else if platform == "ios" {
+        "xcrun simctl launch " +
+        value.id +
+        " " +
+        app_id +
+        "; log show --last 30s --predicate 'process == \"" +
+        app_id +
+        "\"' --info --debug"
+      } else if platform == "android" {
+        "adb -s " +
+        value.id +
+        " shell am start -W -n " +
+        app_id +
+        "/" +
+        android_window_hosted_activity +
+        "; adb -s " +
+        value.id +
+        " logcat -d -v brief MoUI:V *:S"
+      } else if platform == "harmonyos" {
+        "hdc -t " +
+        value.id +
+        " shell aa start -a EntryAbility -b " +
+        app_id +
+        " -m " +
+        app_id +
+        "; hdc -t " +
+        value.id +
+        " hilog"
+      } else {
+        "device inventory only; no runtime probe command for platform " +
+        platform
+      }
+    None => "no device selected; runtime probe command not executed"
+  }
+  physical_fields["command"] = Json::string(probe_command)
+  fields["physicalDevice"] = Json::object(physical_fields)
   let evidence_boundary = match fallback_skia {
     Some(false) =>
       "non-fallback matching-host smoke evidence; fallback builds are packaging only"
@@ -217,7 +395,18 @@ pub fn verify_manifest_to_json(
     None =>
       "build provenance unknown; fallback status is not claimed; rerun `moui build` or `moui run` to record it"
   }
-  fields["evidenceBoundary"] = Json::string(evidence_boundary)
+  let scope_boundary = if physical_status == "passed" {
+    "matching physical-device runtime probe; presenter/surface route evidence remains unverified in this manifest"
+  } else if physical_status == "blocked" {
+    "physical-device evidence blocked; runtime claim withheld"
+  } else if physical_first_frame_runtime_observed {
+    "physical first-frame runtime probe observed; presenter/surface evidence remains unverified"
+  } else {
+    "runtime probe scope is not a passed physical-device observation"
+  }
+  fields["evidenceBoundary"] = Json::string(
+    scope_boundary + "; " + evidence_boundary,
+  )
   Json::object(fields)
 }
 
@@ -257,34 +446,104 @@ pub fn write_verify_manifest(
 }
 
 ///|
-/// Resolve the target device for verification. If `--device` was supplied,
-/// use it; otherwise pick the first available device for the platform.
+/// Select the target device from an observed inventory. An explicit id must
+/// exist in inventory, including an offline device so the caller can record a
+/// blocked result. Automatic selection only considers online devices and
+/// prefers an online physical device over a simulator/emulator.
+fn select_verify_device(
+  options : VerifyOptions,
+  platform : String,
+  devices : Array[Device],
+) -> Result[Device, String] {
+  let matching : Array[Device] = []
+  for device in devices {
+    if device.platform == platform {
+      matching.push(device)
+    }
+  }
+  match options.device {
+    Some(id) => {
+      for device in matching {
+        if device.id == id {
+          return Ok(device)
+        }
+      }
+      let mut observed = ""
+      for device in matching {
+        if observed != "" {
+          observed += ", "
+        }
+        observed += device.id + "=" + device.state + "(" + device.kind + ")"
+      }
+      if observed == "" {
+        observed = "none"
+      }
+      Err(
+        "no " +
+        platform +
+        " device matching `" +
+        id +
+        "` in the observed inventory (" +
+        observed +
+        "); run `moui devices --platform " +
+        platform +
+        " --json` and connect/trust the device",
+      )
+    }
+    None => {
+      let online_physical : Array[Device] = []
+      let online_other : Array[Device] = []
+      let offline : Array[Device] = []
+      for device in matching {
+        if device_is_online(device) {
+          if device.kind == "physical" {
+            online_physical.push(device)
+          } else {
+            online_other.push(device)
+          }
+        } else {
+          offline.push(device)
+        }
+      }
+      if !online_physical.is_empty() {
+        return Ok(online_physical[0])
+      }
+      if !online_other.is_empty() {
+        return Ok(online_other[0])
+      }
+      if offline.is_empty() {
+        return Err(
+          "no " +
+          platform +
+          " device found; connect a physical device or start a simulator/emulator",
+        )
+      }
+      let mut states = ""
+      for device in offline {
+        if states != "" {
+          states += ", "
+        }
+        states += device.id + "=" + device.state + "(" + device.kind + ")"
+      }
+      Err(
+        "no online " +
+        platform +
+        " device; observed inventory has only " +
+        states +
+        "; connect/trust a physical device or boot a simulator/emulator",
+      )
+    }
+  }
+}
+
+///|
+/// Resolve the target device for verification from the host inventory.
 pub fn resolve_verify_device(
   options : VerifyOptions,
   platform : String,
   host : @plan.HostPlatform,
 ) -> Result[Device, String] {
-  match options.device {
-    Some(id) =>
-      Ok({ platform, id, name: id, state: "selected", kind: "unknown", })
-    None => {
-      let devices = list_all_devices(host)
-      let matching : Array[Device] = []
-      for device in devices {
-        if device.platform == platform {
-          matching.push(device)
-        }
-      }
-      if matching.is_empty() {
-        return Err(
-          "no " +
-          platform +
-          " device found; connect a device or start an emulator",
-        )
-      }
-      Ok(matching[0])
-    }
-  }
+  select_verify_device(options, platform, list_all_devices(host))
 }
 
 ///|
@@ -352,6 +611,7 @@ pub fn run_verify(
     probe,
     fallback_skia,
     provenance,
+    device~,
   )
   let manifest_path = match options.output_path {
     Some(p) => p

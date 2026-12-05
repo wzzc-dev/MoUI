@@ -77,47 +77,29 @@ moon test moui/backend/ios --target native
 Simulator or device evidence must cover first frame, touch/input, surface
 detach/recreate, IME, clipboard, accessibility, and async-image behavior.
 Update `checks/platforms/ios.json` only when the actual presenter route is
-verified by matching-host evidence.
+verified by matching-host evidence; `moui verify ios` dispatches on the
+observed device kind (`simctl`/`devicectl`), and simulator evidence never
+satisfies the physical-device boundary.
 
 ## Simulator Build (2026-11-07, unblocked)
 
-`moui build ios showcase --sdk iphonesimulator` now builds and links a
-runnable simulator .app end to end. Two repairs landed the same day:
-
-1. `moui_cli/build/build_ios.mbt` prefers the 0.10.20+ toolchain's split runtime
-   (`lib/runtime/*.c`, one object per subsystem) over the removed
-   `lib/runtime.c` and compiles every split source for the iOS target.
-2. `moui/backend/ios/runtime_compat/` provides simulator SDK shims for the
-   four runtime sources whose `__MACH__` branches assume the full macOS
-   SDK: `sys/vnode.h` (file-type enum; the Simulator SDK omits the header
-   but `sys/attr.h` types cover it), `sys/random.h` (getentropy declaration;
-   the symbol exists in libSystem), and a posix_spawn addchdir remap to an
-   ENOSYS stub (Apple marks the API unavailable on iOS; the hosted apps
-   never spawn with a cwd).
-
-The shim is applied only to the Moon runtime sources compiled by
-`moui build ios` via `-I` + `-include` — the same pattern the Android
-CMakeLists uses with `mbw_android_compat.h`. A moonbitlang/runtime upstream
-port of the four sources remains the clean long-term fix; the shim is the
-MoUI-side unblock.
-
-The built .app installs, launches, and renders the Mobile Service Probe on
-the iPhone 17 simulator (iOS 26.3) — real Skia pixels, viewport 402 x 874,
-async image rendered.
+`moui build ios showcase --sdk iphonesimulator` builds and links a runnable
+simulator .app. `build_ios.mbt` compiles the split Moon runtime sources, with
+`moui/backend/ios/runtime_compat/` providing the simulator SDK shims for
+`sys/vnode.h`, `sys/random.h`, and the posix_spawn addchdir stub. The shim is
+`-I`/`-include` scoped to that build; an upstream runtime port remains the clean
+fix. The .app installs, launches, and renders the probe on the iPhone 17
+simulator (iOS 26.3) with real Skia pixels and viewport 402 x 874.
 
 ## Matching-simulator evidence (2026-11-08, idb pass)
 
 With `idb` installed (CLI + `idb_companion`), the pointer/IME flows are
 drivable from the host, and the clipboard channel landed the same day:
 
-- **Build trap (mandatory flag)**: `moui build ios` without
-  `--sdk iphonesimulator` silently links a **device-platform** binary
-  (`LC_BUILD_VERSION platform=IOS`). The simulator's SpringBoard rejects it
-  with "not valid application" / launch error 163 ("Security policy issue").
-  The recorded matrixCommand pins the flag.
-- **Template plist**: the packaged .app was rejected until `UIDeviceFamily`
-  (iPhone), `CFBundleInfoDictionaryVersion 6.0`, and landscape orientations
-  were added to the template `Info.plist` (window `moui-support` `a0ee0ff`).
+- **Build trap**: `moui build ios` without `--sdk iphonesimulator` links a
+  device-platform binary that SpringBoard rejects; the matrix command pins the
+  flag. The template plist also pins `UIDeviceFamily`, bundle version, and
+  landscape orientations.
 - **Pointer**: `idb ui tap` on "Activate service probe" -> Action count
   0 -> 1.
 - **IME text + delete**: `idb ui text` inserts at the caret through the
@@ -132,21 +114,17 @@ drivable from the host, and the clipboard channel landed the same day:
 - **Surface detach/recreate**: terminate + relaunch -> fresh probe session.
 - **Cross-extent**: the same .app installs and runs on the iPad simulator.
 
-Named keys landed the same day (`MBW_IOS_HOST_NAMED_KEY` 16): hardware
-Return submits through the proxy's `insertText:` interception ("Last: Probe
-submit 1", Submit count 1), and `pressesBegan/Ended` forward the HID codes
-for Backspace/Tab/Escape/arrows. The accessibility bridge landed too: the
-semantics tree publishes into a flat, traversal-ordered
-UIAccessibilityElement array — idb describe-all exposes 19 nodes with
-labels, role traits and correct screen frames, and `accessibilityActivate`
-synthesizes a tap at the node center.
+Named keys (`MBW_IOS_HOST_NAMED_KEY` 16) submit via `insertText:` interception
+and forward Backspace/Tab/Escape/arrows through `pressesBegan/Ended`. The
+UIAccessibilityElement bridge exposes 19 nodes with labels/traits/frames and
+`accessibilityActivate` synthesizes a center tap.
 
-Rotation note: device rotation was not captured live — every host-side
-mechanism (System Events menus, CGEvent keystrokes, `activateIgnoringOtherApps`,
-`simctl ui`) is blocked by the automation host's TCC permissions. Rotation is
-not one of R6's capability list, so this is recorded as an evidence
-limitation in `checks/platforms/ios.json` rather than a pending capability;
-a matching-device pass can add the observation.
+Rotation note: device rotation was not captured live — host-side mechanisms are
+blocked by the automation host's TCC permissions; it is an evidence limitation,
+not an R6 gap. Physical-device evidence is also blocked: the separate
+`physicalDevice` record has `status=blocked` for the unavailable `zc的iPhone`
+(`26.3.1`, UDID `00008150-001E43AE2688401C`, unavailable tunnel/DDI, no
+signing identity/profile), with no first-frame marker or artifact.
 
 The route presents through the CALayer CPU blit (`cpu-blit-calayer`); the
 metal-direct GPU claim needs the seven-gate manifests and stays a separate
@@ -160,4 +138,6 @@ matching-simulator evidence for every R6 capability — pixels, input
 write/read, accessibility node publishing, async image:
 `productClass=committed`, `ready=true` (ADR 0067). See
 `docs/platform-readiness-declaration.md` and
-`docs/window-hosted-moui.md` for the promotion criteria.
+`docs/window-hosted-moui.md` for the promotion criteria. Physical-device
+evidence remains blocked on this host and is recorded separately; the
+simulator pass does not imply physical-device verification.

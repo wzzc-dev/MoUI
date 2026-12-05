@@ -74,8 +74,8 @@ Android and iOS L3 are recorded as passed on matching-emulator/simulator
 evidence, and HarmonyOS L3 is recorded as passed on a matching device. It
 requires presentation, actual detach, IME, text/image clipboard, accessibility
 tree/focus/action, and async image observations. Android/iOS physical-device
-observations remain open and are recorded as an evidence limitation, not a
-silent gap.
+observations are recorded in separate `physicalDevice` entries as blocked or
+unverified; the validator rejects promoting emulator/simulator evidence.
 
 Registered suites cover Android and iOS Counter/Showcase plus HarmonyOS
 Demo/Showcase. GPU promotion is not part of current L1/L2

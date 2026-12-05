@@ -433,13 +433,13 @@ moui run android showcase --mobile-config "$PWD/examples/showcase/moui.mobile.js
 ### Verify runtime evidence
 
 `moui verify` records a window-hosted matching-device probe and writes
-`artifacts/<platform>/<app>/verify-manifest.json`. With `--require-passed`,
-the command exits non-zero when an observation fails:
+`artifacts/<platform>/<app>/verify-manifest.json`; it resolves `--device` from
+observed inventory. With `--require-passed`, it exits non-zero on failure:
 
 ```sh
 moui verify android showcase
 moui verify android showcase --require-passed
-moui verify ios showcase --device UUID-DEAD
+moui verify ios showcase --device <device-id>
 ```
 
 `moui doctor` reports `Runtime evidence:` per platform by scanning

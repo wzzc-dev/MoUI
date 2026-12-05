@@ -20,6 +20,30 @@ const PROVENANCE_STATUSES = new Set([
   "unverified",
 ]);
 const ATTEMPT_STATUSES = new Set(["passed", "failed", "cancelled"]);
+const PHYSICAL_DEVICE_STATUSES = new Set(["passed", "unverified", "blocked"]);
+const PHYSICAL_DEVICE_KINDS = new Set([
+  "physical",
+  "emulator",
+  "simulator",
+  "unknown",
+]);
+const ONLINE_DEVICE_STATES = new Set([
+  "device",
+  "connected",
+  "booted",
+  "online",
+  "available",
+]);
+const MOBILE_PHYSICAL_ROUTES = {
+  android: {
+    presenterRoute: "cpu-blit-anative-window",
+    surfaceRoute: "anative-window",
+  },
+  ios: {
+    presenterRoute: "cpu-blit-calayer",
+    surfaceRoute: "calayer",
+  },
+};
 
 // The product route for each platform. These ids and route labels come from
 // checks/platform-matrix.json, checks/portfolio-governance.json, and the
@@ -97,6 +121,23 @@ const ageInDays = isoDate => {
   const parsed = Date.parse(`${isoDate}T00:00:00Z`);
   return Math.floor((Date.now() - parsed) / 86_400_000);
 };
+
+const isIsoTimestamp = value => {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)
+  ) {
+    return false;
+  }
+  return !Number.isNaN(Date.parse(value));
+};
+
+const isActionableString = (value, minimumLength = 1) =>
+  isNonEmptyString(value) &&
+  value.trim().length >= minimumLength &&
+  !["unknown", "none", "n/a", "todo", "tbd"].includes(
+    value.trim().toLowerCase(),
+  );
 
 const hasPassedStatus = record =>
   [record.sourceBuild?.status, record.rendererL2?.status, record.runtimeL3?.status]
@@ -273,6 +314,201 @@ const validateStatusSection = (record, key, label, errors) => {
   }
 };
 
+const validatePhysicalDevice = (record, platform, label, errors) => {
+  const contract = MOBILE_PHYSICAL_ROUTES[platform];
+  if (!contract) return;
+  const physical = record.physicalDevice;
+  if (!physical || typeof physical !== "object" || Array.isArray(physical)) {
+    errors.push(
+      `${label}.physicalDevice must be an object with an explicit passed, unverified, or blocked status`,
+    );
+    return;
+  }
+  if (!PHYSICAL_DEVICE_STATUSES.has(physical.status)) {
+    errors.push(
+      `${label}.physicalDevice.status must be passed, unverified, or blocked`,
+    );
+  }
+  if (!PHYSICAL_DEVICE_KINDS.has(physical.deviceKind)) {
+    errors.push(
+      `${label}.physicalDevice.deviceKind must be physical, emulator, simulator, or unknown`,
+    );
+  }
+  if (!isNonEmptyString(physical.os)) {
+    errors.push(`${label}.physicalDevice.os must not be empty`);
+  }
+  if (!isNonEmptyString(physical.transport)) {
+    errors.push(`${label}.physicalDevice.transport must not be empty`);
+  }
+  if (!isIsoTimestamp(physical.observedAt)) {
+    errors.push(
+      `${label}.physicalDevice.observedAt must be a real UTC ISO timestamp`,
+    );
+  }
+  if (!Array.isArray(physical.firstFrameMarkers)) {
+    errors.push(`${label}.physicalDevice.firstFrameMarkers must be an array`);
+  } else {
+    for (const marker of physical.firstFrameMarkers) {
+      if (!isNonEmptyString(marker)) {
+        errors.push(
+          `${label}.physicalDevice.firstFrameMarkers entries must be non-empty strings`,
+        );
+      }
+    }
+  }
+  if (
+    physical.presenterRoute !== "unverified" &&
+    typeof physical.presenterRoute !== "string"
+  ) {
+    errors.push(
+      `${label}.physicalDevice.presenterRoute must be a string or unverified`,
+    );
+  }
+  if (
+    physical.surfaceRoute !== "unverified" &&
+    typeof physical.surfaceRoute !== "string"
+  ) {
+    errors.push(
+      `${label}.physicalDevice.surfaceRoute must be a string or unverified`,
+    );
+  }
+  if (!isNonEmptyString(physical.command)) {
+    errors.push(`${label}.physicalDevice.command must not be empty`);
+  }
+  if (!isNonEmptyString(physical.reason)) {
+    errors.push(`${label}.physicalDevice.reason must not be empty`);
+  }
+  if (
+    physical.deviceIdentity !== null &&
+    physical.deviceIdentity !== undefined
+  ) {
+    const identity = physical.deviceIdentity;
+    if (typeof identity !== "object" || Array.isArray(identity)) {
+      errors.push(
+        `${label}.physicalDevice.deviceIdentity must be an object or null`,
+      );
+    } else {
+      for (const key of ["id", "name", "model", "serial", "state"]) {
+        if (!isNonEmptyString(identity[key])) {
+          errors.push(
+            `${label}.physicalDevice.deviceIdentity.${key} must not be empty`,
+          );
+        }
+      }
+    }
+  }
+
+  if (physical.status !== "passed") {
+    if (!isActionableString(physical.reason, 20)) {
+      errors.push(
+        `${label}.physicalDevice.reason must explain the non-passed status`,
+      );
+    }
+    if (isNonEmptyString(physical.presenterRoute) &&
+      physical.presenterRoute !== "unverified") {
+      errors.push(
+        `${label}.physicalDevice.presenterRoute must stay unverified unless status=passed`,
+      );
+    }
+    if (
+      isNonEmptyString(physical.surfaceRoute) &&
+      physical.surfaceRoute !== "unverified"
+    ) {
+      errors.push(
+        `${label}.physicalDevice.surfaceRoute must stay unverified unless status=passed`,
+      );
+    }
+    if (
+      physical.status === "blocked" &&
+      Array.isArray(physical.firstFrameMarkers) &&
+      physical.firstFrameMarkers.length > 0
+    ) {
+      errors.push(
+        `${label}.physicalDevice.firstFrameMarkers must be empty when status=blocked`,
+      );
+    }
+    return;
+  }
+
+  if (physical.deviceKind !== "physical") {
+    errors.push(
+      `${label}.physicalDevice passed requires deviceKind=physical; ${physical.deviceKind} evidence cannot satisfy the physical-device boundary`,
+    );
+  }
+  if (
+    !physical.deviceIdentity ||
+    typeof physical.deviceIdentity !== "object" ||
+    Array.isArray(physical.deviceIdentity)
+  ) {
+    errors.push(
+      `${label}.physicalDevice passed requires a concrete deviceIdentity`,
+    );
+  } else {
+    const identity = physical.deviceIdentity;
+    if (!ONLINE_DEVICE_STATES.has(identity.state)) {
+      errors.push(
+        `${label}.physicalDevice.deviceIdentity.state must be online (found ${identity.state ?? "<missing>"})`,
+      );
+    }
+  }
+  if (!isActionableString(physical.os) || physical.os === "unknown") {
+    errors.push(`${label}.physicalDevice passed requires a concrete os`);
+  }
+  if (
+    !isActionableString(physical.transport) ||
+    physical.transport === "unknown"
+  ) {
+    errors.push(
+      `${label}.physicalDevice passed requires a concrete transport`,
+    );
+  }
+  if (
+    !Array.isArray(physical.firstFrameMarkers) ||
+    !physical.firstFrameMarkers.some(
+      marker =>
+        marker.startsWith("stability:first_frame=") &&
+        !["fail", "unobserved"].includes(marker.split("=").slice(1).join("=")),
+    )
+  ) {
+    errors.push(
+      `${label}.physicalDevice passed requires a passed stability:first_frame marker`,
+    );
+  }
+  if (physical.presenterRoute !== contract.presenterRoute) {
+    errors.push(
+      `${label}.physicalDevice.presenterRoute must be ${contract.presenterRoute} when status=passed`,
+    );
+  }
+  if (physical.surfaceRoute !== contract.surfaceRoute) {
+    errors.push(
+      `${label}.physicalDevice.surfaceRoute must be ${contract.surfaceRoute} when status=passed`,
+    );
+  }
+  if (!isActionableString(physical.artifact)) {
+    errors.push(
+      `${label}.physicalDevice passed requires a concrete artifact`,
+    );
+  }
+  if (
+    !isActionableString(physical.runProvenance) ||
+    ["blocked", "unverified"].includes(physical.runProvenance)
+  ) {
+    errors.push(
+      `${label}.physicalDevice passed requires concrete runProvenance`,
+    );
+  }
+  if (!isActionableString(physical.command)) {
+    errors.push(
+      `${label}.physicalDevice passed requires the exact command that produced the evidence`,
+    );
+  }
+  if (!isActionableString(physical.reason, 20)) {
+    errors.push(
+      `${label}.physicalDevice passed requires a concrete supporting reason`,
+    );
+  }
+};
+
 export const validateRepository = repoRoot => {
   const root = resolve(repoRoot);
   const matrix = readJson(root, "checks/platform-matrix.json");
@@ -351,6 +587,7 @@ export const validateRepository = repoRoot => {
     validateStatusSection(record, "sourceBuild", label, errors);
     validateStatusSection(record, "rendererL2", label, errors);
     validateStatusSection(record, "runtimeL3", label, errors);
+    validatePhysicalDevice(record, platform, label, errors);
     if (!isNonEmptyString(record.sourceBuild?.evidence)) {
       errors.push(`${label}.sourceBuild.evidence must not be empty`);
     }

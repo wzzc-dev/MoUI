@@ -286,13 +286,179 @@ pub fn probe_android(
 }
 
 ///|
-/// Probe an iOS simulator by launching the app and capturing oslog.
+/// Probe an iOS physical device through `devicectl`. The command streams the
+/// app console until the bounded timeout; only real `[MOUI_PROBE]` markers from
+/// that stream can satisfy the observation set. An unavailable tunnel returns
+/// an explicit blocked result before any install/launch is attempted.
+pub fn probe_ios_physical(
+  device : Device,
+  bundle_id : String,
+  host : @plan.HostPlatform,
+  timeout_seconds : Int32,
+) -> ProbeResult {
+  match host {
+    Macos => ()
+    _ =>
+      return {
+        ok: false,
+        observations: [
+          {
+            kind: "evidenceBoundary",
+            name: "physical_device",
+            value: "requires-macos",
+            passed: false,
+          },
+        ],
+      }
+  }
+  if !device_is_online(device) {
+    return {
+      ok: false,
+      observations: [
+        {
+          kind: "evidenceBoundary",
+          name: "physical_device",
+          value: "blocked:" + device.state,
+          passed: false,
+        },
+        {
+          kind: "lifecycle",
+          name: "app_start",
+          value: "not-launched-offline-physical-device",
+          passed: false,
+        },
+        {
+          kind: "stability",
+          name: "first_frame",
+          value: "unobserved",
+          passed: false,
+        },
+      ],
+    }
+  }
+  let xcrun = match find_in_path("xcrun", host) {
+    Some(path) => path
+    None =>
+      return {
+        ok: false,
+        observations: [
+          {
+            kind: "evidenceBoundary",
+            name: "physical_device",
+            value: "xcrun-not-found",
+            passed: false,
+          },
+        ],
+      }
+  }
+  let timeout = if timeout_seconds > 0 { timeout_seconds } else { 30 }
+  let argv = [
+    xcrun,
+    "devicectl",
+    "device",
+    "process",
+    "launch",
+    "--device",
+    device.id,
+    "--terminate-existing",
+    "--console",
+    "--timeout",
+    timeout.to_string(),
+    bundle_id,
+  ]
+  let result = match
+    process_exec_argv(argv, timeout_ms=timeout * 1000 + 10000, capture=true) {
+    Ok(result) => result
+    Err(message) =>
+      return {
+        ok: false,
+        observations: [
+          {
+            kind: "evidenceBoundary",
+            name: "physical_device",
+            value: "devicectl-probe-failed",
+            passed: false,
+          },
+          {
+            kind: "lifecycle",
+            name: "app_start",
+            value: message,
+            passed: false,
+          },
+          {
+            kind: "stability",
+            name: "first_frame",
+            value: "unobserved",
+            passed: false,
+          },
+        ],
+      }
+  }
+  let output = result.stdout + "\n" + result.stderr
+  let observations = parse_oslog_observations(output)
+  if observations.is_empty() {
+    let reason = if result.exit_code == 0 {
+      "no-probe-markers"
+    } else {
+      "devicectl-launch-failed"
+    }
+    return {
+      ok: false,
+      observations: [
+        {
+          kind: "evidenceBoundary",
+          name: "physical_device",
+          value: reason,
+          passed: false,
+        },
+        {
+          kind: "lifecycle",
+          name: "app_start",
+          value: if result.exit_code == 0 {
+            "launched-but-no-probe-markers"
+          } else {
+            "exit-" + result.exit_code.to_string()
+          },
+          passed: false,
+        },
+        {
+          kind: "stability",
+          name: "first_frame",
+          value: "unobserved",
+          passed: false,
+        },
+      ],
+    }
+  }
+  build_probe_result(observations)
+}
+
+///|
+/// Probe an iOS simulator by launching the app and capturing oslog, or an iOS
+/// physical device through `devicectl`. The selected device kind is
+/// authoritative: an unknown kind fails closed instead of guessing `simctl`.
 pub fn probe_ios(
   device : Device,
   bundle_id : String,
   host : @plan.HostPlatform,
   timeout_seconds : Int32,
 ) -> ProbeResult {
+  if device.kind == "physical" {
+    return probe_ios_physical(device, bundle_id, host, timeout_seconds)
+  }
+  if device.kind != "emulator" {
+    return {
+      ok: false,
+      observations: [
+        {
+          kind: "evidenceBoundary",
+          name: "device_kind",
+          value: "unknown-or-unsupported:" + device.kind,
+          passed: false,
+        },
+      ],
+    }
+  }
   match host {
     Macos => ()
     _ =>

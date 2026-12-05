@@ -311,6 +311,11 @@ test "test_run_result_to_text_emits_summary" {
     name: "Pixel 6",
     state: "device",
     kind: "emulator",
+    os_version: "34",
+    model: "Pixel 6",
+    serial: "emulator-5554",
+    transport: "emulator",
+    discovery: "adb devices -l",
   }
   let text = run_result_to_text(
     "android",
@@ -334,6 +339,11 @@ test "test_run_result_to_json_emits_schema" {
     name: "iPhone 15",
     state: "Booted",
     kind: "emulator",
+    os_version: "17.0",
+    model: "iPhone 15",
+    serial: "UUID-DEAD",
+    transport: "simctl",
+    discovery: "xcrun simctl list devices",
   }
   let json = run_result_to_json(
     "ios",
@@ -453,8 +463,11 @@ test "test_is_ios_simulator_udid_detects_uuid_format" {
   // Simulator UDIDs are UUIDs with dashes.
   assert_true(is_ios_simulator_udid("33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C"))
   assert_true(is_ios_simulator_udid("8C2B2851-2D6F-4750-A8C4-D321482D2E8D"))
-  assert_true(is_ios_simulator_udid("00008110-001E35880EE1003C"))
-  // Physical device UDIDs have no dashes (25 or 40 hex chars).
+  // Apple physical-device UDIDs are not simulator UUIDs: they have two groups
+  // and must not be promoted to `iphonesimulator` by the shape fallback.
+  assert_false(is_ios_simulator_udid("00008110-001E35880EE1003C"))
+  assert_false(is_ios_simulator_udid("00008150-001E43AE2688401C"))
+  // Physical device UDIDs without dashes are also not simulator UUIDs.
   assert_false(is_ios_simulator_udid("00008110-001E35880EE1003C-extra"))
   assert_false(is_ios_simulator_udid("abcd1234"))
   assert_false(
@@ -474,9 +487,30 @@ test "test_resolve_ios_sdk_override_returns_simulator_for_uuid" {
     name: "iPad Pro 13-inch (M5)",
     state: "Booted",
     kind: "emulator",
+    os_version: "26.3.1",
+    model: "iPad Pro 13-inch (M5)",
+    serial: "33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C",
+    transport: "simctl",
+    discovery: "xcrun simctl list devices",
   }
   debug_inspect(
     resolve_ios_sdk_override("ios", simulator_device),
+    content="Some(\"iphonesimulator\")",
+  )
+  let unresolved_explicit_simulator : Device = {
+    platform: "ios",
+    id: "8C2B2851-2D6F-4750-A8C4-D321482D2E8D",
+    name: "iPhone 17 Pro",
+    state: "selected",
+    kind: "unknown",
+    os_version: "unknown",
+    model: "unknown",
+    serial: "8C2B2851-2D6F-4750-A8C4-D321482D2E8D",
+    transport: "unknown",
+    discovery: "explicit --device",
+  }
+  debug_inspect(
+    resolve_ios_sdk_override("ios", unresolved_explicit_simulator),
     content="Some(\"iphonesimulator\")",
   )
   let physical_device : Device = {
@@ -485,10 +519,30 @@ test "test_resolve_ios_sdk_override_returns_simulator_for_uuid" {
     name: "iPhone 15 Pro",
     state: "device",
     kind: "physical",
+    os_version: "17.0",
+    model: "iPhone 15 Pro",
+    serial: "00008111001E35880EE1003C",
+    transport: "coredevice",
+    discovery: "xcrun devicectl list devices",
   }
   // Physical device: returns None so build_command.mbt applies its own
   // default (iphoneos) or the user's `moui config ios.sdk`.
   assert_true(resolve_ios_sdk_override("ios", physical_device) is None)
+  let unresolved_explicit_physical : Device = {
+    platform: "ios",
+    id: "00008150-001E43AE2688401C",
+    name: "zc的iPhone",
+    state: "selected",
+    kind: "unknown",
+    os_version: "unknown",
+    model: "unknown",
+    serial: "00008150-001E43AE2688401C",
+    transport: "unknown",
+    discovery: "explicit --device",
+  }
+  assert_true(
+    resolve_ios_sdk_override("ios", unresolved_explicit_physical) is None,
+  )
   // Non-iOS platforms: always None.
   let android_device : Device = {
     platform: "android",
@@ -496,6 +550,11 @@ test "test_resolve_ios_sdk_override_returns_simulator_for_uuid" {
     name: "Pixel 6",
     state: "device",
     kind: "emulator",
+    os_version: "34",
+    model: "Pixel 6",
+    serial: "emulator-5554",
+    transport: "emulator",
+    discovery: "adb devices -l",
   }
   assert_true(resolve_ios_sdk_override("android", android_device) is None)
 }

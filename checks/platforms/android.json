@@ -33,5 +33,20 @@
     "artifact": "artifacts/android/emulator-evidence/",
     "verifiedOn": "2026-11-08",
     "observed": "installable window-hosted APK; first frame through the ANativeWindow CPU blit presenter; pointer, resize, IME text and named keys, clipboard write/read, accessibility node publishing, detach/recreate, viewport, and async image."
+  },
+  "physicalDevice": {
+    "status": "blocked",
+    "deviceKind": "unknown",
+    "deviceIdentity": null,
+    "os": "unknown",
+    "transport": "adb",
+    "observedAt": "2026-12-05T05:18:36Z",
+    "firstFrameMarkers": [],
+    "presenterRoute": "unverified",
+    "surfaceRoute": "unverified",
+    "artifact": "",
+    "runProvenance": "blocked",
+    "command": "adb devices -l; after attaching/authorizing a physical device: moui build android showcase --mobile-config examples/showcase/moui.mobile.json; adb -s <physical-serial> install -r artifacts/android/showcase.apk; moui verify android showcase --device <physical-serial> --require-passed",
+    "reason": "adb devices -l at 2026-12-05T05:18:36Z reported no attached Android devices. No physical target existed to install or launch, so no physical first frame, route, artifact, or run was observed. The existing emulator-5554 record above remains emulator-only and is not substituted for this boundary."
   }
 }

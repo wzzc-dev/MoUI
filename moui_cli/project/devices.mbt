@@ -12,6 +12,11 @@ pub(all) struct Device {
   name : String
   state : String
   kind : String // emulator | physical | unknown
+  os_version : String
+  model : String
+  serial : String
+  transport : String
+  discovery : String
 }
 
 ///|
@@ -116,6 +121,7 @@ pub fn parse_adb_devices(output : String) -> Array[Device] {
     let state = tokens[1].to_owned()
     // Look for `device`/`model:`/`transport_id:` keys in remaining tokens.
     let mut name = id
+    let mut model = id
     let mut is_emulator = false
     let mut i = 2
     while i < tokens.length() {
@@ -124,6 +130,7 @@ pub fn parse_adb_devices(output : String) -> Array[Device] {
         Some((key, value)) =>
           if key == "model" {
             name = value.to_owned()
+            model = value.to_owned()
           } else if key == "device" {
             // `device:emulator-5554` heuristic
             if value.contains("emulator") {
@@ -142,7 +149,19 @@ pub fn parse_adb_devices(output : String) -> Array[Device] {
       is_emulator = true
     }
     let kind = if is_emulator { "emulator" } else { "physical" }
-    devices.push({ platform: "android", id, name, state, kind, })
+    let transport = if is_emulator { "emulator" } else { "adb" }
+    devices.push({
+      platform: "android",
+      id,
+      name,
+      state,
+      kind,
+      os_version: "unknown",
+      model,
+      serial: id,
+      transport,
+      discovery: "adb devices -l",
+    })
   }
   devices
 }
@@ -158,6 +177,7 @@ pub fn parse_simctl_list(output : String) -> Array[Device] {
   let devices : Array[Device] = []
   let lines = output.split("\n").to_array()
   let mut in_devices_section = false
+  let mut os_version = "unknown"
   for line in lines {
     let trimmed = line.trim().to_owned()
     if trimmed == "" {
@@ -172,6 +192,10 @@ pub fn parse_simctl_list(output : String) -> Array[Device] {
     }
     // Skip section separators like `-- iOS 17.0 --`.
     if trimmed.has_prefix("-- ") && trimmed.has_suffix(" --") {
+      let section = trimmed[3:trimmed.length() - 3].trim().to_owned()
+      if section.has_prefix("iOS ") {
+        os_version = section[4:].to_owned()
+      }
       continue
     }
     // Match: `iPhone 15 (UUID) (State)`. Find the LAST `(` ... `)` pair using
@@ -191,7 +215,18 @@ pub fn parse_simctl_list(output : String) -> Array[Device] {
               } else {
                 "unknown"
               }
-              devices.push({ platform: "ios", id: uuid, name, state, kind, })
+              devices.push({
+                platform: "ios",
+                id: uuid,
+                name,
+                state,
+                kind,
+                os_version,
+                model: name,
+                serial: uuid,
+                transport: "simctl",
+                discovery: "xcrun simctl list devices",
+              })
             }
           None => ()
         }
@@ -263,9 +298,132 @@ pub fn parse_hdc_targets(output : String) -> Array[Device] {
     } else {
       "unknown"
     }
-    devices.push({ platform: "harmonyos", id, name: id, state, kind, })
+    devices.push({
+      platform: "harmonyos",
+      id,
+      name: id,
+      state,
+      kind,
+      os_version: "unknown",
+      model: "unknown",
+      serial: id,
+      transport: "hdc",
+      discovery: "hdc list targets",
+    })
   }
   devices
+}
+
+///|
+fn devicectl_object_field(
+  fields : Map[String, Json],
+  key : String,
+) -> Map[String, Json]? {
+  match fields.get(key) {
+    Some(Object(value)) => Some(value)
+    _ => None
+  }
+}
+
+///|
+fn devicectl_string_field(fields : Map[String, Json], key : String) -> String {
+  match fields.get(key) {
+    Some(String(value)) => value
+    _ => ""
+  }
+}
+
+///|
+/// Parse the machine-readable output of
+/// `xcrun devicectl list devices --json-output <path>`.
+///
+/// Only records whose `hardwareProperties.reality` is `physical` are returned;
+/// a missing hardware UDID is skipped rather than being guessed from the table
+/// display or a CoreDevice identifier. The tunnel state is preserved verbatim
+/// so an unavailable device cannot be mistaken for an online one.
+pub fn parse_devicectl_devices_json(
+  output : String,
+) -> Result[Array[Device], String] {
+  let parsed = @json.parse(output) catch {
+    _ => return Err("devicectl device list is not valid JSON")
+  }
+  let root = match parsed {
+    Object(fields) => fields
+    _ => return Err("devicectl device list is not a JSON object")
+  }
+  let info = match devicectl_object_field(root, "info") {
+    Some(fields) => fields
+    None => return Err("devicectl device list is missing info")
+  }
+  let outcome = devicectl_string_field(info, "outcome")
+  if outcome != "" && outcome != "success" {
+    return Err("devicectl device list outcome is " + outcome)
+  }
+  let result = match devicectl_object_field(root, "result") {
+    Some(fields) => fields
+    None => return Err("devicectl device list is missing result")
+  }
+  let entries = match result.get("devices") {
+    Some(Array(items)) => items
+    _ => return Err("devicectl device list is missing result.devices")
+  }
+  let devices : Array[Device] = []
+  for entry in entries {
+    guard entry is Object(fields) else { continue }
+    let hardware = match devicectl_object_field(fields, "hardwareProperties") {
+      Some(value) => value
+      None => continue
+    }
+    if devicectl_string_field(hardware, "reality") != "physical" {
+      continue
+    }
+    let udid = devicectl_string_field(hardware, "udid")
+    if udid == "" {
+      continue
+    }
+    let serial = devicectl_string_field(hardware, "serialNumber")
+    let device_properties = match
+      devicectl_object_field(fields, "deviceProperties") {
+      Some(value) => value
+      None => Map([])
+    }
+    let connection_properties = match
+      devicectl_object_field(fields, "connectionProperties") {
+      Some(value) => value
+      None => Map([])
+    }
+    let name = match devicectl_string_field(device_properties, "name") {
+      "" => devicectl_string_field(hardware, "marketingName")
+      value => value
+    }
+    let model = match devicectl_string_field(hardware, "marketingName") {
+      "" => devicectl_string_field(hardware, "productType")
+      value => value
+    }
+    let os_version = match
+      devicectl_string_field(device_properties, "osVersionNumber") {
+      "" => "unknown"
+      value => value
+    }
+    let tunnel_state = match
+      devicectl_string_field(connection_properties, "tunnelState") {
+      "" => "unavailable"
+      value => value
+    }
+    devices.push({
+      platform: "ios",
+      id: udid,
+      name,
+      state: tunnel_state,
+      kind: "physical",
+      os_version,
+      model,
+      serial,
+      transport: "coredevice",
+      discovery: "xcrun devicectl list devices --json-output <path>",
+    })
+  }
+  Ok(devices)
 }
 
 ///|
@@ -292,11 +450,8 @@ pub fn list_android_devices(
 }
 
 ///|
-/// List iOS devices by invoking `xcrun simctl list devices`. Returns `Err`
-/// when `xcrun` is unavailable (non-macOS host or missing Xcode). Physical
-/// device listing via `xctrace list devices` is merged in but tolerated when
-/// unavailable.
-pub fn list_ios_devices(
+/// List iOS simulators by invoking `xcrun simctl list devices`.
+fn list_ios_simulator_devices(
   host : @plan.HostPlatform,
 ) -> Result[Array[Device], String] {
   match host {
@@ -319,6 +474,81 @@ pub fn list_ios_devices(
         Err(message) => Err(message)
       }
   }
+}
+
+///|
+/// List physical iOS devices through the supported machine-readable
+/// `devicectl` interface. Unavailable devices are returned with their actual
+/// tunnel state; callers must filter them out of automatic selection.
+pub fn list_ios_physical_devices(
+  host : @plan.HostPlatform,
+) -> Result[Array[Device], String] {
+  match host {
+    Macos => ()
+    _ => return Err("physical iOS devices require macOS with Xcode installed")
+  }
+  let xcrun = match find_in_path("xcrun", host) {
+    Some(path) => path
+    None => return Err("xcrun was not found on PATH")
+  }
+  let json_path = process_capture_path("moui-devicectl-devices")
+  let argv = [xcrun, "devicectl", "list", "devices", "--json-output", json_path]
+  let result = match process_exec_argv(argv, timeout_ms=20000, capture=true) {
+    Ok(result) => result
+    Err(message) => {
+      remove_tree(json_path)
+      return Err("xcrun devicectl list devices failed: " + message)
+    }
+  }
+  if result.exit_code != 0 {
+    remove_tree(json_path)
+    let detail = if result.stderr != "" { result.stderr } else { result.stdout }
+    return Err(
+      "xcrun devicectl list devices failed (exit " +
+      result.exit_code.to_string() +
+      "): " +
+      detail,
+    )
+  }
+  let text = @fs.read_file_to_string(json_path) catch {
+    _ => {
+      remove_tree(json_path)
+      return Err("devicectl did not write its JSON output to " + json_path)
+    }
+  }
+  remove_tree(json_path)
+  parse_devicectl_devices_json(text)
+}
+
+///|
+/// List iOS simulators and physical devices. Physical devices reported by
+/// `devicectl` keep their real tunnel state, including `unavailable`; they are
+/// never inferred from the simulator list or from an `xctrace` display name.
+pub fn list_ios_devices(
+  host : @plan.HostPlatform,
+) -> Result[Array[Device], String] {
+  let simulators = list_ios_simulator_devices(host)
+  let physical = list_ios_physical_devices(host)
+  let devices : Array[Device] = []
+  let errors : Array[String] = []
+  match simulators {
+    Ok(values) =>
+      for device in values {
+        devices.push(device)
+      }
+    Err(message) => errors.push(message)
+  }
+  match physical {
+    Ok(values) =>
+      for device in values {
+        devices.push(device)
+      }
+    Err(message) => errors.push(message)
+  }
+  if devices.is_empty() && !errors.is_empty() {
+    return Err(errors.join("; "))
+  }
+  Ok(devices)
 }
 
 ///|
@@ -373,6 +603,18 @@ pub fn list_all_devices(host : @plan.HostPlatform) -> Array[Device] {
     Err(_) => ()
   }
   devices
+}
+
+///|
+/// An online device is one the transport reports as usable right now:
+/// Android `device`, simulator `Booted`, HarmonyOS `Connected`, devicectl
+/// `connected`, or the desktop host. Shutdown/offline/unauthorized/unavailable
+/// devices stay visible in inventory but never become implicit verify targets.
+pub fn device_is_online(device : Device) -> Bool {
+  match device.state.to_lower() {
+    "device" | "booted" | "connected" | "online" => true
+    _ => false
+  }
 }
 
 ///|
@@ -432,6 +674,12 @@ pub fn run_devices(
         "name": Json::string(device.name),
         "state": Json::string(device.state),
         "kind": Json::string(device.kind),
+        "osVersion": Json::string(device.os_version),
+        "model": Json::string(device.model),
+        "serial": Json::string(device.serial),
+        "transport": Json::string(device.transport),
+        "discovery": Json::string(device.discovery),
+        "online": Json::boolean(device_is_online(device)),
       })
     }
     let value : Json = {
@@ -482,6 +730,11 @@ pub fn desktop_host_devices(
       name: "This computer",
       state: "online",
       kind: "desktop",
+      os_version: host.name(),
+      model: "host",
+      serial: "host",
+      transport: "local",
+      discovery: "host platform",
     },
   ]
 }

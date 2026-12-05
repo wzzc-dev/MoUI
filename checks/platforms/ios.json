@@ -33,5 +33,26 @@
     "artifact": "artifacts/ios/",
     "verifiedOn": "2026-11-08",
     "observed": "installable window-hosted simulator app; first frame through the CALayer CPU blit presenter; pointer, IME text and named keys, clipboard write/read, accessibility, detach/recreate, async image. Device rotation is a recorded evidence limitation, not an R6 gap."
+  },
+  "physicalDevice": {
+    "status": "blocked",
+    "deviceKind": "physical",
+    "deviceIdentity": {
+      "id": "00008150-001E43AE2688401C",
+      "name": "zc的iPhone",
+      "model": "iPhone Air (iPhone18,4)",
+      "serial": "DN7XGTDWMH",
+      "state": "unavailable"
+    },
+    "os": "26.3.1",
+    "transport": "coredevice",
+    "observedAt": "2026-12-05T05:18:38Z",
+    "firstFrameMarkers": [],
+    "presenterRoute": "unverified",
+    "surfaceRoute": "unverified",
+    "artifact": "",
+    "runProvenance": "blocked",
+    "command": "xcrun devicectl list devices --json-output <path>; xcrun xctrace list devices; security find-identity -v -p codesigning; xcrun devicectl device process launch --device 00008150-001E43AE2688401C --terminate-existing --console --timeout 30 <bundle-id>; after connectivity/signing are restored: moui build ios showcase --sdk iphoneos --mobile-config examples/showcase/moui.mobile.json; xcrun devicectl device install app --device 00008150-001E43AE2688401C artifacts/ios/showcase.app",
+    "reason": "xcrun devicectl and xctrace reported zc的iPhone as physical but offline/unavailable (CoreDevice tunnelState=unavailable, ddiServicesAvailable=false), and security find-identity -v -p codesigning reported 0 valid identities with no provisioning profiles. No device-platform app could be built, signed, installed, or launched, so no physical first frame or route was observed. The existing iPhone 17 simulator record above remains simulator-only and is not substituted for this boundary."
   }
 }

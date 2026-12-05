@@ -93,7 +93,7 @@ Chosen routes:
 | 2026-11-10 | Web packaging no longer depends on the repo-local script: the CLI fallback builds release wasm and emits a flat bundle with rewritten module paths. |
 | 2026-11-10 | Android release signing is env-driven and injected into the staged Gradle file; keystores never enter the repo. |
 | 2026-11-10 | W5 partial: the golden image suite is now a `pr` profile step, so deterministic Sun raster regressions block every PR. |
-| 2026-11-10 | iOS signing flags and codesign landed, and the physical-device evidence runbook is documented; `devicectl` probe support remains a follow-up. |
+| 2026-11-10 | iOS signing flags and codesign landed, and the physical-device evidence runbook is documented. `devicectl` probing and fail-closed inventory selection later landed; with no online Android device, an unavailable iPhone tunnel, and no signing identity, Android/iOS `physicalDevice.status=blocked` remains the truthful record. |
 | 2026-11-10 | W5/W8 partial: `moui test` wraps project test defaults, and a 30-minute create→test→inspect→package tutorial is in `docs/tutorials/30-minute-app.md`. |
 | 2026-11-10 | macOS notification/permission `PlatformChannel` slice landed; Web/Android remain blocked on `window` host imports/templates. |
 | 2026-11-10 | Web notification/permission slice landed via `wzzc-dev/window@0.5.4-0.2.8` (published) + `moui/backend/web/notifications`; Android template host-channel drain remains. |

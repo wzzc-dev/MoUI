@@ -113,8 +113,20 @@ moon test moui/backend/android --target native
 
 For a runtime claim, use a matching device or emulator and record first frame,
 input, surface detach/recreate, IME, clipboard, accessibility, and async-image
-observations. Keep `checks/platforms/android.json` at `partial` until that
-evidence verifies the actual presenter route.
+observations. Emulator evidence stays emulator-only; the separate physical
+record is described below.
+
+### Physical-device boundary (2026-12-05)
+
+`physicalDevice.status=blocked`, `deviceKind=unknown`, with no identity,
+first-frame marker, presenter/surface route, or artifact. `adb devices -l`
+printed only `List of devices attached` at 2026-12-05T05:18:36Z (rechecked
+05:22:31Z; `/opt/homebrew/bin/adb` 36.0.0). Prerequisites are USB debugging,
+host authorization, and a `device` state (not `offline`/`unauthorized`); then
+build, install, and run `moui verify android showcase --device <serial>
+--require-passed`. Explicit ids must exist in observed inventory, and the
+platform-provenance validator only accepts a complete physical record with
+`cpu-blit-anative-window`/`anative-window` routes.
 
 ## Matching-Emulator Evidence (2026-11-07)
 
@@ -139,24 +151,6 @@ deletions forwarded to the native `KeyboardText`/`KeyboardKey` channels) and
 `dispatchKeyEvent` routes named keys (Backspace/Delete/Enter/arrows). The
 evidence pass verified insert ("abc" at the caret), delete (Backspace), and
 submit (Enter -> "Last: Probe submit 1") through the runtime.
-
-Still pending for `committed`:
-
-- Clipboard write and read: the Host services page reports "Unavailable:
-  clipboard write is unavailable" and "Unavailable: clipboard read is
-  unavailable" — the window embedder's clipboard platform-channel service is
-  unwired in `wzzc-dev/window/android`.
-- Accessibility node publishing: the window embedder's a11y adaptation is
-  declared but uiautomator showed no text nodes from the MoUI surface.
-
-The earlier "root layout resize" suspicion was a misdiagnosis, resolved on
-2026-11-08 by measured card-border evidence: the resize chain works (the
-runtime rebuilds at 411x914 and the probe reports that viewport). The
-narrow-content appearance came from the Showcase platform `view_body`
-ignoring the shell's content width, so page columns fell back to their
-intrinsic width (~292 logical) instead of the 375-wide detail column.
-Fixed by pinning the matched page with `.frame(width=width)` (probe card
-border now 24..399 logical, full content width).
 
 ## Clipboard + accessibility evidence (2026-11-08) → `committed` promotion
 
@@ -210,6 +204,8 @@ complete matching-emulator runtime evidence for pixels, pointer, resize,
 viewport, keyboard/IME text, clipboard write/read, accessibility node
 publishing, surface lifecycle, and async image (`runtimeL3=passed`,
 `productClass=committed`). The presenter is the ANativeWindow CPU blit;
-a vulkan-direct GPU claim is the open renderer item. See
-`docs/platform-readiness-declaration.md` and `docs/window-hosted-moui.md`
+a vulkan-direct GPU claim is the open renderer item. Physical-device evidence
+remains blocked on this host and is recorded separately, never inferred from
+the emulator pass. See `docs/mobile-device-evidence.md`,
+`docs/platform-readiness-declaration.md`, and `docs/window-hosted-moui.md`
 for the evidence boundary.
