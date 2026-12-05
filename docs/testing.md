@@ -188,6 +188,15 @@ node scripts/validate-accessibility-foundation.mjs \
   --require-screen-reader
 ```
 
+Mobile screen-reader evidence is separate from native accessibility-tree evidence: `checks/accessibility-mobile-screen-reader.json` records platform, device kind, identity, OS/build, TalkBack/VoiceOver service, navigation, spoken output, prerequisites, and provenance; a semantics-node or provider publish belongs only in `semanticsEvidence`.
+```sh
+node scripts/validate-mobile-screen-reader-evidence.mjs
+node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed
+node --test scripts/test-mobile-screen-reader-evidence.mjs
+node scripts/record-mobile-screen-reader-evidence.mjs --help
+```
+`--require-passed` fails closed unless each platform has a passed physical session with actual navigation and spoken output, printing exact prerequisites; emulator/simulator records stay `physicalDeviceClaim=false`. The producer fills `observedAt`, `commit`, `producer`, and `host`, validates before writing, and snapshots under `artifacts/accessibility/mobile/<platform>/`.
+
 ### Linux RISC-V64 Experimental Route
 
 The RISC-V64 route is a non-blocking scheduled/manual architecture variant of

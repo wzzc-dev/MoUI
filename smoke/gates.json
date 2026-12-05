@@ -219,6 +219,39 @@
       ]
     },
     {
+      "id": "accessibility.mobile-screen-reader-evidence",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-device",
+      "purpose": "Require a passed physical TalkBack, iOS VoiceOver, or HarmonyOS screen-reader session for every committed mobile route; emulator/simulator semantics and accessibility-node trees never satisfy the gate.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-mobile-screen-reader-evidence.mjs",
+            "--require-passed"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "docs/mobile-device-evidence.md",
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/mobile/<platform>/"
+      ]
+    },
+    {
       "id": "accessibility.macos-ax-probe",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",
