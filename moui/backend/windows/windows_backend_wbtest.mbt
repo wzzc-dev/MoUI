@@ -90,7 +90,7 @@ test "windows host options carry optional scene resolver and smoke options stay 
 }
 
 ///|
-test "windows UIA actions preserve node generation and typed payload" {
+test "windows UIA actions use latest generation and typed payload" {
   let numeric = windows_decode_accessibility_action(
     b"{\"node_id\":\"42\",\"generation\":\"7\",\"kind\":\"set_numeric_value\",\"value\":\"37.5\"}",
   )
@@ -99,13 +99,12 @@ test "windows UIA actions preserve node generation and typed payload" {
       {
         target: ByNodeId(node_id),
         action: SetNumericValue(value),
-        precondition: Exact(generation),
+        precondition: Latest,
       },
     ) else {
     fail("expected decoded UIA numeric action")
   }
   inspect(node_id.to_wire(), content="42")
-  inspect(generation.to_wire(), content="7")
   inspect(value, content="37.5")
 
   let selection = windows_decode_accessibility_action(
