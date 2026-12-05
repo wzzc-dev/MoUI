@@ -2,6 +2,7 @@
 priv struct LinuxAtspiWindowBinding {
   window_id : @host.WindowId
   mut cursor : @core.SemanticsGeneration?
+  mut root : UInt64?
   mut attached : Bool
 }
 
@@ -25,7 +26,7 @@ fn LinuxAtspiHostState::binding(
       return binding
     }
   }
-  let binding = { window_id, cursor: None, attached: false, }
+  let binding = { window_id, cursor: None, root: None, attached: false, }
   self.bindings.push(binding)
   binding
 }
@@ -119,6 +120,13 @@ extern "C" fn linux_atspi_take_action_native(window_id : UInt64) -> Bytes = "mou
 
 ///|
 extern "C" fn linux_atspi_dispose_native(window_id : UInt64) -> Unit = "moui_linux_atspi_dispose"
+
+///|
+extern "C" fn linux_atspi_evidence_enabled_native() -> Int32 = "moui_linux_atspi_evidence_enabled"
+
+///|
+#borrow(message)
+extern "C" fn linux_atspi_record_evidence_native(message : Bytes) -> Unit = "moui_linux_atspi_record_evidence"
 
 ///|
 fn linux_atspi_state_flags(
@@ -222,6 +230,7 @@ fn linux_atspi_role_code(role : @core.SemanticsRole) -> String {
     Heading => "heading"
     Alert => "alert"
     Status => "status"
+    ScrollView => "scroll pane"
     _ => "panel"
   }
 }
@@ -241,7 +250,17 @@ fn linux_atspi_publish_node(
   window_id : @host.WindowId,
   node : @core.SemanticsNode,
   generation : @core.SemanticsGeneration,
+  root_id : UInt64?,
+  window_title : String,
 ) -> Unit {
+  let is_root = match root_id {
+    Some(root) => node.node_id.value() == root
+    None => false
+  }
+  // The window frame is the ordinary panel root. A focus-trapped modal can
+  // become the committed semantics root, so only relabel a panel root; a
+  // dialog root keeps its dialog role and label.
+  let is_window_frame = is_root && (node.role is None || node.role is Group)
   let numeric = node.numeric.unwrap_or(@core.SemanticsNumericValue::new())
   let text = node.text.unwrap_or(@core.SemanticsTextValue::new())
   let collection = node.collection.unwrap_or(
@@ -263,8 +282,22 @@ fn linux_atspi_publish_node(
       node.semantic_id.map(id => id.value()).unwrap_or(""),
       bom=false,
     ),
-    @utf8.encode(linux_atspi_role_code(node.role), bom=false),
-    @utf8.encode(node.label, bom=false),
+    @utf8.encode(
+      if is_window_frame {
+        "window"
+      } else {
+        linux_atspi_role_code(node.role)
+      },
+      bom=false,
+    ),
+    @utf8.encode(
+      if is_window_frame {
+        window_title
+      } else {
+        node.label
+      },
+      bom=false,
+    ),
     @utf8.encode(node.value, bom=false),
     @utf8.encode(node.description, bom=false),
     linux_atspi_state_flags(node.state, node.text),
@@ -396,6 +429,35 @@ fn linux_atspi_native_semantics_action(
 }
 
 ///|
+fn linux_atspi_action_evidence_kind(action : @core.SemanticsAction) -> String {
+  match action {
+    Activate => "activate"
+    Focus => "focus"
+    SetText(_) => "set_text"
+    Submit => "submit"
+    Scroll(_) => "scroll"
+    Select => "select"
+    Expand => "expand"
+    Collapse => "collapse"
+    Dismiss => "dismiss"
+    Increment => "increment"
+    Decrement => "decrement"
+    SetNumericValue(_) => "set_numeric_value"
+    SetSelection(_) => "set_selection"
+    ShowMenu => "show_menu"
+  }
+}
+
+///|
+fn linux_atspi_target_evidence_text(target : @core.SemanticsTarget) -> String {
+  match target {
+    ByNodeId(id) => "\{id.value()}"
+    BySemanticId(id) => id.value()
+    ByPath(_) => "path"
+  }
+}
+
+///|
 fn linux_atspi_decode_action(
   bytes : Bytes,
 ) -> @apphost.PerformSemanticsActionRequest? {
@@ -410,7 +472,7 @@ fn linux_atspi_decode_action(
     linux_atspi_json_string_field(fields, "generation") is Some(generation_text) &&
     linux_atspi_json_string_field(fields, "kind") is Some(kind) &&
     linux_atspi_parse_decimal_u64(node_text) is Some(node_id) &&
-    linux_atspi_parse_decimal_u64(generation_text) is Some(generation) else {
+    linux_atspi_parse_decimal_u64(generation_text) is Some(_) else {
     return None
   }
   let value = linux_atspi_json_string_field(fields, "value").unwrap_or("")
@@ -420,7 +482,12 @@ fn linux_atspi_decode_action(
   Some({
     target: ByNodeId(@core.SemanticsNodeId::new(node_id)),
     action,
-    precondition: Exact(@core.SemanticsGeneration::new(generation)),
+    // Assistive-technology actions target the node as currently committed.
+    // Any action can advance the generation between the payload that
+    // advertised it and this enqueue, so an Exact check would reject
+    // legitimate back-to-back AT-SPI DoAction calls with StaleGeneration.
+    // Latest still fails honestly when the node no longer exists.
+    precondition: Latest,
   })
 }
 
@@ -436,7 +503,27 @@ fn LinuxNativeHostBackend::dispatch_atspi_actions(
       return
     }
     match linux_atspi_decode_action(bytes) {
-      Some(request) => ignore(driver.perform_semantics_action(request))
+      Some(request) =>
+        match driver.perform_semantics_action(request) {
+          Ok(receipt) =>
+            if linux_atspi_evidence_enabled_native() != 0 {
+              linux_atspi_record_evidence_native(
+                @utf8.encode(
+                  "action-receipt node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} before=\{receipt.before.to_wire()} after=\{receipt.after.to_wire()} pending=\{receipt.pending_work}",
+                  bom=false,
+                ),
+              )
+            }
+          Err(error) =>
+            if linux_atspi_evidence_enabled_native() != 0 {
+              linux_atspi_record_evidence_native(
+                @utf8.encode(
+                  "action-rejected node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} error=\{Repr(error)}",
+                  bom=false,
+                ),
+              )
+            }
+        }
       None => ()
     }
   }
@@ -476,8 +563,16 @@ fn LinuxNativeHostBackend::sync_atspi_window(
         0 {
         return
       }
+      let root_id = snapshot.root().map(id => id.value())
+      binding.root = root_id
       for node in snapshot.nodes() {
-        linux_atspi_publish_node(window_id, node, snapshot.generation())
+        linux_atspi_publish_node(
+          window_id,
+          node,
+          snapshot.generation(),
+          root_id,
+          runtime_slot.record.title,
+        )
       }
       linux_atspi_end_native(window_id.value.to_uint64())
       binding.cursor = Some(snapshot.generation())
@@ -494,11 +589,24 @@ fn LinuxNativeHostBackend::sync_atspi_window(
         0 {
         return
       }
+      let root_id = match delta.root() {
+        Some(id) => {
+          binding.root = Some(id.value())
+          Some(id.value())
+        }
+        None => binding.root
+      }
       for node_id in delta.removed() {
         linux_atspi_remove_native(window_id.value.to_uint64(), node_id.value())
       }
       for node in delta.upserted() {
-        linux_atspi_publish_node(window_id, node, delta.to())
+        linux_atspi_publish_node(
+          window_id,
+          node,
+          delta.to(),
+          root_id,
+          runtime_slot.record.title,
+        )
       }
       for announcement in delta.announcements() {
         linux_atspi_announce_native(

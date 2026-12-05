@@ -165,7 +165,7 @@ pub fn LinuxHostAppOptions::new(scene_resolver? : @lifecycle.WindowSceneResolver
 pub struct LinuxHostSmokeOptions {
   // private fields
 }
-pub fn LinuxHostSmokeOptions::new(first_frame_smoke_auto_exit? : Bool) -> Self
+pub fn LinuxHostSmokeOptions::new(first_frame_smoke_auto_exit? : Bool, accessibility_probe_exit_ms? : Int32) -> Self
 
 type LinuxNativeHostBackend
 pub fn LinuxNativeHostBackend::about_to_wait(Self, @wzzc-dev/window/linux.ActiveEventLoop) -> Unit

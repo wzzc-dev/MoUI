@@ -101,6 +101,11 @@ pub struct LinuxHostAppOptions {
 ///|
 pub struct LinuxHostSmokeOptions {
   priv first_frame_smoke_auto_exit : Bool
+  /// Milliseconds after launch at which the host disposes its windows and
+  /// exits. Zero keeps the ordinary application lifetime; accessibility
+  /// evidence probes set a positive value so runtime lifecycle receipts come
+  /// from a clean shutdown instead of a signal kill.
+  priv accessibility_probe_exit_ms : Int32
 }
 
 ///|
@@ -140,6 +145,9 @@ struct LinuxNativeHostBackend {
     LinuxClientDecorationState,
   ]
   atspi_state : LinuxAtspiHostState
+  /// Absolute monotonic deadline used by matching-host accessibility probes.
+  /// `None` keeps the normal application lifetime.
+  mut accessibility_probe_exit_at_ms : Double?
   transparent_titlebar : Bool
   platform_attributes : @window_core.PlatformWindowAttributes
   window_controls : @services.WindowControlSource?
@@ -190,8 +198,9 @@ pub fn LinuxHostAppOptions::new(
 ///|
 pub fn LinuxHostSmokeOptions::new(
   first_frame_smoke_auto_exit~ : Bool = false,
+  accessibility_probe_exit_ms~ : Int32 = 0,
 ) -> LinuxHostSmokeOptions {
-  { first_frame_smoke_auto_exit, }
+  { first_frame_smoke_auto_exit, accessibility_probe_exit_ms, }
 }
 
 ///|

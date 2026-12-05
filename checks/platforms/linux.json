@@ -22,6 +22,45 @@
   "toolchainFloor": "Clang/GCC with Wayland and Vulkan",
   "actualPresenterRoute": "unverified",
   "actualSurfaceRoute": "unverified",
+  "nativeAccessibility": {
+    "status": "passed",
+    "evidenceLevel": "L2",
+    "client": "at-spi-client",
+    "capability": "Real AT-SPI tree query and action dispatch for showcase/accessibility-probe",
+    "command": "node scripts/record-linux-accessibility-evidence.mjs --require-passed",
+    "recordedOn": "2026-12-06",
+    "manifest": "artifacts/accessibility/linux/manifest.json",
+    "artifacts": [
+      "artifacts/accessibility/linux/manifest.json",
+      "artifacts/accessibility/linux/probe.json",
+      "artifacts/accessibility/linux/cleanup.json",
+      "artifacts/accessibility/linux/showcase.log",
+      "artifacts/accessibility/linux/build.log",
+      "artifacts/accessibility/linux/probe-run.log",
+      "artifacts/accessibility/linux/weston.log"
+    ],
+    "host": "ubunutu2404",
+    "os": "Ubuntu 24.04.3 LTS",
+    "kernel": "6.8.0-147-generic",
+    "architecture": "x86_64",
+    "prerequisites": {
+      "display": "Wayland compositor; evidence run uses Weston 13.0.0 headless-backend.so",
+      "accessibilityBus": "AT-SPI org.a11y.Bus inside an isolated dbus-run-session",
+      "client": "Direct GDBus AT-SPI 2.1 client with libatspi 2.52.0 installed for bus/tooling compatibility",
+      "desktop": "No physical desktop session required; host has no /dev/dri/renderD* node and the run stays on the raster route",
+      "gpu": "Not required or claimed for accessibility; Vulkan/GPU remains unverified"
+    },
+    "observed": "Manifest result=passed at L2 with all 12 canonical Probe IDs observed, all 14 required AT-SPI actions passing, a11y.dialog opened by the button action and dismissed, runtime generation receipts matched to each request, accessibility focus and polite/assertive live signals observed, clean window disposal, and probe/cleanup/app exit codes 0.",
+    "provenance": "The generated manifest records kind=matching-host, the tested commit, host/OS/architecture, the exact command, exit codes, and sha256 plus byte counts for the probe, cleanup, app-log, build, probe-run, and compositor artifacts; the validator re-hashes those artifacts and fails on host, commit, tree, action, focus, dialog, lifecycle, or provenance drift.",
+    "unverified": [
+      "physical-desktop-session",
+      "screen-reader-navigation",
+      "spoken-output",
+      "keyboard-focus-traversal",
+      "libatspi-action-cache",
+      "vulkan-gpu"
+    ]
+  },
   "evidenceProvenance": {
     "kind": "github-actions",
     "status": "failed",

@@ -114,7 +114,10 @@ async fn launch_linux_app_async_pump(
     window_requests~,
   )
   while !event_loop.exiting() {
-    match event_loop.pump_app_events(Some(0), app) {
+    // `None` runs one non-blocking message-loop turn, including AboutToWait.
+    // Some(0) skips AboutToWait, which starves GLib timers and AT-SPI D-Bus
+    // servicing while the host loop is otherwise idle.
+    match event_loop.pump_app_events(None, app) {
       Exit(_) => return ()
       Continue => ()
     }
@@ -163,6 +166,15 @@ fn create_linux_app(
       first_frame_smoke_auto_exit=smoke_options.first_frame_smoke_auto_exit,
     ),
     atspi_state: LinuxAtspiHostState::new(),
+    accessibility_probe_exit_at_ms: if smoke_options.accessibility_probe_exit_ms >
+      0 {
+      Some(
+        linux_monotonic_now_ms() +
+        smoke_options.accessibility_probe_exit_ms.to_double(),
+      )
+    } else {
+      None
+    },
     transparent_titlebar: options.transparent_titlebar,
     platform_attributes: options.platform_attributes,
     window_controls: options.window_controls,

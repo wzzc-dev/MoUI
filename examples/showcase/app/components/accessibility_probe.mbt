@@ -63,6 +63,7 @@ fn accessibility_probe(
           .semantics_state(modal=true)
           .focus_trap()
           .key("a11y.dialog")
+          .accessibility_label("Probe dialog")
           .semantic_id("a11y.dialog")
         } else {
           @views.empty()
@@ -75,6 +76,7 @@ fn accessibility_probe(
           on_toggle=Some(_id => ProbeAction),
           width=inner,
         )
+        .accessibility_label("Project tree")
         .semantics_collection(
           @core.SemanticsCollectionInfo::new(set_size=2, set_position=1),
         )
