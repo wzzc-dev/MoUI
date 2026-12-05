@@ -37,15 +37,16 @@
 - [x] Web exposes legal DOM/ARIA roles, relations, ranges, collections, modal,
   and live metadata through a real Chrome accessibility-tree smoke.
 - [x] macOS publishes real NSAccessibility objects and passes AX query/action
-  evidence for the Showcase Probe:
-  `node scripts/record-macos-accessibility-evidence.mjs --timeout-ms 45000
-  --require-passed` records `result=passed` with 199 committed AX nodes, all
-  11 probe identifiers, 18 native actions (press, dialog dismiss, checkbox,
-  slider increment/set_numeric_value, text-field focus/text/selection/submit,
-  tree/grid/select), three-phase keyboard focus, accessibility focus, and
+  evidence for the Showcase Probe; `record-macos-accessibility-evidence.mjs
+  --require-passed` records 201 AX nodes, all 12 canonical probe identifiers
+  (11 initial-tree plus dialog when open), and 18 native actions (press, dialog
+  dismiss, checkbox, slider, text field focus/text/selection/submit,
+  tree/grid/select) plus three-phase keyboard focus, accessibility focus, and
   announcements.
-- [ ] macOS VoiceOver navigation evidence (screen-reader session over the
-  probe; `unverifiedCapabilities` records `voiceover` pending).
+- [x] macOS VoiceOver navigation evidence: the owner-authorized 2026-12-05
+  session recorded all 11 navigable Probe controls with matching speech
+  captions and verified `a11y.separator` as structural native evidence; the
+  passed manifest stays under gitignored `artifacts/`, separate from AX L2.
 - [x] Windows and Linux remain `native_accessibility_available=false` until
   real UIA/AT-SPI client evidence exists.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
@@ -53,50 +54,23 @@
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
   matching screen-reader hosts; generated evidence stays under `artifacts/`.
 
+Historical macOS fixes (2026-11-07): explicit `Option` JSON serialization,
+`Latest` AX action dispatch, causal request/receipt pairing, and a resolved
+zero-window display-session gap.
 
-### macOS diagnosis (2026-11-07 session)
+### macOS VoiceOver L3 boundary (2026-12-05)
 
-- The native layer publishes a healthy remote AX tree: a manual `AXUIElement`
-  walk of the Showcase window listed 97 elements with correct roles
-  (AXButton/AXStaticText/AXTextField/AXScrollArea/AXGroup/AXCheckBox/AXSlider/
-  AXOutline/AXGrid) and a full parent/child hierarchy.
-- The probe still failed because `moui_macos_accessibility_sync` serialized
-  every `Option`-typed node field through the derived `Option[T] : ToJson`
-  shape, which wraps `Some(v)` as a one-element JSON array (`[v]`). The native
-  bridge reads scalars/dictionaries, so `semantic_id` arrived empty for all 97
-  nodes and every element fell back to the `moui.ax.<node_id>` identifier —
-  the probe's `a11y.*` identifier contract could never match.
-- Fix: `macos_semantics_node_json` now serializes `semantic_id`, `level`,
-  `numeric`, `text`, `collection`, and `focus_order` explicitly (scalar or
-  object or null), matching the native reader expectations. Unit coverage:
-  `moui/backend/macos/macos_accessibility_payload_wbtest.mbt`; route
-  regression: `examples/showcase/initial_section_probe_wbtest.mbt` proves
-  `initial_section_code=2` lands on the probe route.
-- End-to-end AX evidence recording is currently blocked by the local machine's
-  display session (freshly launched apps — including Calculator via
-  LaunchServices — report 0 windows through System Events, so no AX tree is
-  reachable). Re-run `node scripts/record-macos-accessibility-evidence.mjs`
-  on a host with a live display session; VoiceOver navigation evidence stays
-  open.
-- Status 2026-11-07 (evidence session): after the user reconnected the
-  remote display, the recorder passed end to end. Two more real defects were
-  fixed on the way:
-  1. The bridge dispatched AX actions with an `Exact(element generation)`
-     precondition, but back-to-back actions commit semantics in between, so
-     the captured generation went stale and the runtime rejected the action
-     (`StaleGeneration(3 vs 4)`); AX actions now dispatch with `Latest`.
-  2. The recorder's request/receipt pairing required
-     `receipt.before === request.generation`, which only held under the old
-     Exact behavior; it now checks the causal contract
-     (`receipt.before >= request.generation`, same node and kind).
-  Earlier status (display down): 82 probes from 03:54 to 10:07 all reported
-  `Calculator windows=0` via System Events; a control experiment confirmed
-  the blocker was environmental, not the code changes. The serializer fix
-  and its unit/route regression tests are committed; resume by re-running
-  `node scripts/record-macos-accessibility-evidence.mjs --timeout-ms 45000`
-  once any freshly launched app reports a nonzero window count, then check
-  the acceptance box above only with the recorder's `--require-passed`
-  evidence (matching-host provenance).
+The L2 AX record remains separate and cannot satisfy L3; before authorization,
+the producer truthfully recorded `result=blocked` because VoiceOver was not
+running. At head `352b2c2cb`, owner-authorized operator `zc` ran VoiceOver 10
+build `993` (PID `75332`) on `zcdeMac-mini.local` (macOS 26.3 build `25D125`,
+arm64). The assisted session recorded all 11 navigable Probe controls with
+matching captions and confirmed `a11y.separator` as `AXSplitter` with label
+`Probe separator`, outside linear navigation. The validator passed; transcript,
+status snapshots, caption screenshots, and L2 reference are hash-checked under
+gitignored `artifacts/`, covering only these observations, not all states,
+menu/dialog parity, or future releases. Reproduction is in the runbook.
+
 ## Agent work protocol
 
 Work ownership and dependency order are canonical in
@@ -139,3 +113,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-08-12 | Extended embedded, Web, macOS, Windows, and Linux wire payloads with numeric/text/collection/relations/live/announcement data and independent semantic browsing focus. Added live announcements for newly inserted nodes, UIA action gating, and host-loop synchronization of existing contrast/reduced-motion/text-scale Environment settings where the platform exposes them. |
 | 2026-08-13 | Added Windows TextScaleFactor and Linux GNOME `gsettings`/environment-backed contrast, reduced-motion, and text-scale synchronization. macOS remains limited to settings with a stable AppKit API; unsupported text-scale sources preserve the existing Environment value. |
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
+| 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. After owner authorization, a real matching-host VoiceOver 10 session passed L3 with all 11 navigable Probe controls, OCR-verified speech captions, structural separator evidence, and hash-checked provenance; AX L2 remains separately recorded and unmodified. |

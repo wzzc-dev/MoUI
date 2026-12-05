@@ -179,13 +179,21 @@ AX tree by stable `a11y.*` identifiers, performs actions, and matches each
 native action to the bridge request and exact-generation runtime receipt. It
 also observes `AXAnnouncementRequested` without moving focus. Missing TCC
 permission or incomplete evidence produces a failed manifest under
-`artifacts/accessibility/macos/`; it never promotes capability. VoiceOver L3
-remains the separate release gate:
+`artifacts/accessibility/macos/`; it never promotes capability.
+
+VoiceOver L3 is a separate matching-host gate. The manual producer observes an
+already-running process without launching VoiceOver or sending shortcuts; the
+assisted producer sends ordinary `VO` shortcuts only after owner authorization
+and OCRs VoiceOver's own captions. On 2026-12-05 operator `zc` recorded all 11
+navigable Probe controls with matching captions at head `352b2c2cb`, plus
+`a11y.separator` structural evidence; the validator passed. Blocked evidence
+keeps `result=blocked` and fails `--require-screen-reader`; CI cannot capture it.
+The path and gate are in `scripts/macos-voiceover-evidence.md`.
 
 ```sh
-node scripts/validate-accessibility-foundation.mjs \
-  --evidence artifacts/accessibility/macos/manifest.json \
-  --require-screen-reader
+node scripts/record-macos-voiceover-evidence.mjs --status
+node scripts/record-macos-voiceover-evidence.mjs --write-blocked
+node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
 ### Linux RISC-V64 Experimental Route

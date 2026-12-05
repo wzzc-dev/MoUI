@@ -254,6 +254,44 @@
       ]
     },
     {
+      "id": "accessibility.macos-voiceover-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate an owner-authorized matching-host macOS VoiceOver transcript as L3 evidence; blocked or L2-only manifests fail closed and never promote capability.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-accessibility-foundation.mjs",
+            "--evidence",
+            "artifacts/accessibility/macos/voiceover-full/manifest.json",
+            "--require-screen-reader"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "scripts/macos-voiceover-evidence.md",
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/macos/voiceover-full/manifest.json",
+        "artifacts/accessibility/macos/voiceover-full/session.json",
+        "artifacts/accessibility/macos/voiceover-full/status-start.json",
+        "artifacts/accessibility/macos/voiceover-full/status-end.json"
+      ]
+    },
+    {
       "id": "accessibility.web-chrome-ax-probe",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",

@@ -78,6 +78,9 @@ test "accessibility probe publishes contracts and modal lifecycle" {
   }
   assert_true(text.editable)
   assert_true(textfield.actions.contains(SetSelection))
+  let separator = require_probe_node(snapshot, "a11y.separator")
+  assert_eq(separator.role, Separator)
+  assert_eq(separator.label, "Probe separator")
 
   let after_toggle = match
     runtime.perform_semantics_action({
