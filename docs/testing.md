@@ -887,10 +887,13 @@ moui run android showcase \
 moui verify android showcase --device <adb-serial> --require-passed
 ```
 
-Use the equivalent `ios` or `harmonyos` commands for those targets. A passed
-claim requires observed presentation, input, surface detach/recreate, IME,
-clipboard, accessibility, and async-image behavior. GPU seven-gate quality
-claims remain separate from runtime readiness.
+Use the equivalent `ios` or `harmonyos` commands for those targets.
+`moui verify ios` dispatches `simctl` versus `devicectl` from observed
+inventory; explicit ids must exist, offline-only inventories fail closed, and
+`node scripts/validate-platform-provenance.mjs` requires a complete physical
+record for `passed`. A passed claim requires observed presentation, input,
+surface detach/recreate, IME, clipboard, accessibility, async image, and
+separate physical routes; GPU seven-gate quality claims remain separate.
 
 The VM facade always runs host-sim first. Enable only one optional device leg:
 

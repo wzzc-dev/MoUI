@@ -291,7 +291,18 @@ pub fn resolve_target_device(
 ) -> Result[Device, String] {
   match options.device {
     Some(id) =>
-      Ok({ platform, id, name: id, state: "selected", kind: "unknown", })
+      Ok({
+        platform,
+        id,
+        name: id,
+        state: "selected",
+        kind: "unknown",
+        os_version: "unknown",
+        model: "unknown",
+        serial: "unknown",
+        transport: "unknown",
+        discovery: "explicit --device",
+      })
     None => {
       let devices = list_all_devices(host)
       let matching : Array[Device] = []
@@ -313,26 +324,31 @@ pub fn resolve_target_device(
 }
 
 ///|
-/// Detect whether an iOS device id corresponds to a simulator. iOS simulator
+/// Detect whether an iOS device id has the simulator UUID shape. This is a
+/// fallback for older callers only; resolved device inventory classifies
+/// simulator versus physical devices from `simctl`/`devicectl`. Simulator
 /// UDIDs are UUIDs in the `8-4-4-4-12` hex format (e.g.
-/// `33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C`); physical device UDIDs are 25 or
-/// 40 hex chars without dashes. Used by `moui run` to auto-select
-/// `iphonesimulator` vs `iphoneos` when the user did not pass `--sdk` or set
-/// `moui config ios.sdk`. Returns `true` iff the id contains at least one
-/// `-`, contains at least one hex char, and matches the UUID character class.
+/// `33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C`); Apple physical-device UDIDs have
+/// two groups (for example `00008150-001E43AE2688401C`).
 pub fn is_ios_simulator_udid(id : String) -> Bool {
-  if !id.contains("-") {
+  let groups = id.split("-").to_array()
+  let expected = [8, 4, 4, 4, 12]
+  if groups.length() != expected.length() {
     return false
   }
-  let mut has_hex = false
-  for ch in id {
-    if is_hex_char(ch) {
-      has_hex = true
-    } else if ch != '-' {
+  let mut index = 0
+  for group in groups {
+    if group.length() != expected[index] {
       return false
     }
+    for ch in group {
+      if !is_hex_char(ch) {
+        return false
+      }
+    }
+    index += 1
   }
-  has_hex
+  true
 }
 
 ///|
@@ -346,12 +362,17 @@ pub fn is_hex_char(ch : Char) -> Bool {
 
 ///|
 /// Resolve the iOS SDK to use for `moui run`. When the target device is a
-/// simulator (UUID-format UDID), return `iphonesimulator`. Otherwise return
-/// `None` so `build_command.mbt` falls back to its default (`iphoneos`) or
-/// the user's `moui config ios.sdk` setting. Returns `None` for non-iOS
-/// platforms so `build_options_from_run_options` doesn't override anything.
+/// simulator (inventory kind `emulator`), return `iphonesimulator`. Otherwise
+/// return `None` so `build_command.mbt` falls back to its default (`iphoneos`)
+/// or the user's `moui config ios.sdk` setting. The UDID shape is not used to
+/// promote a physical device to simulator; it is only a legacy fallback for
+/// an explicit `--device` whose kind was not resolved from inventory.
 pub fn resolve_ios_sdk_override(platform : String, device : Device) -> String? {
-  if platform == "ios" && is_ios_simulator_udid(device.id) {
+  if platform == "ios" &&
+    (
+      device.kind == "emulator" ||
+      (device.kind == "unknown" && is_ios_simulator_udid(device.id))
+    ) {
     Some("iphonesimulator")
   } else {
     None
@@ -863,6 +884,7 @@ pub fn run_run(
         result,
         fallback_skia,
         provenance,
+        device~,
       )
       let manifest_path = join_path(
         join_path(build_dir, app.id),

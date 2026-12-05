@@ -130,3 +130,83 @@ test("owner mismatch with portfolio governance fails", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /portfolio governance owner/);
 });
+
+const withPassedPhysicalIos = root => {
+  const path = "checks/platforms/ios.json";
+  const ios = readJson(root, path);
+  ios.physicalDevice = {
+    status: "passed",
+    deviceKind: "physical",
+    deviceIdentity: {
+      id: "00008150-001E43AE2688401C",
+      name: "zc的iPhone",
+      model: "iPhone Air (iPhone18,4)",
+      serial: "DN7XGTDWMH",
+      state: "connected",
+    },
+    os: "26.3.1",
+    transport: "coredevice",
+    observedAt: "2026-12-05T05:18:38Z",
+    firstFrameMarkers: ["stability:first_frame=ok"],
+    presenterRoute: "cpu-blit-calayer",
+    surfaceRoute: "calayer",
+    artifact: "artifacts/ios/physical-device-evidence/",
+    runProvenance: "local devicectl run recorded by the platform evidence harness",
+    command:
+      "xcrun devicectl device process launch --device 00008150-001E43AE2688401C --terminate-existing --console --timeout 30 <bundle-id>",
+    reason:
+      "A physical iPhone run produced a passed first-frame marker and verified presenter and surface routes.",
+  };
+  writeJson(root, path, ios);
+  return { root, ios, path };
+};
+
+test("a passed physical-device record accepts real online physical evidence", () => {
+  const { root } = withPassedPhysicalIos(makeFixture());
+  const result = runValidator(root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /platform provenance: ok/);
+});
+
+test("emulator evidence cannot satisfy a passed physical-device field", () => {
+  const { root, ios, path } = withPassedPhysicalIos(makeFixture());
+  ios.physicalDevice.deviceKind = "emulator";
+  ios.physicalDevice.deviceIdentity.id = "33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C";
+  ios.physicalDevice.deviceIdentity.state = "booted";
+  writeJson(root, path, ios);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /deviceKind=physical/);
+  assert.match(result.stderr, /cannot satisfy the physical-device boundary/);
+});
+
+test("offline physical-device evidence cannot be marked passed", () => {
+  const { root, ios, path } = withPassedPhysicalIos(makeFixture());
+  ios.physicalDevice.deviceIdentity.state = "unavailable";
+  writeJson(root, path, ios);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /state must be online/);
+});
+
+test("passed physical-device evidence requires a passed first-frame marker", () => {
+  const { root, ios, path } = withPassedPhysicalIos(makeFixture());
+  ios.physicalDevice.firstFrameMarkers = [];
+  writeJson(root, path, ios);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /stability:first_frame/);
+});
+
+test("blocked physical-device evidence requires a command and actionable reason", () => {
+  const root = makeFixture();
+  const path = "checks/platforms/ios.json";
+  const ios = readJson(root, path);
+  ios.physicalDevice.command = "";
+  ios.physicalDevice.reason = "unknown";
+  writeJson(root, path, ios);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /physicalDevice\.command must not be empty/);
+  assert.match(result.stderr, /reason must explain/);
+});

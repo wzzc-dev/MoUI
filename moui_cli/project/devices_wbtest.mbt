@@ -84,6 +84,112 @@ test "test_parse_simctl_list_basic" {
   inspect(devices[1].state, content="Booted")
   inspect(devices[1].name, content="iPhone 15 Pro")
   inspect(devices[2].name, content="iPhone SE (3rd generation)")
+  inspect(devices[0].os_version, content="17.0")
+  inspect(devices[2].os_version, content="16.0")
+  inspect(devices[1].transport, content="simctl")
+}
+
+///|
+test "test_parse_devicectl_devices_json_preserves_unavailable_physical" {
+  let sample =
+    #|{
+    #|  "info": { "outcome": "success" },
+    #|  "result": {
+    #|    "devices": [
+    #|      {
+    #|        "hardwareProperties": {
+    #|          "reality": "physical",
+    #|          "udid": "00008150-001E43AE2688401C",
+    #|          "marketingName": "iPhone Air",
+    #|          "productType": "iPhone18,4",
+    #|          "serialNumber": "DN7XGTDWMH"
+    #|        },
+    #|        "deviceProperties": {
+    #|          "name": "zc的iPhone",
+    #|          "osVersionNumber": "26.3.1"
+    #|        },
+    #|        "connectionProperties": {
+    #|          "tunnelState": "unavailable"
+    #|        }
+    #|      }
+    #|    ]
+    #|  }
+    #|}
+  match parse_devicectl_devices_json(sample) {
+    Ok(devices) => {
+      inspect(devices.length(), content="1")
+      inspect(devices[0].platform, content="ios")
+      inspect(devices[0].id, content="00008150-001E43AE2688401C")
+      inspect(devices[0].name, content="zc的iPhone")
+      inspect(devices[0].state, content="unavailable")
+      inspect(devices[0].kind, content="physical")
+      inspect(devices[0].os_version, content="26.3.1")
+      inspect(devices[0].model, content="iPhone Air")
+      inspect(devices[0].serial, content="DN7XGTDWMH")
+      inspect(devices[0].transport, content="coredevice")
+      assert_false(device_is_online(devices[0]))
+    }
+    Err(message) => fail("expected physical device, got: " + message)
+  }
+}
+
+///|
+test "test_parse_devicectl_devices_json_filters_non_physical_and_missing_udid" {
+  let sample =
+    #|{
+    #|  "info": { "outcome": "success" },
+    #|  "result": {
+    #|    "devices": [
+    #|      {
+    #|        "hardwareProperties": {
+    #|          "reality": "physical",
+    #|          "udid": "00008150-001E43AE2688401C"
+    #|        },
+    #|        "connectionProperties": { "tunnelState": "connected" }
+    #|      },
+    #|      {
+    #|        "hardwareProperties": {
+    #|          "reality": "simulator",
+    #|          "udid": "33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C"
+    #|        }
+    #|      },
+    #|      {
+    #|        "hardwareProperties": {
+    #|          "reality": "physical",
+    #|          "marketingName": "Missing UDID"
+    #|        }
+    #|      }
+    #|    ]
+    #|  }
+    #|}
+  match parse_devicectl_devices_json(sample) {
+    Ok(devices) => {
+      inspect(devices.length(), content="1")
+      inspect(devices[0].id, content="00008150-001E43AE2688401C")
+      inspect(devices[0].state, content="connected")
+      assert_true(device_is_online(devices[0]))
+    }
+    Err(message) => fail("expected one physical device, got: " + message)
+  }
+}
+
+///|
+test "test_parse_devicectl_devices_json_rejects_malformed_or_failed_lists" {
+  match parse_devicectl_devices_json("{") {
+    Ok(_) => fail("expected malformed JSON to fail")
+    Err(message) => assert_true(message.contains("not valid JSON"))
+  }
+  match parse_devicectl_devices_json("{\"result\":{\"devices\":[]}}") {
+    Ok(_) => fail("expected missing info to fail")
+    Err(message) => assert_true(message.contains("missing info"))
+  }
+  match
+    parse_devicectl_devices_json(
+      "{\"info\":{\"outcome\":\"failed\"},\"result\":{\"devices\":[]}}",
+    ) {
+    Ok(_) => fail("expected failed outcome to fail")
+    Err(message) => assert_true(message.contains("outcome is failed"))
+  }
 }
 
 ///|

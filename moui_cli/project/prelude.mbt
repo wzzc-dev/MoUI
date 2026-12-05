@@ -25,6 +25,7 @@ using @rt {
   path_is_dir,
   path_is_file,
   path_is_nonempty_file,
+  process_capture_path,
   process_exec_argv,
   project_search_roots,
   remove_tree,

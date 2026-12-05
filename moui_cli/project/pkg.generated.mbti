@@ -60,6 +60,8 @@ pub fn desktop_host_devices(String, @scaffold_plan.HostPlatform) -> Array[Device
 
 pub fn detected_version(String, String) -> Array[Int32]?
 
+pub fn device_is_online(Device) -> Bool
+
 pub fn devices_usage() -> String
 
 pub fn doctor_check(String, DoctorStatus, Bool, String, detail? : String, remediation? : String) -> DoctorCheck
@@ -136,6 +138,8 @@ pub fn list_harmonyos_devices(@scaffold_plan.HostPlatform) -> Result[Array[Devic
 
 pub fn list_ios_devices(@scaffold_plan.HostPlatform) -> Result[Array[Device], String]
 
+pub fn list_ios_physical_devices(@scaffold_plan.HostPlatform) -> Result[Array[Device], String]
+
 pub fn merge_mobile_config_for_platforms(String?, @scaffold_plan.ProjectOptions) -> Result[String, String]
 
 pub fn merge_platform_lists(Array[String], Array[String]) -> Result[(Array[String], Array[String]), String]
@@ -192,6 +196,8 @@ pub fn parse_adb_devices(String) -> Array[Device]
 
 pub fn parse_add_platform_args(Array[String], String) -> Result[ParsedAddPlatform, String]
 
+pub fn parse_devicectl_devices_json(String) -> Result[Array[Device], String]
+
 pub fn parse_devices_args(Array[String]) -> Result[ParsedDevices, String]
 
 pub fn parse_doctor_args(Array[String], String) -> Result[ParsedDoctor, String]
@@ -235,6 +241,8 @@ pub fn probe_android(Device, String, String, @scaffold_plan.HostPlatform, Int32)
 pub fn probe_harmonyos(Device, String, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
 
 pub fn probe_ios(Device, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
+
+pub fn probe_ios_physical(Device, String, @scaffold_plan.HostPlatform, Int32) -> ProbeResult
 
 pub fn probe_java_floor(String) -> Result[String, String]
 
@@ -306,7 +314,7 @@ pub fn validate_cli_config(CliConfig) -> Result[Unit, String]
 
 pub fn validate_generated_project(String) -> Result[Unit, String]
 
-pub fn verify_manifest_to_json(String, String, String, String, ProbeResult, Bool?, String) -> @json.Json
+pub fn verify_manifest_to_json(String, String, String, String, ProbeResult, Bool?, String, device? : Device) -> @json.Json
 
 pub fn verify_status_from_probe(ProbeResult) -> String
 
@@ -365,6 +373,11 @@ pub(all) struct Device {
   name : String
   state : String
   kind : String
+  os_version : String
+  model : String
+  serial : String
+  transport : String
+  discovery : String
 }
 
 pub(all) struct DoctorCheck {

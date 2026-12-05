@@ -6,6 +6,27 @@
 // with hardware attached.
 
 ///|
+fn test_verify_device(
+  platform : String,
+  id : String,
+  state : String,
+  kind : String,
+) -> Device {
+  {
+    platform,
+    id,
+    name: id,
+    state,
+    kind,
+    os_version: "test-os",
+    model: "test-model",
+    serial: id,
+    transport: "test",
+    discovery: "test fixture",
+  }
+}
+
+///|
 test "test_parse_verify_args_basic" {
   let parsed = parse_verify_args(
     ["android", "showcase"],
@@ -197,6 +218,125 @@ test "test_verify_manifest_reports_unknown_provenance_without_false_claim" {
 }
 
 ///|
+test "test_verify_manifest_marks_simulator_as_unverified_physical" {
+  let probe : ProbeResult = {
+    ok: true,
+    observations: [
+      { kind: "stability", name: "first_frame", value: "ok", passed: true, },
+    ],
+  }
+  let device = test_verify_device("ios", "simulator", "Booted", "emulator")
+  let json = verify_manifest_to_json(
+    "ios",
+    "demo",
+    "/tmp/demo.app",
+    "passed",
+    probe,
+    Some(false),
+    "build-manifest",
+    device~,
+  )
+  let text = json.stringify(indent=2)
+  assert_true(text.contains("\"physicalDevice\""))
+  assert_true(text.contains("\"status\": \"unverified\""))
+  assert_true(
+    text.contains(
+      "simulator/emulator evidence does not satisfy physical-device evidence",
+    ),
+  )
+}
+
+///|
+test "test_verify_manifest_blocks_offline_physical_device" {
+  let probe : ProbeResult = {
+    ok: false,
+    observations: [
+      {
+        kind: "stability",
+        name: "first_frame",
+        value: "unobserved",
+        passed: false,
+      },
+    ],
+  }
+  let device = test_verify_device(
+    "ios", "00008150-001E43AE2688401C", "unavailable", "physical",
+  )
+  let json = verify_manifest_to_json(
+    "ios",
+    "demo",
+    "/tmp/demo.app",
+    "failed",
+    probe,
+    Some(false),
+    "build-manifest",
+    device~,
+  )
+  let text = json.stringify(indent=2)
+  assert_true(text.contains("\"status\": \"blocked\""))
+  assert_true(text.contains("transport is not online"))
+  assert_true(text.contains("\"firstFrameMarkers\": []"))
+}
+
+///|
+test "test_verify_manifest_requires_passed_first_frame_for_physical" {
+  let without_marker : ProbeResult = { ok: true, observations: [], }
+  let device = test_verify_device(
+    "ios", "00008150-001E43AE2688401C", "connected", "physical",
+  )
+  let json = verify_manifest_to_json(
+    "ios",
+    "demo",
+    "/tmp/demo.app",
+    "passed",
+    without_marker,
+    Some(false),
+    "build-manifest",
+    device~,
+  )
+  let text = json.stringify(indent=2)
+  assert_true(text.contains("no passed first-frame marker"))
+  assert_true(text.contains("\"firstFrameMarkers\": []"))
+}
+
+///|
+test "test_verify_manifest_keeps_physical_status_unverified_without_routes" {
+  let probe : ProbeResult = {
+    ok: true,
+    observations: [
+      { kind: "stability", name: "first_frame", value: "ok", passed: true, },
+    ],
+  }
+  let device = test_verify_device(
+    "ios", "00008150-001E43AE2688401C", "connected", "physical",
+  )
+  let json = verify_manifest_to_json(
+    "ios",
+    "demo",
+    "/tmp/demo.app",
+    "passed",
+    probe,
+    Some(false),
+    "build-manifest",
+    device~,
+  )
+  let text = json.stringify(indent=2)
+  assert_true(text.contains("stability:first_frame=ok"))
+  assert_true(text.contains("\"status\": \"unverified\""))
+  assert_true(text.contains("\"runtimeProbeStatus\": \"passed\""))
+  assert_true(
+    text.contains(
+      "presenter/surface routes are not asserted by this manifest, so physical-device evidence remains unverified",
+    ),
+  )
+  assert_true(text.contains("\"presenterRoute\": \"unverified\""))
+  assert_true(text.contains("\"surfaceRoute\": \"unverified\""))
+  assert_true(text.contains("devicectl device process launch"))
+  assert_true(text.contains("\"os\": \"test-os\""))
+  assert_true(text.contains("\"transport\": \"test\""))
+}
+
+///|
 test "test_find_verify_artifact_returns_platform_suffix" {
   inspect(
     find_verify_artifact("android", "/tmp/build", "demo"),
@@ -239,11 +379,123 @@ test "test_resolve_verify_device_uses_supplied_id" {
     output_path: None,
     require_passed: false,
   }
-  match resolve_verify_device(options, "android", detect_host_platform()) {
+  let devices : Array[Device] = [
+    test_verify_device("android", "emulator-5554", "device", "emulator"),
+  ]
+  match select_verify_device(options, "android", devices) {
     Ok(device) => {
       inspect(device.id, content="emulator-5554")
       inspect(device.platform, content="android")
     }
     Err(message) => fail("expected device, got: " + message)
+  }
+}
+
+///|
+test "test_select_verify_device_accepts_offline_explicit_physical" {
+  let options : VerifyOptions = {
+    device: Some("00008150-001E43AE2688401C"),
+    build_dir: None,
+    output_path: None,
+    require_passed: false,
+  }
+  let devices : Array[Device] = [
+    test_verify_device(
+      "ios", "00008150-001E43AE2688401C", "unavailable", "physical",
+    ),
+    test_verify_device(
+      "ios", "33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C", "Booted", "emulator",
+    ),
+  ]
+  match select_verify_device(options, "ios", devices) {
+    Ok(device) => {
+      inspect(device.id, content="00008150-001E43AE2688401C")
+      inspect(device.state, content="unavailable")
+      inspect(device.kind, content="physical")
+    }
+    Err(message) => fail("expected explicit offline device, got: " + message)
+  }
+}
+
+///|
+test "test_select_verify_device_rejects_unknown_explicit_id" {
+  let options : VerifyOptions = {
+    device: Some("not-observed"),
+    build_dir: None,
+    output_path: None,
+    require_passed: false,
+  }
+  let devices : Array[Device] = [
+    test_verify_device(
+      "ios", "00008150-001E43AE2688401C", "unavailable", "physical",
+    ),
+  ]
+  match select_verify_device(options, "ios", devices) {
+    Ok(_) => fail("expected missing explicit device to fail closed")
+    Err(message) => {
+      assert_true(message.contains("matching `not-observed`"))
+      assert_true(message.contains("unavailable(physical)"))
+    }
+  }
+}
+
+///|
+test "test_select_verify_device_prefers_online_physical" {
+  let options : VerifyOptions = {
+    device: None,
+    build_dir: None,
+    output_path: None,
+    require_passed: false,
+  }
+  let devices : Array[Device] = [
+    test_verify_device("ios", "simulator", "Booted", "emulator"),
+    test_verify_device("ios", "physical", "connected", "physical"),
+  ]
+  match select_verify_device(options, "ios", devices) {
+    Ok(device) => inspect(device.id, content="physical")
+    Err(message) => fail("expected online physical device, got: " + message)
+  }
+}
+
+///|
+test "test_select_verify_device_uses_online_simulator_when_physical_offline" {
+  let options : VerifyOptions = {
+    device: None,
+    build_dir: None,
+    output_path: None,
+    require_passed: false,
+  }
+  let devices : Array[Device] = [
+    test_verify_device(
+      "ios", "00008150-001E43AE2688401C", "unavailable", "physical",
+    ),
+    test_verify_device("ios", "simulator", "Booted", "emulator"),
+  ]
+  match select_verify_device(options, "ios", devices) {
+    Ok(device) => inspect(device.id, content="simulator")
+    Err(message) => fail("expected online simulator, got: " + message)
+  }
+}
+
+///|
+test "test_select_verify_device_offline_only_fails_closed" {
+  let options : VerifyOptions = {
+    device: None,
+    build_dir: None,
+    output_path: None,
+    require_passed: false,
+  }
+  let devices : Array[Device] = [
+    test_verify_device(
+      "ios", "00008150-001E43AE2688401C", "unavailable", "physical",
+    ),
+  ]
+  match select_verify_device(options, "ios", devices) {
+    Ok(_) => fail("expected offline-only inventory to fail closed")
+    Err(message) => {
+      assert_true(message.contains("no online ios device"))
+      assert_true(message.contains("unavailable(physical)"))
+      assert_true(message.contains("connect/trust a physical device"))
+    }
   }
 }
