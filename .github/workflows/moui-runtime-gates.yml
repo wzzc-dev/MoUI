@@ -197,6 +197,7 @@ jobs:
             echo "| macOS real Skia | ${{ needs['macos-real-skia'].result }} |"
             echo "| TUI real-PTY interaction | ${{ needs['tui-pty-smoke'].result }} |"
             echo ""
+            echo "Web runtime presentation observes Chrome only; non-Chrome families are recorded separately in \`checks/web-browser-support.json\`."
             echo "Portable gates run on ubuntu-24.04 so a macOS runner shortage cannot cancel them."
             echo "The host-sim gate stays on macOS because the iOS backend stubs require an Apple ObjC++ toolchain."
             echo ""

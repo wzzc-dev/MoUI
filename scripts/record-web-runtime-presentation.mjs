@@ -11,6 +11,11 @@ import {
 } from "./lib/web-runtime-cdp.mjs";
 import { writeJsonManifest, validateWebRuntimeManifest } from "./lib/web-runtime-manifest.mjs";
 import { decodePng8 } from "./lib/png-rgba.mjs";
+import {
+  inferBrowserIdentity,
+  observedPresenterRoute,
+  splitBrowserProduct,
+} from "./lib/web-browser-identity.mjs";
 
 const usage = () => {
   console.error(
@@ -129,7 +134,7 @@ const failedPlatformObservations = () => ({
 });
 
 const observationBoundary =
-  "Browser-local WebGPU, wasm app startup, canvas sizing, resize/input event-bridge, target close, Showcase transform-scene pixel markers, and screenshot observations for the named browser session; this does not claim cross-browser compatibility, deterministic pixels beyond the recorded marker thresholds, or native platform runtime behavior.";
+  "Browser-local WebGPU, wasm app startup, canvas sizing, resize/input event-bridge, target close, Showcase transform-scene pixel markers, and screenshot observations for the named browser family and session; this does not claim cross-browser compatibility, deterministic pixels beyond the recorded marker thresholds, or native platform runtime behavior.";
 
 const emptyTransformPixelMarkers = required => ({
   required,
@@ -281,9 +286,13 @@ const writePreflightFailureManifest = error => {
     overallStatus: "failed",
     observationBoundary,
     browser: {
+      family: "unknown",
+      engine: "unknown",
       product: "unavailable",
+      version: "unavailable",
       userAgent: "unavailable",
       protocolVersion: "unavailable",
+      presenterRoute: "unavailable",
     },
     platformObservations: failedPlatformObservations(),
     targets: targetResults,
@@ -646,6 +655,9 @@ const performInteractionProbe = async (session, target) => {
 const runtimeSignalsFromLog = logText => ({
   adapterRequested: logText.includes("Requesting WebGPU adapter"),
   deviceRequested: logText.includes("Requesting WebGPU device"),
+  webGpuDeviceReady: logText.includes("WebGPU ready."),
+  webGpuAdapterUnavailable: logText.includes("No WebGPU adapter available"),
+  canvas2dFallback: logText.includes("switching to Canvas2D renderer"),
   wasmStarted: logText.includes("MoonBit app started") || logText.includes("MoonBit wasm-gc started"),
   running: logText.includes("MoonBit wasm-gc started") || logText.includes("Running"),
 });
@@ -1339,6 +1351,9 @@ const overallStatus =
   Object.values(platformObservations).every(value => value === "yes")
     ? "passed"
     : "failed";
+const browserProduct = splitBrowserProduct(browserVersion.Browser ?? "unknown");
+const browserUserAgent = browserVersion["User-Agent"] ?? "unknown";
+const browserIdentity = inferBrowserIdentity(browserProduct.product, browserUserAgent);
 
 const manifest = {
   schemaVersion: 1,
@@ -1349,9 +1364,13 @@ const manifest = {
   overallStatus,
   observationBoundary,
   browser: {
-    product: browserVersion.Browser ?? "unknown",
-    userAgent: browserVersion["User-Agent"] ?? "unknown",
+    family: browserIdentity.family,
+    engine: browserIdentity.engine,
+    product: browserProduct.product,
+    version: browserProduct.version,
+    userAgent: browserUserAgent,
     protocolVersion: browserVersion["Protocol-Version"] ?? "unknown",
+    presenterRoute: observedPresenterRoute(targetResults),
   },
   platformObservations,
   targets: targetResults,

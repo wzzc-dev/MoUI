@@ -202,8 +202,8 @@
     },
     {
       "path": "scripts/record-web-runtime-presentation.mjs",
-      "maxLines": 1375,
-      "reason": "Existing browser presentation evidence orchestrator; grew by the drag-probe sequences and handled-move assertion (web drag regression evidence)."
+      "maxLines": 1400,
+      "reason": "Existing browser presentation evidence orchestrator; grew by the drag-probe sequences and handled-move assertion (web drag regression evidence). Raised 1375->1400 (measured 1387) for explicit browser family, product, version, and observed presenter-route recording."
     },
     {
       "path": "moui/runtime/semantics.mbt",

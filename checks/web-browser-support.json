@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "platform": "web",
+  "evidenceBoundary": "A browser family is passed only by a matching-family run that produced the required first-frame/runtime markers. Chrome is the required CI leg; Edge and Safari records below are matching-host evidence, and Firefox's Canvas2D fallback is not a WebGPU pass. No family inherits another family's artifact.",
+  "requiredFamilies": [
+    "chrome",
+    "edge",
+    "firefox",
+    "safari"
+  ],
+  "families": [
+    {
+      "family": "chrome",
+      "label": "Google Chrome",
+      "engine": "chromium",
+      "capability": "webgpu-showcase-runtime-presentation",
+      "status": "passed",
+      "reason": "The required CI Web runtime presentation smoke passed in a matching Chrome session with WebGPU, wasm startup, input/resize/text observations, Showcase pixel markers, and clean target shutdown.",
+      "provenance": {
+        "kind": "github-actions",
+        "verifiedOn": "2026-12-01",
+        "workflow": "MoUI Runtime Gates",
+        "runId": "46611563011",
+        "artifact": "web-runtime-presentation-smoke",
+        "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46611563011",
+        "headSha": "da5fc84ade27a7833e5d2e427deedb41eeda1ea8",
+        "host": "ubuntu-24.04 GitHub Actions runner",
+        "reproduceCommand": "node scripts/smoke-gate.mjs --suite web.runtime-presentation --run",
+        "browser": {
+          "family": "chrome",
+          "engine": "chromium",
+          "product": "Chrome",
+          "version": "158.0.8127.37",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "presenterRoute": "browser-webgpu"
+        }
+      },
+      "observed": {
+        "navigatorGpu": true,
+        "adapterAvailable": true,
+        "deviceAvailable": true,
+        "wasmStarted": true,
+        "statusRunning": true,
+        "canvasSized": true,
+        "nonblankScreenshot": true,
+        "presentFrame": true,
+        "cleanConsole": true,
+        "resizeInputText": true,
+        "showcaseRendererMarkers": true,
+        "targetClosed": true
+      }
+    },
+    {
+      "family": "edge",
+      "label": "Microsoft Edge",
+      "engine": "chromium",
+      "capability": "webgpu-showcase-runtime-presentation",
+      "status": "passed",
+      "reason": "The existing CDP presentation recorder passed against Edge 158 on the matching macOS host, including WebGPU device readiness and the full Showcase runtime marker set.",
+      "provenance": {
+        "kind": "matching-host-artifact",
+        "verifiedOn": "2026-12-05",
+        "artifact": "artifacts/smoke/web-browser-support/edge.json",
+        "host": "macOS 26.3 (25D125), arm64 matching host",
+        "reproduceCommand": "sh scripts/ci-web-browser-support.sh --browser edge --require-passed",
+        "browser": {
+          "family": "edge",
+          "engine": "chromium",
+          "product": "Edg",
+          "version": "158.0.4370.45",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+          "presenterRoute": "browser-webgpu"
+        }
+      },
+      "observed": {
+        "navigatorGpu": true,
+        "adapterAvailable": true,
+        "deviceAvailable": true,
+        "wasmStarted": true,
+        "statusRunning": true,
+        "canvasSized": true,
+        "nonblankScreenshot": true,
+        "presentFrame": true,
+        "cleanConsole": true,
+        "resizeInputText": true,
+        "showcaseRendererMarkers": true,
+        "targetClosed": true
+      }
+    },
+    {
+      "family": "firefox",
+      "label": "Mozilla Firefox",
+      "engine": "gecko",
+      "capability": "webgpu-showcase-first-frame",
+      "status": "blocked",
+      "reason": "Firefox exposes navigator.gpu, but WebGPU initialization failed with 'No WebGPU adapter available.' and the Showcase fell back to Canvas2D. The Canvas2D fallback is not a WebGPU pass.",
+      "blocker": {
+        "kind": "browser-capability",
+        "missing": "WebGPU adapter",
+        "detail": "navigator.gpu is present in Firefox 151.0.4, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime log then reports 'WebGPU unavailable; switching to Canvas2D renderer.'"
+      },
+      "provenance": {
+        "kind": "matching-host-artifact",
+        "verifiedOn": "2026-12-05",
+        "artifact": "artifacts/smoke/web-browser-support/firefox.json",
+        "host": "macOS 26.3 (25D125), arm64 matching host",
+        "reproduceCommand": "sh scripts/ci-web-browser-support.sh --browser firefox",
+        "browser": {
+          "family": "firefox",
+          "engine": "gecko",
+          "product": "Mozilla Firefox",
+          "version": "151.0.4",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0",
+          "presenterRoute": "browser-canvas2d"
+        }
+      },
+      "observed": {
+        "navigatorGpu": true,
+        "adapterAvailable": false,
+        "deviceAvailable": false,
+        "wasmStarted": true,
+        "statusRunning": true,
+        "canvasSized": true,
+        "nonblankScreenshot": true,
+        "presentFrame": false
+      }
+    },
+    {
+      "family": "safari",
+      "label": "Safari / WebKit",
+      "engine": "webkit",
+      "capability": "webgpu-showcase-first-frame",
+      "status": "passed",
+      "reason": "A matching Safari WebDriver session reached WebGPU adapter and device readiness, started the wasm Showcase, reported Running, produced a nonblank screenshot, and emitted a present_frame marker. Deeper pointer/IME/pixel markers were not observed by this WebDriver leg.",
+      "provenance": {
+        "kind": "matching-host-artifact",
+        "verifiedOn": "2026-12-05",
+        "artifact": "artifacts/smoke/web-browser-support/safari.json",
+        "host": "macOS 26.3 (25D125), arm64 matching host",
+        "reproduceCommand": "sh scripts/ci-web-browser-support.sh --browser safari --require-passed",
+        "browser": {
+          "family": "safari",
+          "engine": "webkit",
+          "product": "Safari",
+          "version": "26.3",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Safari/605.1.15",
+          "presenterRoute": "browser-webgpu"
+        }
+      },
+      "observed": {
+        "navigatorGpu": true,
+        "adapterAvailable": true,
+        "deviceAvailable": true,
+        "wasmStarted": true,
+        "statusRunning": true,
+        "canvasSized": true,
+        "nonblankScreenshot": true,
+        "presentFrame": true
+      }
+    }
+  ]
+}

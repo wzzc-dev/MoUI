@@ -1174,13 +1174,7 @@ fn validate_header(
     }
   }
   let browser = require_object(manifest, "browser", "browser", failures)
-  ignore(require_string(browser, "product", "browser.product", failures))
-  ignore(require_string(browser, "userAgent", "browser.userAgent", failures))
-  ignore(
-    require_string(
-      browser, "protocolVersion", "browser.protocolVersion", failures,
-    ),
-  )
+  validate_browser_identity(browser, overall_status, failures)
   overall_status
 }
 

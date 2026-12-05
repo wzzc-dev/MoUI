@@ -703,7 +703,7 @@ See [gpu-promotion-runbook.md](gpu-promotion-runbook.md).
 
 
 Use smoke runs when behavior depends on a real renderer, browser, or platform
-host:
+host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary:
 
 ```sh
 scripts/macos-skia-renderer-smoke.sh

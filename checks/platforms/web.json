@@ -2,6 +2,15 @@
   "schemaVersion": 1,
   "platform": "web",
   "owner": "platform/web",
+  "browserSupportMatrix": "checks/web-browser-support.json",
+  "browser": {
+    "family": "chrome",
+    "engine": "chromium",
+    "product": "Chrome",
+    "version": "158.0.8127.37",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "presenterRoute": "browser-webgpu"
+  },
   "sourceBuild": {
     "status": "passed",
     "verifiedOn": "2026-12-01",
@@ -10,11 +19,11 @@
   "rendererL2": {
     "status": "passed",
     "presenterRoute": "browser-webgpu",
-    "evidence": "Browser WebGPU presentation through the named Chrome session in artifact web-runtime-presentation-smoke: navigator.gpu present, adapter and device requested, wasm started."
+    "evidence": "Browser WebGPU presentation through the named Chrome-family session in artifact web-runtime-presentation-smoke: navigator.gpu present, adapter and device requested, wasm started. This is Chrome-family evidence; it does not establish Edge, Firefox, Safari, WebKit, or other-browser compatibility."
   },
   "runtimeL3": {
     "status": "passed",
-    "evidence": "Run 46611563011 (2026-12-01) job `Web runtime presentation smoke`, artifact web-runtime-presentation-smoke: overallStatus=passed in Chrome/158.0.8127.37. Observation boundary: named-session browser-local observations only; no cross-browser compatibility claim."
+    "evidence": "Run 46611563011 (2026-12-01) job `Web runtime presentation smoke`, artifact web-runtime-presentation-smoke: overallStatus=passed in Chrome/158.0.8127.37. This CI leg observes Chrome only. The checked browser support matrix records Edge and Safari from matching-host evidence and keeps Firefox blocked on its missing WebGPU adapter; no family inherits Chrome evidence."
   },
   "hostKind": "browser",
   "deploymentFloor": "WebAssembly GC browser",
@@ -29,6 +38,6 @@
     "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46611563011",
     "headSha": "da5fc84ade27a7833e5d2e427deedb41eeda1ea8",
     "verifiedOn": "2026-12-01",
-    "observed": "overallStatus=passed; Chrome/158.0.8127.37 named session; WebGPU adapter/device requested; no cross-browser claim"
+    "observed": "overallStatus=passed; browser family chrome; Chrome/158.0.8127.37 named session; WebGPU adapter/device requested; no cross-browser claim"
   }
 }
