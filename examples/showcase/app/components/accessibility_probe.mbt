@@ -115,7 +115,9 @@ fn accessibility_probe(
           height=64.0,
           accessibility_label="MoonBit logo",
         ).semantic_id("a11y.image"),
-        @views.divider(inset=0.0).semantic_id("a11y.separator"),
+        @views.divider(inset=0.0)
+        .accessibility_label("Probe separator")
+        .semantic_id("a11y.separator"),
       ],
       spacing=theme.spacing_scale.sm,
       align=Stretch,

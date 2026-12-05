@@ -126,13 +126,13 @@ assert(
 );
 assert(
   incompleteScreenReaderFailures.some(failure =>
-    failure.includes("at least five observed VoiceOver navigation events"),
+    failure.includes("observed navigation for every navigable canonical Probe control"),
   ),
   "empty L3 navigation must not pass screen-reader validation",
 );
 assert(
   incompleteScreenReaderFailures.some(failure =>
-    failure.includes("at least five actual spoken-output observations"),
+    failure.includes("actual spoken output for every navigable canonical Probe control"),
   ),
   "empty L3 spoken output must not pass screen-reader validation",
 );

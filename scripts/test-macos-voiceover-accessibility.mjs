@@ -88,16 +88,25 @@ const l2Manifest = {
   semanticsCommits: [{ kind: "full", generation: "1" }, { kind: "delta", generation: "2" }],
   nativeTree: {
     source: "ax-api",
-    nodeCount: 6,
+    nodeCount: 12,
     nodes: [
-      { identifier: "a11y.button" },
-      { identifier: "a11y.checkbox" },
-      { identifier: "a11y.slider" },
-      { identifier: "a11y.textfield" },
-      { identifier: "a11y.dialog" },
-      { identifier: "a11y.status" },
+      { identifier: "a11y.button", role: "AXButton", description: "Open probe dialog" },
+      { identifier: "a11y.checkbox", role: "AXCheckBox", description: "Enable feature" },
+      { identifier: "a11y.slider", role: "AXSlider", description: "Coverage" },
+      { identifier: "a11y.textfield", role: "AXTextField", description: "Probe text" },
+      { identifier: "a11y.tree", role: "AXOutline", description: "" },
+      { identifier: "a11y.grid", role: "AXGrid", description: "Responsive grid" },
+      { identifier: "a11y.scroll", role: "AXScrollArea", description: "Probe scroll area" },
+      { identifier: "a11y.status", role: "AXStaticText", description: "Actions: 1" },
+      { identifier: "a11y.alert", role: "AXStaticText", description: "Probe alert" },
+      { identifier: "a11y.image", role: "AXImage", description: "MoonBit logo" },
+      { identifier: "a11y.separator", role: "AXSplitter", description: "Probe separator" },
     ],
-    dialog: { identifier: "a11y.dialog" },
+    dialog: {
+      identifier: "a11y.dialog",
+      role: "AXGroup",
+      description: "Probe dialog Dismiss Dialog body Done",
+    },
   },
   actions: [{ id: "a11y.button", action: "AXPress", result: "passed" }],
   keyboardFocus: [{ phase: "before-dialog", identifier: null }],
@@ -110,21 +119,31 @@ const l2Manifest = {
 };
 
 const navigation = [
-  ["a11y.button", "VO+Right", "The button spoken by VoiceOver"],
-  ["a11y.dialog", "VO+Right", "The dialog spoken by VoiceOver"],
-  ["a11y.checkbox", "VO+Right", "The checkbox spoken by VoiceOver"],
-  ["a11y.slider", "VO+Right", "The slider spoken by VoiceOver"],
-  ["a11y.textfield", "VO+Right", "The text field spoken by VoiceOver"],
-].map(([identifier, action, text], index) => ({
-  sequence: index + 1,
-  at: `2026-12-05T15:30:0${index + 1}.000Z`,
-  action,
-  identifier,
-  role: "probe control",
-  focusTraversal: `probe window -> ${identifier}`,
-  result: "observed",
-  spoken: text,
-}));
+  ["a11y.button", "VO+Left", "Open probe dialog, button"],
+  ["a11y.checkbox", "VO+Right", "Enable feature, checked, checkbox"],
+  ["a11y.slider", "VO+Right", "Coverage, 50 percent, slider"],
+  ["a11y.textfield", "VO+Right", "Probe text, text field"],
+  ["a11y.tree", "VO+Right", "Project, tree"],
+  ["a11y.grid", "VO+Right", "Responsive grid, grid, 1 row, 2 columns"],
+  ["a11y.scroll", "VO+Right", "Scrollable content"],
+  ["a11y.status", "VO+Right", "Actions: 1"],
+  ["a11y.alert", "VO+Right", "Probe alert"],
+  ["a11y.image", "VO+Right", "MoonBit logo, image"],
+  ["a11y.dialog", "AXPress a11y.button -> modal focus", "Probe dialog, group"],
+].map(([identifier, action, text], index) => {
+  const at = new Date(Date.parse("2026-12-05T15:30:00.000Z") + index * 3000)
+    .toISOString();
+  return {
+    sequence: index + 1,
+    at,
+    action,
+    identifier,
+    role: "probe control",
+    focusTraversal: `probe window -> ${identifier}`,
+    result: "observed",
+    spoken: text,
+  };
+});
 
 const makeSession = (root, options = {}) => {
   const statusStart = "artifacts/accessibility/macos/voiceover/status-start.json";
@@ -179,18 +198,19 @@ const makeSession = (root, options = {}) => {
     },
     observations: {
       startedAt: "2026-12-05T15:30:00.000Z",
-      endedAt: "2026-12-05T15:35:00.000Z",
+      endedAt: "2026-12-05T15:40:00.000Z",
       recordedBy: "Test Owner",
       transcriptionMethod: "listened-and-transcribed",
       navigation: options.navigation ?? navigation,
       spokenOutput: (options.navigation ?? navigation).map((event, index) => ({
         sequence: index + 1,
         navigationSequence: index + 1,
-        at: `2026-12-05T15:30:0${index + 1}.200Z`,
+        at: new Date(Date.parse(event.at) + 1500).toISOString(),
         text: event.spoken ?? event.text,
         source: "listened",
         result: "observed",
       })),
+      captionEvidence: [],
     },
     notes: "",
   };
@@ -214,6 +234,7 @@ const makeManifestFixture = () => {
     session: fixture.session,
     l2: l2Manifest,
     statusEnd: fixture.statusEnd,
+    probe,
     artifactPaths: fixture.artifactPaths,
     command: "node scripts/record-macos-voiceover-evidence.mjs --finalize --session ...",
     recordedAt: "2026-12-05T15:40:00.000Z",
@@ -271,7 +292,7 @@ try {
   emptyNavigation.navigation = [];
   assert(
     failuresFor(root, emptyNavigation).some(failure =>
-      failure.includes("at least five observed VoiceOver navigation"),
+      failure.includes("observed navigation for every navigable canonical Probe control"),
     ),
     "empty navigation must fail",
   );
@@ -280,7 +301,7 @@ try {
   emptySpoken.spokenOutput = [];
   assert(
     failuresFor(root, emptySpoken).some(failure =>
-      failure.includes("actual spoken-output observations"),
+      failure.includes("actual spoken output for every navigable canonical Probe control"),
     ),
     "empty spokenOutput must fail",
   );

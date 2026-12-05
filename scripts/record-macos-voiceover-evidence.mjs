@@ -25,7 +25,9 @@ const transcriptionMethods = new Set([
   "listened-and-transcribed",
   "audio-recording-transcript",
   "voiceover-speech-log",
+  "voiceover-caption-ocr",
 ]);
+const sessionModes = new Set(["manual", "owner-authorized-assisted"]);
 
 const usage = () => {
   console.error(
@@ -34,7 +36,8 @@ const usage = () => {
     "  node scripts/record-macos-voiceover-evidence.mjs --write-blocked " +
     "[--manifest PATH]\n" +
     "  node scripts/record-macos-voiceover-evidence.mjs --begin-session " +
-    "--session PATH --authorized-by NAME [--l2-manifest PATH]\n" +
+    "--session PATH --authorized-by NAME [--l2-manifest PATH] " +
+    "[--session-mode manual|owner-authorized-assisted]\n" +
     "  node scripts/record-macos-voiceover-evidence.mjs --finalize " +
     "--session PATH\n" +
     "\nThe producer never launches, toggles, or sends shortcuts to VoiceOver.",
@@ -49,6 +52,7 @@ const parseArgs = args => {
     l2Manifest: defaultL2Manifest,
     authorizedBy: "",
     force: false,
+    sessionMode: "manual",
   };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
@@ -75,6 +79,14 @@ const parseArgs = args => {
       options.mode = "finalize";
     } else if (arg === "--force") {
       options.force = true;
+    } else if (arg === "--session-mode") {
+      const value = args[index + 1];
+      if (!value) throw new Error("--session-mode requires a value");
+      if (!sessionModes.has(value)) {
+        throw new Error(`--session-mode must be one of ${[...sessionModes].join(", ")}`);
+      }
+      options.sessionMode = value;
+      index += 1;
     } else if (arg === "--help" || arg === "-h") {
       usage();
       process.exit(0);
@@ -345,6 +357,7 @@ export const buildBlockedManifest = ({
     navigation: [],
     spokenOutput: [],
     spokenOutputObservations: [],
+    structuralEvidence: [],
     permissions: {
       accessibilityTrusted: status.accessibilityTrusted,
       automationUsed: false,
@@ -449,8 +462,26 @@ export const validateSessionEnvelope = ({
       session.permissions?.accessibilityTrusted !== true) {
     failures.push("Accessibility permission was not trusted at session start and finalize");
   }
-  if (session.permissions?.automationUsed !== false) {
+  const sessionMode = session.mode ?? "manual";
+  if (!sessionModes.has(sessionMode)) {
+    failures.push(`session mode must be one of ${[...sessionModes].join(", ")}`);
+  }
+  if (sessionMode === "manual" && session.permissions?.automationUsed !== false) {
     failures.push("manual transcript path requires automationUsed=false");
+  }
+  if (sessionMode === "owner-authorized-assisted") {
+    if (session.permissions?.automationUsed !== true) {
+      failures.push("assisted transcript path requires automationUsed=true");
+    }
+    if (session.permissions?.keyboardShortcutsSent !== true) {
+      failures.push("assisted transcript path requires keyboardShortcutsSent=true");
+    }
+    if (session.permissions?.voiceOverControlAutomationUsed !== false) {
+      failures.push("assisted transcript path must not use VoiceOver control automation");
+    }
+    if (session.permissions?.captionCaptureAutomationUsed !== true) {
+      failures.push("assisted transcript path requires captionCaptureAutomationUsed=true");
+    }
   }
   if (!isArtifactPath(session.statusStartPath) ||
       !existsSync(resolve(repoBase, session.statusStartPath)) ||
@@ -505,6 +536,20 @@ export const validateSessionEnvelope = ({
       !Array.isArray(session.observations?.spokenOutput)) {
     failures.push("observations.navigation and observations.spokenOutput must be arrays");
   }
+  if (session.observations?.captionEvidence !== undefined) {
+    if (!Array.isArray(session.observations.captionEvidence)) {
+      failures.push("observations.captionEvidence must be an array when present");
+    } else {
+      for (const [index, item] of session.observations.captionEvidence.entries()) {
+        if (!isArtifactPath(item?.path) ||
+            !existsSync(resolve(repoBase, item.path))) {
+          failures.push(
+            `observations.captionEvidence[${index}].path is missing or outside artifacts/`,
+          );
+        }
+      }
+    }
+  }
   const knownIdentifiers = new Set(probe.controls.map(control => control.id));
   for (const [index, event] of (session.observations?.navigation ?? []).entries()) {
     if (!knownIdentifiers.has(event?.identifier)) {
@@ -525,6 +570,7 @@ export const buildScreenReaderManifest = ({
   statusEnd,
   artifactPaths,
   command,
+  probe,
   recordedAt = new Date().toISOString(),
   repoBase = repoRoot,
 }) => {
@@ -539,8 +585,31 @@ export const buildScreenReaderManifest = ({
       artifactRecordFor(repoBase, "audio-recording", artifactPaths.audioRecording),
     );
   }
+  for (const item of session.observations.captionEvidence ?? []) {
+    artifacts.push(
+      artifactRecordFor(repoBase, "voiceover-caption-screenshot", item.path),
+    );
+  }
   const navigation = session.observations.navigation;
   const spokenOutputObservations = session.observations.spokenOutput;
+  const nativeNodes = new Map();
+  for (const node of Array.isArray(l2.nativeTree?.nodes) ? l2.nativeTree.nodes : []) {
+    if (node?.identifier) nativeNodes.set(node.identifier, node);
+  }
+  if (l2.nativeTree?.dialog?.identifier) {
+    nativeNodes.set(l2.nativeTree.dialog.identifier, l2.nativeTree.dialog);
+  }
+  const structuralEvidence = (probe?.screenReaderCoverage?.structural ?? []).map(identifier => {
+    const node = nativeNodes.get(identifier);
+    return {
+      identifier,
+      nativeRole: node?.role ?? "",
+      label: node?.description || node?.value || "",
+      navigable: false,
+      reason: probe?.screenReaderCoverage?.structuralPolicy?.[identifier] ?? "",
+      result: "observed",
+    };
+  });
   return {
     level: "L3",
     commit: l2.commit,
@@ -558,7 +627,7 @@ export const buildScreenReaderManifest = ({
     announcements: l2.announcements ?? [],
     environment: {
       ...(l2.environment ?? {}),
-      sessionMode: "manual",
+      sessionMode: session.mode ?? "manual",
       voiceOverVersion: session.voiceOver.version,
       l2Manifest: artifactPaths.l2Manifest,
     },
@@ -571,15 +640,21 @@ export const buildScreenReaderManifest = ({
     navigation,
     spokenOutput: spokenOutputObservations.map(observation => observation.text),
     spokenOutputObservations,
+    structuralEvidence,
     permissions: {
       accessibilityTrusted: session.permissions.accessibilityTrusted,
       automationUsed: session.permissions.automationUsed,
       automationPermission: session.permissions.automationPermission,
       voiceOverRunningAtBegin: session.voiceOver.runningAtBegin,
       voiceOverRunningAtEnd: statusEnd.voiceOver.running,
+      keyboardShortcutsSent: session.permissions.keyboardShortcutsSent ?? false,
+      voiceOverControlAutomationUsed:
+        session.permissions.voiceOverControlAutomationUsed ?? false,
+      captionCaptureAutomationUsed:
+        session.permissions.captionCaptureAutomationUsed ?? false,
     },
     screenReaderSession: {
-      mode: "manual",
+      mode: session.mode ?? "manual",
       app: appIdentity,
       route: routeIdentity,
       startedAt: session.observations.startedAt,
@@ -595,6 +670,7 @@ export const buildScreenReaderManifest = ({
       transcriptPath: artifactPaths.transcript,
       l2ManifestPath: artifactPaths.l2Manifest,
       sessionCommand: session.command,
+      captionScreenshotCount: session.observations.captionEvidence?.length ?? 0,
     },
     timestamp: recordedAt,
     command,
@@ -739,6 +815,7 @@ const main = () => {
       architecture: status.architecture,
       app: appIdentity,
       route: routeIdentity,
+      mode: options.sessionMode,
       command,
       statusStartPath,
       statusStartSha256: sha256(toAbsolute(statusStartPath)),
@@ -766,8 +843,13 @@ const main = () => {
       },
       permissions: {
         accessibilityTrusted: status.accessibilityTrusted,
-        automationUsed: false,
-        automationPermission: "not-required-for-manual-transcript",
+        automationUsed: options.sessionMode === "owner-authorized-assisted",
+        automationPermission: options.sessionMode === "manual"
+          ? "not-required-for-manual-transcript"
+          : "owner-authorized-keyboard-navigation-and-caption-capture",
+        keyboardShortcutsSent: options.sessionMode === "owner-authorized-assisted",
+        voiceOverControlAutomationUsed: false,
+        captionCaptureAutomationUsed: options.sessionMode === "owner-authorized-assisted",
         voiceOverRunningAtBegin: true,
       },
       observations: {
@@ -777,6 +859,7 @@ const main = () => {
         transcriptionMethod: "listened-and-transcribed",
         navigation: [],
         spokenOutput: [],
+        captionEvidence: [],
       },
       notes: "",
     };
@@ -827,6 +910,7 @@ const main = () => {
     session,
     l2,
     statusEnd,
+    probe,
     artifactPaths: {
       transcript: sessionPath,
       statusStart: session.statusStartPath,

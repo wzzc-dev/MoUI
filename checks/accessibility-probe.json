@@ -22,6 +22,25 @@
     "windows": "uia-client",
     "linux": "at-spi-client"
   },
+  "screenReaderCoverage": {
+    "navigable": [
+      "a11y.button",
+      "a11y.checkbox",
+      "a11y.slider",
+      "a11y.textfield",
+      "a11y.dialog",
+      "a11y.tree",
+      "a11y.grid",
+      "a11y.scroll",
+      "a11y.status",
+      "a11y.alert",
+      "a11y.image"
+    ],
+    "structural": ["a11y.separator"],
+    "structuralPolicy": {
+      "a11y.separator": "Decorative separator. It must be present in the native accessibility tree with the canonical semantic id and a native role, and must be explicitly excluded from linear screen-reader navigation. It must not be fabricated as a spoken navigation event."
+    }
+  },
   "evidence": {
     "artifactRoot": "artifacts/accessibility",
     "manifestSchema": {
@@ -57,6 +76,7 @@
         "navigation": {"type": "array", "items": {"type": "object"}},
         "spokenOutput": {"type": "array", "items": {"type": "string"}},
         "spokenOutputObservations": {"type": "array", "items": {"type": "object"}},
+        "structuralEvidence": {"type": "array", "items": {"type": "object"}},
         "permissions": {"type": "object"},
         "screenReaderSession": {"type": "object"},
         "provenance": {"type": "object"},
@@ -69,7 +89,8 @@
     },
     "screenReaderRequired": [
       "screenReader", "screenReaderActive", "navigation", "spokenOutput",
-      "spokenOutputObservations", "permissions", "screenReaderSession",
+      "spokenOutputObservations", "structuralEvidence", "permissions",
+      "screenReaderSession",
       "provenance", "timestamp", "command", "artifactPath", "artifacts"
     ]
   }

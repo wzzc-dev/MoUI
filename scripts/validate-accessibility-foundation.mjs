@@ -52,6 +52,7 @@ const REQUIRED_SCREEN_READER_FIELDS = [
   "screenReader",
   "navigation",
   "spokenOutput",
+  "structuralEvidence",
 ];
 const SCREEN_READER_ARTIFACT_KINDS = new Set([
   "voiceover-transcript",
@@ -59,6 +60,7 @@ const SCREEN_READER_ARTIFACT_KINDS = new Set([
   "voiceover-status-end",
   "ax-l2-manifest",
   "audio-recording",
+  "voiceover-caption-screenshot",
 ]);
 const BLOCKED_ARTIFACT_KINDS = new Set([
   "voiceover-status",
@@ -68,6 +70,7 @@ const SPOKEN_OUTPUT_SOURCES = new Set([
   "listened",
   "recorded-audio",
   "voiceover-speech-log",
+  "voiceover-caption-ocr",
 ]);
 const PLACEHOLDER_TEXTS = new Set([
   "todo",
@@ -247,6 +250,7 @@ const ownerPathMatches = (pattern, path) => globToRegExp(pattern).test(path);
 
 export const validateProbeCatalog = probe => {
   const failures = [];
+  const controlIds = new Set();
   if (!isObject(probe)) return ["probe: must be a JSON object"];
   if (probe.schemaVersion !== 1) push(failures, "probe.schemaVersion", "must be 1");
   if (typeof probe.description !== "string" || probe.description.length === 0) {
@@ -271,6 +275,7 @@ export const validateProbeCatalog = probe => {
         push(failures, "probe.controls", `contains duplicate id ${control.id}`);
       } else {
         ids.add(control.id);
+        controlIds.add(control.id);
       }
       if (typeof control.role !== "string" || control.role.length === 0) {
         push(failures, `${path}.role`, "is required");
@@ -298,6 +303,59 @@ export const validateProbeCatalog = probe => {
     }
     for (const id of REQUIRED_PROBE_IDS) {
       if (!ids.has(id)) push(failures, "probe.controls", `is missing canonical id ${id}`);
+    }
+  }
+  if (!isObject(probe.screenReaderCoverage)) {
+    push(failures, "probe.screenReaderCoverage", "must be an object");
+  } else {
+    const navigable = validateStringArray(
+      probe.screenReaderCoverage.navigable,
+      "probe.screenReaderCoverage.navigable",
+      failures,
+      { nonEmpty: true },
+    );
+    const structural = validateStringArray(
+      probe.screenReaderCoverage.structural,
+      "probe.screenReaderCoverage.structural",
+      failures,
+      { nonEmpty: false },
+    );
+    const covered = new Set();
+    for (const id of navigable) {
+      if (!controlIds.has(id)) {
+        push(failures, "probe.screenReaderCoverage.navigable", `contains unknown control ${id}`);
+      }
+      if (covered.has(id)) {
+        push(failures, "probe.screenReaderCoverage", `contains duplicate coverage for ${id}`);
+      }
+      covered.add(id);
+    }
+    for (const id of structural) {
+      if (!controlIds.has(id)) {
+        push(failures, "probe.screenReaderCoverage.structural", `contains unknown control ${id}`);
+      }
+      if (covered.has(id)) {
+        push(failures, "probe.screenReaderCoverage", `contains duplicate coverage for ${id}`);
+      }
+      covered.add(id);
+    }
+    for (const id of controlIds) {
+      if (!covered.has(id)) {
+        push(failures, "probe.screenReaderCoverage", `does not classify canonical id ${id}`);
+      }
+    }
+    if (!isObject(probe.screenReaderCoverage.structuralPolicy)) {
+      push(failures, "probe.screenReaderCoverage.structuralPolicy", "must be an object");
+    } else {
+      for (const id of structural) {
+        if (!isNonEmptyString(probe.screenReaderCoverage.structuralPolicy[id])) {
+          push(
+            failures,
+            `probe.screenReaderCoverage.structuralPolicy.${id}`,
+            "must explain why this control is structurally evidence-only",
+          );
+        }
+      }
     }
   }
   if (!isObject(probe.platformQueries)) {
@@ -558,6 +616,30 @@ const validateScreenReaderPermissions = (manifest, failures, allowUnknown) => {
       "must record whether automation permission was granted, absent, or not required",
     );
   }
+  const mode = manifest.screenReaderSession?.mode;
+  if (mode === "owner-authorized-assisted") {
+    if (permissions.voiceOverControlAutomationUsed !== false) {
+      push(
+        failures,
+        "evidence.permissions.voiceOverControlAutomationUsed",
+        "must be false; the session sends ordinary keyboard shortcuts, not VoiceOver control automation",
+      );
+    }
+    if (permissions.keyboardShortcutsSent !== true) {
+      push(
+        failures,
+        "evidence.permissions.keyboardShortcutsSent",
+        "must be true for an owner-authorized assisted session",
+      );
+    }
+    if (permissions.captionCaptureAutomationUsed !== true) {
+      push(
+        failures,
+        "evidence.permissions.captionCaptureAutomationUsed",
+        "must be true when speech captions are captured through OCR",
+      );
+    }
+  }
 };
 
 const validateScreenReaderSession = (manifest, failures, requirePassed) => {
@@ -750,29 +832,113 @@ const validateProvenance = (
   }
 };
 
+const validateStructuralEvidence = (manifest, probe, failures) => {
+  const structuralIds = new Set(probe.screenReaderCoverage?.structural ?? []);
+  if (structuralIds.size === 0) return;
+  const evidence = manifest.structuralEvidence;
+  if (!Array.isArray(evidence) || evidence.length === 0) {
+    push(
+      failures,
+      "evidence.structuralEvidence",
+      "passed evidence must record every structural canonical Probe control",
+    );
+    return;
+  }
+  const nativeNodes = new Map();
+  for (const node of Array.isArray(manifest.nativeTree?.nodes) ? manifest.nativeTree.nodes : []) {
+    if (isNonEmptyString(node?.identifier)) nativeNodes.set(node.identifier, node);
+  }
+  if (isNonEmptyString(manifest.nativeTree?.dialog?.identifier)) {
+    nativeNodes.set(manifest.nativeTree.dialog.identifier, manifest.nativeTree.dialog);
+  }
+  const seen = new Set();
+  for (const [index, entry] of evidence.entries()) {
+    const path = `evidence.structuralEvidence[${index}]`;
+    if (!isObject(entry)) {
+      push(failures, path, "must be an object");
+      continue;
+    }
+    if (!isNonEmptyString(entry.identifier) || !structuralIds.has(entry.identifier)) {
+      push(failures, `${path}.identifier`, "must identify a structural canonical Probe control");
+      continue;
+    }
+    if (seen.has(entry.identifier)) {
+      push(failures, "evidence.structuralEvidence", `contains duplicate entry ${entry.identifier}`);
+      continue;
+    }
+    seen.add(entry.identifier);
+    if (!isNonEmptyString(entry.nativeRole)) {
+      push(failures, `${path}.nativeRole`, "must record the observed native role");
+    }
+    if (!isNonEmptyString(entry.label)) {
+      push(failures, `${path}.label`, "must record the observed native label");
+    }
+    if (entry.navigable !== false) {
+      push(failures, `${path}.navigable`, "must be false for structural evidence");
+    }
+    if (!isNonEmptyString(entry.reason) || entry.reason.trim().length < 20) {
+      push(failures, `${path}.reason`, "must explain why the control is outside linear navigation");
+    }
+    if (entry.result !== "observed") {
+      push(failures, `${path}.result`, "must be observed");
+    }
+    const nativeNode = nativeNodes.get(entry.identifier);
+    if (!nativeNode) {
+      push(failures, `${path}.identifier`, "is absent from the referenced native AX tree");
+      continue;
+    }
+    if (entry.nativeRole !== nativeNode.role) {
+      push(failures, `${path}.nativeRole`, "does not match the native tree role");
+    }
+    const nativeLabel = nativeNode.description || nativeNode.value || "";
+    if (entry.label !== nativeLabel) {
+      push(failures, `${path}.label`, "does not match the native tree description/value");
+    }
+  }
+  for (const id of structuralIds) {
+    if (!seen.has(id)) {
+      push(failures, "evidence.structuralEvidence", `is missing ${id}`);
+    }
+  }
+  for (const [index, event] of (manifest.navigation ?? []).entries()) {
+    if (structuralIds.has(event?.identifier)) {
+      push(
+        failures,
+        `evidence.navigation[${index}].identifier`,
+        "is structural evidence and must not be recorded as a navigation event",
+      );
+    }
+  }
+};
+
 const validateNavigationAndSpeech = (manifest, probe, failures) => {
   const navigation = manifest.navigation;
   const observations = manifest.spokenOutputObservations;
   const spokenOutput = manifest.spokenOutput;
-  if (!Array.isArray(navigation) || navigation.length < 5) {
+  const navigableIds = new Set(probe.screenReaderCoverage?.navigable ?? []);
+  if (navigableIds.size === 0) {
+    push(failures, "probe.screenReaderCoverage.navigable", "must not be empty");
+    return;
+  }
+  if (!Array.isArray(navigation) || navigation.length < navigableIds.size) {
     push(
       failures,
       "evidence.navigation",
-      "passed evidence requires at least five observed VoiceOver navigation events",
+      "passed evidence requires observed navigation for every navigable canonical Probe control",
     );
   }
-  if (!Array.isArray(spokenOutput) || spokenOutput.length < 5) {
+  if (!Array.isArray(spokenOutput) || spokenOutput.length < navigableIds.size) {
     push(
       failures,
       "evidence.spokenOutput",
-      "passed evidence requires at least five actual spoken-output observations",
+      "passed evidence requires actual spoken output for every navigable canonical Probe control",
     );
   }
-  if (!Array.isArray(observations) || observations.length < 5) {
+  if (!Array.isArray(observations) || observations.length < navigableIds.size) {
     push(
       failures,
       "evidence.spokenOutputObservations",
-      "passed evidence requires at least five spoken-output observation records",
+      "passed evidence requires a spoken-output observation for every navigable navigation event",
     );
   }
   if (!Array.isArray(navigation) || !Array.isArray(observations) ||
@@ -782,12 +948,14 @@ const validateNavigationAndSpeech = (manifest, probe, failures) => {
   const distinctIdentifiers = new Set(
     navigation.map(event => event?.identifier).filter(isNonEmptyString),
   );
-  if (distinctIdentifiers.size < 5) {
-    push(
-      failures,
-      "evidence.navigation",
-      "passed evidence requires at least five distinct probe identifiers",
-    );
+  for (const id of navigableIds) {
+    if (!distinctIdentifiers.has(id)) {
+      push(
+        failures,
+        "evidence.navigation",
+        `is missing observed navigation for ${id}`,
+      );
+    }
   }
   const allowedIdentifiers = new Set(probe.controls.map(control => control.id));
   const session = manifest.screenReaderSession;
@@ -821,6 +989,12 @@ const validateNavigationAndSpeech = (manifest, probe, failures) => {
     }
     if (!allowedIdentifiers.has(event.identifier)) {
       push(failures, `${path}.identifier`, "must be a canonical a11y.* Probe identifier");
+    } else if (!navigableIds.has(event.identifier)) {
+      push(
+        failures,
+        `${path}.identifier`,
+        "must be a navigable canonical Probe control",
+      );
     }
     if (event.result !== "observed") {
       push(failures, `${path}.result`, "must be observed; failed navigation cannot pass L3");
@@ -880,6 +1054,7 @@ const validateNavigationAndSpeech = (manifest, probe, failures) => {
       );
     }
   }
+  validateStructuralEvidence(manifest, probe, failures);
 };
 
 const validateBlockedScreenReaderEvidence = (
@@ -992,11 +1167,26 @@ const validateScreenReaderEvidence = (
         "must show VoiceOver running at session begin and end",
       );
     }
-    if (manifest.screenReaderSession?.mode !== "manual") {
+    const mode = manifest.screenReaderSession?.mode;
+    if (!["manual", "owner-authorized-assisted"].includes(mode)) {
       push(
         failures,
         "evidence.screenReaderSession.mode",
-        "must be manual for the supported VoiceOver transcript path",
+        "must be manual or owner-authorized-assisted",
+      );
+    }
+    if (mode === "manual" && manifest.permissions?.automationUsed !== false) {
+      push(
+        failures,
+        "evidence.permissions.automationUsed",
+        "must be false for a manual transcript",
+      );
+    }
+    if (mode === "owner-authorized-assisted" && manifest.permissions?.automationUsed !== true) {
+      push(
+        failures,
+        "evidence.permissions.automationUsed",
+        "must be true for an owner-authorized assisted session",
       );
     }
     if (manifest.failures?.length > 0) {
