@@ -30,16 +30,15 @@ rendering behavior, so L2 real Skia smoke runs on every PR.
 | Renderer capability report consistency | `pr-profile` | macOS-14 | check.sh --profile pr: capabilities_test.mbt passes |
 | Text conformance (grapheme/cluster/caret) | `pr-profile` | macOS-14 | `sh scripts/check.sh --profile full` includes text diagnostics |
 | API surface stability | `pr-static` | ubuntu-24.04 | `validate-api-surface.mjs` / `moon info` drift check passes in the static guards job |
-| Linux backend contracts | `linux-platform` | ubuntu-24.04 | `sh scripts/check.sh --profile platform` passes |
+| Linux backend contracts | `linux-platform` | ubuntu-24.04 | `sh scripts/check.sh --profile platform` passes; the separate scheduled evidence gate fails closed without a matching GPU/Wayland host |
 | Windows backend contracts | `windows-native` | windows-2022 | Windows backend MSVC tests pass |
 | macOS packaging | `macos-packaging` | macOS-14 | Showcase app bundle packages successfully |
 | Benchmark scaffold | `benchmark-scaffold` | macOS-14 | Benchmark targets build successfully |
 
 `macos-packaging` and `benchmark-scaffold` are push/dispatch-only landing checks,
 so on a pull request their L1 rows are by-design skips rather than gaps. The same
-applies to the compile jobs when a change touches documentation only; the
-`feature-proof-summary.yml` workflow passes `--event` and `--docs-only` to the
-report generator so a genuine failure still fails the summary.
+applies to compile jobs for documentation-only changes; `feature-proof-summary.yml`
+passes `--event` and `--docs-only` so a genuine failure still fails the summary.
 
 ## L2 Features (moui-renderer-real-skia-ci.yml, every PR and push-to-main)
 
@@ -132,6 +131,7 @@ coverage:
 | `macos-real-skia` | `macos-renderer-real-skia-ci` | `moui_skia/logs/macos-*.log` (native/renderer/text-emoji/acceptance) |
 | `linux-real-skia` | `linux-renderer-real-skia-ci` | `moui_skia/logs/linux-*.log` (native/renderer/text-emoji/acceptance) |
 | `windows-real-skia` | `windows-renderer-real-skia-ci` | `moui_skia/logs/windows-*.log` (native/renderer/text-emoji/acceptance) |
+| `moui-linux-platform-evidence` (scheduled/manual) | `moui-linux-platform-evidence` | `artifacts/platform-evidence/linux/` — host-prerequisite and summary logs, Weston log; full runs add first-frame and route-marker logs |
 | `summarize` | `feature-proof-summary` | `artifacts/feature-proof/proof-report.json` + `.md` |
 
 ## Adding CI Proof For A New Feature

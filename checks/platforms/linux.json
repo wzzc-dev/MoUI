@@ -3,34 +3,48 @@
   "platform": "linux",
   "owner": "platform/linux",
   "sourceBuild": {
-    "status": "passed",
-    "verifiedOn": "2026-11-30",
-    "evidence": "MoUI Linux Platform Evidence run 46466951730 built the Skia first-frame smoke under Weston headless; the preflight passed."
+    "status": "partial",
+    "verifiedOn": "2026-12-05",
+    "evidence": "MoUI Linux Platform Evidence run 47457275298 (head 3872efafb520bd32eb6cbbcc7754709fd2ab1f19) failed the GPU/Wayland host prerequisite gate before resolving or building Skia; the full evidence step was skipped. Historical run 46466951730 built the Skia first-frame smoke under Weston headless, but it is not evidence from this current run."
   },
   "rendererL2": {
     "status": "partial",
     "presenterRoute": "skia-hybrid",
     "surfaceRoute": "vulkan-gpu",
-    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the vulkan-gpu surface. Renderer-local L2 CI passes; this host has no /dev/dri render node, so the observed runtime route is Skia raster and the Vulkan product surface remains unverified."
+    "evidence": "Declared product route: Skia GPU provider skia-hybrid on the vulkan-gpu surface. Renderer-local L2 CI passes; the evidence host has no /dev/dri/renderD* render node and vulkaninfo reports only a CPU physical device, so the Vulkan product surface and actual runtime routes remain unverified."
   },
   "runtimeL3": {
-    "status": "passed",
-    "evidence": "Run 46466951730 (2026-11-30, artifact moui-linux-platform-evidence): raster_first_frame_status=passed, auto_first_frame_status=passed, gpu_first_frame_status=skipped (no /dev/dri/renderD* GPU render node); marker `Linux renderer presented first frame; exiting by request; title=MoUI Text Input Smoke`. This proves raster/auto fallback, not Vulkan-direct."
+    "status": "failed",
+    "evidence": "Run 47457275298 (2026-12-05, head 3872efafb520bd32eb6cbbcc7754709fd2ab1f19, artifact moui-linux-platform-evidence id 15906335496): host_check_status=failed because /dev/dri/renderD* was absent (entries: by-path, card0) and vulkaninfo --summary reported only PHYSICAL_DEVICE_TYPE_CPU (physical GPU count=0). The workflow-started Weston socket passed the Wayland check; gpu_first_frame_status=blocked and route_status=unverified. The full evidence step was skipped before Skia fetch/build, so no first-frame or route marker was produced. Historical run 46466951730 proved raster/auto first frame only with gpu_first_frame_status=skipped; it is not a Vulkan product-route claim."
   },
   "hostKind": "native-wayland",
   "deploymentFloor": "Wayland compositor",
   "toolchainFloor": "Clang/GCC with Wayland and Vulkan",
-  "actualPresenterRoute": "skia-raster",
-  "actualSurfaceRoute": "raster",
+  "actualPresenterRoute": "unverified",
+  "actualSurfaceRoute": "unverified",
   "evidenceProvenance": {
     "kind": "github-actions",
-    "status": "passed",
+    "status": "failed",
     "workflow": "MoUI Linux Platform Evidence",
-    "runId": "46466951730",
-    "artifact": "moui-linux-platform-evidence",
-    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/46466951730",
-    "headSha": "85bcb6af81549d268de9a57f3e55c4de8ef3e6ed",
-    "verifiedOn": "2026-11-30",
-    "observed": "raster_first_frame_status=passed; auto_first_frame_status=passed; gpu_first_frame_status=skipped (no /dev/dri/renderD* GPU render node)"
+    "runId": "47457275298",
+    "runCreatedAt": "2026-12-05T00:50:36Z",
+    "runCompletedAt": "2026-12-05T00:52:48Z",
+    "artifact": "moui-linux-platform-evidence (artifact id 15906335496, uploaded 2026-12-05T00:52:43Z; contains linux-host-prerequisites.log, preflight, summary, and weston log)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47457275298",
+    "headSha": "3872efafb520bd32eb6cbbcc7754709fd2ab1f19",
+    "verifiedOn": "2026-12-05",
+    "route": "unverified (host gate failed before first frame)",
+    "observed": "host_check_status=failed; DRM render node missing (entries: by-path, card0); Wayland socket passed (moui-linux-evidence at /run/user/1001/moui-linux-evidence); vulkaninfo --summary deviceType=PHYSICAL_DEVICE_TYPE_CPU (physical GPU count=0); gpu_first_frame_status=blocked; route_status=unverified; full evidence step skipped"
+  },
+  "latestAttempt": {
+    "kind": "github-actions",
+    "status": "failed",
+    "workflow": "MoUI Linux Platform Evidence",
+    "runId": "47457275298",
+    "artifact": "moui-linux-platform-evidence (artifact id 15906335496; contains host prerequisite, preflight, summary, and Weston logs)",
+    "url": "https://github.com/wzzc-dev/MoUI/actions/runs/47457275298",
+    "headSha": "3872efafb520bd32eb6cbbcc7754709fd2ab1f19",
+    "verifiedOn": "2026-12-05",
+    "observed": "Workflow conclusion failure; the host prerequisite step failed on the missing DRM render node and CPU-only Vulkan device, the full evidence step was skipped, and the uploaded artifact contains no first-frame or route marker"
   }
 }

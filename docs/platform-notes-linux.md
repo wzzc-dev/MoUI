@@ -289,20 +289,20 @@ the `auto`-selection leg (DISPLAY-only), and the Wayland regression leg
 Skia first-frame evidence below is recorded on the matching Wayland host; the
 X11 slice is CPU raster only.
 
-For Linux Skia runtime evidence, record these as separate ignored
-`artifacts/` logs on the matching Wayland host:
+For Linux Skia runtime evidence, first run the fail-closed host gate:
 
 ```sh
-MOUI_FIRST_FRAME_EXIT=1 \\
-  moon run examples/showcase/linux_skia --target native
-scripts/run-window-package-smoke.sh linux --run
+bash scripts/linux-platform-evidence.sh --host-check-only \
+  --log-dir artifacts/platform-evidence/linux
 ```
-
-The Showcase log must include
-`Linux renderer presented first frame; exiting by request; title=...` from the
-host loop before they can be cited as app-level runtime evidence. The window
-package smoke remains dependency-level evidence for Wayland handles,
-`present_rgba_pixels`, resize/redraw, IME request state, and clean shutdown.
+It requires `/dev/dri/renderD*`, live Wayland under `XDG_RUNTIME_DIR`, and a
+non-CPU `vulkaninfo --summary` device; otherwise it records
+`host_check_status=failed`, `gpu_first_frame_status=blocked`, and
+`route_status=unverified` without building. After it passes, record logs with
+`MOUI_FIRST_FRAME_EXIT=1 moon run examples/showcase/linux_skia --target native`
+and `scripts/run-window-package-smoke.sh linux --run`; the Showcase log needs
+the first-frame marker and the `skia-hybrid` / `vulkan-gpu` / `surface_gpu=true` /
+`host-gpu-surface` route line via `scripts/verify-linux-route-markers.mjs`.
 
 The window package carries a consumer-style Linux smoke for this dependency
 surface. On a matching Wayland host, run

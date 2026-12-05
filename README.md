@@ -169,7 +169,7 @@ addressing model.
 | macOS | **committed** | Native Skia raster mainline |
 | Web | **committed** | `wasm-gc` + browser WebGPU host imports (Canvas2D fallback) |
 | Windows | **committed** | Native Skia (D3D12 GPU with raster fallback) |
-| Linux | **committed** | Native Skia raster mainline (Wayland) |
+| Linux | **committed** | Native Skia (Wayland; Vulkan GPU route evidence gated on a matching GPU/Wayland host) |
 | Android | **committed** | Window-hosted Skia (matching emulator) |
 | iOS | **committed** | Window-hosted Skia (matching simulator) |
 | HarmonyOS | **committed** | Window-hosted Skia (matching device) |
@@ -179,7 +179,9 @@ Native WGPU, Sun, and the terminal output route are diagnostic/lab surfaces, not
 product defaults. Tier, L0–L3 evidence, and `product_class` are separate
 dimensions; the canonical definitions and evidence live in the
 [platform readiness declaration](docs/platform-readiness-declaration.md) and
-[platform notes](docs/platform-notes.md).
+[platform notes](docs/platform-notes.md). The Linux platform-evidence gate
+fails closed without a `/dev/dri/renderD*` node, a live Wayland socket, and a
+non-CPU Vulkan device; see [Linux platform notes](docs/platform-notes-linux.md).
 
 ## Examples
 
