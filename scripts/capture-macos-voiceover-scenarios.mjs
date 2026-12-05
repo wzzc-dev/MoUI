@@ -368,7 +368,9 @@ const captureMultiWindowScenario = (pid, captionWindow, catalog) => {
   if (windowState(pid).count !== 2) {
     throw new Error("Open Inspector did not create a second AX window");
   }
+  sleep(500);
   focus(pid, "scenario.multiwindow.inspector.title");
+  activateAndKey(pid, 125, { shift: true });
   observed(context, {
     identifier: "scenario.multiwindow.inspector.title",
     action: "VoiceOver navigation to the Inspector window",
