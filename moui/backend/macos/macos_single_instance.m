@@ -433,6 +433,14 @@ static void *moui_single_listener_main(void *unused) {
     if (client_fd < 0) {
       continue;
     }
+    // The listening socket is non-blocking so `select` can time out. BSD
+    // sockets inherit that flag on accept, which would make the first read
+    // return EAGAIN before the peer has written its frame. Restore blocking
+    // reads; `SO_RCVTIMEO` in the handler still bounds a stalled peer.
+    int client_flags = fcntl(client_fd, F_GETFL, 0);
+    if (client_flags >= 0) {
+      fcntl(client_fd, F_SETFL, client_flags & ~O_NONBLOCK);
+    }
     moui_single_handle_connection(client_fd);
   }
   return NULL;
