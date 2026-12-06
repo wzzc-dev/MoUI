@@ -210,7 +210,7 @@ Focus areas:
 - Track desktop services by explicit capability status through
   `DesktopCapabilityMatrix` and `AppIdentity`: P1a notifications, P1b tray
   (macOS L3 `b86ef9424`; Windows/Linux pending), P1c global shortcuts
-  (macOS L3 `e1c213b57`), P1d autostart (macOS L3 `224a402a6`), P2a file/URL-protocol registration (matching-host L3 pending), P2 single instance/share/print/window state, and P3/P4 system queries/Wayland packaging.
+  (macOS L3 `e1c213b57`), P1d autostart (macOS L3 `224a402a6`), P2a file/URL-protocol registration (macOS L3 `bb22c43d9`; Windows/Linux pending), P2 single instance/share/print/window state, and P3/P4 system queries/Wayland packaging.
 - Use `ServiceAsyncQueue` for browser or platform services that require
   permission prompts, picker callbacks, or other async completion before the
   runtime can safely apply the result.
