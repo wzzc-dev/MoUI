@@ -163,6 +163,7 @@ private func run() throws {
       "AXDOMIdentifier \(options.domIdentifier) does not expose \(options.action); actions=\(actions)"
     )
   }
+  let target = describe(element)
   let status = AXUIElementPerformAction(element, options.action as CFString)
   guard status == .success else {
     throw PressError.accessibility(
@@ -174,7 +175,7 @@ private func run() throws {
     "pid": options.pid,
     "action": options.action,
     "status": "passed",
-    "target": describe(element),
+    "target": target,
   ]
   let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
   FileHandle.standardOutput.write(data)

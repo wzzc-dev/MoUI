@@ -181,6 +181,14 @@
           ]
         },
         {
+          "name": "Web screen-reader L3 validator tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-web-screen-reader-l3.mjs"
+          ]
+        },
+        {
           "name": "platform claims",
           "argv": [
             "node",

@@ -12,7 +12,8 @@ export const WEB_ACCESSIBILITY_FAMILIES = [
   "edge",
   "firefox",
 ];
-export const WEB_ACCESSIBILITY_PASSED_FAMILIES = ["chrome", "safari"];
+export const WEB_ACCESSIBILITY_PASSED_FAMILIES = ["chrome", "safari", "edge"];
+export const WEB_ACCESSIBILITY_ENGINE_DISTINCT_FAMILIES = ["chrome", "safari"];
 
 const STATUSES = new Set(["passed", "blocked", "unverified", "failed"]);
 const FAMILY_ENGINES = new Map([
@@ -81,6 +82,8 @@ export const webAccessibilityDialogId = probe =>
 
 export const webAccessibilityCapture = (probe, family) =>
   probe?.webAccessibilityTree?.captureMethods?.[family] ?? null;
+
+const isChromiumCdpFamily = family => family === "chrome" || family === "edge";
 
 const propertiesOf = node => {
   if (isRecord(node.properties)) return node.properties;
@@ -177,9 +180,10 @@ const numericRangeFor = (probe, family, id, node) => {
   };
 };
 
-export const normalizeChromeAccessibilityNode = (probe, node) => {
+export const normalizeChromeAccessibilityNode = (probe, node, family = "chrome") => {
   const id = node.semanticId ?? "";
-  const range = numericRangeFor(probe, "chrome", id, node);
+  const chromiumFamily = isChromiumCdpFamily(family) ? "chrome" : family;
+  const range = numericRangeFor(probe, chromiumFamily, id, node);
   const result = {
     id,
     backendDOMNodeId: node.backendDOMNodeId ?? null,
@@ -193,7 +197,7 @@ export const normalizeChromeAccessibilityNode = (probe, node) => {
     name: node.name?.value ?? node.name ?? "",
     value: chromeValue(node),
     valueDescription: propertiesOf(node).valuetext ?? node.valueDescription ?? "",
-    state: stateFor(probe, "chrome", id, node),
+    state: stateFor(probe, chromiumFamily, id, node),
     actions: Array.isArray(node.actions) ? [...node.actions] : [],
   };
   if (range) result.numericRange = range;
@@ -304,7 +308,7 @@ const validateCanonicalNode = (probe, family, id, node, path, errors) => {
       }
     }
   }
-  if (family === "chrome" && !Number.isInteger(node.backendDOMNodeId)) {
+  if (isChromiumCdpFamily(family) && !Number.isInteger(node.backendDOMNodeId)) {
     errors.push(`${path}.backendDOMNodeId must be an integer`);
   }
   if (family === "safari" && !isNonEmptyString(node.domIdentifier)) {
@@ -533,10 +537,11 @@ const validateArtifact = (repoRoot, probe, family, entry, errors, label) => {
       }
     }
   }
-  const normalize = family === "chrome"
+  const chromiumCdp = isChromiumCdpFamily(family);
+  const normalize = chromiumCdp
     ? normalizeChromeAccessibilityNode
     : normalizeSafariAccessibilityNode;
-  const mappingKey = family === "chrome"
+  const mappingKey = chromiumCdp
     ? "semanticIdByBackendNodeId"
     : "semanticIdByDomIdentifier";
   const initialMapping = artifact.initial?.mapping?.[mappingKey];
@@ -548,7 +553,7 @@ const validateArtifact = (repoRoot, probe, family, entry, errors, label) => {
       const nativeId = Object.entries(initialMapping)
         .find(([, semanticId]) => semanticId === id)?.[0];
       const rawNode = artifact.initial.nodes.find(node =>
-        family === "chrome"
+        chromiumCdp
           ? `${node.backendDOMNodeId}` === `${nativeId}`
           : node.domIdentifier === nativeId,
       );
@@ -556,7 +561,11 @@ const validateArtifact = (repoRoot, probe, family, entry, errors, label) => {
         errors.push(`${label}.provenance.artifact.initial is missing ${id}`);
         continue;
       }
-      normalizedInitial.push(normalize(probe, { ...rawNode, semanticId: id }));
+      normalizedInitial.push(
+        chromiumCdp
+          ? normalize(probe, { ...rawNode, semanticId: id }, family)
+          : normalize(probe, { ...rawNode, semanticId: id }),
+      );
     }
     if (!same(normalizedInitial, entry.nodes)) {
       errors.push(`${label}.nodes do not match the initial AX snapshot`);
@@ -570,14 +579,16 @@ const validateArtifact = (repoRoot, probe, family, entry, errors, label) => {
     const nativeId = Object.entries(dialogMapping)
       .find(([, semanticId]) => semanticId === dialogId)?.[0];
     const rawDialog = artifact.dialog.nodes.find(node =>
-      family === "chrome"
+      chromiumCdp
         ? `${node.backendDOMNodeId}` === `${nativeId}`
         : node.domIdentifier === nativeId,
     );
     if (!rawDialog) {
       errors.push(`${label}.provenance.artifact.dialog is missing ${dialogId}`);
     } else if (!same(
-      normalize(probe, { ...rawDialog, semanticId: dialogId }),
+      chromiumCdp
+        ? normalize(probe, { ...rawDialog, semanticId: dialogId }, family)
+        : normalize(probe, { ...rawDialog, semanticId: dialogId }),
       entry.dialogEvidence.node,
     )) {
       errors.push(`${label}.dialogEvidence.node does not match the dialog AX snapshot`);
@@ -748,7 +759,10 @@ export const validateWebAccessibilityTreeSection = (
       }
     }
   }
-  if (!same(section.engineDistinctFamilies, WEB_ACCESSIBILITY_PASSED_FAMILIES)) {
+  if (!same(
+    section.engineDistinctFamilies,
+    WEB_ACCESSIBILITY_ENGINE_DISTINCT_FAMILIES,
+  )) {
     errors.push(
       "accessibilityTree.engineDistinctFamilies must be chrome,safari for this evidence",
     );
@@ -777,10 +791,6 @@ export const validateWebAccessibilityTreeSection = (
     if (entry?.status !== "passed") {
       errors.push(`accessibilityTree requires a passed ${family} AX-tree capture`);
     }
-  }
-  const edge = section.families.find(item => item?.family === "edge");
-  if (edge?.status !== "unverified") {
-    errors.push("accessibilityTree.edge must remain unverified without a named Edge AX snapshot");
   }
   const firefox = section.families.find(item => item?.family === "firefox");
   if (firefox?.status !== "blocked") {

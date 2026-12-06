@@ -93,10 +93,13 @@ const safariRawNode = node => ({
 const writeFixtureArtifacts = root => {
   const matrix = readJson(root, WEB_BROWSER_SUPPORT_MATRIX_PATH);
   for (const entry of matrix.accessibilityTree.families.filter(item => item.status === "passed")) {
-    const chrome = entry.family === "chrome";
-    const rawNode = chrome ? chromeRawNode : safariRawNode;
-    const mappingKey = chrome ? "semanticIdByBackendNodeId" : "semanticIdByDomIdentifier";
-    const nativeId = node => chrome ? `${node.backendDOMNodeId}` : node.domIdentifier;
+    const chromiumCdp = entry.family === "chrome" || entry.family === "edge";
+    const rawNode = chromiumCdp ? chromeRawNode : safariRawNode;
+    const mappingKey = chromiumCdp
+      ? "semanticIdByBackendNodeId"
+      : "semanticIdByDomIdentifier";
+    const nativeId = node =>
+      chromiumCdp ? `${node.backendDOMNodeId}` : node.domIdentifier;
     const artifact = {
       schemaVersion: 1,
       mode: "web-accessibility-tree",
@@ -350,26 +353,30 @@ test("fabricated provenance fails closed", () => {
   assert.match(thrown.message, /capturedAt must be an ISO-8601 UTC timestamp/);
 });
 
-test("Edge stays unverified and Firefox stays blocked", () => {
+test("Edge has independent AX evidence and Firefox stays blocked", () => {
   const matrix = readJson(makeFixture(), WEB_BROWSER_SUPPORT_MATRIX_PATH);
   const edge = a11yFamily(matrix, "edge");
   const firefox = a11yFamily(matrix, "firefox");
-  assert.equal(edge.status, "unverified");
-  assert.match(edge.reason, /Chromium/);
+  assert.equal(edge.status, "passed");
+  assert.equal(edge.captureMethod, "edge-cdp-accessibility-tree");
+  assert.match(edge.provenance.artifact, /edge-ax\.json$/);
   assert.equal(firefox.status, "blocked");
   assert.match(firefox.blocker.detail, /No WebGPU adapter available\./);
 });
 
-test("an Edge passed claim without an Edge AX capture fails closed", () => {
-  const root = makeFixture();
+test("Edge cannot reuse Chrome's AX artifact or browser identity", () => {
+  const root = makeFixture({ withArtifacts: true });
   const matrix = readJson(root, WEB_BROWSER_SUPPORT_MATRIX_PATH);
   const edge = a11yFamily(matrix, "edge");
-  edge.status = "passed";
-  delete edge.blocker;
+  const chrome = a11yFamily(matrix, "chrome");
+  edge.provenance.artifact = chrome.provenance.artifact;
+  edge.provenance.artifactSha256 = chrome.provenance.artifactSha256;
+  edge.provenance.manifest = chrome.provenance.manifest;
+  edge.browser = structuredClone(chrome.browser);
   writeJson(root, WEB_BROWSER_SUPPORT_MATRIX_PATH, matrix);
   assert.throws(
-    () => validateWebBrowserSupportMatrix(root),
-    /has no probe capture method for edge|must not claim a capture/,
+    () => validateWebBrowserSupportMatrix(root, { requireArtifacts: true }),
+    /browser\.family|nodes do not match the initial AX snapshot|capture\.browser|manifest/,
   );
 });
 

@@ -12,7 +12,7 @@
     "source": "checks/accessibility-probe.json#webAccessibilityTree",
     "level": "L2",
     "screenReaderEvidence": "not-claimed",
-    "evidenceBoundary": "L2 accessibility-tree evidence only: Chrome 157 and Safari 26.3 were captured on the matching macOS 26.3 arm64 host. Dialog evidence is conditional on activating the canonical Probe button (Chrome CDP Enter on the focused semantic button; Safari AXPress on the AXButton). No screen-reader spoken output or L3 claim is made. Edge shares Chrome's Chromium engine but has no Edge-specific AX snapshot, and Firefox remains blocked by its exact WebGPU adapter failure; neither family inherits another family's AX artifact.",
+    "evidenceBoundary": "L2 accessibility-tree evidence only: Chrome 157, Edge 158, and Safari 26.3 were captured as separate browser sessions on the matching macOS 26.3 arm64 host. Dialog evidence comes from activating the canonical Probe button in each session (Chrome/Edge CDP Enter after DOM focus; Safari AXPress on the AXButton). No screen-reader spoken output or L3 claim is made. Edge has its own Edge CDP AX snapshot; it does not reuse Chrome's artifact. Firefox remains blocked by its exact WebGPU adapter failure.",
     "requiredInitialCanonicalIds": [
       "a11y.button",
       "a11y.checkbox",
@@ -59,21 +59,21 @@
         },
         "provenance": {
           "kind": "matching-host-artifact",
-          "verifiedOn": "2026-12-05",
-          "capturedAt": "2026-12-05T15:36:39.890Z",
+          "verifiedOn": "2026-12-06",
+          "capturedAt": "2026-12-06T12:31:15.009Z",
           "host": "zcdeMac-mini.local",
           "os": "darwin 25.3.0",
           "architecture": "arm64",
           "tool": "scripts/record-web-accessibility-evidence.mjs --browser chrome",
           "artifact": "artifacts/accessibility/web/chrome-ax.json",
-          "artifactSha256": "520b7392810a2474f41d7d8a2178d72005c1fa969bfe0f8b22c98ea03033973d",
+          "artifactSha256": "7c3b7936049b25f2de6e9fdcea5235c02f1d426ca250876759cc0e4368129190",
           "manifest": "artifacts/accessibility/web/manifest.json",
           "reproduceCommand": "sh scripts/web-accessibility-probe.sh"
         },
         "nodes": [
           {
             "id": "a11y.button",
-            "backendDOMNodeId": 47,
+            "backendDOMNodeId": 51,
             "nativeRole": "button",
             "nativeSubrole": "",
             "canonicalRole": "button",
@@ -85,7 +85,7 @@
           },
           {
             "id": "a11y.checkbox",
-            "backendDOMNodeId": 48,
+            "backendDOMNodeId": 52,
             "nativeRole": "checkbox",
             "nativeSubrole": "",
             "canonicalRole": "checkbox",
@@ -99,7 +99,7 @@
           },
           {
             "id": "a11y.slider",
-            "backendDOMNodeId": 49,
+            "backendDOMNodeId": 53,
             "nativeRole": "slider",
             "nativeSubrole": "",
             "canonicalRole": "slider",
@@ -115,7 +115,7 @@
           },
           {
             "id": "a11y.textfield",
-            "backendDOMNodeId": 53,
+            "backendDOMNodeId": 57,
             "nativeRole": "textbox",
             "nativeSubrole": "",
             "canonicalRole": "text_field",
@@ -129,11 +129,11 @@
           },
           {
             "id": "a11y.tree",
-            "backendDOMNodeId": 55,
+            "backendDOMNodeId": 59,
             "nativeRole": "tree",
             "nativeSubrole": "",
             "canonicalRole": "tree",
-            "name": "",
+            "name": "Project tree",
             "value": null,
             "valueDescription": "",
             "state": {},
@@ -141,7 +141,7 @@
           },
           {
             "id": "a11y.grid",
-            "backendDOMNodeId": 64,
+            "backendDOMNodeId": 68,
             "nativeRole": "grid",
             "nativeSubrole": "",
             "canonicalRole": "grid",
@@ -153,7 +153,7 @@
           },
           {
             "id": "a11y.scroll",
-            "backendDOMNodeId": 67,
+            "backendDOMNodeId": 71,
             "nativeRole": "region",
             "nativeSubrole": "",
             "canonicalRole": "scroll_view",
@@ -165,7 +165,7 @@
           },
           {
             "id": "a11y.status",
-            "backendDOMNodeId": 69,
+            "backendDOMNodeId": 73,
             "nativeRole": "status",
             "nativeSubrole": "",
             "canonicalRole": "status",
@@ -179,7 +179,7 @@
           },
           {
             "id": "a11y.alert",
-            "backendDOMNodeId": 70,
+            "backendDOMNodeId": 74,
             "nativeRole": "alert",
             "nativeSubrole": "",
             "canonicalRole": "alert",
@@ -193,7 +193,7 @@
           },
           {
             "id": "a11y.image",
-            "backendDOMNodeId": 71,
+            "backendDOMNodeId": 75,
             "nativeRole": "image",
             "nativeSubrole": "",
             "canonicalRole": "image",
@@ -205,11 +205,11 @@
           },
           {
             "id": "a11y.separator",
-            "backendDOMNodeId": 72,
+            "backendDOMNodeId": 76,
             "nativeRole": "separator",
             "nativeSubrole": "",
             "canonicalRole": "separator",
-            "name": "",
+            "name": "Probe separator",
             "value": null,
             "valueDescription": "",
             "state": {},
@@ -246,11 +246,11 @@
           },
           "node": {
             "id": "a11y.dialog",
-            "backendDOMNodeId": 101,
+            "backendDOMNodeId": 107,
             "nativeRole": "dialog",
             "nativeSubrole": "",
             "canonicalRole": "dialog",
-            "name": "Probe dialog Dismiss Dialog body Done",
+            "name": "Probe dialog",
             "value": null,
             "valueDescription": "",
             "state": {
@@ -281,14 +281,14 @@
         },
         "provenance": {
           "kind": "matching-host-artifact",
-          "verifiedOn": "2026-12-05",
-          "capturedAt": "2026-12-05T15:37:21.451Z",
+          "verifiedOn": "2026-12-06",
+          "capturedAt": "2026-12-06T12:31:42.670Z",
           "host": "zcdeMac-mini.local",
           "os": "darwin 25.3.0",
           "architecture": "arm64",
           "tool": "scripts/record-web-accessibility-evidence.mjs --browser safari",
           "artifact": "artifacts/accessibility/web/safari-ax.json",
-          "artifactSha256": "5a9761f82ce54440dccefd3e31880f2b260214938a6e267bae3dfea3752ae765",
+          "artifactSha256": "485bd64771eff0d85bbb661dabfa2748913f3ec2b34b5d9bffd64c3a50672476",
           "manifest": "artifacts/accessibility/web/safari-manifest.json",
           "reproduceCommand": "sh scripts/web-safari-accessibility-probe.sh"
         },
@@ -372,11 +372,12 @@
             "nativeRole": "AXOutline",
             "nativeSubrole": "",
             "canonicalRole": "tree",
-            "name": "",
+            "name": "Project tree",
             "value": null,
             "valueDescription": "",
             "state": {},
             "actions": [
+              "AXPress",
               "AXScrollToVisible",
               "AXShowMenu"
             ]
@@ -466,7 +467,7 @@
             "nativeRole": "AXSplitter",
             "nativeSubrole": "",
             "canonicalRole": "separator",
-            "name": "",
+            "name": "Probe separator",
             "value": null,
             "valueDescription": "",
             "state": {},
@@ -510,7 +511,7 @@
             "nativeRole": "AXGroup",
             "nativeSubrole": "AXApplicationDialog",
             "canonicalRole": "dialog",
-            "name": "Probe dialog Dismiss Dialog body Done",
+            "name": "Probe dialog",
             "value": null,
             "valueDescription": "",
             "state": {
@@ -529,11 +530,12 @@
         "label": "Microsoft Edge",
         "engine": "chromium",
         "engineDistinctRole": "same-engine-product",
-        "status": "unverified",
-        "captureMethod": "not-captured",
-        "platformQuery": "not-run",
-        "activationKind": "not-run",
-        "reason": "Edge 158 uses the same Chromium engine as Chrome. No Edge-specific accessibility-tree snapshot was captured, so the Chrome AX result does not prove Edge and Edge remains unverified. Chromium is not an additional distinct engine.",
+        "status": "passed",
+        "captureMethod": "edge-cdp-accessibility-tree",
+        "platformQuery": "edge-accessibility-tree",
+        "activationKind": "cdp-keyboard-enter",
+        "idMapping": "CDP DOM.describeNode maps backendDOMNodeId -> data-moui-semantic-id; roles/names/values/properties come only from Accessibility.getFullAXTree",
+        "reason": "Edge 158.0.4370.61 exposed the canonical Probe nodes in a real CDP AX tree and opened the dialog by keyboard-activating the focused semantic button with a trusted CDP Enter event.",
         "browser": {
           "family": "edge",
           "engine": "chromium",
@@ -542,10 +544,207 @@
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
           "presenterRoute": "browser-webgpu"
         },
-        "blocker": {
-          "kind": "evidence-boundary",
-          "missing": "Edge-specific accessibility-tree snapshot",
-          "detail": "No Edge AX artifact was collected on the matching host. Chrome and Edge share the Chromium engine, so the Chrome AX snapshot is reference-engine evidence only and cannot be relabeled as Edge evidence."
+        "provenance": {
+          "kind": "matching-host-artifact",
+          "verifiedOn": "2026-12-06",
+          "capturedAt": "2026-12-06T14:48:18.882Z",
+          "host": "zcdeMac-mini.local",
+          "os": "darwin 25.3.0",
+          "architecture": "arm64",
+          "tool": "scripts/record-web-accessibility-evidence.mjs --browser edge",
+          "artifact": "artifacts/accessibility/web/edge-ax.json",
+          "artifactSha256": "5129f834fee4b2d07850d02b650386a3ef9cbbec7a9d9648acbf3d5d1fd67283",
+          "manifest": "artifacts/accessibility/web/edge-manifest.json",
+          "reproduceCommand": "sh scripts/web-edge-accessibility-probe.sh"
+        },
+        "nodes": [
+          {
+            "id": "a11y.button",
+            "backendDOMNodeId": 23,
+            "nativeRole": "button",
+            "nativeSubrole": "",
+            "canonicalRole": "button",
+            "name": "Open probe dialog",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.checkbox",
+            "backendDOMNodeId": 24,
+            "nativeRole": "checkbox",
+            "nativeSubrole": "",
+            "canonicalRole": "checkbox",
+            "name": "Enable feature",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "checked": true
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.slider",
+            "backendDOMNodeId": 25,
+            "nativeRole": "slider",
+            "nativeSubrole": "",
+            "canonicalRole": "slider",
+            "name": "Coverage",
+            "value": 0.6600000262260437,
+            "valueDescription": "1",
+            "state": {},
+            "actions": [],
+            "numericRange": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          {
+            "id": "a11y.textfield",
+            "backendDOMNodeId": 28,
+            "nativeRole": "textbox",
+            "nativeSubrole": "",
+            "canonicalRole": "text_field",
+            "name": "Probe text",
+            "value": "mobile-service-probe",
+            "valueDescription": "",
+            "state": {
+              "editable": true
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.tree",
+            "backendDOMNodeId": 29,
+            "nativeRole": "tree",
+            "nativeSubrole": "",
+            "canonicalRole": "tree",
+            "name": "Project tree",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.grid",
+            "backendDOMNodeId": 38,
+            "nativeRole": "grid",
+            "nativeSubrole": "",
+            "canonicalRole": "grid",
+            "name": "Responsive grid",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.scroll",
+            "backendDOMNodeId": 41,
+            "nativeRole": "region",
+            "nativeSubrole": "",
+            "canonicalRole": "scroll_view",
+            "name": "Probe scroll area",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.status",
+            "backendDOMNodeId": 43,
+            "nativeRole": "status",
+            "nativeSubrole": "",
+            "canonicalRole": "status",
+            "name": "Actions: 0",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "polite"
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.alert",
+            "backendDOMNodeId": 44,
+            "nativeRole": "alert",
+            "nativeSubrole": "",
+            "canonicalRole": "alert",
+            "name": "Probe alert",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "live": "assertive"
+            },
+            "actions": []
+          },
+          {
+            "id": "a11y.image",
+            "backendDOMNodeId": 45,
+            "nativeRole": "image",
+            "nativeSubrole": "",
+            "canonicalRole": "image",
+            "name": "MoonBit logo",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          },
+          {
+            "id": "a11y.separator",
+            "backendDOMNodeId": 46,
+            "nativeRole": "separator",
+            "nativeSubrole": "",
+            "canonicalRole": "separator",
+            "name": "Probe separator",
+            "value": null,
+            "valueDescription": "",
+            "state": {},
+            "actions": []
+          }
+        ],
+        "dialogEvidence": {
+          "dialogInitiallyPresent": false,
+          "backgroundIsolated": true,
+          "initialSemanticIds": [
+            "a11y.button",
+            "a11y.checkbox",
+            "a11y.slider",
+            "a11y.textfield",
+            "a11y.tree",
+            "a11y.grid",
+            "a11y.scroll",
+            "a11y.status",
+            "a11y.alert",
+            "a11y.image",
+            "a11y.separator"
+          ],
+          "afterSemanticIds": [
+            "a11y.dialog"
+          ],
+          "activationTarget": "a11y.button",
+          "activationKind": "cdp-keyboard-enter",
+          "activationReceipt": {
+            "kind": "runtime-accessibility-action",
+            "nativeAction": "Input.dispatchKeyEvent(Enter)",
+            "status": "passed",
+            "beforeGeneration": "2",
+            "afterGeneration": "3"
+          },
+          "node": {
+            "id": "a11y.dialog",
+            "backendDOMNodeId": 80,
+            "nativeRole": "dialog",
+            "nativeSubrole": "",
+            "canonicalRole": "dialog",
+            "name": "Probe dialog",
+            "value": null,
+            "valueDescription": "",
+            "state": {
+              "modal": true
+            },
+            "actions": []
+          }
         }
       },
       {
@@ -557,7 +756,7 @@
         "captureMethod": "not-captured",
         "platformQuery": "not-run",
         "activationKind": "not-run",
-        "reason": "Firefox 151.0.4 failed WebGPU adapter creation with the exact error 'No WebGPU adapter available.' and fell back to Canvas2D. The canonical Showcase Probe AX tree was therefore not captured.",
+        "reason": "Firefox 151.0.4 was run with real WebGPU and WebRender preferences (dom.webgpu.enabled, gfx.webgpu.enabled, gfx.webgpu.force-enabled, gfx.webrender.all, gfx.webrender.enabled, webgl.force-enabled, layers.acceleration.force-enabled, MOZ_WEBRENDER=1, MOZ_ACCELERATED=1); navigator.gpu was present, requestAdapter() returned no adapter with 'No WebGPU adapter available.', and the runtime fell back to Canvas2D. The canonical Showcase Probe AX tree was therefore not captured.",
         "browser": {
           "family": "firefox",
           "engine": "gecko",
@@ -569,7 +768,142 @@
         "blocker": {
           "kind": "browser-capability",
           "missing": "WebGPU adapter and accessibility-tree capture",
-          "detail": "navigator.gpu is present in Firefox 151.0.4, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime then reported 'WebGPU unavailable; switching to Canvas2D renderer.', so no canonical Probe AX tree was observed."
+          "detail": "The matching-host Firefox 151.0.4 run used dom.webgpu.enabled=true, gfx.webgpu.enabled=true, gfx.webgpu.force-enabled=true, gfx.webrender.all=true, gfx.webrender.enabled=true, webgl.force-enabled=true, layers.acceleration.force-enabled=true, MOZ_WEBRENDER=1, and MOZ_ACCELERATED=1. navigator.gpu was present and requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime then reported 'WebGPU unavailable; switching to Canvas2D renderer.', so no canonical Probe AX tree was observed."
+        }
+      }
+    ]
+  },
+  "screenReaderL3": {
+    "source": "checks/accessibility-probe.json#screenReaderCoverage",
+    "level": "L3",
+    "screenReaderEvidence": "not-claimed",
+    "screenReader": {
+      "name": "VoiceOver",
+      "version": "10",
+      "build": "993"
+    },
+    "evidenceBoundary": "No Web VoiceOver L3 session is currently claimed. The L3 section is separate from the L2 AX-tree section: AX trees, DOM roles/ARIA, source labels, and typed strings are never promoted to spoken output. Any unavailable or incomplete VoiceOver run must be recorded with its exact blocker; the --require-passed gate fails closed.",
+    "requiredNavigableCanonicalIds": [
+      "a11y.button",
+      "a11y.checkbox",
+      "a11y.slider",
+      "a11y.textfield",
+      "a11y.dialog",
+      "a11y.tree",
+      "a11y.grid",
+      "a11y.scroll",
+      "a11y.status",
+      "a11y.alert",
+      "a11y.image"
+    ],
+    "structuralCanonicalIds": [
+      "a11y.separator"
+    ],
+    "requiredPassedFamilies": [
+      "chrome"
+    ],
+    "claim": {
+      "scope": "No Web VoiceOver L3 session is claimed on the matching host.",
+      "webAccessibilityMature": false,
+      "residualBoundaries": [
+        "No Web VoiceOver L3 session is claimed on this host.",
+        "Safari has separate L2 AX-tree evidence only; no Safari VoiceOver L3 session is claimed.",
+        "Edge has separate Chromium AX-tree evidence only; no Edge VoiceOver L3 session is claimed.",
+        "Firefox remains blocked on the exact WebGPU adapter failure and its Canvas2D fallback is not a WebGPU pass.",
+        "No screen-reader observation establishes overall Web accessibility maturity."
+      ]
+    },
+    "families": [
+      {
+        "family": "chrome",
+        "label": "Google Chrome",
+        "engine": "chromium",
+        "status": "unverified",
+        "captureMethod": "not-captured",
+        "navigationKind": "not-run",
+        "activationKind": "not-run",
+        "reason": "No Chrome VoiceOver L3 session has been recorded yet; L2 Chrome CDP AX-tree evidence cannot be promoted to speech.",
+        "browser": {
+          "family": "chrome",
+          "engine": "chromium",
+          "product": "Chrome",
+          "version": "157.0.8103.38",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+          "presenterRoute": "browser-webgpu"
+        },
+        "blocker": {
+          "kind": "evidence-boundary",
+          "missing": "a matching-host Chrome VoiceOver L3 session with OCR-decoded captions",
+          "detail": "The Chrome CDP AX tree is L2 evidence only. No live VoiceOver navigation, spoken caption, or dialog activation receipt was recorded for this L3 section yet."
+        }
+      },
+      {
+        "family": "safari",
+        "label": "Safari / WebKit",
+        "engine": "webkit",
+        "status": "unverified",
+        "captureMethod": "not-captured",
+        "navigationKind": "not-run",
+        "activationKind": "not-run",
+        "reason": "Safari 26.3 has a separate L2 macOS AXWebArea snapshot but no Safari VoiceOver L3 session was captured.",
+        "browser": {
+          "family": "safari",
+          "engine": "webkit",
+          "product": "Safari",
+          "version": "26.3",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Safari/605.1.15",
+          "presenterRoute": "browser-webgpu"
+        },
+        "blocker": {
+          "kind": "evidence-boundary",
+          "missing": "a matching-host Safari VoiceOver L3 session",
+          "detail": "The Safari AX tree is L2 evidence only. No Safari VoiceOver navigation, OCR-decoded caption, or dialog activation receipt was recorded; Chrome L3 cannot be relabeled as Safari L3."
+        }
+      },
+      {
+        "family": "edge",
+        "label": "Microsoft Edge",
+        "engine": "chromium",
+        "status": "unverified",
+        "captureMethod": "not-captured",
+        "navigationKind": "not-run",
+        "activationKind": "not-run",
+        "reason": "Edge shares Chromium but has no Edge VoiceOver L3 session; its separate Edge CDP AX tree is L2 evidence only.",
+        "browser": {
+          "family": "edge",
+          "engine": "chromium",
+          "product": "Edg",
+          "version": "158.0.4370.61",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+          "presenterRoute": "browser-webgpu"
+        },
+        "blocker": {
+          "kind": "evidence-boundary",
+          "missing": "a matching-host Edge VoiceOver L3 session",
+          "detail": "The Edge-specific CDP AX snapshot is L2 evidence only. No Edge VoiceOver navigation or OCR-decoded caption was recorded, and Chrome evidence is not Edge evidence."
+        }
+      },
+      {
+        "family": "firefox",
+        "label": "Mozilla Firefox",
+        "engine": "gecko",
+        "status": "blocked",
+        "captureMethod": "not-captured",
+        "navigationKind": "not-run",
+        "activationKind": "not-run",
+        "reason": "Firefox 151.0.4 was run with explicit WebGPU/WebRender preferences and environment flags, but requestAdapter() still returned no adapter; Canvas2D fallback is not a WebGPU or L3 pass.",
+        "browser": {
+          "family": "firefox",
+          "engine": "gecko",
+          "product": "Mozilla Firefox",
+          "version": "151.0.4",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:151.0) Gecko/20100101 Firefox/151.0",
+          "presenterRoute": "browser-canvas2d"
+        },
+        "blocker": {
+          "kind": "browser-capability",
+          "missing": "WebGPU adapter and VoiceOver L3 capture",
+          "detail": "The matching-host Firefox 151.0.4 run set dom.webgpu.enabled=true, gfx.webgpu.enabled=true, gfx.webgpu.force-enabled=true, gfx.webrender.all=true, gfx.webrender.enabled=true, webgl.force-enabled=true, layers.acceleration.force-enabled=true, MOZ_WEBRENDER=1, and MOZ_ACCELERATED=1. navigator.gpu was present, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime then reported 'WebGPU unavailable; switching to Canvas2D renderer.' No WebGPU presenter route or canonical Probe L3 session was observed."
         }
       }
     ]
@@ -659,11 +993,11 @@
       "engine": "gecko",
       "capability": "webgpu-showcase-first-frame",
       "status": "blocked",
-      "reason": "Firefox exposes navigator.gpu, but WebGPU initialization failed with 'No WebGPU adapter available.' and the Showcase fell back to Canvas2D. The Canvas2D fallback is not a WebGPU pass.",
+      "reason": "Firefox was run with explicit WebGPU/WebRender preferences and MOZ_WEBRENDER/MOZ_ACCELERATED, but WebGPU initialization still failed with 'No WebGPU adapter available.' and the Showcase fell back to Canvas2D. The Canvas2D fallback is not a WebGPU pass.",
       "blocker": {
         "kind": "browser-capability",
         "missing": "WebGPU adapter",
-        "detail": "navigator.gpu is present in Firefox 151.0.4, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime log then reports 'WebGPU unavailable; switching to Canvas2D renderer.'"
+        "detail": "The matching-host Firefox 151.0.4 run used dom.webgpu.enabled=true, gfx.webgpu.enabled=true, gfx.webgpu.force-enabled=true, gfx.webrender.all=true, gfx.webrender.enabled=true, webgl.force-enabled=true, layers.acceleration.force-enabled=true, MOZ_WEBRENDER=1, and MOZ_ACCELERATED=1. navigator.gpu was present, but requestAdapter() produced no adapter: 'WebGPU initialization failed: No WebGPU adapter available.' The runtime log then reports 'WebGPU unavailable; switching to Canvas2D renderer.'"
       },
       "provenance": {
         "kind": "matching-host-artifact",
