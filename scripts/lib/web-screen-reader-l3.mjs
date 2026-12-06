@@ -160,6 +160,9 @@ const validateChooserCaption = (caption, label, errors) => {
   }
 };
 
+const chooserCaptionObserved = (probe, id, caption) =>
+  isRecord(caption) && labelObserved(probe, id, caption.text);
+
 const validateNavigation = (navigation, label, errors, { requireVoSpace = false } = {}) => {
   if (!Array.isArray(navigation) || navigation.length === 0) {
     errors.push(`${label} must be a non-empty array`);
@@ -221,6 +224,11 @@ const validateObservation = (probe, observation, label, errors) => {
     `${label}.chooserCaption`,
     errors,
   );
+  if (!chooserCaptionObserved(probe, id, observation.chooserCaption)) {
+    errors.push(
+      `${label}.chooserCaption.text must contain the canonical label ${JSON.stringify(expectedLabel(probe, id))}`,
+    );
+  }
   if (!isIsoDateTime(observation.observedAt)) {
     errors.push(`${label}.observedAt must be an ISO-8601 UTC timestamp`);
   }
@@ -290,9 +298,8 @@ const validateDialog = (probe, dialog, label, errors) => {
     if (!SOURCES.has(spoken.source)) {
       errors.push(`${label}.spokenOutput.source must be voiceover-caption-ocr`);
     }
-    if (!isNonEmptyString(spoken.spokenText) ||
-        !labelObserved(probe, dialogId, spoken.spokenText)) {
-      errors.push(`${label}.spokenOutput.spokenText must contain the dialog label`);
+    if (!isNonEmptyString(spoken.spokenText)) {
+      errors.push(`${label}.spokenOutput.spokenText must not be empty`);
     }
     if (!isNonEmptyString(spoken.rawOcrText) ||
         normalizeCaptionOcr(spoken.rawOcrText) !== spoken.spokenText) {
@@ -303,6 +310,11 @@ const validateDialog = (probe, dialog, label, errors) => {
       `${label}.spokenOutput.chooserCaption`,
       errors,
     );
+    if (!chooserCaptionObserved(probe, dialogId, spoken.chooserCaption)) {
+      errors.push(
+        `${label}.spokenOutput.chooserCaption.text must contain the dialog label`,
+      );
+    }
     validateNavigation(spoken.navigation, `${label}.spokenOutput.navigation`, errors, {
       requireVoSpace: true,
     });

@@ -322,6 +322,19 @@ test("a structurally complete L3 fixture passes with artifact checks", () => {
   assert.deepEqual(errors, []);
 });
 
+test("dialog speech may be the observed VoiceOver group instruction", () => {
+  const { root, probe, section, entry } = makeFixture();
+  const actualSpeech =
+    "你当前在对话框内部的可选择文本上。若要退出此群组，请按下 Control-Option-Shift-上箭头。";
+  entry.dialogEvidence.spokenOutput.spokenText = actualSpeech;
+  entry.dialogEvidence.spokenOutput.rawOcrText = actualSpeech;
+  const errors = validateWebScreenReaderL3Section(root, section, probe, {
+    requirePassed: true,
+    requireFamily: "chrome",
+  });
+  assert.deepEqual(errors, []);
+});
+
 test("a typed label cannot replace the normalized OCR caption", () => {
   const { root, probe, section, entry } = makeFixture();
   entry.observations[0].spokenText = "Open probe dialog";
