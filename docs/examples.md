@@ -325,9 +325,9 @@ development workflows:
   should restore route focus after a route switch. `@services.RouteSource` provides
   the host-layer route/deep-link subscription fanout that apps can feed into
   this shared state, but the visible route history is still a serializable
-  shadow stack and the transition is sampled by app state; browser history,
-  automatic route-transition scheduling, and native deep-link
-  dispatch remain host/app follow-up work.
+  shadow stack and the transition is sampled by app state; browser history and
+  automatic route-transition scheduling remain follow-up, while desktop P2b
+  host intake now forwards native deep links through this same source.
 - `Feedback`: toast/banner/callout/progress/inline-error surfaces plus a
   `ToastQueue` example that converts queued items into `toast_stack` rows while
   keeping timers in the app model.
