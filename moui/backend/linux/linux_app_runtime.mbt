@@ -85,15 +85,23 @@ fn launch_linux_app(
   smoke_options~ : LinuxHostSmokeOptions,
   window_requests~ : @host.WindowRequests,
 ) -> Unit {
-  let (event_loop, app) = create_linux_app(
-    title,
-    runtime,
-    binding~,
-    options~,
-    smoke_options~,
-    window_requests~,
-  )
-  event_loop.run_app(app)
+  let launch = linux_prepare_route_launch(options)
+  match launch.role {
+    Secondary => linux_finish_route_launch(launch)
+    Disabled | Primary | Unavailable => {
+      let (event_loop, app) = create_linux_app(
+        title,
+        runtime,
+        binding~,
+        options~,
+        smoke_options~,
+        window_requests~,
+        route_intake=launch.intake,
+      )
+      event_loop.run_app(app)
+      linux_finish_route_launch(launch)
+    }
+  }
 }
 
 ///|
@@ -105,6 +113,11 @@ async fn launch_linux_app_async_pump(
   window_requests~ : @host.WindowRequests,
   frame_interval_ms~ : Int32,
 ) -> Unit {
+  let launch = linux_prepare_route_launch(options)
+  if launch.role is Secondary {
+    linux_finish_route_launch(launch)
+    return ()
+  }
   let (event_loop, app) = create_linux_app(
     title,
     runtime,
@@ -112,7 +125,9 @@ async fn launch_linux_app_async_pump(
     options~,
     smoke_options=LinuxHostSmokeOptions::new(),
     window_requests~,
+    route_intake=launch.intake,
   )
+  defer linux_finish_route_launch(launch)
   while !event_loop.exiting() {
     // `None` runs one non-blocking message-loop turn, including AboutToWait.
     // Some(0) skips AboutToWait, which starves GLib timers and AT-SPI D-Bus
@@ -133,6 +148,7 @@ fn create_linux_app(
   options~ : LinuxHostAppOptions,
   smoke_options~ : LinuxHostSmokeOptions,
   window_requests~ : @host.WindowRequests,
+  route_intake~ : @window_services.DesktopRouteIntake?,
 ) -> (@window_linux.EventLoop, LinuxNativeHostBackend) {
   // A composition root that did not wire `AppBuilder::window_requests` hands
   // us the unavailable port, whose pushes vanish. Install a backend-owned
@@ -180,6 +196,7 @@ fn create_linux_app(
     window_controls: options.window_controls,
     titlebar_press: None,
     titlebar_hover: None,
+    route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (

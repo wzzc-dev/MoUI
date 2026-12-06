@@ -86,6 +86,10 @@ pub impl @window_linux.ApplicationHandler for LinuxNativeHostBackend with fn can
           self.sync_atspi_window(window_id)
           window.request_redraw()
           self.drain_window_requests(event_loop)
+          match self.route_intake {
+            Some(intake) => ignore(intake.mark_ready())
+            None => ()
+          }
         }
         None => {
           self.rollback_window_record(window_id)
@@ -162,6 +166,14 @@ pub impl @window_linux.ApplicationHandler for LinuxNativeHostBackend with fn abo
     (None, Some(exit_at)) => Some(exit_at.to_int64())
     (current, None) => current
   }
+  let deadline = match (deadline, self.route_intake) {
+    (Some(current), Some(_)) => {
+      let route_deadline = linux_monotonic_now_ms().to_int64() + 50
+      Some(if current < route_deadline { current } else { route_deadline })
+    }
+    (None, Some(_)) => Some(linux_monotonic_now_ms().to_int64() + 50)
+    (current, None) => current
+  }
   match deadline {
     Some(deadline) =>
       event_loop.set_control_flow(
@@ -170,6 +182,10 @@ pub impl @window_linux.ApplicationHandler for LinuxNativeHostBackend with fn abo
     None => event_loop.set_control_flow(Wait)
   }
   self.drain_window_requests(event_loop)
+  match self.route_intake {
+    Some(intake) => ignore(intake.drain())
+    None => ()
+  }
   for slot in self.core.lifecycle.runtime_slots().open_slots() {
     let current = slot.driver.environment()
     let next = linux_environment_with_accessibility_settings(current)

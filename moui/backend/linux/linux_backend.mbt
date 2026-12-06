@@ -96,6 +96,9 @@ pub struct LinuxHostAppOptions {
   priv frame_clock : (() -> Double)?
   /// App-facing window controls; `None` keeps control intents a no-op.
   priv window_controls : @services.WindowControlSource?
+  /// Must be the same route source passed to `app_environment(routes=...)`.
+  priv routes : @services.RouteSource?
+  priv single_instance : @services.SingleInstanceOptions
 }
 
 ///|
@@ -155,6 +158,7 @@ struct LinuxNativeHostBackend {
   mut titlebar_press : LinuxTitlebarButton?
   /// Titlebar button under the pointer, for hover feedback.
   mut titlebar_hover : LinuxTitlebarButton?
+  route_intake : @window_services.DesktopRouteIntake?
 }
 
 ///|
@@ -182,6 +186,8 @@ pub fn LinuxHostAppOptions::new(
   platform_attributes~ : @window_core.PlatformWindowAttributes = @window_core.PlatformWindowAttributes::default(),
   frame_clock~ : (() -> Double)? = Some(linux_frame_clock()),
   window_controls~ : @services.WindowControlSource? = None,
+  routes~ : @services.RouteSource? = None,
+  single_instance~ : @services.SingleInstanceOptions = @services.SingleInstanceOptions::disabled(),
 ) -> LinuxHostAppOptions {
   {
     scene_resolver,
@@ -192,7 +198,23 @@ pub fn LinuxHostAppOptions::new(
     platform_attributes,
     frame_clock,
     window_controls,
+    routes,
+    single_instance,
   }
+}
+
+///|
+pub fn LinuxHostAppOptions::routes(
+  self : LinuxHostAppOptions,
+) -> @services.RouteSource? {
+  self.routes
+}
+
+///|
+pub fn LinuxHostAppOptions::single_instance(
+  self : LinuxHostAppOptions,
+) -> @services.SingleInstanceOptions {
+  self.single_instance
 }
 
 ///|

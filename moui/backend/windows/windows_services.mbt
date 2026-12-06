@@ -96,6 +96,7 @@ pub fn windows_desktop_capability_matrix(
 
 ///|
 pub fn app_environment(
+  routes~ : @services.RouteSource? = None,
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
@@ -116,6 +117,7 @@ pub fn app_environment(
   @window_services.app_environment(
     bridge=windows_service_bridge(identity~),
     timer=Some(windows_timer_source()),
+    routes~,
     notification_events~,
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),

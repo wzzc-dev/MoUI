@@ -120,23 +120,31 @@ fn launch_macos_app(
   smoke_options~ : MacosHostSmokeOptions = MacosHostSmokeOptions::new(),
   window_requests~ : @host.WindowRequests = @window_lifecycle.WindowRequestQueue::new().requests(),
 ) -> Unit {
-  let (event_loop, app) = create_macos_app(
-    title,
-    runtime,
-    binding~,
-    options~,
-    smoke_options~,
-    window_requests~,
-  )
-  if smoke_options.native_ime_runtime_smoke {
-    run_native_ime_smoke_loop(event_loop, app)
-  } else if smoke_options.first_frame_smoke_auto_exit {
-    run_app_until_first_present(event_loop, app)
-  } else {
-    // Performance smoke uses the normal event loop so platform VSync / redraw
-    // pacing can produce a continuous present stream. Completion still exits
-    // from finish_presented_window once duration + samples are met.
-    event_loop.run_app(app)
+  let launch = macos_prepare_route_launch(options)
+  match launch.role {
+    Secondary => macos_finish_route_launch(launch)
+    Disabled | Primary | Unavailable => {
+      let (event_loop, app) = create_macos_app(
+        title,
+        runtime,
+        binding~,
+        options~,
+        smoke_options~,
+        window_requests~,
+        route_intake=launch.intake,
+      )
+      if smoke_options.native_ime_runtime_smoke {
+        run_native_ime_smoke_loop(event_loop, app)
+      } else if smoke_options.first_frame_smoke_auto_exit {
+        run_app_until_first_present(event_loop, app)
+      } else {
+        // Performance smoke uses the normal event loop so platform VSync / redraw
+        // pacing can produce a continuous present stream. Completion still exits
+        // from finish_presented_window once duration + samples are met.
+        event_loop.run_app(app)
+      }
+      macos_finish_route_launch(launch)
+    }
   }
 }
 
@@ -244,45 +252,33 @@ async fn launch_macos_app_async_pump(
   frame_interval_ms~ : Int32 = 8,
 ) -> Unit {
   macos_request_frame_clock()
-  let (event_loop, app) = create_macos_app(
-    title,
-    runtime,
-    binding~,
-    options~,
-    smoke_options~,
-    window_requests~,
-  )
-  if smoke_options.first_frame_smoke_auto_exit {
-    run_async_pump_until_first_present(event_loop, app, frame_interval_ms)
-    macos_stop_frame_clock()
-    return ()
-  }
-  // A bounded wait on the display clock. The wait normally ends on the next
-  // refresh (8.3 ms at 120 Hz, 16.7 ms at 60 Hz); the timeout only keeps a
-  // stopped or occluded display from stalling the host.
-  let active_wait_ms = 20
-  while !event_loop.exiting() {
-    // Process input and due events before waiting, so pointer/keyboard latency
-    // does not include the refresh wait. The redraw pass then starts on the
-    // refresh boundary instead of an arbitrary timer phase.
-    match event_loop.pump_app_events(Some(0), app) {
-      Exit(_) => {
+  let launch = macos_prepare_route_launch(options)
+  match launch.role {
+    Secondary => macos_finish_route_launch(launch)
+    Disabled | Primary | Unavailable => {
+      let (event_loop, app) = create_macos_app(
+        title,
+        runtime,
+        binding~,
+        options~,
+        smoke_options~,
+        window_requests~,
+        route_intake=launch.intake,
+      )
+      defer macos_finish_route_launch(launch)
+      if smoke_options.first_frame_smoke_auto_exit {
+        run_async_pump_until_first_present(event_loop, app, frame_interval_ms)
         macos_stop_frame_clock()
         return ()
       }
-      Continue => ()
-    }
-    let frame_owed = app.core.driver.runtime.needs_redraw() ||
-      macos_timer_sub_frame_active() ||
-      macos_any_runtime_slot_needs_redraw(app.core.lifecycle)
-    let action = macos_frame_wait_action(
-      frame_owed~,
-      vsync_available=macos_frame_clock_is_running(),
-      pacing_enabled=macos_frame_pacing_enabled(),
-    )
-    match action {
-      WaitForVsync => {
-        ignore(@window_macos.host_wait_for_vsync(active_wait_ms))
+      // A bounded wait on the display clock. The wait normally ends on the next
+      // refresh (8.3 ms at 120 Hz, 16.7 ms at 60 Hz); the timeout only keeps a
+      // stopped or occluded display from stalling the host.
+      let active_wait_ms = 20
+      while !event_loop.exiting() {
+        // Process input and due events before waiting, so pointer/keyboard latency
+        // does not include the refresh wait. The redraw pass then starts on the
+        // refresh boundary instead of an arbitrary timer phase.
         match event_loop.pump_app_events(Some(0), app) {
           Exit(_) => {
             macos_stop_frame_clock()
@@ -290,15 +286,35 @@ async fn launch_macos_app_async_pump(
           }
           Continue => ()
         }
+        let frame_owed = app.core.driver.runtime.needs_redraw() ||
+          macos_timer_sub_frame_active() ||
+          macos_any_runtime_slot_needs_redraw(app.core.lifecycle)
+        let action = macos_frame_wait_action(
+          frame_owed~,
+          vsync_available=macos_frame_clock_is_running(),
+          pacing_enabled=macos_frame_pacing_enabled(),
+        )
+        match action {
+          WaitForVsync => {
+            ignore(@window_macos.host_wait_for_vsync(active_wait_ms))
+            match event_loop.pump_app_events(Some(0), app) {
+              Exit(_) => {
+                macos_stop_frame_clock()
+                return ()
+              }
+              Continue => ()
+            }
+          }
+          SleepActive =>
+            // No display clock (headless, or the escape hatch is off): keep the
+            // previous tight poll so animations still advance.
+            @async.sleep(1)
+          SleepIdle => @async.sleep(frame_interval_ms)
+        }
       }
-      SleepActive =>
-        // No display clock (headless, or the escape hatch is off): keep the
-        // previous tight poll so animations still advance.
-        @async.sleep(1)
-      SleepIdle => @async.sleep(frame_interval_ms)
+      macos_stop_frame_clock()
     }
   }
-  macos_stop_frame_clock()
 }
 
 ///|
@@ -309,6 +325,7 @@ fn create_macos_app(
   options~ : MacosHostAppOptions,
   smoke_options~ : MacosHostSmokeOptions,
   window_requests~ : @host.WindowRequests,
+  route_intake~ : @window_services.DesktopRouteIntake?,
 ) -> (@window_macos.EventLoop, MacosNativeHostBackend) {
   let event_loop = @window_macos.EventLoop::EventLoop()
   let services = macos_service_bridge()
@@ -407,6 +424,7 @@ fn create_macos_app(
     promotion_recovery_count_before: 0,
     promotion_recovery_count_after: 0,
     promotion_fallback_count: 0,
+    route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (

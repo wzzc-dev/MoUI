@@ -48,6 +48,7 @@ options(
     "macos_perf_clock.c",
     "macos_present.mm",
     "macos_accessibility_host.m",
+    "macos_single_instance.m",
   ],
   targets: { },
 )

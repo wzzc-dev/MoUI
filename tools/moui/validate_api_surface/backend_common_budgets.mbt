@@ -115,8 +115,12 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // decode_association_unregister_payload, and
       // association_handler_matches_identity helpers shared by all three
       // native backends: 70 -> 78 lines / 35 -> 39 pub.
-      max_lines: 78,
-      max_pub_lines: 39,
+      // P2b single-instance route intake adds DesktopRouteIntake,
+      // DesktopRouteIntakeReport, argv/wire payload helpers, and source
+      // labels shared by all three native backends: 78 -> 113 lines /
+      // 39 -> 58 pub.
+      max_lines: 113,
+      max_pub_lines: 58,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",
