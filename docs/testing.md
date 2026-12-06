@@ -176,7 +176,7 @@ a failed manifest and never promotes capability.
 VoiceOver L3 is separate: after authorization, ordinary `VO` shortcuts and
 VoiceOver's own OCR captions are recorded; blocked evidence fails
 `--require-screen-reader`. On 2026-12-05 operator `zc` recorded all 11 navigable
-Probe controls plus `a11y.separator` at head `352b2c2cb`; see the runbook.
+Probe controls plus `a11y.separator` at head `352b2c2cb`; see the runbook. Web VoiceOver L3 uses the same fail-closed rule: `node scripts/capture-web-voiceover-session.mjs` records an owner-authorized session, and `node scripts/validate-web-screen-reader-l3.mjs --require-passed --require-artifacts --verify-captions --family chrome` rejects AX/DOM/typed-text substitutes or missing captions; on 2026-12-06 Chrome 157.0.8103.38 passed, while Safari and Edge L3 remain unverified.
 
 The five-scenario matrix covers menu, modal dialog, text/IME, dynamic live
 region, and multi-window. `scripts/macos-accessibility-scenarios.sh` records AX
@@ -712,7 +712,7 @@ node scripts/validate-gpu-promotion-manifest.mjs docs/gpu-promotion-manifest.exa
 See [gpu-promotion-runbook.md](gpu-promotion-runbook.md).
 
 
-Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh` and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Safari AX trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Edge has no Edge-specific AX snapshot and Firefox is blocked on `No WebGPU adapter available.`
+Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh`, `sh scripts/web-edge-accessibility-probe.sh`, and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Edge/Safari trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP, Edge 158.0.4370.61 Edge CDP, and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Firefox is blocked on `No WebGPU adapter available.` Screen-reader L3 is separate from those trees: `node scripts/capture-web-voiceover-session.mjs` records an authorized VoiceOver session, and `node scripts/validate-web-screen-reader-l3.mjs --require-passed --require-artifacts --verify-captions --family chrome` fails closed on AX/DOM substitutes, missing captions, or an unpassed family; Chrome 157 passed on the matching host while Safari and Edge L3 remain unverified.
 
 ```sh
 scripts/macos-skia-renderer-smoke.sh
