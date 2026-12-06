@@ -18,23 +18,23 @@
     {
       "platform": "macos",
       "capability": "tray",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "No NSStatusItem backend yet; P1 owns the macOS status-item adapter."
+      "note": "NSStatusItem + NSMenu set/remove and Activated/MenuOpened/Action events are wired through tray.set/tray.remove; matching-host L3 click/menu evidence remains pending."
     },
     {
       "platform": "windows",
       "capability": "tray",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "No notification-area backend yet; P1 owns the Win32 tray adapter."
+      "note": "Shell_NotifyIconW + hidden message window set/remove, Activated/SecondaryActivated/MenuOpened/Action events, and TrackPopupMenu actions are wired; matching-host L3 click/menu evidence remains pending."
     },
     {
       "platform": "linux",
       "capability": "tray",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "No tray backend yet; P1 evaluates a StatusNotifierItem adapter."
+      "note": "GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. Matching-host L3 evidence remains pending."
     },
     {
       "platform": "macos",

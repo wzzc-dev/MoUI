@@ -47,9 +47,9 @@ pub fn windows_desktop_capability_matrix(
 ) -> @services.DesktopCapabilityMatrix {
   let _ = identity
   @services.DesktopCapabilityMatrix::new(entries=[
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Tray,
-      reason="No notification-area backend yet; P1 owns the Win32 tray adapter.",
+      reason="Shell_NotifyIconW + hidden message window set/remove, Activated/SecondaryActivated/MenuOpened/Action events, and TrackPopupMenu actions are wired; matching-host L3 click/menu evidence remains pending.",
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,
@@ -97,13 +97,20 @@ pub fn windows_desktop_capability_matrix(
 ///|
 pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
+  tray_events~ : @services.TrayEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = windows_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
+  let tray_events = match tray_events {
+    Some(source) => source
+    None => @services.TrayEventSource::new()
+  }
+  ignore(install_windows_tray_events(tray_events))
   @window_services.app_environment(
     bridge=windows_service_bridge(identity~),
     timer=Some(windows_timer_source()),
     notification_events~,
+    tray_events=Some(tray_events),
     desktop_capabilities~,
     identity~,
   )

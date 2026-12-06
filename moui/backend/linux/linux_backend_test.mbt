@@ -377,6 +377,86 @@ test "linux platform channel rejects malformed notification payloads" {
 }
 
 ///|
+test "linux tray channel fails closed on malformed payloads" {
+  let cases = [
+    ("tray.set", "{"),
+    ("tray.set", "{\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"\",\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\" \"}"),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\" \",\"label\":\"Open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"},{\"id\":\"open\",\"label\":\"Again\"}]}",
+    ),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"icon\":42}"),
+    ("tray.remove", "42"),
+  ]
+  for pair in cases {
+    let (operation, payload) = pair
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation~,
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ =>
+        fail("expected a tray payload error for " + operation + " " + payload)
+    }
+  }
+}
+
+///|
+test "linux tray channel explicitly degrades menus and absolute icon paths" {
+  let with_actions = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.set",
+    payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"}]}",
+  )
+  match @linux.dispatch_linux_platform_channel(with_actions) {
+    Unavailable(message) => assert_true(message.contains("dbusmenu"))
+    _ => fail("expected Linux tray actions to be explicitly unavailable")
+  }
+  let with_path = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.set",
+    payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"icon\":\"/tmp/moui.png\"}",
+  )
+  match @linux.dispatch_linux_platform_channel(with_path) {
+    Unavailable(message) => assert_true(message.contains("IconName"))
+    _ => fail("expected Linux absolute tray icon paths to be unavailable")
+  }
+}
+
+///|
+test "linux tray channel accepts an icon-name item or reports session bus unavailable" {
+  let request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.set",
+    payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"tooltip\":\"Status\",\"icon\":\"moui-status\"}",
+  )
+  match @linux.dispatch_linux_platform_channel(request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid tray.set payload was rejected: " + message)
+  }
+  let remove_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.remove",
+    payload="\"tray\"",
+  )
+  match @linux.dispatch_linux_platform_channel(remove_request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid tray.remove payload was rejected: " + message)
+  }
+}
+
+///|
 test "linux service bridge exposes menu selection dispatch" {
   let seen_count = Ref(0)
   let bridge = @linux.linux_service_bridge(menu=commands => {

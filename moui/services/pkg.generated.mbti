@@ -251,6 +251,7 @@ pub struct FakeAppServices {
   window_states : Map[String, String]
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
+  tray_event_source : TrayEventSource
   calls_value : Array[String]
 }
 pub fn FakeAppServices::calls(Self) -> Array[String]
@@ -260,6 +261,7 @@ pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
 pub fn FakeAppServices::publish_lifecycle(Self, AppLifecycleEvent) -> Int32
 pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> Int32
+pub fn FakeAppServices::publish_tray_event(Self, TrayEvent) -> Int32
 pub fn FakeAppServices::services(Self) -> AppServices
 pub fn FakeAppServices::set_directory_selection(Self, String?) -> Unit
 pub fn FakeAppServices::set_open_file_selection(Self, String?) -> Unit
@@ -427,6 +429,7 @@ pub struct PlatformServices {
   window_state_value : WindowStateServices
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
+  tray_events_value : TrayEventSource?
   window_drag_value : WindowDragRegionSource
   window_controls_value : WindowControlSource
   desktop_capabilities_value : DesktopCapabilityMatrix
@@ -436,13 +439,14 @@ pub fn PlatformServices::associations(Self) -> AssociationServices
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices
 pub fn PlatformServices::printing(Self) -> PrintServices
 pub fn PlatformServices::sharing(Self) -> ShareServices
 pub fn PlatformServices::tray(Self) -> TrayServices
+pub fn PlatformServices::tray_events(Self) -> TrayEventSource?
 pub fn PlatformServices::unavailable() -> Self
 pub fn PlatformServices::window_controls(Self) -> WindowControlSource
 pub fn PlatformServices::window_drag(Self) -> WindowDragRegionSource
@@ -627,13 +631,61 @@ pub fn TimerSource::new(start~ : (Double, (@core.Frame) -> Unit) -> (() -> Unit)
 pub fn[Msg] TimerSource::subscription(Self, interval_ms~ : Double, map~ : (@core.Frame) -> Msg, key? : String, label? : String) -> @core.Subscription[Msg]
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TrayAction {
+  id : String
+  label : String
+}
+pub fn TrayAction::equal(Self, Self) -> Bool
+pub fn TrayAction::is_valid(Self) -> Bool
+pub fn TrayAction::new(id~ : String, label~ : String) -> Self
+pub fn TrayAction::not_equal(Self, Self) -> Bool
+pub fn TrayAction::to_json(Self) -> @json.Json
+pub fn TrayAction::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TrayEvent {
+  id : String
+  kind : TrayEventKind
+  action_id : String?
+}
+pub fn TrayEvent::equal(Self, Self) -> Bool
+pub fn TrayEvent::is_valid(Self) -> Bool
+pub fn TrayEvent::new(id~ : String, kind~ : TrayEventKind, action_id? : String?) -> Self
+pub fn TrayEvent::not_equal(Self, Self) -> Bool
+pub fn TrayEvent::to_json(Self) -> @json.Json
+pub fn TrayEvent::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum TrayEventKind {
+  Activated
+  SecondaryActivated
+  MenuOpened
+  Action
+}
+pub fn TrayEventKind::equal(Self, Self) -> Bool
+pub fn TrayEventKind::not_equal(Self, Self) -> Bool
+pub fn TrayEventKind::to_json(Self) -> @json.Json
+pub fn TrayEventKind::to_repr(Self) -> @debug.Repr
+
+pub struct TrayEventSource {
+  // private fields
+}
+pub fn TrayEventSource::active_handler_count(Self) -> Int32
+pub fn TrayEventSource::new() -> Self
+pub fn TrayEventSource::publish(Self, TrayEvent) -> Int32
+pub fn[Msg] TrayEventSource::subscription(Self, map~ : (TrayEvent) -> Msg, key? : String, label? : String) -> @core.Subscription[Msg]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct TrayItem {
   id : String
   label : String
   tooltip : String
+  actions : Array[TrayAction]
+  icon : String?
 }
 pub fn TrayItem::equal(Self, Self) -> Bool
-pub fn TrayItem::new(id~ : String, label~ : String, tooltip? : String) -> Self
+pub fn TrayItem::is_valid(Self) -> Bool
+pub fn TrayItem::new(id~ : String, label~ : String, tooltip? : String, actions? : Array[TrayAction], icon? : String?) -> Self
 pub fn TrayItem::not_equal(Self, Self) -> Bool
 pub fn TrayItem::to_json(Self) -> @json.Json
 pub fn TrayItem::to_repr(Self) -> @debug.Repr

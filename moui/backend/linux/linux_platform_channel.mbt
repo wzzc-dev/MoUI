@@ -125,6 +125,65 @@ pub fn dispatch_linux_platform_channel(
         _ => Error("Linux notification cancel failed")
       }
     }
+    "tray.set" => {
+      let item = match
+        @window_services.decode_tray_item_payload(request.payload) {
+        Ok(item) => item
+        Err(message) => return Error(message)
+      }
+      if item.actions.length() > 0 {
+        return Unavailable(
+          "Linux StatusNotifierItem tray menus require com.canonical.dbusmenu, which this batch does not implement; retry without actions",
+        )
+      }
+      let icon_name = match item.icon {
+        Some(value) =>
+          if value.has_prefix("/") {
+            return Unavailable(
+              "Linux tray icons must be a freedesktop IconName; absolute icon paths are not loaded by this backend",
+            )
+          } else {
+            value
+          }
+        None => ""
+      }
+      let app_id = match identity {
+        Some(value) => value.stable_id(@services.DesktopHostPlatform::Linux)
+        None => ""
+      }
+      match
+        linux_tray_set_bytes(
+          @utf8.encode(item.id[:], bom=false),
+          @utf8.encode(item.label[:], bom=false),
+          @utf8.encode(item.tooltip[:], bom=false),
+          @window_services.encode_tray_actions_blob(item.actions),
+          @utf8.encode(icon_name[:], bom=false),
+          @utf8.encode(app_id[:], bom=false),
+        ) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "Linux tray items require a session D-Bus connection and an org.kde.StatusNotifierWatcher service",
+          )
+        -2 =>
+          Unavailable(
+            "Linux StatusNotifierItem does not support the requested tray capability",
+          )
+        _ => Error("Linux tray item could not be created")
+      }
+    }
+    "tray.remove" => {
+      let id = match
+        @window_services.decode_tray_remove_payload(request.payload) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match linux_tray_remove_bytes(@utf8.encode(id[:], bom=false)) {
+        1 => Ok("")
+        -1 => Unavailable("Linux tray items require a session D-Bus connection")
+        _ => Error("Linux tray item could not be removed")
+      }
+    }
     _ =>
       Unavailable(
         "Linux platform channel operation is not implemented: " +

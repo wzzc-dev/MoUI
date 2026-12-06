@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn application_menu_on_ready(Array[@services.ApplicationMenu], @runtime.AppRuntime) -> () -> Unit
 
@@ -26,6 +26,8 @@ pub fn dispatch_macos_platform_channel(@backend.PlatformChannelRequest) -> @back
 pub fn entry(options? : MacosHostAppOptions, smoke_options? : MacosHostSmokeOptions) -> @apphost.PlatformEntry
 
 pub fn install_macos_notification_events(@services.NotificationEventSource) -> Bool
+
+pub fn install_macos_tray_events(@services.TrayEventSource) -> Bool
 
 pub fn macos_accessibility_bridge(@apphost.HostRuntimeDriver) -> @accesskit.AccessKitBridge
 

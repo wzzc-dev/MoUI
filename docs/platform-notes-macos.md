@@ -215,38 +215,14 @@ Known limitations (shared across routes, not renderer-specific):
 
 ## Notifications And Permission
 
-macOS notification delivery uses `UNUserNotificationCenter` (not the deprecated
-`NSUserNotificationCenter`). The backend's `PlatformChannel` handles
-`notification.send`, `notification.cancel`, and
-`permission.request(Notifications)`; other permission kinds stay `restricted`.
-The delegate presents banners, list entries, and sound while the app is
-foreground, and forwards `didReceiveNotificationResponse` as
-`NotificationEvent`: default click becomes `Opened`, `moui.action.<id>` becomes
-`Action` with the stripped action id, and dismiss becomes `Dismissed`.
-`app_environment` installs the shared `NotificationEventSource`; categories are
-registered per action set, and authorization stays lazy (first send or
-`permission.request`, never startup).
+macOS notification delivery uses `UNUserNotificationCenter` (not the deprecated `NSUserNotificationCenter`). The backend's `PlatformChannel` handles `notification.send`, `notification.cancel`, and `permission.request(Notifications)`; other permission kinds stay `restricted`. The delegate presents banners, list entries, and sound while the app is foreground, and forwards `didReceiveNotificationResponse` as `NotificationEvent`: default click becomes `Opened`, `moui.action.<id>` becomes `Action` with the stripped action id, and dismiss becomes `Dismissed`. `app_environment` installs the shared `NotificationEventSource`; categories are registered per action set, and authorization stays lazy (first send or `permission.request`, never startup).
 
-Notification identity is bundle-based:
+Notification identity is bundle-based: a bare `moon run` binary has no bundle identifier and the bridge reports an explicit `Unavailable` result instead of claiming delivery; `moui run macos` creates a minimal development `.app` under `_build/moui-run/`, ad-hoc signs it, registers it with LaunchServices, and executes the inner binary with `dev.wzzc.moui.dev.<product>.<entrypoint>` or `<manifest-id>.dev`; `moui package macos` emits a signable/notarizable `.app`; directly executing an unregistered bundle may not appear in System Settings, so launch it through `open` or let `moui run macos` register the dev bundle.
 
-- A bare `moon run` binary has no bundle identifier. The bridge reports an
-  explicit `Unavailable` result instead of claiming delivery; macOS would drop
-  the request silently.
-- `moui run macos` creates a minimal development `.app` under
-  `_build/moui-run/`, ad-hoc signs it, registers it with LaunchServices, and
-  executes the inner binary. The development identifier is
-  `dev.wzzc.moui.dev.<product>.<entrypoint>`, or `<manifest-id>.dev` when
-  `moui.project.json` declares a bundle id. The `.dev` suffix keeps a packaged
-  build with the release identifier from owning the notification record.
-- `moui package macos` emits a `.app` bundle. Sign it (and notarize it for
-  distribution) so the system accepts its notification identity.
-- Directly executing an unregistered bundle may not appear in System Settings.
-  Launch it through `open` or let `moui run macos` register the dev bundle.
+The first `permission.request` triggers the system prompt and completes with `restricted` while the response is pending. Query again after responding to observe `granted` or `denied`; `notification.send` returns an explicit error when permission is denied or still pending.
 
-The first `permission.request` triggers the system prompt and completes with
-`restricted` while the response is pending. Query again after responding to
-observe `granted` or `denied`. `notification.send` returns an explicit error
-when permission is denied or still pending.
+## Tray
+`tray.set` and `tray.remove` use an `NSStatusItem` and optional `NSMenu` on the AppKit main thread. Same-id sets update the existing item; remove tears down the status item, menu, delegate, and action targets. With actions, `menuWillOpen` emits `MenuOpened` and item targets emit `Action`; without actions the button emits `Activated`. `icon` accepts an absolute `NSImage` path and falls back to label text when loading fails; tooltip/accessibilityLabel reflect the label. macOS has no reliable status-item middle/right path, so `SecondaryActivated` is not emitted. Matching-host L3 click/menu evidence is pending.
 
 ## Application Icon (Dock)
 

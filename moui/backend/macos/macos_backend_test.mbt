@@ -598,3 +598,61 @@ test "macos platform channel reports unsupported operations" {
     _ => fail("expected unavailable for an unimplemented operation")
   }
 }
+
+///|
+test "macos tray channel fails closed on malformed payloads" {
+  let cases = [
+    ("tray.set", "{"),
+    ("tray.set", "{\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"\",\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\" \"}"),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\" \",\"label\":\"Open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"},{\"id\":\"open\",\"label\":\"Again\"}]}",
+    ),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"icon\":42}"),
+    ("tray.remove", "42"),
+  ]
+  for pair in cases {
+    let (operation, payload) = pair
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation~,
+      payload~,
+    )
+    match @macos.dispatch_macos_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ =>
+        fail("expected a tray payload error for " + operation + " " + payload)
+    }
+  }
+}
+
+///|
+test "macos tray channel accepts valid payloads or reports unavailable" {
+  let set_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.set",
+    payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"tooltip\":\"Status\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"}],\"icon\":null}",
+  )
+  match @macos.dispatch_macos_platform_channel(set_request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid tray.set payload was rejected: " + message)
+  }
+  let remove_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.remove",
+    payload="\"tray\"",
+  )
+  match @macos.dispatch_macos_platform_channel(remove_request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid tray.remove payload was rejected: " + message)
+  }
+}

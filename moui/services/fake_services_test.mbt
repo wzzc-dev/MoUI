@@ -79,11 +79,14 @@ test "FakeAppServices covers platform services and lifecycle" {
     id="moui",
     label="MoUI",
     tooltip="MoUI status",
+    actions=[@services.TrayAction::new(id="open", label="Open")],
+    icon=Some("/tmp/moui.png"),
   )
   let permission : Ref[@services.ServiceTaskResult[@services.PermissionStatus]?] = Ref(
     None,
   )
   let lifecycle_events : Array[@services.AppLifecycleEvent] = []
+  let tray_events : Array[@services.TrayEvent] = []
   match fake.services().platform().lifecycle() {
     Some(source) => {
       let subscription = source.subscription(map=event => event)
@@ -94,6 +97,15 @@ test "FakeAppServices covers platform services and lifecycle" {
       )
     }
     None => fail("expected fake lifecycle source")
+  }
+  match fake.services().platform().tray_events() {
+    Some(source) => {
+      let subscription = source.subscription(map=event => event)
+      ignore(
+        subscription.runtime_sources()[0].start(event => tray_events.push(event)),
+      )
+    }
+    None => fail("expected fake tray event source")
   }
   ignore(
     fake
@@ -121,12 +133,26 @@ test "FakeAppServices covers platform services and lifecycle" {
     .start(_ => ()),
   )
   ignore(fake.publish_lifecycle(Background))
+  let tray_event = @services.TrayEvent::new(
+    id="moui",
+    kind=Action,
+    action_id=Some("open"),
+  )
+  ignore(fake.publish_tray_event(tray_event))
   assert_eq(permission.val, Some(Success(Granted)))
   assert_eq(lifecycle_events, [Background])
+  assert_eq(tray_events, [tray_event])
   assert_true(fake.notification("build-finished") is Some(_))
-  assert_true(fake.tray_item("moui") is Some(_))
+  match fake.tray_item("moui") {
+    Some(item) => {
+      assert_eq(item.actions.length(), 1)
+      assert_eq(item.actions[0].id, "open")
+      assert_eq(item.icon, Some("/tmp/moui.png"))
+    }
+    None => fail("expected fake tray item")
+  }
   assert_eq(fake.calls(), [
     "notification:send:build-finished", "tray:set:moui", "permission:request", "window-state:write:main",
-    "lifecycle:publish",
+    "lifecycle:publish", "tray-event:publish",
   ])
 }

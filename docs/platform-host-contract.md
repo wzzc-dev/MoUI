@@ -254,6 +254,12 @@ high-level report, and `HostServiceBridge`/platform setup remain behavioral
 sources of truth. Apps use `@backend_common.app_services(...)` and
 `app_environment(...)`; `PlatformServices::unavailable()` stays the default,
 with `ServiceError::unavailable` for absent OS permission or capability.
+`PlatformChannel` also carries `tray.set` with a JSON `TrayItem` payload
+(`id`, `label`, optional `tooltip`/`actions`/`icon`) and `tray.remove` with a JSON
+string id. Backends fail closed on malformed payloads; native results map to
+success `1`, general error `0`, host unavailable `-1`, and unsupported requested
+capability `-2`. Tray events use `0 Activated`, `1 SecondaryActivated`,
+`2 MenuOpened`, and `3 Action`; Action events carry the original action id.
 `AppLifecycleSource` follows route-source ownership, and Program closures
 capture the environment without storing it in business `Model` data.
 Services that cannot finish synchronously, especially browser clipboard reads

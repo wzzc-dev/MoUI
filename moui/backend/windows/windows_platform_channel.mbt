@@ -147,6 +147,48 @@ pub fn dispatch_windows_platform_channel(
         _ => Error("Windows notification cancel failed")
       }
     }
+    "tray.set" => {
+      let item = match
+        @window_services.decode_tray_item_payload(request.payload) {
+        Ok(item) => item
+        Err(message) => return Error(message)
+      }
+      let icon = match item.icon {
+        Some(value) => @utf8.encode(value[:], bom=false)
+        None => @utf8.encode(""[:], bom=false)
+      }
+      match
+        windows_tray_set_bytes(
+          @utf8.encode(item.id[:], bom=false),
+          @utf8.encode(item.label[:], bom=false),
+          @utf8.encode(item.tooltip[:], bom=false),
+          @window_services.encode_tray_actions_blob(item.actions),
+          icon,
+        ) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "Windows tray items must be set from the host message-pump thread after the tray event bridge is installed",
+          )
+        -2 => Unavailable("Windows does not support this tray item request")
+        _ => Error("Windows tray item could not be created")
+      }
+    }
+    "tray.remove" => {
+      let id = match
+        @window_services.decode_tray_remove_payload(request.payload) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match windows_tray_remove_bytes(@utf8.encode(id[:], bom=false)) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "Windows tray items must be removed from the host message-pump thread",
+          )
+        _ => Error("Windows tray item could not be removed")
+      }
+    }
     _ =>
       Unavailable(
         "Windows platform channel operation is not implemented: " +
