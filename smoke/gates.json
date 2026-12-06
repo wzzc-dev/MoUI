@@ -325,6 +325,44 @@
       ]
     },
     {
+      "id": "accessibility.windows-screenreader-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate a real matching-host NVDA spoken-output transcript for the canonical Windows Probe; blocked, failed, L2, SAPI, UIA-dump, and synthetic manifests fail closed.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-windows-screenreader-evidence.mjs",
+            "--manifest",
+            "artifacts/accessibility/windows/screenreader/manifest.json",
+            "--require-passed",
+            "--check-artifacts"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "scripts/windows-screenreader-evidence.md",
+        "docs/platform-notes-windows.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/windows/screenreader/manifest.json",
+        "artifacts/accessibility/windows/screenreader/runs/",
+        "artifacts/accessibility/windows/manifest.json"
+      ]
+    },
+    {
       "id": "accessibility.macos-scenario-ax",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",
@@ -465,6 +503,78 @@
         "artifacts/accessibility/web/safari-ax.json",
         "artifacts/accessibility/web/safari-driver.log",
         "artifacts/accessibility/web/safari-http-server.log"
+      ]
+    },
+    {
+      "id": "accessibility.web-edge-ax-probe",
+      "tier": "nightly",
+      "kind": "native-accessibility-client-evidence",
+      "host": "matching-host",
+      "purpose": "Run the Showcase Accessibility Probe through a real Microsoft Edge CDP accessibility tree, activate the canonical dialog button with a real keyboard event, and record an Edge-specific artifact.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "scripts/web-edge-accessibility-probe.sh"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "nightly-web"
+      },
+      "docs": [
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/web/edge-manifest.json",
+        "artifacts/accessibility/web/edge-ax.json",
+        "artifacts/accessibility/web/edge.log",
+        "artifacts/accessibility/web/edge-http-server.log"
+      ]
+    },
+    {
+      "id": "accessibility.web-voiceover-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate an owner-authorized Chrome VoiceOver L3 transcript with OCR-decoded captions, chooser navigation, dialog activation receipts, and hash-checked provenance; L2 AX trees and typed labels fail closed.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-web-screen-reader-l3.mjs",
+            "--require-passed",
+            "--require-artifacts",
+            "--verify-captions",
+            "--family",
+            "chrome"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/web/voiceover/manifest.json",
+        "artifacts/accessibility/web/voiceover/session.json",
+        "artifacts/accessibility/web/voiceover/status-start.json",
+        "artifacts/accessibility/web/voiceover/status-end.json"
       ]
     },
     {

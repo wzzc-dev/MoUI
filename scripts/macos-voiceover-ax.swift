@@ -333,6 +333,38 @@ case "windows":
     ] as [String: Any]
   }
   print(JSONString(["count": windows.count, "windows": descriptions]).render())
+case "raise-window":
+  guard arguments.count >= 4, let pid = pid_t(arguments[2]) else {
+    fail("raise-window requires <pid> <title>")
+  }
+  let app = AXUIElementCreateApplication(pid)
+  let windows = attribute(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+  let title = arguments[3]
+  guard let window = windows.first(where: {
+    stringAttribute($0, kAXTitleAttribute) == title
+  }) else {
+    fail("window not found: \(title)")
+  }
+  let raiseError = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+  guard raiseError == .success else {
+    fail("could not raise \(title): AXError \(raiseError.rawValue)")
+  }
+  _ = AXUIElementSetAttributeValue(
+    window,
+    kAXMainAttribute as CFString,
+    kCFBooleanTrue
+  )
+  _ = AXUIElementSetAttributeValue(
+    window,
+    kAXFocusedAttribute as CFString,
+    kCFBooleanTrue
+  )
+  print(
+    JSONString([
+      "raised": title,
+      "role": stringAttribute(window, kAXRoleAttribute) ?? "",
+    ]).render()
+  )
 default:
   fail("unknown mode: \(arguments[1])")
 }

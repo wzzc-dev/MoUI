@@ -211,6 +211,11 @@
       "reason": "Existing accessibility foundation validator; grew from the 12-ID canonical Probe contract, full navigable VoiceOver coverage with structural separator checks, and owner-authorized assisted-session audit validation (measured 1375 logic lines)."
     },
     {
+      "path": "scripts/validate-mobile-screen-reader-evidence.mjs",
+      "maxLines": 1775,
+      "reason": "Existing mobile screen-reader evidence validator; expanded to schema v2 checks for live inventory, online physical identity, active screen-reader identity, real navigation and spoken-output linkage, capture provenance, and artifact hashes (measured 1756 logic lines). Kept as one validator so the CLI and its focused tests enforce the same rules."
+    },
+    {
       "path": "moui/runtime/semantics.mbt",
       "maxLines": 1450,
       "reason": "Existing committed semantics tree, relation, modal, delta, announcement, and exact-generation action implementation. Raised 1375->1400 for the environment-identity threading and overlay-collection gates (plan hot-path-invalidation C1/C3). Raised 1400->1450 2026-11-05 for W2.4 content-coordinate scroll: semantics caches and action routes now include the accumulated transform, while reported node and action frames stay screen-space. The file remains the single semantics-tree builder; the added projection and cache-key lines are not split into a second traversal owner."

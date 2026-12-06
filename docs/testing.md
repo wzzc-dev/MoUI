@@ -143,7 +143,7 @@ The full profile runs the daily maintenance baseline plus
 to report registered large-file hotspots in addon/tool workspaces without
 expanding the daily gate.
 
-The generated-interface step snapshots every tracked `pkg.generated.mbti`, runs
+The generated-interface step snapshots tracked `pkg.generated.mbti` files, runs
 one workspace-wide `moon info`, and fails only when generation creates new
 differences. This keeps the check useful in a dirty working tree while a clean
 CI checkout still rejects uncommitted public-interface drift.
@@ -156,7 +156,7 @@ Agent wire shape. L2 queries and operates the real platform tree through AX,
 UIA, AT-SPI, Chrome CDP, or Safari `AXWebArea`; L3 records matching
 screen-reader navigation and spoken output, which an L2 client cannot substitute.
 
-Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; Narrator/NVDA L3 remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
+Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; a separate NVDA L3 run (11/11 navigable speech plus structural separator at `cbb0d1ca594`) passes `node scripts/validate-windows-screenreader-evidence.mjs --require-passed --check-artifacts`; Narrator remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3 on Linux, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:
@@ -176,7 +176,7 @@ a failed manifest and never promotes capability.
 VoiceOver L3 is separate: after authorization, ordinary `VO` shortcuts and
 VoiceOver's own OCR captions are recorded; blocked evidence fails
 `--require-screen-reader`. On 2026-12-05 operator `zc` recorded all 11 navigable
-Probe controls plus `a11y.separator` at head `352b2c2cb`; see the runbook.
+Probe controls plus `a11y.separator` at head `352b2c2cb`; see the runbook. Web VoiceOver L3 uses the same fail-closed rule: `node scripts/capture-web-voiceover-session.mjs` records an owner-authorized session, and `node scripts/validate-web-screen-reader-l3.mjs --require-passed --require-artifacts --verify-captions --family chrome` rejects AX/DOM/typed-text substitutes or missing captions; on 2026-12-06 Chrome 157.0.8103.38 passed, while Safari and Edge L3 remain unverified.
 
 The five-scenario matrix covers menu, modal dialog, text/IME, dynamic live
 region, and multi-window. `scripts/macos-accessibility-scenarios.sh` records AX
@@ -189,14 +189,14 @@ node scripts/record-macos-voiceover-evidence.mjs --write-blocked
 node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
-Mobile screen-reader evidence is separate from native accessibility-tree evidence: `checks/accessibility-mobile-screen-reader.json` records platform, device kind, identity, OS/build, TalkBack/VoiceOver service, navigation, spoken output, prerequisites, and provenance; a semantics-node or provider publish belongs only in `semanticsEvidence`.
+Mobile screen-reader evidence is separate from native accessibility-tree evidence: schema v2 in `checks/accessibility-mobile-screen-reader.json` records physical inventory, device identity, OS/build, TalkBack/VoiceOver service, navigation, spoken output, and provenance; semantics/provider publishes stay under `semanticsEvidence` with `level=L2`.
 ```sh
-node scripts/validate-mobile-screen-reader-evidence.mjs
+node scripts/capture-mobile-screen-reader-inventory.mjs
+node scripts/validate-mobile-screen-reader-evidence.mjs --verify-artifacts
 node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed
 node --test scripts/test-mobile-screen-reader-evidence.mjs
-node scripts/record-mobile-screen-reader-evidence.mjs --help
 ```
-`--require-passed` fails closed unless each platform has a passed physical session with actual navigation and spoken output, printing exact prerequisites; emulator/simulator records stay `physicalDeviceClaim=false`. The producer fills `observedAt`, `commit`, `producer`, and `host`, validates before writing, and snapshots under `artifacts/accessibility/mobile/<platform>/`.
+`--require-passed` fails closed unless each platform has a passed physical session with linked navigation and spoken output, printing exact prerequisites; emulator/simulator records stay `physicalDeviceClaim=false`. The producer (`--help`) hashes inventory/session artifacts and snapshots beside them without overwriting cited evidence.
 
 ### Linux RISC-V64 Experimental Route
 
@@ -712,7 +712,7 @@ node scripts/validate-gpu-promotion-manifest.mjs docs/gpu-promotion-manifest.exa
 See [gpu-promotion-runbook.md](gpu-promotion-runbook.md).
 
 
-Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh` and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Safari AX trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Edge has no Edge-specific AX snapshot and Firefox is blocked on `No WebGPU adapter available.`
+Use smoke runs when behavior depends on a real renderer, browser, or platform host; Chrome is the required Web CI leg, while `sh scripts/ci-web-browser-support.sh --browser <edge|safari|firefox>` records separate matching-host legs (Safari first-frame only; Firefox blocked on its missing WebGPU adapter) and `node scripts/validate-web-browser-support-matrix.mjs` checks the family boundary. Accessibility-tree evidence is separate and L2-only: `sh scripts/web-accessibility-probe.sh`, `sh scripts/web-edge-accessibility-probe.sh`, and `sh scripts/web-safari-accessibility-probe.sh` require matching Chrome/Edge/Safari trees and button-activated dialog evidence, while `node scripts/validate-web-browser-support-matrix.mjs --require-artifacts` verifies the Chrome 157.0.8103.38 CDP, Edge 158.0.4370.61 Edge CDP, and Safari 26.3 `AXWebArea` snapshots under `artifacts/accessibility/web/`; Firefox is blocked on `No WebGPU adapter available.` Screen-reader L3 is separate from those trees: `node scripts/capture-web-voiceover-session.mjs` records an authorized VoiceOver session, and `node scripts/validate-web-screen-reader-l3.mjs --require-passed --require-artifacts --verify-captions --family chrome` fails closed on AX/DOM substitutes, missing captions, or an unpassed family; Chrome 157 passed on the matching host while Safari and Edge L3 remain unverified.
 
 ```sh
 scripts/macos-skia-renderer-smoke.sh

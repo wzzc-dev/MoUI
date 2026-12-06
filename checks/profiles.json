@@ -109,6 +109,13 @@
           ]
         },
         {
+          "name": "Windows screen-reader L3 evidence tests",
+          "argv": [
+            "node",
+            "scripts/test-windows-screenreader-evidence.mjs"
+          ]
+        },
+        {
           "name": "Linux AT-SPI evidence validator tests",
           "argv": [
             "node",
@@ -171,6 +178,14 @@
             "node",
             "--test",
             "scripts/test-web-browser-support-matrix.mjs"
+          ]
+        },
+        {
+          "name": "Web screen-reader L3 validator tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/test-web-screen-reader-l3.mjs"
           ]
         },
         {

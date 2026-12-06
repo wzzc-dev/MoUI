@@ -2,14 +2,16 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -36,6 +38,7 @@ const tempRoots = [];
 
 const readJson = path => JSON.parse(readFileSync(path, "utf8"));
 const clone = value => structuredClone(value);
+const sha256 = value => createHash("sha256").update(value).digest("hex");
 const catalog = readJson(catalogPath);
 const platformRecords = {
   android: readJson(join(repoRoot, "checks/platforms/android.json")),
@@ -51,6 +54,161 @@ const makeTemp = () => {
   const root = mkdtempSync(join(tmpdir(), "moui-mobile-screen-reader-"));
   tempRoots.push(root);
   return root;
+};
+const writeArtifact = (root, relativePath, text) => {
+  const path = join(root, relativePath);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  return { artifact: path, artifactSha256: sha256(text) };
+};
+
+const makeValidPhysicalRecord = (platform = "ios") => {
+  const root = makeTemp();
+  const baseId =
+    platform === "android"
+      ? "android-physical-talkback"
+      : "ios-physical-voiceover";
+  const record = recordById(baseId);
+  const spokenText =
+    platform === "android"
+      ? "Activate service probe"
+      : "Activate service probe, button";
+  const identity =
+    platform === "android"
+      ? {
+          id: "R58M12345678",
+          name: "Pixel 8",
+          model: "Pixel 8",
+          serial: "R58M12345678",
+          state: "device",
+        }
+      : {
+          id: "00008150-001E43AE2688401C",
+          name: "zc的iPhone",
+          model: "iPhone Air (iPhone18,4)",
+          serial: "DN7XGTDWMH",
+          state: "connected",
+          coreDeviceId: "D008FD1C-6A08-51B9-9355-7AFB76E39D4A",
+        };
+  const os =
+    platform === "android"
+      ? {
+          version: "14",
+          apiLevel: "34",
+          build: "google/sdk_gphone64_arm64/emu64a:14/UE1A.230829.050/12077443:userdebug/dev-keys",
+        }
+      : { version: "26.3.1", build: "23D8133" };
+  const screenReader =
+    platform === "android"
+      ? {
+          name: "TalkBack",
+          service:
+            "com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService",
+          version: "14.2.0.618048417",
+          active: true,
+        }
+      : {
+          name: "iOS VoiceOver",
+          service: "com.apple.VoiceOver",
+          version: "26.3.1",
+          active: true,
+        };
+  const inventoryArtifact = writeArtifact(
+    root,
+    `artifacts/accessibility/mobile/${platform}/inventory-summary.json`,
+    `${JSON.stringify({ kind: "fixture-inventory" })}\n`,
+  );
+  const commandArtifact = writeArtifact(
+    root,
+    `artifacts/accessibility/mobile/${platform}/inventory-command.txt`,
+    `${platform} inventory output\n`,
+  );
+  const captureArtifact = writeArtifact(
+    root,
+    `artifacts/accessibility/mobile/${platform}/screen-reader-session.json`,
+    `${JSON.stringify({ spokenText })}\n`,
+  );
+
+  record.status = "passed";
+  record.deviceKind = "physical";
+  record.physicalDeviceClaim = true;
+  record.deviceIdentity = identity;
+  record.os = os;
+  record.screenReader = screenReader;
+  record.semanticsEvidence = null;
+  record.inventory = {
+    kind: "live-device-inventory",
+    observedAt: "2026-12-06T12:00:00Z",
+    host: "fixture-host",
+    artifact: inventoryArtifact.artifact,
+    artifactSha256: inventoryArtifact.artifactSha256,
+    commands: [
+      {
+        id: "fixture-inventory",
+        command: "fixture inventory command",
+        startedAt: "2026-12-06T11:59:59Z",
+        endedAt: "2026-12-06T12:00:00Z",
+        exitCode: 0,
+        output: `${platform} inventory output\n`,
+        outputSha256: commandArtifact.artifactSha256,
+        artifact: commandArtifact.artifact,
+      },
+    ],
+    onlinePhysicalDevices: [
+      {
+        id: identity.id,
+        platform,
+        name: identity.name,
+        model: identity.model,
+        serial: identity.serial,
+        state: identity.state,
+        os: os.version,
+        transport: platform === "android" ? "usb" : "coredevice",
+      },
+    ],
+    observedDeviceKinds: ["physical"],
+    summary: "A matching physical device was online for the fixture session.",
+  };
+  record.session = {
+    navigation: [
+      {
+        action: "screen-reader-next",
+        target: "Activate service probe",
+        result: "spoken",
+        spokenText,
+      },
+    ],
+    spokenOutput: [spokenText],
+    observations: [
+      "The screen reader was active and the navigation result was observed.",
+    ],
+    capture: {
+      method: "fixture-session-capture",
+      command: "fixture screen-reader capture command",
+      artifact: captureArtifact.artifact,
+      artifactSha256: captureArtifact.artifactSha256,
+      capturedAt: "2026-12-06T12:30:00Z",
+    },
+  };
+  record.passedMarkers = ["screen-reader:fixture=passed"];
+  record.observedMarkers = ["fixture:spoken-navigation=observed"];
+  record.unverifiedCapabilities = [];
+  record.prerequisites = [];
+  record.provenance = {
+    producer: "fixture producer",
+    commands: [
+      "fixture inventory command",
+      "fixture screen-reader capture command",
+    ],
+    artifact: captureArtifact.artifact,
+    artifactSha256: captureArtifact.artifactSha256,
+    observedAt: "2026-12-06T12:30:00Z",
+    commit: "2cf9ba1",
+    host: "fixture-host",
+  };
+  record.reason =
+    "A physical device was online and the screen reader spoke the observed navigation target.";
+  return { record, root };
 };
 
 after(() => {
@@ -96,6 +254,39 @@ test("--require-passed fails closed with exact prerequisites", () => {
   assert.match(cli.stderr, /screen-reader gate: android/);
 });
 
+test("a valid physical record with spoken navigation is accepted", () => {
+  const { record, root } = makeValidPhysicalRecord("ios");
+  assert.deepEqual(
+    validateScreenReaderRecord(record, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }),
+    [],
+  );
+});
+
+test("emulator identity cannot be relabeled as a physical Android session", () => {
+  const { record, root } = makeValidPhysicalRecord("android");
+  record.deviceIdentity.serial = "emulator-5554";
+  record.deviceIdentity.id = "emulator-5554";
+  record.deviceIdentity.model = "sdk_gphone64_arm64";
+  record.inventory.onlinePhysicalDevices[0].id = "emulator-5554";
+  record.inventory.onlinePhysicalDevices[0].serial = "emulator-5554";
+  record.inventory.onlinePhysicalDevices[0].model = "sdk_gphone64_arm64";
+  const failures = validateScreenReaderRecord(record, "record", {
+    repoRoot: root,
+    verifyArtifacts: true,
+  });
+  assert(
+    failures.some(
+      failure =>
+        failure.includes("physical Android serial/model") &&
+        failure.includes("emulator identity"),
+    ),
+    failures.join("\n"),
+  );
+});
+
 test("physical passed without navigation or spoken output fails", () => {
   const record = recordById("ios-physical-voiceover");
   record.status = "passed";
@@ -125,24 +316,92 @@ test("physical passed without navigation or spoken output fails", () => {
   );
 });
 
-test("emulator passed cannot satisfy the physical screen-reader claim", () => {
-  const record = recordById("android-emulator-talkback");
-  record.status = "passed";
-  record.physicalDeviceClaim = true;
-  record.passedMarkers = ["screen-reader:talkback=passed"];
-  record.session.navigation = [
-    { action: "swipe-next", target: "MoUI Showcase", result: "spoken" },
-  ];
-  record.session.spokenOutput = ["MoUI Showcase"];
-  record.prerequisites = [];
-  const failures = validateScreenReaderRecord(record, "record");
+test("a passed physical record requires active screen reader, session capture, and linked speech", () => {
+  const { record, root } = makeValidPhysicalRecord("ios");
+
+  const missingActive = clone(record);
+  delete missingActive.screenReader.active;
   assert(
-    failures.some(
-      failure =>
-        failure.includes("physicalDeviceClaim") &&
-        failure.includes("emulator/simulator evidence"),
+    validateScreenReaderRecord(missingActive, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure => failure.includes("screenReader.active")),
+  );
+
+  const missingCapture = clone(record);
+  delete missingCapture.session.capture;
+  assert(
+    validateScreenReaderRecord(missingCapture, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure => failure.includes("session.capture")),
+  );
+
+  const missingSpokenText = clone(record);
+  delete missingSpokenText.session.navigation[0].spokenText;
+  assert(
+    validateScreenReaderRecord(missingSpokenText, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure =>
+      failure.includes("session.navigation[0].spokenText") &&
+      failure.includes("is required when result is spoken"),
     ),
-    failures.join("\n"),
+  );
+
+  const unlinkedSpeech = clone(record);
+  unlinkedSpeech.session.navigation[0].spokenText = "not in spoken output";
+  assert(
+    validateScreenReaderRecord(unlinkedSpeech, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure =>
+      failure.includes("must link a spokenText value to session.spokenOutput"),
+    ),
+  );
+
+  const missingHash = clone(record);
+  delete missingHash.provenance.artifactSha256;
+  assert(
+    validateScreenReaderRecord(missingHash, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure => failure.includes("provenance.artifactSha256")),
+  );
+
+  const directoryArtifact = clone(record);
+  directoryArtifact.provenance.artifact = "artifacts/accessibility/mobile/ios/";
+  assert(
+    validateScreenReaderRecord(directoryArtifact, "record", {
+      repoRoot: root,
+      verifyArtifacts: true,
+    }).some(failure => failure.includes("must cite a file with a SHA-256")),
+  );
+});
+
+test("blocked records cannot contain online physical devices or omit inventory", () => {
+  const onlineDeviceRecord = recordById("ios-physical-voiceover");
+  onlineDeviceRecord.inventory.onlinePhysicalDevices = [
+    {
+      id: onlineDeviceRecord.deviceIdentity.id,
+      platform: "ios",
+      state: "available",
+    },
+  ];
+  assert(
+    validateScreenReaderRecord(onlineDeviceRecord, "record").some(failure =>
+      failure.includes("onlinePhysicalDevices") &&
+      failure.includes("cannot contain an online physical device"),
+    ),
+  );
+
+  const noInventoryRecord = recordById("ios-physical-voiceover");
+  noInventoryRecord.inventory = null;
+  assert(
+    validateScreenReaderRecord(noInventoryRecord, "record").some(failure =>
+      failure.includes("inventory") &&
+      failure.includes("is required for a blocked record"),
+    ),
   );
 });
 
@@ -201,10 +460,11 @@ test("semantics-only evidence cannot pass screen-reader validation", () => {
   const record = recordById("ios-simulator-voiceover");
   record.status = "passed";
   record.deviceIdentity.state = "Booted";
+  record.screenReader.active = true;
   record.screenReader.service = "com.apple.VoiceOver";
   record.screenReader.version = "26.3";
   record.semanticsEvidence.status = "passed";
-  record.passedMarkers = ["semantics:uiaaccessibility-tree=passed"];
+  record.passedMarkers = ["screen-reader:voiceover=passed"];
   record.prerequisites = [];
   record.provenance.artifact = "artifacts/accessibility/mobile/ios/voiceover-session.json";
   const failures = validateScreenReaderRecord(record, "record");
@@ -226,21 +486,27 @@ test("semantics-only evidence cannot pass screen-reader validation", () => {
   );
 });
 
+test("schema v1 is rejected", () => {
+  const oldCatalog = clone(catalog);
+  oldCatalog.schemaVersion = 1;
+  assert(
+    validateCatalog(oldCatalog).some(failure =>
+      failure.includes("catalog.schemaVersion") &&
+      failure.includes("must be 2"),
+    ),
+  );
+});
+
 test("producer refuses a passed descriptor without navigation or spoken output", () => {
   const root = makeTemp();
   const descriptorPath = join(root, "descriptor.json");
   const catalogCopy = join(root, "catalog.json");
   const original = readJson(catalogPath);
   writeFileSync(catalogCopy, `${JSON.stringify(original, null, 2)}\n`);
-  const descriptor = recordById("ios-simulator-voiceover");
-  descriptor.status = "passed";
-  descriptor.deviceIdentity.state = "Booted";
-  descriptor.screenReader.service = "com.apple.VoiceOver";
-  descriptor.screenReader.version = "26.3";
-  descriptor.passedMarkers = ["semantics:tree=passed"];
-  descriptor.prerequisites = [];
-  descriptor.provenance.artifact = "artifacts/accessibility/mobile/ios/voiceover-session.json";
-  writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const { record } = makeValidPhysicalRecord("ios");
+  record.session.navigation = [];
+  record.session.spokenOutput = [];
+  writeFileSync(descriptorPath, `${JSON.stringify(record, null, 2)}\n`);
   const result = spawnSync(
     process.execPath,
     [
@@ -251,7 +517,7 @@ test("producer refuses a passed descriptor without navigation or spoken output",
       catalogCopy,
       "--skip-artifact",
       "--observed-at",
-      "2026-12-05T15:00:00Z",
+      "2026-12-06T12:30:00Z",
     ],
     { encoding: "utf8" },
   );
@@ -262,12 +528,41 @@ test("producer refuses a passed descriptor without navigation or spoken output",
   assert.deepEqual(afterFailure, original);
 });
 
+test("producer records a valid passed physical descriptor", () => {
+  const root = makeTemp();
+  const descriptorPath = join(root, "descriptor.json");
+  const catalogCopy = join(root, "catalog.json");
+  writeFileSync(catalogCopy, `${JSON.stringify(catalog, null, 2)}\n`);
+  const { record } = makeValidPhysicalRecord("ios");
+  writeFileSync(descriptorPath, `${JSON.stringify(record, null, 2)}\n`);
+  const result = spawnSync(
+    process.execPath,
+    [
+      producer,
+      "--descriptor",
+      descriptorPath,
+      "--catalog",
+      catalogCopy,
+      "--skip-artifact",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const updated = readJson(catalogCopy);
+  assert.deepEqual(validateCatalog(updated), []);
+  const updatedRecord = updated.records.find(
+    candidate => candidate.id === record.id,
+  );
+  assert.equal(updatedRecord.status, "passed");
+  assert.equal(updatedRecord.physicalDeviceClaim, true);
+  assert.equal(updatedRecord.provenance.observedAt, "2026-12-06T12:30:00Z");
+});
+
 test("producer records a valid blocked descriptor and keeps the gate closed", () => {
   const root = makeTemp();
   const descriptorPath = join(root, "descriptor.json");
   const catalogCopy = join(root, "catalog.json");
-  const original = readJson(catalogPath);
-  writeFileSync(catalogCopy, `${JSON.stringify(original, null, 2)}\n`);
+  writeFileSync(catalogCopy, `${JSON.stringify(catalog, null, 2)}\n`);
   const descriptor = recordById("android-physical-talkback");
   writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = spawnSync(
@@ -280,7 +575,7 @@ test("producer records a valid blocked descriptor and keeps the gate closed", ()
       catalogCopy,
       "--skip-artifact",
       "--observed-at",
-      "2026-12-05T15:05:00Z",
+      "2026-12-06T15:05:00Z",
     ],
     { encoding: "utf8" },
   );
@@ -288,9 +583,9 @@ test("producer records a valid blocked descriptor and keeps the gate closed", ()
   const updated = readJson(catalogCopy);
   assert.deepEqual(validateCatalog(updated), []);
   const updatedRecord = updated.records.find(
-    record => record.id === "android-physical-talkback",
+    candidate => candidate.id === "android-physical-talkback",
   );
-  assert.equal(updatedRecord.provenance.observedAt, "2026-12-05T15:05:00Z");
+  assert.equal(updatedRecord.provenance.observedAt, descriptor.inventory.observedAt);
   assert.equal(updatedRecord.status, "blocked");
   assert.deepEqual(updatedRecord.passedMarkers, []);
   assert.throws(
@@ -301,5 +596,38 @@ test("producer records a valid blocked descriptor and keeps the gate closed", ()
         platforms: ["android"],
       }),
     /screen-reader gate: android/,
+  );
+});
+
+test("producer snapshot write does not overwrite a cited inventory artifact", () => {
+  const root = makeTemp();
+  const descriptorPath = join(root, "descriptor.json");
+  const catalogCopy = join(root, "catalog.json");
+  const inventoryPath = join(root, "inventory-summary.json");
+  const inventoryText = `${JSON.stringify({ kind: "fixture-inventory" })}\n`;
+  writeFileSync(inventoryPath, inventoryText);
+  writeFileSync(catalogCopy, `${JSON.stringify(catalog, null, 2)}\n`);
+  const descriptor = recordById("android-physical-talkback");
+  descriptor.inventory.artifact = inventoryPath;
+  descriptor.inventory.artifactSha256 = sha256(inventoryText);
+  descriptor.provenance.artifact = inventoryPath;
+  descriptor.provenance.artifactSha256 = sha256(inventoryText);
+  writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = spawnSync(
+    process.execPath,
+    [
+      producer,
+      "--descriptor",
+      descriptorPath,
+      "--catalog",
+      catalogCopy,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(inventoryPath, "utf8"), inventoryText);
+  assert.equal(
+    readFileSync(join(root, "inventory-summary-screen-reader-record.json"), "utf8").length > 0,
+    true,
   );
 });

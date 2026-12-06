@@ -42,9 +42,10 @@
     "status": "blocked",
     "deviceKind": "physical",
     "physicalDeviceClaim": false,
-    "artifact": "artifacts/accessibility/mobile/ios/",
-    "observedAt": "2026-12-05T14:45:05Z",
-    "reason": "The paired physical iPhone is offline and unsigned for install; VoiceOver navigation and spoken output are blocked. The iPhone 17 simulator UIAccessibilityElement tree remains semantics-only."
+    "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+    "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+    "observedAt": "2026-12-06T13:25:46Z",
+    "reason": "The paired physical iPhone is offline and unsigned for install; VoiceOver navigation and spoken output are blocked. The iPhone 17 simulator UIAccessibilityElement tree remains L2 semantics-only."
   },
   "physicalDevice": {
     "status": "blocked",
@@ -58,13 +59,13 @@
     },
     "os": "26.3.1",
     "transport": "coredevice",
-    "observedAt": "2026-12-05T14:45:05Z",
+    "observedAt": "2026-12-06T13:25:46Z",
     "firstFrameMarkers": [],
     "presenterRoute": "unverified",
     "surfaceRoute": "unverified",
     "artifact": "",
     "runProvenance": "blocked",
     "command": "xcrun devicectl list devices --json-output <path>; xcrun xctrace list devices; security find-identity -v -p codesigning; xcrun devicectl device process launch --device 00008150-001E43AE2688401C --terminate-existing --console --timeout 30 <bundle-id>; after connectivity/signing are restored: moui build ios showcase --sdk iphoneos --mobile-config examples/showcase/moui.mobile.json; xcrun devicectl device install app --device 00008150-001E43AE2688401C artifacts/ios/showcase.app",
-    "reason": "xcrun devicectl and xctrace at 2026-12-05T14:45:05Z reported zc的iPhone as physical but offline/unavailable (CoreDevice tunnelState=unavailable, ddiServicesAvailable=false), and security find-identity -v -p codesigning reported 0 valid identities with no provisioning-profile directory. No device-platform app could be built, signed, installed, or launched, so no physical first frame or VoiceOver session was observed. The iPhone 17 simulator record above remains simulator-only and is not substituted for this boundary."
+    "reason": "xcrun devicectl and xcrun xcdevice at 2026-12-06T13:25:34Z-13:25:44Z reported zc的iPhone as physical but unavailable (CoreDevice tunnelState=unavailable, ddiServicesAvailable=false, xcdevice available=false), and security find-identity at 13:25:46Z reported 0 valid identities with no provisioning-profile directory. No device-platform app could be built, signed, installed, or launched, so no physical first frame or VoiceOver session was observed. The iPhone 17 simulator record above remains simulator-only and is not substituted for this boundary."
   }
 }

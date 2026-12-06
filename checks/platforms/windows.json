@@ -73,6 +73,79 @@
       "uia-tree-expand-collapse-select-patterns"
     ]
   },
+  "screenReaderAccessibility": {
+    "status": "passed",
+    "level": "L3",
+    "route": "showcase/accessibility-probe",
+    "screenReader": "NVDA",
+    "readerVersion": "2026.3",
+    "readerExecutable": "C:\\Program Files\\NVDA\\nvda_noUIAccess.exe",
+    "readerInstallPath": "C:\\Program Files\\NVDA",
+    "readerLanguage": "zh-CN",
+    "host": "LAPTOP-9MQ4MLTN",
+    "os": "Windows 10.0.26300.0",
+    "architecture": "x86_64",
+    "session": 1,
+    "interactive": true,
+    "commit": "cbb0d1ca594d80de0b7b686c38d1fae561882cd6",
+    "verifiedOn": "2026-12-06",
+    "observedAt": "2026-12-06T13:12:19.671Z",
+    "runId": "l3-20261206c",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-screenreader-evidence.ps1 -RunId l3-20261206c -TimeoutMs 30000",
+    "evidence": "A real matching-host NVDA session in interactive session 1 announced all 11 navigable canonical Probe controls with actual Speaking lines from the NVDA debug log, plus a11y.separator as native structural evidence. The UIA L2 block above remains separate and is not promoted.",
+    "manifest": {
+      "path": "artifacts/accessibility/windows/screenreader/manifest.json",
+      "sha256": "68d5b22181a99623ccd0a1f94d0b364542f157b0eb6d7dca5c50c4afaf1130a8"
+    },
+    "artifacts": [
+      {
+        "kind": "windows-nvda-speech-log",
+        "path": "artifacts/accessibility/windows/screenreader/runs/l3-20261206c/nvda.log",
+        "sha256": "e55c0f16be5b08d50ef013791a148e092a3b26690f36a55a7ddf705c6eef69e9"
+      },
+      {
+        "kind": "windows-screenreader-session",
+        "path": "artifacts/accessibility/windows/screenreader/runs/l3-20261206c/session.json",
+        "sha256": "8269b6fda86c7a2710a317c32e6a7f81fef2ccb052b64b5e7ed73d2cf62143f3"
+      },
+      {
+        "kind": "windows-uia-l2-manifest",
+        "path": "artifacts/accessibility/windows/manifest.json",
+        "sha256": "c1c331685e8676849439e050180fee539b781782e6a70fb7537475a3603fa9bc"
+      }
+    ],
+    "observations": [
+      {"identifier": "a11y.button", "logLine": 316, "logTime": "21:12:00.813", "text": "Open probe dialog 按钮"},
+      {"identifier": "a11y.checkbox", "logLine": 320, "logTime": "21:12:01.680", "text": "Enable feature 复选框 已选中"},
+      {"identifier": "a11y.slider", "logLine": 324, "logTime": "21:12:02.249", "text": "Coverage 滑块 1"},
+      {"identifier": "a11y.textfield", "logLine": 328, "logTime": "21:12:02.799", "text": "Probe text 编辑框 mobile-service-probe"},
+      {"identifier": "a11y.tree", "logLine": 332, "logTime": "21:12:03.352", "text": "Project tree 树视图 已折叠 ，2 之 1 项"},
+      {"identifier": "a11y.grid", "logLine": 360, "logTime": "21:12:07.280", "text": "Responsive grid 数据网格"},
+      {"identifier": "a11y.scroll", "logLine": 372, "logTime": "21:12:08.967", "text": "Scrollable content"},
+      {"identifier": "a11y.status", "logLine": 376, "logTime": "21:12:09.512", "text": "Actions: 0"},
+      {"identifier": "a11y.alert", "logLine": 380, "logTime": "21:12:10.061", "text": "Probe alert"},
+      {"identifier": "a11y.image", "logLine": 384, "logTime": "21:12:10.628", "text": "MoonBit logo 图形"},
+      {"identifier": "a11y.dialog", "logLine": 390, "logTime": "21:12:11.724", "text": "Probe dialog 窗口"}
+    ],
+    "structural": {
+      "identifier": "a11y.separator",
+      "nativeRole": "separator",
+      "label": "Probe separator",
+      "navigable": false,
+      "spokenText": "Probe separator 分隔符",
+      "logLine": 388,
+      "logTime": "21:12:11.191"
+    },
+    "unverifiedCapabilities": [
+      "narrator",
+      "narrator-spoken-output",
+      "nvda-speech-viewer-screenshot",
+      "screen-reader-exhaustive-controls-and-states",
+      "screen-reader-keyboard-only-parity",
+      "screen-reader-future-windows-builds"
+    ],
+    "boundary": "This L3 record covers the 11 navigable canonical Probe controls and the structural separator on this matching host and commit only. It does not claim Narrator coverage, exhaustive states, braille, keyboard-only parity, or future Windows builds; it is not a claim of full Windows accessibility maturity."
+  },
   "evidenceProvenance": {
     "kind": "github-actions",
     "status": "passed",

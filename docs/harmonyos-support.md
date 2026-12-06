@@ -106,9 +106,9 @@ claim is backed by signed-device evidence in
 `checks/platforms/harmonyos.json`; repeat the focused checks after host,
 toolchain, or runtime changes and keep the GPU seven-gate claim separate.
 
-### Screen-reader boundary (2026-12-05)
+### Screen-reader boundary (2026-12-06)
 
-The platform `screenReader` record is `status=blocked`: `hdc list targets` returned `[Empty]` at 2026-12-05T14:45:05Z, so no matching HarmonyOS device or HVD was available for a session. The committed `accessibility provider registered` / `published nodes value=87` evidence remains ArkUI provider-publication semantics; it does not populate screen-reader navigation or spoken output.
+The platform `screenReader` record is `status=blocked`: the 2026-12-06 live inventory (`artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json`, SHA-256 `446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008`) returned `hdc list targets=[Empty]`, so no matching HarmonyOS device or HVD was available. The committed `accessibility provider registered` / `published nodes value=87` evidence remains ArkUI provider-publication semantics and does not populate screen-reader navigation or spoken output.
 
 Exact connect/install/enable-screen-reader/navigate prerequisites are in `checks/accessibility-mobile-screen-reader.json` under `harmonyos-device-screen-reader`; `node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed` fails closed and prints them.
 

@@ -4,6 +4,7 @@ import {
   loadWebAccessibilityProbe,
   validateWebAccessibilityTreeSection,
 } from "./web-accessibility-tree.mjs";
+import { validateWebScreenReaderL3Section } from "./web-screen-reader-l3.mjs";
 
 export const WEB_BROWSER_SUPPORT_MATRIX_PATH =
   "checks/web-browser-support.json";
@@ -307,7 +308,7 @@ const validatePlatformWebRecord = (web, entries, errors) => {
 
 export const validateWebBrowserSupportMatrix = (
   repoRoot,
-  { requireArtifacts = false } = {},
+  { requireArtifacts = false, requirePassed = false } = {},
 ) => {
   const root = resolve(repoRoot);
   const matrix = readJson(root, WEB_BROWSER_SUPPORT_MATRIX_PATH);
@@ -356,10 +357,19 @@ export const validateWebBrowserSupportMatrix = (
       { requireArtifacts },
     ),
   );
+  errors.push(
+    ...validateWebScreenReaderL3Section(
+      root,
+      matrix.screenReaderL3,
+      probe,
+      { requireArtifacts, requirePassed },
+    ),
+  );
   if (errors.length > 0) throw new Error(errors.join("\n"));
   return {
     familyCount: matrix.families.length,
     accessibilityFamilyCount: matrix.accessibilityTree.families.length,
+    screenReaderFamilyCount: matrix.screenReaderL3.families.length,
     artifactsRequired: requireArtifacts,
   };
 };
