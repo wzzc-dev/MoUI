@@ -96,8 +96,11 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       label: "backend common services owner",
       path: "moui/backend/common/services/pkg.generated.mbti",
       package_token: "package \"wzzc-dev/moui/backend/common/services\"",
-      max_lines: 49,
-      max_pub_lines: 22,
+      // Desktop capability diagnostics add one adjacent struct plus six
+      // accessors/composition helpers while keeping the frozen host summary:
+      // 49 -> 58 lines / 22 -> 29 pub.
+      max_lines: 58,
+      max_pub_lines: 29,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",
