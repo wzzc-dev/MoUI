@@ -226,9 +226,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::GlobalShortcuts,
       reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog, registration is synchronous, and matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Autostart,
-      reason="No XDG autostart backend yet.",
+      reason="XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 verification remains pending; desktop environments may still require user or session configuration before an entry is honored.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::FileAssociations,

@@ -210,9 +210,11 @@ pub fn macos_desktop_capability_matrix(
         "Carbon RegisterEventHotKey/UnregisterEventHotKey registration, conflict reporting, and kEventHotKeyPressed delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 (Mac16,10) at implementation commit e1c213b57: Cmd+Shift+9 fired GlobalShortcutEvent id=toggle via System Events, and a second id on the same chord returned Conflict.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Autostart,
-      reason="No login-item backend yet.",
+      reason=Some(
+        "SMAppService.mainAppService register/unregister/status is wired through autostart.status/set for macOS 13+ .app bundles. Matching-host L3 passed 2026-12-06 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit 224a402a6: status disabled -> set(true) enabled -> set(false) disabled in a moui run macos ad-hoc-signed dev .app. RequiresApproval remains a truthful state for unapproved registrations; non-.app bundles, macOS 12, and non-main-thread calls return Unavailable.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::FileAssociations,

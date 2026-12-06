@@ -81,23 +81,23 @@
     {
       "platform": "macos",
       "capability": "autostart",
-      "status": "planned",
+      "status": "available",
       "phase": "P1",
-      "note": "No login-item backend yet; P1 owns autostart registration."
+      "note": "SMAppService.mainAppService register/unregister/status is wired through autostart.status/set for macOS 13+ .app bundles. Matching-host L3 passed 2026-12-06 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit 224a402a6: status disabled -> set(true) enabled -> set(false) disabled in a moui run macos ad-hoc-signed dev .app. RequiresApproval remains a truthful state for unapproved registrations; non-.app bundles, macOS 12, and non-main-thread calls return Unavailable."
     },
     {
       "platform": "windows",
       "capability": "autostart",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "No autostart backend yet; P1 owns Run-key or startup-folder registration."
+      "note": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run REG_SZ registration and removal are wired through autostart.status/set, using the current executable path with AppIdentity.windows_aumid or logical_id. Matching-host Run-key L3 verification remains pending; only the current-user Run key is modified and no administrator rights are required."
     },
     {
       "platform": "linux",
       "capability": "autostart",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "No autostart backend yet; P1 owns XDG autostart desktop-entry registration."
+      "note": "XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 verification remains pending; desktop environments may still require user or session configuration before an entry is honored."
     },
     {
       "platform": "macos",

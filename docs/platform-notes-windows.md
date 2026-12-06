@@ -34,6 +34,10 @@ variables; the prebuild adds `-DMOUI_WINDOWS_ENABLE_WEBVIEW2` when resolved.
 ## Global Shortcuts
 `global-shortcut.register`/`global-shortcut.unregister` use Win32 `RegisterHotKey`/`UnregisterHotKey` with a hidden message window created on the host message-pump thread. `WM_HOTKEY` maps the internal hot-key id back to the stable application id and publishes `GlobalShortcutEvent`; all register/unregister calls reject other threads with `Unavailable`. `MOD_NOREPEAT` is always set, modifiers map shift/control/alt/meta to `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN`, and `ERROR_HOTKEY_ALREADY_REGISTERED` returns `2`. Keys cover letters, digits, F1-F24, navigation/editing keys, and common punctuation; unsupported keys return `-2`. Re-registering an id releases the old binding first and never restores it if the replacement fails. Process teardown and explicit unregister remove every registered hot key. Matching-host L3 trigger/conflict evidence is pending; Windows MSVC CI only proves compile and contract coverage, and the matrix stays `degraded`.
 
+## Login Autostart
+`autostart.status` and `autostart.set` use the current-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key with a `REG_SZ` value named by `AppIdentity.windows_aumid`, falling back to `logical_id`; missing or blank identity is `Unavailable`. `set(true)` writes the quoted executable path from `GetModuleFileNameW(NULL, ...)`, normalizes a `\\?\` prefix, and re-queries the value; `set(false)` uses `RegDeleteKeyValueW` and treats a missing value as idempotent success. Only the current-user Run key is touched, no administrator rights or message pump are required, and malformed paths or registry failures return explicit errors instead of `Disabled`.
+Matching-host Windows Run-key L3 (registration, query, removal) is pending; MSVC CI and package tests cover compile and contract behavior only, so the matrix stays `degraded`.
+
 ## MSVC Setup
 
 ```powershell
