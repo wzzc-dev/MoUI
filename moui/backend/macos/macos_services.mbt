@@ -216,13 +216,13 @@ pub fn macos_desktop_capability_matrix(
         "SMAppService.mainAppService register/unregister/status is wired through autostart.status/set for macOS 13+ .app bundles. Matching-host L3 passed 2026-12-06 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit 224a402a6: status disabled -> set(true) enabled -> set(false) disabled in a moui run macos ad-hoc-signed dev .app. RequiresApproval remains a truthful state for unapproved registrations; non-.app bundles, macOS 12, and non-main-thread calls return Unavailable.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason="P2 uses packaged document-type declarations.",
+      reason="LaunchServices file-handler registration/unregistration is wired through association.file.register/association.file.unregister and the packaged CFBundleDocumentTypes declaration path. Registration requires a main-thread call from the current .app whose Info.plist declares the extension or MIME type, then verifies LSCopyDefaultRoleHandlerForContentType; unregistration removes only the MoUI default and does not restore a previous handler. Matching-host L3 with default-handler read-back and restore remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason="P2 uses packaged URL-type declarations.",
+      reason="LaunchServices URL-scheme registration/unregistration is wired through association.protocol.register/association.protocol.unregister and the packaged CFBundleURLTypes declaration path. Registration requires a main-thread call from the current .app whose Info.plist declares the scheme, then verifies LSCopyDefaultHandlerForURLScheme; unregistration removes only the MoUI default. Matching-host L3 with default-handler read-back and restore remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Share,
@@ -271,7 +271,9 @@ pub fn macos_service_bridge(
   binary_file~ : (@host.HostBinaryFileRequest) -> @host.HostServiceResponse = @host_services_native.dispatch_binary_file,
   settings~ : (@host.HostSettingsRequest) -> @host.HostServiceResponse = dispatch_macos_settings,
   menu~ : (Array[@core.ActionCommand]) -> Int32 = dispatch_macos_menu,
-  platform_channel~ : (@host.PlatformChannelRequest) -> @host.PlatformChannelResponse = dispatch_macos_platform_channel,
+  platform_channel~ : (@host.PlatformChannelRequest) -> @host.PlatformChannelResponse = request => {
+    dispatch_macos_platform_channel(request)
+  },
 ) -> @host.HostServiceBridge {
   @host_services_desktop.DesktopHostServices::new(
     capabilities=@host.HostServiceCapabilities::new(
@@ -370,7 +372,9 @@ pub fn app_environment(
   }
   ignore(install_macos_global_shortcut_events(global_shortcut_events))
   @window_services.app_environment(
-    bridge=macos_service_bridge(),
+    bridge=macos_service_bridge(platform_channel=request => {
+      dispatch_macos_platform_channel(request, identity~)
+    }),
     timer=Some(macos_timer_source()),
     clock=Some(macos_perf_now_ms),
     window_drag~,

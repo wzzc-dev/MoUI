@@ -230,13 +230,13 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Autostart,
       reason="XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 verification remains pending; desktop environments may still require user or session configuration before an entry is honored.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason="No MIME/desktop-entry registration backend yet.",
+      reason="XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason="No desktop-entry protocol registration backend yet.",
+      reason="x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 evidence remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Share,

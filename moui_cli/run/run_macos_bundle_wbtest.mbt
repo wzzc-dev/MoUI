@@ -45,3 +45,45 @@ test "macos dev bundle id falls back to the product name" {
     content="dev.wzzc.moui.dev.demo-app.macos-skia",
   )
 }
+
+///|
+test "macOS dev bundle plist carries manifest associations and escapes XML" {
+  let manifest : @plan.ProjectManifest = {
+    schema_version: 1,
+    id: "demo",
+    title: "Demo & <Docs>",
+    module_name: "example/demo",
+    moui_version: "0.10.7",
+    platforms: ["macos"],
+    bundle_id: Some("dev.example.demo"),
+    file_associations: [
+      {
+        extension: "md",
+        mime_type: "text/markdown",
+        handler: "dev.example.demo",
+      },
+    ],
+    url_schemes: [{ scheme: "moui-p2a", handler: "dev.example.demo", }],
+  }
+  let plist = macos_dev_bundle_info_plist(
+    "Demo & <Dev>",
+    "dev.example.demo.dev",
+    "demo",
+    Some(manifest),
+  )
+  assert_true(plist.contains("<key>CFBundleDocumentTypes</key>"))
+  assert_true(plist.contains("<string>md</string>"))
+  assert_true(plist.contains("<string>text/markdown</string>"))
+  assert_true(plist.contains("Demo &amp; &lt;Docs&gt; md document"))
+  assert_true(plist.contains("<key>CFBundleURLTypes</key>"))
+  assert_true(plist.contains("<string>moui-p2a</string>"))
+  assert_true(plist.contains("Demo &amp; &lt;Dev&gt;"))
+  let empty = macos_dev_bundle_info_plist(
+    "Demo",
+    "dev.example.demo.dev",
+    "demo",
+    None,
+  )
+  assert_false(empty.contains("CFBundleDocumentTypes"))
+  assert_false(empty.contains("CFBundleURLTypes"))
+}

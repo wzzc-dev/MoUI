@@ -60,6 +60,8 @@ pub fn macos_dev_bundle_dir(@build.DesktopFlow, String) -> String
 
 pub fn macos_dev_bundle_id(@build.DesktopFlow, String) -> String
 
+pub fn macos_dev_bundle_info_plist(String, String, String, @scaffold_plan.ProjectManifest?) -> String
+
 pub fn macos_dev_bundle_name(@build.DesktopFlow) -> String
 
 pub fn parse_config_args(Array[String]) -> Result[ParsedConfig, String]

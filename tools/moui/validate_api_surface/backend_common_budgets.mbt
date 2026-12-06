@@ -110,8 +110,13 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // Login autostart adds the fail-closed decode_autostart_set_payload
       // helper shared by all three native backends: 68 -> 70 lines / 34 -> 35
       // pub.
-      max_lines: 70,
-      max_pub_lines: 35,
+      // File/URL association platform-channel decoding adds the fail-closed
+      // decode_protocol_registration_payload, decode_file_association_payload,
+      // decode_association_unregister_payload, and
+      // association_handler_matches_identity helpers shared by all three
+      // native backends: 70 -> 78 lines / 35 -> 39 pub.
+      max_lines: 78,
+      max_pub_lines: 39,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

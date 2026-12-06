@@ -219,6 +219,8 @@ pub fn add_platforms_to_project(
     moui_version: manifest.moui_version,
     platforms: merged.copy(),
     bundle_id,
+    file_associations: manifest.file_associations,
+    url_schemes: manifest.url_schemes,
   }
   match
     replace_file_atomic(

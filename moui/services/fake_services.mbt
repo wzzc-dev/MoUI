@@ -268,9 +268,54 @@ pub fn FakeAppServices::new() -> FakeAppServices {
       },
       unregister=value => {
         calls_value.push("association:remove:" + value)
-        ignore(protocol_associations.remove(value))
-        ignore(file_associations.remove(value))
-        ServiceTask::succeed(key="fake:association:remove", value=())
+        if value.has_prefix("file:") {
+          let extension = value[5:].to_owned()
+          if !association_extension_valid(extension) {
+            return ServiceTask::fail(
+              key="fake:association:remove",
+              error=ServiceError::new(
+                code="association-request-rejected",
+                message="association request rejected: invalid file extension",
+              ),
+            )
+          }
+          ignore(file_associations.remove(extension))
+          ServiceTask::succeed(key="fake:association:remove", value=())
+        } else if value.has_prefix("scheme:") {
+          let scheme = value[7:].to_owned()
+          if !association_scheme_valid(scheme) {
+            return ServiceTask::fail(
+              key="fake:association:remove",
+              error=ServiceError::new(
+                code="association-request-rejected",
+                message="association request rejected: invalid scheme",
+              ),
+            )
+          }
+          ignore(protocol_associations.remove(scheme))
+          ServiceTask::succeed(key="fake:association:remove", value=())
+        } else {
+          ServiceTask::fail(
+            key="fake:association:remove",
+            error=ServiceError::new(
+              code="association-request-rejected",
+              message="association request rejected: remove requires file: or scheme: prefix",
+            ),
+          )
+        }
+      },
+      unregister_protocol=scheme => {
+        calls_value.push("association:protocol:unregister:" + scheme)
+        ignore(protocol_associations.remove(scheme))
+        ServiceTask::succeed(
+          key="fake:association:protocol:unregister",
+          value=(),
+        )
+      },
+      unregister_file=extension => {
+        calls_value.push("association:file:unregister:" + extension)
+        ignore(file_associations.remove(extension))
+        ServiceTask::succeed(key="fake:association:file:unregister", value=())
       },
     ),
     window_state=WindowStateServices::new(
@@ -383,6 +428,22 @@ pub fn FakeAppServices::notification(
   id : String,
 ) -> NotificationRequest? {
   self.notifications.get(id)
+}
+
+///|
+pub fn FakeAppServices::protocol_association(
+  self : FakeAppServices,
+  scheme : String,
+) -> ProtocolRegistration? {
+  self.protocol_associations.get(scheme)
+}
+
+///|
+pub fn FakeAppServices::file_association(
+  self : FakeAppServices,
+  extension : String,
+) -> FileAssociation? {
+  self.file_associations.get(extension)
 }
 
 ///|

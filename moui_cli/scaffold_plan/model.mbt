@@ -71,6 +71,21 @@ pub(all) struct ProjectManifest {
   moui_version : String
   platforms : Array[String]
   bundle_id : String?
+  file_associations : Array[ManifestFileAssociation]
+  url_schemes : Array[ManifestUrlScheme]
+}
+
+///|
+pub(all) struct ManifestFileAssociation {
+  extension : String
+  mime_type : String
+  handler : String
+}
+
+///|
+pub(all) struct ManifestUrlScheme {
+  scheme : String
+  handler : String
 }
 
 ///|

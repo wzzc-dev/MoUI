@@ -1,21 +1,18 @@
-# 桌面系统服务能力（P1d 通知、托盘、全局快捷键与开机自启）
-P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘，P1c 落地全局快捷键，P1d 落地登录开机自启。证据以 L1/L2 为基线，macOS tray/global shortcut/autostart 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
+# 桌面系统服务能力（P2a 文件关联与 URL 协议）
+P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘，P1c 落地全局快捷键，P1d 落地登录开机自启，P2a 落地文件关联与 URL 协议。证据以 L1/L2 为基线，macOS tray/global shortcut/autostart 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
 
 ## 状态与探针
-
-`DesktopCapabilityStatus` 取 `available` / `degraded` / `unsupported` / `planned`，非 `available` 必须带原因。`PlatformServices::desktop_capabilities()` 返回 `DesktopCapabilityMatrix`；`DesktopCapabilityDiagnostics` 在不改冻结 `HostCapabilitySummary` 的前提下附加矩阵和可选身份。
-`checks/desktop-capabilities.json` 为每个能力 × 平台记录状态、阶段和证据/限制。`node scripts/desktop-capabilities-check.mjs` 校验 schema、固定集合、重复/缺失行和非空说明，坏矩阵直接失败；只验证元数据，不产生 L3 证据。
+`DesktopCapabilityStatus` 取 `available` / `degraded` / `unsupported` / `planned`，非 `available` 必须带原因。`PlatformServices::desktop_capabilities()` 返回 `DesktopCapabilityMatrix`；`DesktopCapabilityDiagnostics` 在不改冻结 `HostCapabilitySummary` 的前提下附加矩阵和可选身份。`checks/desktop-capabilities.json` 为每个能力 × 平台记录状态、阶段和证据/限制。`node scripts/desktop-capabilities-check.mjs` 校验 schema、固定集合、重复/缺失行和非空说明，坏矩阵直接失败；只验证元数据，不产生 L3 证据。
 
 ## 能力矩阵
-
 | 能力 | macOS | Windows | Linux | 目标阶段 |
 |---|---|---|---|---|
 | `tray` | available | degraded | degraded | P1 |
 | `notifications` | degraded | degraded | degraded | P1 |
 | `global_shortcuts` | available | degraded | degraded | P1 |
 | `autostart` | available | degraded | degraded | P1 |
-| `file_associations` | planned | planned | planned | P2 |
-| `protocol_handler` | planned | planned | planned | P2 |
+| `file_associations` | degraded | degraded | degraded | P2 |
+| `protocol_handler` | degraded | degraded | degraded | P2 |
 | `share` | planned | planned | planned | P2 |
 | `print` | planned | planned | planned | P2 |
 | `window_state` | planned | planned | planned | P2 |
@@ -30,22 +27,19 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 `GlobalShortcut` 复用 `@core.KeyboardShortcut`，要求非空 id/key 且至少一个 modifier；`GlobalShortcutServices` 注册/注销并返回 `Registered`/`Conflict`/`Rejected(reason)`。相同 id 更新先释放旧绑定；新绑定失败时该 id 无活动绑定且旧绑定不恢复。`GlobalShortcutEventSource` 以稳定 id 投递 `GlobalShortcutEvent`，`subscription` 的 `kind` 为 `global-shortcut-event`，无效事件 `publish` 返回 0。macOS 用 Carbon `RegisterEventHotKey`/`UnregisterEventHotKey` + `kEventHotKeyPressed`；Windows 在宿主消息泵线程用隐藏窗口承接 `RegisterHotKey`/`WM_HOTKEY` 并统一加 `MOD_NOREPEAT`；Linux 走 `org.freedesktop.portal.GlobalShortcuts` 的 `CreateSession`/`BindShortcuts`/`Activated`。macOS 已在 26.3 (25D125) arm64 的 commit `e1c213b57` 通过匹配主机 L3：临时探针注册 `Cmd+Shift+9`，同快捷键的第二个 id 返回 `Conflict`，System Events 实际按键产生 `GlobalShortcutEvent id=toggle`。Windows/Linux L3 待补，矩阵保持 `degraded`；Linux portal 可能弹出授权/选择对话框，当前同步等待 `Request.Response`（12s 超时），后续可用 `ServiceAsyncQueue` 改为异步，portal 缺失显式 `Unavailable`。
 
 ## 通知事件
-
 `NotificationEvent` 为平台中立 DTO：`id`、`kind`（`opened`/`action`/`dismissed`）和可选 `action_id`。`NotificationEventSource::subscription` 按 `AppLifecycleSource` 的 host 事件模式映射为 TEA 消息；无效、迟到或未知事件在 `publish` 内变为惰性 no-op。`NotificationRequest.actions` 携带动作按钮 id/label；macOS 注册 `UNNotificationCategory` 并在 delegate 响应中区分默认点击、动作和 dismiss，Linux 订阅 GDBus 信号并转为同一事件；Windows 的 toast 点击/动作激活尚未验证，因此只保证发送/取消。
 
 ## 托盘事件
-
 `TrayEvent` 统一 `Activated`/`SecondaryActivated`/`MenuOpened`/`Action`，`Action` 必须携带原始 action id；无效事件由 `publish` 返回 0 且不触达 handler。`TrayEventSource` 经 `PlatformServices::tray_events()` 暴露，组合根安装原生桥后注入；`TrayItem.actions` 与可选 `icon` 扩展现有 `tray.set`，`icon` 是平台标识（macOS/Windows 绝对路径，Linux freedesktop `IconName`）。平台通道返回 `1` 成功、`0` 一般错误、`-1` 主机不可用、`-2` 请求能力不支持；事件编码固定为 `0/1/2/3`。
 
 ## 开机自启
 `AutostartServices` 查询 `Enabled`/`Disabled`/`RequiresApproval` 并用 `set(enabled)` 启用或停用登录启动；`set(false)` 对不存在或已停用的登录项幂等成功，失败保持 `ServiceTask` 的 `Failure`/`Unavailable`，不能伪装成 `Disabled`。macOS 使用 `SMAppService.mainAppService`（macOS 13+、`.app`、主线程），Windows 写当前用户 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的带引号 `REG_SZ` 可执行文件路径，Linux 写 `$XDG_CONFIG_HOME/autostart/<stable-id>.desktop` 并用 `Hidden`/`X-GNOME-Autostart-enabled` 查询。macOS 已在 macOS 26.3 (25D125) arm64 的 commit `224a402a6` 通过匹配主机 L3：`moui run macos` 的 ad-hoc 签名开发 `.app` 实测 `disabled -> enabled -> disabled`；系统也可能返回 `RequiresApproval`，此时保持如实状态。Windows/Linux 后端已接线但匹配主机 L3 待补，矩阵为 `degraded`。
 
-## AppIdentity
-
-`AppIdentity` 平台中立：必填 `logical_id`，可选 macOS bundle id、Windows AUMID 和 Linux desktop-file id；`stable_id(platform)` 缺省回退逻辑 id。组合根经 `app_environment(identity=...)` 注入，平台通知优先使用对应 AUMID/desktop id；Windows 没有 AUMID 时返回 `Unavailable`，不回退伪造。
+## 文件关联与 URL 协议
+`AssociationServices` 用 `ProtocolRegistration`/`FileAssociation` 注册文件关联与 URL scheme；`is_valid` 校验 scheme、extension、MIME 和 handler，非法声明在回调前返回 `association-request-rejected`，后端还要求 handler 等于当前 `AppIdentity` 的平台 id 或逻辑 id（不匹配为 `-2`）。`unregister("file:<ext>")`/`unregister("scheme:<scheme>")` 保留兼容前缀，无前缀返回 `Error`；`unregister_file`/`unregister_protocol` 显式注销且对不存在绑定幂等成功；`AssociationServices::new` 新增可选的 `unregister_protocol~`/`unregister_file~`，默认 `unavailable_task`。macOS 用 LaunchServices 写入并回读默认 handler，要求主线程、当前 `.app` 且 `Info.plist` 已声明 `CFBundleDocumentTypes`/`CFBundleURLTypes`，未声明时返回 `Unavailable`；`moui run macos`/`moui package macos` 从清单写入 plist，开发 bundle 用 `<bundleId>.dev` 身份。注销只移除 MoUI 默认，不恢复旧默认。Windows 只写 `HKCU\Software\Classes` 的 ProgID/scheme 和命令，不写 `UserChoice`、不强制默认；Linux 生成/合并 XDG desktop 文件并用 GIO 设置 MIME/`x-scheme-handler/<scheme>` 默认，注销同步清理 `mimeapps.list`，无桌面会话返回 `Unavailable`。三平台原生路径已接线，Windows/Linux 和 macOS 的匹配主机 L3 仍待补，矩阵暂为 `degraded`。`AppIdentity` 平台中立：必填 `logical_id`，可选 macOS bundle id、Windows AUMID 和 Linux desktop-file id；`stable_id(platform)` 缺省回退逻辑 id。组合根经 `app_environment(identity=...)` 注入，平台通知优先使用对应 AUMID/desktop id；Windows 没有 AUMID 时返回 `Unavailable`，不回退伪造。
 
 ## 阶段
 
-P1 通知、托盘、全局快捷键、自启动；P2 文件关联、协议、单实例、分享、打印、窗口状态；P3 系统查询与窗口管理；P4 Wayland/打包加固。
+P1 通知、托盘、全局快捷键、自启动；P2a 文件关联与 URL 协议，P2 单实例、分享、打印、窗口状态；P3 系统查询与窗口管理；P4 Wayland/打包加固。
 
-公共 API 为增量新增：P0 的 `DesktopCapability*`、`AppIdentity`、`DesktopHostPlatform`、`DesktopCapabilityDiagnostics`，以及 `PlatformServices` 的 `desktop_capabilities` / `identity` 访问器；P1a 新增 `NotificationEventKind`、`NotificationEvent`、`NotificationEventSource`、`NotificationAction`、`NotificationRequest.actions` 和 `PlatformServices::notification_events()`；P1b 新增 `TrayAction`、扩展 `TrayItem`、`TrayEventKind`、`TrayEvent`、`TrayEventSource` 和 `PlatformServices::tray_events()`，保持 `TrayItem::new` 默认参数兼容；P1c 新增 `GlobalShortcut`、`GlobalShortcutRegistrationOutcome`、`GlobalShortcutServices`、`GlobalShortcutEvent`、`GlobalShortcutEventSource` 和 `PlatformServices` 的 `global_shortcuts()`/`global_shortcut_events()`；P1d 新增 `AutostartStatus`、`AutostartServices`、`PlatformServices::autostart()` 和 `autostart~`。
+公共 API 为增量新增：P0 的 `DesktopCapability*`、`AppIdentity`、`DesktopHostPlatform`、`DesktopCapabilityDiagnostics`，以及 `PlatformServices` 的 `desktop_capabilities` / `identity` 访问器；P1a 新增 `NotificationEventKind`、`NotificationEvent`、`NotificationEventSource`、`NotificationAction`、`NotificationRequest.actions` 和 `PlatformServices::notification_events()`；P1b 新增 `TrayAction`、扩展 `TrayItem`、`TrayEventKind`、`TrayEvent`、`TrayEventSource` 和 `PlatformServices::tray_events()`，保持 `TrayItem::new` 默认参数兼容；P1c 新增 `GlobalShortcut`、`GlobalShortcutRegistrationOutcome`、`GlobalShortcutServices`、`GlobalShortcutEvent`、`GlobalShortcutEventSource` 和 `PlatformServices` 的 `global_shortcuts()`/`global_shortcut_events()`；P1d 新增 `AutostartStatus`、`AutostartServices`、`PlatformServices::autostart()` 和 `autostart~`；P2a 新增 `ProtocolRegistration::is_valid`、`FileAssociation::is_valid`、`AssociationServices::unregister_protocol`/`unregister_file` 及对应可选构造参数，保持 `PlatformServices::associations()` 不变。

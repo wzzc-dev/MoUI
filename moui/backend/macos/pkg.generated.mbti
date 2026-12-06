@@ -21,7 +21,7 @@ pub fn application_menu_on_ready(Array[@services.ApplicationMenu], @runtime.AppR
 
 pub fn backend_info() -> MacosBackendInfo
 
-pub fn dispatch_macos_platform_channel(@backend.PlatformChannelRequest) -> @backend.PlatformChannelResponse
+pub fn dispatch_macos_platform_channel(@backend.PlatformChannelRequest, identity? : @services.AppIdentity?) -> @backend.PlatformChannelResponse
 
 pub fn entry(options? : MacosHostAppOptions, smoke_options? : MacosHostSmokeOptions) -> @apphost.PlatformEntry
 

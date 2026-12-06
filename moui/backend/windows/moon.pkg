@@ -41,6 +41,7 @@ options(
     "windows_tray.cpp",
     "windows_global_shortcuts.cpp",
     "windows_autostart.cpp",
+    "windows_associations.cpp",
   ],
   targets: { },
 )

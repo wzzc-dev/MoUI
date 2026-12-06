@@ -116,11 +116,15 @@ pub struct AssociationServices {
   register_protocol_fn : (ProtocolRegistration) -> ServiceTask[Unit]
   register_file_fn : (FileAssociation) -> ServiceTask[Unit]
   unregister_fn : (String) -> ServiceTask[Unit]
+  unregister_protocol_fn : (String) -> ServiceTask[Unit]
+  unregister_file_fn : (String) -> ServiceTask[Unit]
 }
-pub fn AssociationServices::new(register_protocol? : (ProtocolRegistration) -> ServiceTask[Unit], register_file? : (FileAssociation) -> ServiceTask[Unit], unregister? : (String) -> ServiceTask[Unit]) -> Self
+pub fn AssociationServices::new(register_protocol? : (ProtocolRegistration) -> ServiceTask[Unit], register_file? : (FileAssociation) -> ServiceTask[Unit], unregister? : (String) -> ServiceTask[Unit], unregister_protocol? : (String) -> ServiceTask[Unit], unregister_file? : (String) -> ServiceTask[Unit]) -> Self
 pub fn AssociationServices::register_file(Self, FileAssociation) -> ServiceTask[Unit]
 pub fn AssociationServices::register_protocol(Self, ProtocolRegistration) -> ServiceTask[Unit]
 pub fn AssociationServices::unregister(Self, String) -> ServiceTask[Unit]
+pub fn AssociationServices::unregister_file(Self, String) -> ServiceTask[Unit]
+pub fn AssociationServices::unregister_protocol(Self, String) -> ServiceTask[Unit]
 
 pub struct AutostartServices {
   status_fn : () -> ServiceTask[AutostartStatus]
@@ -276,10 +280,12 @@ pub struct FakeAppServices {
 pub fn FakeAppServices::autostart_enabled(Self) -> Bool
 pub fn FakeAppServices::calls(Self) -> Array[String]
 pub fn FakeAppServices::clipboard_text(Self) -> String
+pub fn FakeAppServices::file_association(Self, String) -> FileAssociation?
 pub fn FakeAppServices::global_shortcut(Self, String) -> GlobalShortcut?
 pub fn FakeAppServices::new() -> Self
 pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
+pub fn FakeAppServices::protocol_association(Self, String) -> ProtocolRegistration?
 pub fn FakeAppServices::publish_global_shortcut_event(Self, GlobalShortcutEvent) -> Int32
 pub fn FakeAppServices::publish_lifecycle(Self, AppLifecycleEvent) -> Int32
 pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> Int32
@@ -301,6 +307,7 @@ pub(all) struct FileAssociation {
   handler : String
 }
 pub fn FileAssociation::equal(Self, Self) -> Bool
+pub fn FileAssociation::is_valid(Self) -> Bool
 pub fn FileAssociation::new(extension~ : String, mime_type~ : String, handler~ : String) -> Self
 pub fn FileAssociation::not_equal(Self, Self) -> Bool
 pub fn FileAssociation::to_json(Self) -> @json.Json
@@ -542,6 +549,7 @@ pub(all) struct ProtocolRegistration {
   handler : String
 }
 pub fn ProtocolRegistration::equal(Self, Self) -> Bool
+pub fn ProtocolRegistration::is_valid(Self) -> Bool
 pub fn ProtocolRegistration::new(scheme~ : String, handler~ : String) -> Self
 pub fn ProtocolRegistration::not_equal(Self, Self) -> Bool
 pub fn ProtocolRegistration::to_json(Self) -> @json.Json

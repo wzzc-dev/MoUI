@@ -22,6 +22,12 @@ pub fn is_mobile_platform(String) -> Bool
 
 pub fn is_platform(String) -> Bool
 
+pub fn macos_plist_document_types(ProjectManifest) -> String
+
+pub fn macos_plist_url_types(ProjectManifest) -> String
+
+pub fn macos_plist_xml_escape(String) -> String
+
 pub fn mobile_config_text(ProjectOptions) -> String
 
 pub fn mobile_entrypoint_main_text(String) -> String
@@ -70,6 +76,17 @@ pub fn HostPlatform::equal(Self, Self) -> Bool
 pub fn HostPlatform::name(Self) -> String
 pub fn HostPlatform::not_equal(Self, Self) -> Bool
 
+pub(all) struct ManifestFileAssociation {
+  extension : String
+  mime_type : String
+  handler : String
+}
+
+pub(all) struct ManifestUrlScheme {
+  scheme : String
+  handler : String
+}
+
 pub(all) struct PlannedFile {
   path : String
   bytes : Bytes
@@ -83,6 +100,8 @@ pub(all) struct ProjectManifest {
   moui_version : String
   platforms : Array[String]
   bundle_id : String?
+  file_associations : Array[ManifestFileAssociation]
+  url_schemes : Array[ManifestUrlScheme]
 }
 pub fn ProjectManifest::to_json_text(Self) -> String
 

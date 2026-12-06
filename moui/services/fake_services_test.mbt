@@ -321,3 +321,108 @@ test "FakeAppServices publishes global shortcut events through the platform sour
   assert_eq(events, [event])
   assert_true(fake.calls().contains("global-shortcut-event:publish"))
 }
+
+///|
+test "FakeAppServices records file and protocol associations" {
+  let fake = @services.FakeAppServices::new()
+  let protocol = @services.ProtocolRegistration::new(
+    scheme="moui-p2a",
+    handler="dev.example.demo",
+  )
+  let file = @services.FileAssociation::new(
+    extension="md",
+    mime_type="text/markdown",
+    handler="dev.example.demo",
+  )
+  let results : Array[@services.ServiceTaskResult[Unit]] = []
+  ignore(
+    fake
+    .services()
+    .platform()
+    .associations()
+    .register_protocol(protocol)
+    .start(result => results.push(result)),
+  )
+  ignore(
+    fake
+    .services()
+    .platform()
+    .associations()
+    .register_file(file)
+    .start(result => results.push(result)),
+  )
+  assert_eq(results, [Success(()), Success(())])
+  assert_eq(fake.protocol_association("moui-p2a"), Some(protocol))
+  assert_eq(fake.file_association("md"), Some(file))
+  assert_eq(fake.calls(), [
+    "association:protocol:moui-p2a", "association:file:md",
+  ])
+}
+
+///|
+test "FakeAppServices supports explicit and compatibility unregistration" {
+  let fake = @services.FakeAppServices::new()
+  let associations = fake.services().platform().associations()
+  let protocol = @services.ProtocolRegistration::new(
+    scheme="moui-p2a",
+    handler="dev.example.demo",
+  )
+  let file = @services.FileAssociation::new(
+    extension="md",
+    mime_type="text/markdown",
+    handler="dev.example.demo",
+  )
+  ignore(associations.register_protocol(protocol).start(_ => ()))
+  ignore(associations.register_file(file).start(_ => ()))
+  let explicit : Array[@services.ServiceTaskResult[Unit]] = []
+  ignore(
+    associations
+    .unregister_protocol("moui-p2a")
+    .start(result => explicit.push(result)),
+  )
+  ignore(
+    associations.unregister_file("md").start(result => explicit.push(result)),
+  )
+  assert_eq(explicit, [Success(()), Success(())])
+  assert_true(fake.protocol_association("moui-p2a") is None)
+  assert_true(fake.file_association("md") is None)
+  ignore(associations.register_protocol(protocol).start(_ => ()))
+  ignore(associations.register_file(file).start(_ => ()))
+  let compatible : Array[@services.ServiceTaskResult[Unit]] = []
+  ignore(
+    associations
+    .unregister("scheme:moui-p2a")
+    .start(result => compatible.push(result)),
+  )
+  ignore(
+    associations.unregister("file:md").start(result => compatible.push(result)),
+  )
+  assert_eq(compatible, [Success(()), Success(())])
+  assert_true(fake.protocol_association("moui-p2a") is None)
+  assert_true(fake.file_association("md") is None)
+  let no_prefix : Array[@services.ServiceTaskResult[Unit]] = []
+  ignore(associations.unregister("md").start(result => no_prefix.push(result)))
+  match no_prefix {
+    [Failure(error)] => {
+      assert_eq(error.code, "association-request-rejected")
+      assert_true(error.message.contains("prefix"))
+    }
+    _ => fail("expected unprefixed fake unregister to fail")
+  }
+  let idempotent : Array[@services.ServiceTaskResult[Unit]] = []
+  ignore(
+    associations
+    .unregister_protocol("moui-p2a")
+    .start(result => idempotent.push(result)),
+  )
+  ignore(
+    associations.unregister_file("md").start(result => idempotent.push(result)),
+  )
+  assert_eq(idempotent, [Success(()), Success(())])
+  assert_eq(fake.calls(), [
+    "association:protocol:moui-p2a", "association:file:md", "association:protocol:unregister:moui-p2a",
+    "association:file:unregister:md", "association:protocol:moui-p2a", "association:file:md",
+    "association:remove:scheme:moui-p2a", "association:remove:file:md", "association:protocol:unregister:moui-p2a",
+    "association:file:unregister:md",
+  ])
+}

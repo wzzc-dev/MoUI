@@ -627,6 +627,8 @@ pub fn build_project_file_plan(
     moui_version: options.moui_version,
     platforms: options.platforms.copy(),
     bundle_id: options.bundle_id,
+    file_associations: [],
+    url_schemes: [],
   }
   let files = if options.template == "addon" {
     let type_name = product_name(options.id)

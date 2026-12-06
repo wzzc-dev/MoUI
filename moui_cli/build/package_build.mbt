@@ -673,16 +673,20 @@ pub fn package_macos_bundle(
   artifact : String,
   json : Bool,
 ) -> CliOutcome {
+  let project_manifest = match read_project_manifest(flow.app_root) {
+    Ok(value) => Some(value)
+    Err(_) => None
+  }
   let bundle_id = match options.bundle_id {
     Some(value) => value
     None =>
-      match read_project_manifest(flow.app_root) {
-        Ok(manifest) =>
+      match project_manifest {
+        Some(manifest) =>
           match manifest.bundle_id {
             Some(value) => value
             None => "dev.wzzc.moui.app"
           }
-        Err(_) => "dev.wzzc.moui.app"
+        None => "dev.wzzc.moui.app"
       }
   }
   let bundle_dir = join_path(dist_root, name + ".app")
@@ -748,31 +752,45 @@ pub fn package_macos_bundle(
   }
   let icon_entry = match icon_name {
     Some(value) =>
-      "  <key>CFBundleIconFile</key>\n  <string>" + value + "</string>\n"
+      "  <key>CFBundleIconFile</key>\n  <string>" +
+      @plan.macos_plist_xml_escape(value) +
+      "</string>\n"
     None => ""
   }
+  let association_plist = match project_manifest {
+    Some(manifest) =>
+      @plan.macos_plist_document_types(manifest) +
+      @plan.macos_plist_url_types(manifest)
+    None => ""
+  }
+  let executable_plist = @plan.macos_plist_xml_escape(executable)
+  let bundle_id_plist = @plan.macos_plist_xml_escape(bundle_id)
+  let name_plist = @plan.macos_plist_xml_escape(name)
+  let version_plist = @plan.macos_plist_xml_escape(options.version)
+  let build_number_plist = @plan.macos_plist_xml_escape(options.build_number)
   let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
     "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
     "<plist version=\"1.0\">\n<dict>\n" +
     "  <key>CFBundleExecutable</key>\n  <string>" +
-    executable +
+    executable_plist +
     "</string>\n" +
     "  <key>CFBundleIdentifier</key>\n  <string>" +
-    bundle_id +
+    bundle_id_plist +
     "</string>\n" +
     "  <key>CFBundleName</key>\n  <string>" +
-    name +
+    name_plist +
     "</string>\n" +
     "  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n" +
     icon_entry +
     "  <key>CFBundleShortVersionString</key>\n  <string>" +
-    options.version +
+    version_plist +
     "</string>\n" +
     "  <key>CFBundleVersion</key>\n  <string>" +
-    options.build_number +
+    build_number_plist +
     "</string>\n" +
     "  <key>LSMinimumSystemVersion</key>\n  <string>12.0</string>\n" +
     "  <key>NSHighResolutionCapable</key>\n  <true/>\n" +
+    association_plist +
     "</dict>\n</plist>\n"
   @fs.write_bytes_to_file(
     join_path(bundle_dir, "Contents/Info.plist"),
