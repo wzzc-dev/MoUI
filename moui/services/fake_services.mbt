@@ -18,6 +18,7 @@ pub struct FakeAppServices {
   file_associations : Map[String, FileAssociation]
   window_states : Map[String, String]
   lifecycle_source : AppLifecycleSource
+  notification_event_source : NotificationEventSource
   calls_value : Array[String]
 }
 
@@ -39,6 +40,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let file_associations : Map[String, FileAssociation] = Map([])
   let window_states : Map[String, String] = Map([])
   let lifecycle_source = AppLifecycleSource::new()
+  let notification_event_source = NotificationEventSource::new()
   let calls_value : Array[String] = []
   let files = FileServices::new(
     open_file=_options => {
@@ -228,6 +230,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
       },
     ),
     lifecycle=Some(lifecycle_source),
+    notification_events=Some(notification_event_source),
   )
   {
     services_value: AppServices::new(
@@ -255,6 +258,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     file_associations,
     window_states,
     lifecycle_source,
+    notification_event_source,
     calls_value,
   }
 }
@@ -275,6 +279,15 @@ pub fn FakeAppServices::publish_lifecycle(
 ) -> Int32 {
   self.calls_value.push("lifecycle:publish")
   self.lifecycle_source.publish(event)
+}
+
+///|
+pub fn FakeAppServices::publish_notification_event(
+  self : FakeAppServices,
+  event : NotificationEvent,
+) -> Int32 {
+  self.calls_value.push("notification-event:publish")
+  self.notification_event_source.publish(event)
 }
 
 ///|

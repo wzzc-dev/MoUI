@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService) -> @services.AppEnvironment
+pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn application_menu_on_ready(Array[@services.ApplicationMenu], @runtime.AppRuntime) -> () -> Unit
 
@@ -24,6 +24,8 @@ pub fn backend_info() -> MacosBackendInfo
 pub fn dispatch_macos_platform_channel(@backend.PlatformChannelRequest) -> @backend.PlatformChannelResponse
 
 pub fn entry(options? : MacosHostAppOptions, smoke_options? : MacosHostSmokeOptions) -> @apphost.PlatformEntry
+
+pub fn install_macos_notification_events(@services.NotificationEventSource) -> Bool
 
 pub fn macos_accessibility_bridge(@apphost.HostRuntimeDriver) -> @accesskit.AccessKitBridge
 
@@ -34,6 +36,8 @@ pub fn macos_capability_summary(services? : @backend.HostServiceCapabilities) ->
 pub fn macos_clipboard_read_text() -> String?
 
 pub fn macos_clipboard_write_text(String) -> Bool
+
+pub fn macos_desktop_capability_matrix(identity? : @services.AppIdentity?) -> @services.DesktopCapabilityMatrix
 
 pub fn macos_host_modal_capabilities() -> @backend.HostModalCapabilities
 

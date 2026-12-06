@@ -27,7 +27,7 @@ let android_backend_host_flags : String = "-landroid -llog"
 ///|
 let windows_backend_host_libs : Array[String] = [
   "comdlg32", "shell32", "ole32", "oleaut32", "uiautomationcore", "user32", "gdi32",
-  "kernel32", "advapi32", "dwmapi", "imm32", "shcore",
+  "kernel32", "advapi32", "dwmapi", "imm32", "shcore", "RuntimeObject",
 ]
 
 ///|

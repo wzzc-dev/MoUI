@@ -41,21 +41,21 @@
       "capability": "notifications",
       "status": "degraded",
       "phase": "P1",
-      "note": "UNUserNotificationCenter send/cancel exists through PlatformChannel, but async authorization, completion, and capability diagnostics remain incomplete."
+      "note": "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel; matching-host click/action L3 evidence remains pending."
     },
     {
       "platform": "windows",
       "capability": "notifications",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "PlatformChannel is not wired; P1 owns the Windows notification backend."
+      "note": "WinRT ToastNotificationManager send/cancel is wired through notification.send/cancel with an explicit AppIdentity AUMID; missing/unregistered AUMID fails closed, and click/action activation is unsupported pending a matching Windows L3 path."
     },
     {
       "platform": "linux",
       "capability": "notifications",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P1",
-      "note": "PlatformChannel is not wired; P1 owns the freedesktop notification backend."
+      "note": "freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery is wired; matching-host L3 evidence remains pending."
     },
     {
       "platform": "macos",

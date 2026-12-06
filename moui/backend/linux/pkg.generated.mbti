@@ -14,13 +14,17 @@ import {
 }
 
 // Values
-pub fn app_environment() -> @services.AppEnvironment
+pub fn app_environment(notification_events? : @services.NotificationEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn backend_info() -> LinuxBackendInfo
 
 pub fn capability_matrix() -> LinuxBackendCapabilities
 
+pub fn dispatch_linux_platform_channel(@backend.PlatformChannelRequest, identity? : @services.AppIdentity?) -> @backend.PlatformChannelResponse
+
 pub fn entry(options? : LinuxHostAppOptions, smoke_options? : LinuxHostSmokeOptions) -> @apphost.PlatformEntry
+
+pub fn install_linux_notification_events(@services.NotificationEventSource) -> Bool
 
 pub fn linux_accessibility_bridge(@apphost.HostRuntimeDriver) -> @accesskit.AccessKitBridge
 
@@ -34,13 +38,15 @@ pub fn linux_client_decorated_commands(Array[@wzzc-dev/moui/core.DrawCommand], t
 
 pub fn linux_content_metrics_for_surface(@wzzc-dev/moui/core.SurfaceMetrics, LinuxClientDecorationState) -> @wzzc-dev/moui/core.SurfaceMetrics
 
+pub fn linux_desktop_capability_matrix(identity? : @services.AppIdentity?) -> @services.DesktopCapabilityMatrix
+
 pub fn linux_environment_with_accessibility_settings(@wzzc-dev/moui/core.Environment) -> @wzzc-dev/moui/core.Environment
 
 pub fn linux_frame_clock() -> () -> Double
 
 pub fn linux_input_capabilities() -> @backend.HostInputCapabilities
 
-pub fn linux_service_bridge(system_theme? : @wzzc-dev/moui/core.ColorScheme, clipboard? : (@backend.HostClipboardRequest) -> @backend.HostServiceResponse, open_url? : (String) -> Bool, file_dialog? : (@backend.HostFileDialogOptions) -> Array[String], text_file? : (@backend.HostTextFileRequest) -> @backend.HostServiceResponse, binary_file? : (@backend.HostBinaryFileRequest) -> @backend.HostServiceResponse, settings? : (@backend.HostSettingsRequest) -> @backend.HostServiceResponse, menu? : (Array[@wzzc-dev/moui/core.ActionCommand]) -> Int32, list_directory? : (String) -> @backend.HostServiceResponse) -> @backend.HostServiceBridge
+pub fn linux_service_bridge(system_theme? : @wzzc-dev/moui/core.ColorScheme, clipboard? : (@backend.HostClipboardRequest) -> @backend.HostServiceResponse, open_url? : (String) -> Bool, file_dialog? : (@backend.HostFileDialogOptions) -> Array[String], text_file? : (@backend.HostTextFileRequest) -> @backend.HostServiceResponse, binary_file? : (@backend.HostBinaryFileRequest) -> @backend.HostServiceResponse, settings? : (@backend.HostSettingsRequest) -> @backend.HostServiceResponse, menu? : (Array[@wzzc-dev/moui/core.ActionCommand]) -> Int32, list_directory? : (String) -> @backend.HostServiceResponse, identity? : @services.AppIdentity?, platform_channel? : ((@backend.PlatformChannelRequest) -> @backend.PlatformChannelResponse)?) -> @backend.HostServiceBridge
 
 pub fn linux_surface_metrics_for_content(@wzzc-dev/moui/core.SurfaceMetrics, LinuxClientDecorationState) -> @wzzc-dev/moui/core.SurfaceMetrics
 

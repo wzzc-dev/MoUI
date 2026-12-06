@@ -115,12 +115,141 @@ pub fn[Msg] AppLifecycleSource::subscription(
 }
 
 ///|
+/// Delivery state for a notification interaction. Platform hosts use the same
+/// neutral shape even when only a subset of interactions is implemented.
+#derive(Eq, Debug, ToJson)
+pub(all) enum NotificationEventKind {
+  Opened
+  Action
+  Dismissed
+}
+
+///|
+pub extend NotificationEventKind with Debug::{to_repr}
+
+///|
+pub extend NotificationEventKind with Eq::{not_equal, equal}
+
+///|
+pub extend NotificationEventKind with ToJson::{to_json}
+
+///|
+#derive(Eq, Debug, ToJson)
+pub(all) struct NotificationEvent {
+  id : String
+  kind : NotificationEventKind
+  action_id : String?
+}
+
+///|
+pub extend NotificationEvent with Debug::{to_repr}
+
+///|
+pub extend NotificationEvent with Eq::{not_equal, equal}
+
+///|
+pub extend NotificationEvent with ToJson::{to_json}
+
+///|
+pub fn NotificationEvent::new(
+  id~ : String,
+  kind~ : NotificationEventKind,
+  action_id~ : String? = None,
+) -> NotificationEvent {
+  { id, kind, action_id, }
+}
+
+///|
+/// Reject events that cannot be mapped to a typed app action. Hosts may
+/// deliver late or malformed callbacks; publishing those is a no-op.
+pub fn NotificationEvent::is_valid(self : NotificationEvent) -> Bool {
+  if self.id.trim().to_owned() == "" {
+    return false
+  }
+  match self.kind {
+    Action =>
+      match self.action_id {
+        Some(value) => value.trim().to_owned() != ""
+        None => false
+      }
+    Opened | Dismissed => true
+  }
+}
+
+///|
+priv struct NotificationEventHandler {
+  token : Int32
+  handle : (NotificationEvent) -> Unit
+}
+
+///|
+/// Push source populated by a platform composition root. An absent source on
+/// `PlatformServices` means the host does not expose notification events.
+pub struct NotificationEventSource {
+  priv mut next_token : Int32
+  priv mut handlers : Array[NotificationEventHandler]
+}
+
+///|
+pub fn NotificationEventSource::new() -> NotificationEventSource {
+  { next_token: 1, handlers: [], }
+}
+
+///|
+pub fn NotificationEventSource::publish(
+  self : NotificationEventSource,
+  event : NotificationEvent,
+) -> Int32 {
+  if !event.is_valid() {
+    return 0
+  }
+  let handlers = self.handlers.copy()
+  for handler in handlers {
+    (handler.handle)(event)
+  }
+  handlers.length()
+}
+
+///|
+pub fn NotificationEventSource::active_handler_count(
+  self : NotificationEventSource,
+) -> Int32 {
+  self.handlers.length()
+}
+
+///|
+pub fn[Msg] NotificationEventSource::subscription(
+  self : NotificationEventSource,
+  map~ : (NotificationEvent) -> Msg,
+  key~ : String = "app:notification-events",
+  label~ : String = "Notification events",
+) -> @core.Subscription[Msg] {
+  @core.Subscription::listen(key~, label~, kind="notification-event", start=dispatch => {
+    let token = self.next_token
+    self.next_token = self.next_token + 1
+    self.handlers.push({ token, handle: event => dispatch(map(event)), })
+    Some(() => {
+      self.handlers = self.handlers.filter(handler => handler.token != token)
+    })
+  })
+}
+
+///|
+pub fn NotificationAction::new(
+  id~ : String,
+  label~ : String,
+) -> NotificationAction {
+  { id, label, }
+}
+
+///|
 pub fn NotificationRequest::new(
   id~ : String,
   title~ : String,
   body~ : String,
+  actions~ : Array[NotificationAction] = [],
 ) -> NotificationRequest {
-  { id, title, body, }
+  { id, title, body, actions, }
 }
 
 ///|
@@ -173,6 +302,7 @@ pub(all) struct NotificationRequest {
   id : String
   title : String
   body : String
+  actions : Array[NotificationAction]
 }
 
 ///|
@@ -183,6 +313,24 @@ pub extend NotificationRequest with Eq::{not_equal, equal}
 
 ///|
 pub extend NotificationRequest with ToJson::{to_json}
+
+///|
+/// One notification action button. Platforms without action UI may ignore the
+/// actions while still reporting delivery and default-click events honestly.
+#derive(Eq, Debug, ToJson)
+pub(all) struct NotificationAction {
+  id : String
+  label : String
+}
+
+///|
+pub extend NotificationAction with Debug::{to_repr}
+
+///|
+pub extend NotificationAction with Eq::{not_equal, equal}
+
+///|
+pub extend NotificationAction with ToJson::{to_json}
 
 ///|
 #derive(Eq, Debug, ToJson)
@@ -509,6 +657,7 @@ pub struct PlatformServices {
   associations_value : AssociationServices
   window_state_value : WindowStateServices
   lifecycle_value : AppLifecycleSource?
+  notification_events_value : NotificationEventSource?
   /// Non-optional so app code stays unconditional: hosts without native
   /// window dragging keep the unwired default, whose declarations are simply
   /// never applied.
@@ -535,6 +684,7 @@ pub fn PlatformServices::new(
   associations~ : AssociationServices = AssociationServices::new(),
   window_state~ : WindowStateServices = WindowStateServices::new(),
   lifecycle~ : AppLifecycleSource? = None,
+  notification_events~ : NotificationEventSource? = None,
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
   desktop_capabilities~ : DesktopCapabilityMatrix = DesktopCapabilityMatrix::unavailable(),
@@ -549,6 +699,7 @@ pub fn PlatformServices::new(
     associations_value: associations,
     window_state_value: window_state,
     lifecycle_value: lifecycle,
+    notification_events_value: notification_events,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
     desktop_capabilities_value: desktop_capabilities,
@@ -625,6 +776,13 @@ pub fn PlatformServices::lifecycle(
   self : PlatformServices,
 ) -> AppLifecycleSource? {
   self.lifecycle_value
+}
+
+///|
+pub fn PlatformServices::notification_events(
+  self : PlatformServices,
+) -> NotificationEventSource? {
+  self.notification_events_value
 }
 
 ///|

@@ -9,7 +9,13 @@ pub fn windows_service_bridge(
   settings~ : (@host.HostSettingsRequest) -> @host.HostServiceResponse = dispatch_windows_settings,
   menu~ : (Array[@core.ActionCommand]) -> Int32 = dispatch_windows_menu,
   list_directory~ : (String) -> @host.HostServiceResponse = @host_services_native.dispatch_list_directory,
+  identity~ : @services.AppIdentity? = None,
+  platform_channel~ : ((@host.PlatformChannelRequest) -> @host.PlatformChannelResponse)? = None,
 ) -> @host.HostServiceBridge {
+  let platform_channel = match platform_channel {
+    Some(handler) => handler
+    None => request => dispatch_windows_platform_channel(request, identity~)
+  }
   @host_services_desktop.DesktopHostServices::new(
     capabilities=@host.HostServiceCapabilities::new(
       clipboard=true,
@@ -31,13 +37,74 @@ pub fn windows_service_bridge(
       @host_services_desktop.menu_command_response(commands, menu(commands))
     },
     list_directory~,
+    platform_channel=Some(platform_channel),
   ).bridge()
 }
 
 ///|
-pub fn app_environment() -> @services.AppEnvironment {
+pub fn windows_desktop_capability_matrix(
+  identity~ : @services.AppIdentity? = None,
+) -> @services.DesktopCapabilityMatrix {
+  let _ = identity
+  @services.DesktopCapabilityMatrix::new(entries=[
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Tray,
+      reason="No notification-area backend yet; P1 owns the Win32 tray adapter.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::Notifications,
+      reason="WinRT ToastNotificationManager send/cancel is wired through notification.send/cancel with an AppIdentity AUMID; default click and action activation remain unsupported until a matching Windows activation-path L3 run.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::GlobalShortcuts,
+      reason="No global shortcut registration backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Autostart,
+      reason="No autostart backend yet; P1 owns Run-key or startup-folder registration.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::FileAssociations,
+      reason="No association backend yet; P2 owns registry-backed file associations.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::ProtocolHandler,
+      reason="No URL-scheme backend yet; P2 owns registry-backed protocol registration.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Share,
+      reason="No share backend yet; P2 owns the Windows share adapter.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Print,
+      reason="No print backend yet; P2 owns the Windows print adapter.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowState,
+      reason="Only the unavailable in-memory contract exists; P2 wires host-backed persistence.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::SystemInfo,
+      reason="No system query backend yet; P3 owns the bounded system-info surface.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowManagement,
+      reason="The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration.",
+    ),
+  ])
+}
+
+///|
+pub fn app_environment(
+  notification_events~ : @services.NotificationEventSource? = None,
+  desktop_capabilities~ : @services.DesktopCapabilityMatrix = windows_desktop_capability_matrix(),
+  identity~ : @services.AppIdentity? = None,
+) -> @services.AppEnvironment {
   @window_services.app_environment(
-    bridge=windows_service_bridge(),
+    bridge=windows_service_bridge(identity~),
     timer=Some(windows_timer_source()),
+    notification_events~,
+    desktop_capabilities~,
+    identity~,
   )
 }

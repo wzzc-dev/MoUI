@@ -37,6 +37,7 @@ options(
     "win32_timer_host.c",
     "windows_present.cpp",
     "windows_accessibility_host.cpp",
+    "windows_notifications.cpp",
   ],
   targets: { },
 )

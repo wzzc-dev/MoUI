@@ -250,6 +250,7 @@ pub struct FakeAppServices {
   file_associations : Map[String, FileAssociation]
   window_states : Map[String, String]
   lifecycle_source : AppLifecycleSource
+  notification_event_source : NotificationEventSource
   calls_value : Array[String]
 }
 pub fn FakeAppServices::calls(Self) -> Array[String]
@@ -258,6 +259,7 @@ pub fn FakeAppServices::new() -> Self
 pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
 pub fn FakeAppServices::publish_lifecycle(Self, AppLifecycleEvent) -> Int32
+pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> Int32
 pub fn FakeAppServices::services(Self) -> AppServices
 pub fn FakeAppServices::set_directory_selection(Self, String?) -> Unit
 pub fn FakeAppServices::set_open_file_selection(Self, String?) -> Unit
@@ -319,13 +321,57 @@ pub fn MenuServices::new(show_context? : (Array[@core.ActionCommand]) -> Service
 pub fn MenuServices::show_context(Self, Array[@core.ActionCommand]) -> ServiceTask[@core.ActionCommand]
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct NotificationAction {
+  id : String
+  label : String
+}
+pub fn NotificationAction::equal(Self, Self) -> Bool
+pub fn NotificationAction::new(id~ : String, label~ : String) -> Self
+pub fn NotificationAction::not_equal(Self, Self) -> Bool
+pub fn NotificationAction::to_json(Self) -> @json.Json
+pub fn NotificationAction::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct NotificationEvent {
+  id : String
+  kind : NotificationEventKind
+  action_id : String?
+}
+pub fn NotificationEvent::equal(Self, Self) -> Bool
+pub fn NotificationEvent::is_valid(Self) -> Bool
+pub fn NotificationEvent::new(id~ : String, kind~ : NotificationEventKind, action_id? : String?) -> Self
+pub fn NotificationEvent::not_equal(Self, Self) -> Bool
+pub fn NotificationEvent::to_json(Self) -> @json.Json
+pub fn NotificationEvent::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum NotificationEventKind {
+  Opened
+  Action
+  Dismissed
+}
+pub fn NotificationEventKind::equal(Self, Self) -> Bool
+pub fn NotificationEventKind::not_equal(Self, Self) -> Bool
+pub fn NotificationEventKind::to_json(Self) -> @json.Json
+pub fn NotificationEventKind::to_repr(Self) -> @debug.Repr
+
+pub struct NotificationEventSource {
+  // private fields
+}
+pub fn NotificationEventSource::active_handler_count(Self) -> Int32
+pub fn NotificationEventSource::new() -> Self
+pub fn NotificationEventSource::publish(Self, NotificationEvent) -> Int32
+pub fn[Msg] NotificationEventSource::subscription(Self, map~ : (NotificationEvent) -> Msg, key? : String, label? : String) -> @core.Subscription[Msg]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct NotificationRequest {
   id : String
   title : String
   body : String
+  actions : Array[NotificationAction]
 }
 pub fn NotificationRequest::equal(Self, Self) -> Bool
-pub fn NotificationRequest::new(id~ : String, title~ : String, body~ : String) -> Self
+pub fn NotificationRequest::new(id~ : String, title~ : String, body~ : String, actions? : Array[NotificationAction]) -> Self
 pub fn NotificationRequest::not_equal(Self, Self) -> Bool
 pub fn NotificationRequest::to_json(Self) -> @json.Json
 pub fn NotificationRequest::to_repr(Self) -> @debug.Repr
@@ -380,6 +426,7 @@ pub struct PlatformServices {
   associations_value : AssociationServices
   window_state_value : WindowStateServices
   lifecycle_value : AppLifecycleSource?
+  notification_events_value : NotificationEventSource?
   window_drag_value : WindowDragRegionSource
   window_controls_value : WindowControlSource
   desktop_capabilities_value : DesktopCapabilityMatrix
@@ -389,7 +436,8 @@ pub fn PlatformServices::associations(Self) -> AssociationServices
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices
 pub fn PlatformServices::printing(Self) -> PrintServices

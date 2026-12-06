@@ -1,9 +1,10 @@
 ///|
-#borrow(identifier, title, body)
+#borrow(identifier, title, body, actions)
 extern "C" fn macos_notification_send(
   identifier : Bytes,
   title : Bytes,
   body : Bytes,
+  actions : Bytes,
 ) -> Int32 = "moui_macos_notification_send"
 
 ///|
@@ -33,22 +34,53 @@ pub fn dispatch_macos_platform_channel(
         _ => return Error("notification.send payload must be an object")
       }
       let id = match fields.get("id") {
-        Some(String(value)) => value
+        Some(String(value)) if value.trim().to_owned() != "" => value
         _ => return Error("notification.send payload is missing id")
       }
       let title = match fields.get("title") {
-        Some(String(value)) => value
+        Some(String(value)) if value.trim().to_owned() != "" => value
         _ => return Error("notification.send payload is missing title")
       }
       let body = match fields.get("body") {
         Some(String(value)) => value
-        _ => ""
+        None => ""
+        _ => return Error("notification.send body must be a string")
+      }
+      let actions = match fields.get("actions") {
+        Some(Array(values)) => {
+          for value in values {
+            let action_fields = match value {
+              Object(fields) => fields
+              _ =>
+                return Error("notification.send actions must contain objects")
+            }
+            let action_id = match action_fields.get("id") {
+              Some(String(value)) if value.trim().to_owned() != "" => value
+              _ =>
+                return Error(
+                  "notification.send action is missing a non-empty id",
+                )
+            }
+            let action_label = match action_fields.get("label") {
+              Some(String(value)) if value.trim().to_owned() != "" => value
+              _ =>
+                return Error(
+                  "notification.send action is missing a non-empty label",
+                )
+            }
+            let _ = (action_id, action_label)
+          }
+          @json.Json::array(values).stringify()
+        }
+        Some(_) => return Error("notification.send actions must be an array")
+        None => "[]"
       }
       match
         macos_notification_send(
           @utf8.encode(id[:], bom=false),
           @utf8.encode(title[:], bom=false),
           @utf8.encode(body[:], bom=false),
+          @utf8.encode(actions[:], bom=false),
         ) {
         1 => Ok("")
         -2 => Error("macOS notification permission is not granted")
@@ -68,8 +100,9 @@ pub fn dispatch_macos_platform_channel(
         _ => return Error("notification.cancel payload is not valid JSON")
       }
       let id = match parsed {
-        String(value) => value
-        _ => return Error("notification.cancel payload must be a string")
+        String(value) if value.trim().to_owned() != "" => value
+        _ =>
+          return Error("notification.cancel payload must be a non-empty string")
       }
       match macos_notification_cancel(@utf8.encode(id[:], bom=false)) {
         1 => Ok("")

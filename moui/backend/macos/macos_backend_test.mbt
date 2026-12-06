@@ -558,6 +558,33 @@ test "macos platform channel rejects malformed notification payloads" {
     Error(message) => assert_true(message.contains("not valid JSON"))
     _ => fail("expected an invalid-payload error")
   }
+  let missing_id = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.send",
+    payload="{\"title\":\"Build\",\"body\":\"Done\"}",
+  )
+  match @macos.dispatch_macos_platform_channel(missing_id) {
+    Error(message) => assert_true(message.contains("missing id"))
+    _ => fail("expected a missing-id error")
+  }
+  let bad_actions = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.send",
+    payload="{\"id\":\"build\",\"title\":\"Build\",\"body\":\"Done\",\"actions\":[{\"id\":\"open\"}]}",
+  )
+  match @macos.dispatch_macos_platform_channel(bad_actions) {
+    Error(message) => assert_true(message.contains("non-empty label"))
+    _ => fail("expected an invalid-action error")
+  }
+  let bad_cancel = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.cancel",
+    payload="42",
+  )
+  match @macos.dispatch_macos_platform_channel(bad_cancel) {
+    Error(message) => assert_true(message.contains("non-empty string"))
+    _ => fail("expected an invalid-cancel error")
+  }
 }
 
 ///|
