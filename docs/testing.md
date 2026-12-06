@@ -157,25 +157,8 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows has a matching-host L2 UIA path. The producer builds and launches the
-Showcase in the logged-in desktop session, queries the external UIA tree by
-stable `a11y.*` identifiers, performs eight real actions, opens and dismisses
-the modal dialog, verifies focus plus notification/live-region events, and
-pairs each action with a generation-checked runtime receipt. A missing tree,
-action, focus, or dialog, wrong host/commit/provenance, dirty source tree, or
-broken causality fails closed and does not promote capability.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-accessibility-evidence.ps1
-node scripts/validate-windows-uia-accessibility-evidence.mjs --manifest artifacts/accessibility/windows/manifest.json
-node scripts/test-windows-uia-accessibility-evidence.mjs
-```
-
-Screen-reader L3 remains unverified: Narrator/NVDA spoken output, text
-selection, slider increment/decrement, and tree expand/collapse/select patterns
-are retained in the manifest. The producer self-promotes from a non-interactive
-agent session to the matching interactive desktop session. Linux remains below
-L2 pending a real AT-SPI client trace.
+Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`;
+Narrator/NVDA L3 and Linux AT-SPI remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:

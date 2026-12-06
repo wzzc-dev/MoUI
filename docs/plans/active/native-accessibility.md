@@ -45,13 +45,8 @@
   announcements.
 - [x] macOS VoiceOver and five-scenario AX/L3 evidence stay separate and
   scoped to the recorded matching host and observations.
-- [x] Windows raised `native_accessibility_available=true` only after the
-  matching-host UIA L2 client observed the canonical Probe tree, actions,
-  modal dialog, focus, live events, and runtime receipts; Linux remains
-  `false` pending real AT-SPI client evidence.
-- [ ] Windows screen-reader L3: Narrator/NVDA navigation and spoken output,
-  text selection, slider increment/decrement, and tree
-  expand/collapse/select patterns remain unverified.
+- [x] Windows raised `native_accessibility_available=true` after matching-host UIA L2 observed the canonical tree, actions, dialog, focus, live events, and receipts; Linux remains `false` pending real AT-SPI evidence.
+- [ ] Windows screen-reader L3 remains unverified.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
   the same committed generation/action/receipt protocol as native adapters.
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
