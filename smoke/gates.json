@@ -325,6 +325,44 @@
       ]
     },
     {
+      "id": "accessibility.windows-screenreader-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate a real matching-host NVDA spoken-output transcript for the canonical Windows Probe; blocked, failed, L2, SAPI, UIA-dump, and synthetic manifests fail closed.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-windows-screenreader-evidence.mjs",
+            "--manifest",
+            "artifacts/accessibility/windows/screenreader/manifest.json",
+            "--require-passed",
+            "--check-artifacts"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "scripts/windows-screenreader-evidence.md",
+        "docs/platform-notes-windows.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/windows/screenreader/manifest.json",
+        "artifacts/accessibility/windows/screenreader/runs/",
+        "artifacts/accessibility/windows/manifest.json"
+      ]
+    },
+    {
       "id": "accessibility.macos-scenario-ax",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",
