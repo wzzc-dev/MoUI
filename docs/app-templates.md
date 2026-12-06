@@ -25,6 +25,8 @@ macos_skia|windows_skia|linux_skia/   # host desktop
 # optional mobile with --platform + --bundle-id
 ```
 
+The generated `moui.project.json` also accepts optional `fileAssociations` and `urlSchemes` arrays; each entry's `handler` defaults to `bundleId`, then `id`. `moui run macos` and `moui package macos` emit the corresponding plist declarations, while Windows and Linux register at runtime.
+
 See [Getting started](getting-started.md) section B and `moui_cli/README.md`.
 
 ## Docs-backed skeletons

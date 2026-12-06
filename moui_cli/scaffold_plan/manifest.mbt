@@ -4,6 +4,29 @@
 
 ///|
 fn manifest_json(manifest : ProjectManifest) -> Json {
+  let file_associations : Array[Json] = []
+  for association in manifest.file_associations {
+    file_associations.push(
+      Json::object(
+        Map([
+          ("extension", Json::string(association.extension)),
+          ("mimeType", Json::string(association.mime_type)),
+          ("handler", Json::string(association.handler)),
+        ]),
+      ),
+    )
+  }
+  let url_schemes : Array[Json] = []
+  for registration in manifest.url_schemes {
+    url_schemes.push(
+      Json::object(
+        Map([
+          ("scheme", Json::string(registration.scheme)),
+          ("handler", Json::string(registration.handler)),
+        ]),
+      ),
+    )
+  }
   let root : Map[String, Json] = Map([
     ("schemaVersion", Json(manifest.schema_version)),
     ("id", Json(manifest.id)),
@@ -11,6 +34,8 @@ fn manifest_json(manifest : ProjectManifest) -> Json {
     ("module", Json(manifest.module_name)),
     ("mouiVersion", Json(manifest.moui_version)),
     ("platforms", Json(manifest.platforms)),
+    ("fileAssociations", Json::array(file_associations)),
+    ("urlSchemes", Json::array(url_schemes)),
   ])
   match manifest.bundle_id {
     Some(value) => root["bundleId"] = Json(value)
@@ -33,6 +58,170 @@ fn required_json_string(
     Some(String(value)) if value != "" => Ok(value)
     _ => Err("moui.project.json is missing string field: " + key)
   }
+}
+
+///|
+fn manifest_scheme_valid(scheme : String) -> Bool {
+  if scheme == "" || scheme.length() > 64 {
+    return false
+  }
+  let chars = scheme.to_array()
+  let first = chars[0].to_int()
+  if first < 97 || first > 122 {
+    return false
+  }
+  for index in 1..<chars.length() {
+    let code = chars[index].to_int()
+    if !((code >= 97 && code <= 122) ||
+      (code >= 48 && code <= 57) ||
+      code == 43 ||
+      code == 45 ||
+      code == 46) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn manifest_extension_valid(extension : String) -> Bool {
+  if extension == "" || extension.length() > 32 || extension.has_prefix(".") {
+    return false
+  }
+  for ch in extension.to_array() {
+    let code = ch.to_int()
+    if !((code >= 65 && code <= 90) ||
+      (code >= 97 && code <= 122) ||
+      (code >= 48 && code <= 57) ||
+      code == 95 ||
+      code == 43 ||
+      code == 45) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn manifest_mime_type_valid(mime_type : String) -> Bool {
+  if mime_type == "" || mime_type.trim().to_owned() != mime_type {
+    return false
+  }
+  let chars = mime_type.to_array()
+  let mut slash_count = 0
+  for index in 0..<chars.length() {
+    let ch = chars[index]
+    let code = ch.to_int()
+    if code < 33 || code > 126 {
+      return false
+    }
+    if ch == '/' {
+      slash_count = slash_count + 1
+      if index == 0 || index == chars.length() - 1 {
+        return false
+      }
+    }
+  }
+  slash_count == 1
+}
+
+///|
+fn manifest_file_associations(
+  fields : Map[String, Json],
+  default_handler : String,
+) -> Result[Array[ManifestFileAssociation], String] {
+  let values = match fields.get("fileAssociations") {
+    Some(Array(values)) => values
+    Some(_) => return Err("moui.project.json fileAssociations must be an array")
+    None => return Ok([])
+  }
+  let result : Array[ManifestFileAssociation] = []
+  let seen : Map[String, Bool] = Map([])
+  for value in values {
+    guard value is Object(entry) else {
+      return Err("moui.project.json fileAssociations must contain objects")
+    }
+    let extension = match entry.get("extension") {
+      Some(String(value)) if value != "" => value
+      _ =>
+        return Err(
+          "moui.project.json fileAssociations entry is missing extension",
+        )
+    }
+    let mime_type = match entry.get("mimeType") {
+      Some(String(value)) if value != "" => value
+      _ =>
+        return Err(
+          "moui.project.json fileAssociations entry is missing mimeType",
+        )
+    }
+    let handler = match entry.get("handler") {
+      Some(String(value)) if value.trim().to_owned() != "" => value
+      Some(_) =>
+        return Err(
+          "moui.project.json fileAssociations handler must be a non-empty string",
+        )
+      None => default_handler
+    }
+    if !manifest_extension_valid(extension) ||
+      !manifest_mime_type_valid(mime_type) ||
+      handler.trim().to_owned() == "" {
+      return Err(
+        "moui.project.json fileAssociations entry has an invalid extension, mimeType, or handler",
+      )
+    }
+    if seen.contains(extension) {
+      return Err(
+        "moui.project.json contains duplicate file association extension: " +
+        extension,
+      )
+    }
+    seen[extension] = true
+    result.push({ extension, mime_type, handler, })
+  }
+  Ok(result)
+}
+
+///|
+fn manifest_url_schemes(
+  fields : Map[String, Json],
+  default_handler : String,
+) -> Result[Array[ManifestUrlScheme], String] {
+  let values = match fields.get("urlSchemes") {
+    Some(Array(values)) => values
+    Some(_) => return Err("moui.project.json urlSchemes must be an array")
+    None => return Ok([])
+  }
+  let result : Array[ManifestUrlScheme] = []
+  let seen : Map[String, Bool] = Map([])
+  for value in values {
+    guard value is Object(entry) else {
+      return Err("moui.project.json urlSchemes must contain objects")
+    }
+    let scheme = match entry.get("scheme") {
+      Some(String(value)) if value != "" => value
+      _ => return Err("moui.project.json urlSchemes entry is missing scheme")
+    }
+    let handler = match entry.get("handler") {
+      Some(String(value)) if value.trim().to_owned() != "" => value
+      Some(_) =>
+        return Err(
+          "moui.project.json urlSchemes handler must be a non-empty string",
+        )
+      None => default_handler
+    }
+    if !manifest_scheme_valid(scheme) || handler.trim().to_owned() == "" {
+      return Err(
+        "moui.project.json urlSchemes entry has an invalid scheme or handler",
+      )
+    }
+    if seen.contains(scheme) {
+      return Err("moui.project.json contains duplicate URL scheme: " + scheme)
+    }
+    seen[scheme] = true
+    result.push({ scheme, handler, })
+  }
+  Ok(result)
 }
 
 ///|
@@ -80,6 +269,19 @@ pub fn parse_project_manifest(text : String) -> Result[ProjectManifest, String] 
     Some(_) => return Err("moui.project.json bundleId must be a string")
     None => None
   }
+  let default_handler = match bundle_id {
+    Some(value) if value.trim().to_owned() != "" => value
+    _ => id
+  }
+  let file_associations = match
+    manifest_file_associations(fields, default_handler) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  let url_schemes = match manifest_url_schemes(fields, default_handler) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
   let manifest : ProjectManifest = {
     schema_version: 1,
     id,
@@ -88,6 +290,8 @@ pub fn parse_project_manifest(text : String) -> Result[ProjectManifest, String] 
     moui_version,
     platforms,
     bundle_id,
+    file_associations,
+    url_schemes,
   }
   let options : ProjectOptions = {
     target: ".",

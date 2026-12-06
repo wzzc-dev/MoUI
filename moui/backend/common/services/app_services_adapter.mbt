@@ -297,6 +297,20 @@ fn HostServicesAdapter::app_platform_services(
           decode=platform_unit_result,
         )
       },
+      unregister_protocol=scheme => {
+        self.platform_task(
+          operation="association.protocol.unregister",
+          payload=@json.to_json(scheme).stringify(),
+          decode=platform_unit_result,
+        )
+      },
+      unregister_file=extension => {
+        self.platform_task(
+          operation="association.file.unregister",
+          payload=@json.to_json(extension).stringify(),
+          decode=platform_unit_result,
+        )
+      },
     ),
     window_state=@app_services.WindowStateServices::new(
       read=window_id => {

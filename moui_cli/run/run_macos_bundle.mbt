@@ -61,6 +61,47 @@ pub fn macos_dev_bundle_dir(flow : DesktopFlow, name : String) -> String {
 }
 
 ///|
+pub fn macos_dev_bundle_info_plist(
+  name : String,
+  bundle_id : String,
+  executable : String,
+  manifest : @plan.ProjectManifest?,
+) -> String {
+  let association_plist = match manifest {
+    Some(value) =>
+      @plan.macos_plist_document_types(value) +
+      @plan.macos_plist_url_types(value)
+    None => ""
+  }
+  let executable_plist = @plan.macos_plist_xml_escape(executable)
+  let bundle_id_plist = @plan.macos_plist_xml_escape(bundle_id)
+  let name_plist = @plan.macos_plist_xml_escape(name)
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+  "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
+  "<plist version=\"1.0\">\n<dict>\n" +
+  "  <key>CFBundleExecutable</key>\n  <string>" +
+  executable_plist +
+  "</string>\n" +
+  "  <key>CFBundleIdentifier</key>\n  <string>" +
+  bundle_id_plist +
+  "</string>\n" +
+  "  <key>CFBundleName</key>\n  <string>" +
+  name_plist +
+  "</string>\n" +
+  "  <key>CFBundleDisplayName</key>\n  <string>" +
+  name_plist +
+  "</string>\n" +
+  "  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n" +
+  "  <key>CFBundleVersion</key>\n  <string>1</string>\n" +
+  "  <key>CFBundleShortVersionString</key>\n  <string>0.0.0</string>\n" +
+  "  <key>LSMinimumSystemVersion</key>\n  <string>12.0</string>\n" +
+  "  <key>NSHighResolutionCapable</key>\n  <true/>\n" +
+  "  <key>NSPrincipalClass</key>\n  <string>NSApplication</string>\n" +
+  association_plist +
+  "</dict>\n</plist>\n"
+}
+
+///|
 pub fn prepare_macos_dev_bundle(
   flow : DesktopFlow,
   artifact : String,
@@ -93,28 +134,11 @@ pub fn prepare_macos_dev_bundle(
     Ok(_) => ()
     Err(message) => return Err(message)
   }
-  let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
-    "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
-    "<plist version=\"1.0\">\n<dict>\n" +
-    "  <key>CFBundleExecutable</key>\n  <string>" +
-    executable +
-    "</string>\n" +
-    "  <key>CFBundleIdentifier</key>\n  <string>" +
-    bundle_id +
-    "</string>\n" +
-    "  <key>CFBundleName</key>\n  <string>" +
-    name +
-    "</string>\n" +
-    "  <key>CFBundleDisplayName</key>\n  <string>" +
-    name +
-    "</string>\n" +
-    "  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n" +
-    "  <key>CFBundleVersion</key>\n  <string>1</string>\n" +
-    "  <key>CFBundleShortVersionString</key>\n  <string>0.0.0</string>\n" +
-    "  <key>LSMinimumSystemVersion</key>\n  <string>12.0</string>\n" +
-    "  <key>NSHighResolutionCapable</key>\n  <true/>\n" +
-    "  <key>NSPrincipalClass</key>\n  <string>NSApplication</string>\n" +
-    "</dict>\n</plist>\n"
+  let manifest = match read_project_manifest(flow.app_root) {
+    Ok(value) => Some(value)
+    Err(_) => None
+  }
+  let plist = macos_dev_bundle_info_plist(name, bundle_id, executable, manifest)
   @fs.write_bytes_to_file(
     join_path(contents_dir, "Info.plist"),
     @utf8.encode(plist[:], bom=false),

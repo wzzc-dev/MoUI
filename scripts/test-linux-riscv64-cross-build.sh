@@ -17,6 +17,7 @@ mkdir -p \
   "$log_dir" \
   "$sysroot/lib" \
   "$sysroot/usr/include/glib-2.0" \
+  "$sysroot/usr/include/gio-unix-2.0/gio" \
   "$sysroot/usr/include/fontconfig" \
   "$sysroot/usr/include/freetype2" \
   "$sysroot/usr/include/harfbuzz" \
@@ -28,6 +29,7 @@ touch \
   "$sysroot/lib/ld-linux-riscv64-lp64d.so.1" \
   "$sysroot/usr/include/wayland-client.h" \
   "$sysroot/usr/include/glib-2.0/glib.h" \
+  "$sysroot/usr/include/gio-unix-2.0/gio/gdesktopappinfo.h" \
   "$sysroot/usr/include/fontconfig/fontconfig.h" \
   "$sysroot/usr/include/freetype2/ft2build.h" \
   "$sysroot/usr/include/harfbuzz/hb.h" \

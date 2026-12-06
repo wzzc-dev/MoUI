@@ -754,39 +754,6 @@ pub extend PrintRequest with Eq::{not_equal, equal}
 pub extend PrintRequest with ToJson::{to_json}
 
 ///|
-#derive(Eq, Debug, ToJson)
-pub(all) struct ProtocolRegistration {
-  scheme : String
-  handler : String
-}
-
-///|
-pub extend ProtocolRegistration with Debug::{to_repr}
-
-///|
-pub extend ProtocolRegistration with Eq::{not_equal, equal}
-
-///|
-pub extend ProtocolRegistration with ToJson::{to_json}
-
-///|
-#derive(Eq, Debug, ToJson)
-pub(all) struct FileAssociation {
-  extension : String
-  mime_type : String
-  handler : String
-}
-
-///|
-pub extend FileAssociation with Debug::{to_repr}
-
-///|
-pub extend FileAssociation with Eq::{not_equal, equal}
-
-///|
-pub extend FileAssociation with ToJson::{to_json}
-
-///|
 pub struct NotificationServices {
   notify_fn : (NotificationRequest) -> ServiceTask[Unit]
   cancel_fn : (String) -> ServiceTask[Unit]
@@ -918,56 +885,6 @@ pub fn PrintServices::print(
   request : PrintRequest,
 ) -> ServiceTask[Unit] {
   (self.print_fn)(request)
-}
-
-///|
-pub struct AssociationServices {
-  register_protocol_fn : (ProtocolRegistration) -> ServiceTask[Unit]
-  register_file_fn : (FileAssociation) -> ServiceTask[Unit]
-  unregister_fn : (String) -> ServiceTask[Unit]
-}
-
-///|
-pub fn AssociationServices::new(
-  register_protocol~ : (ProtocolRegistration) -> ServiceTask[Unit] = _registration => {
-    unavailable_task("association:protocol", "protocol associations")
-  },
-  register_file~ : (FileAssociation) -> ServiceTask[Unit] = _association => {
-    unavailable_task("association:file", "file associations")
-  },
-  unregister~ : (String) -> ServiceTask[Unit] = _value => {
-    unavailable_task("association:remove", "file/protocol associations")
-  },
-) -> AssociationServices {
-  {
-    register_protocol_fn: register_protocol,
-    register_file_fn: register_file,
-    unregister_fn: unregister,
-  }
-}
-
-///|
-pub fn AssociationServices::register_protocol(
-  self : AssociationServices,
-  registration : ProtocolRegistration,
-) -> ServiceTask[Unit] {
-  (self.register_protocol_fn)(registration)
-}
-
-///|
-pub fn AssociationServices::register_file(
-  self : AssociationServices,
-  association : FileAssociation,
-) -> ServiceTask[Unit] {
-  (self.register_file_fn)(association)
-}
-
-///|
-pub fn AssociationServices::unregister(
-  self : AssociationServices,
-  value : String,
-) -> ServiceTask[Unit] {
-  (self.unregister_fn)(value)
 }
 
 ///|

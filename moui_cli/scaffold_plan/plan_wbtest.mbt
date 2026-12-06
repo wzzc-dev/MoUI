@@ -165,7 +165,9 @@ test "default macOS project file plan is exact" {
     "  \"platforms\": [",
     "    \"web\",",
     "    \"macos\"",
-    "  ]",
+    "  ],",
+    "  \"fileAssociations\": [],",
+    "  \"urlSchemes\": []",
     "}",
     "",
   ].join("\n")
@@ -331,6 +333,8 @@ test "project manifest parser rejects unsupported and duplicate platforms" {
     moui_version: unsupported.moui_version,
     platforms: ["web", "plan9"],
     bundle_id: None,
+    file_associations: [],
+    url_schemes: [],
   }
   inspect(
     parse_project_manifest(unsupported_manifest.to_json_text()) is Err(_),
@@ -344,6 +348,144 @@ test "project manifest parser rejects unsupported and duplicate platforms" {
     parse_project_manifest(duplicate_manifest.to_json_text()) is Err(_),
     content="true",
   )
+}
+
+///|
+test "project manifest parses optional file associations and URL schemes" {
+  let text =
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "id": "demo",
+    #|  "title": "Demo",
+    #|  "module": "example/demo",
+    #|  "mouiVersion": "0.10.7",
+    #|  "platforms": ["macos", "windows", "linux"],
+    #|  "bundleId": "dev.example.demo",
+    #|  "fileAssociations": [
+    #|    {
+    #|      "extension": "md",
+    #|      "mimeType": "text/markdown"
+    #|    }
+    #|  ],
+    #|  "urlSchemes": [
+    #|    {
+    #|      "scheme": "demo"
+    #|    }
+    #|  ]
+    #|}
+  let manifest = match parse_project_manifest(text) {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  assert_eq(manifest.file_associations.length(), 1)
+  assert_eq(manifest.file_associations[0].extension, "md")
+  assert_eq(manifest.file_associations[0].mime_type, "text/markdown")
+  assert_eq(manifest.file_associations[0].handler, "dev.example.demo")
+  assert_eq(manifest.url_schemes.length(), 1)
+  assert_eq(manifest.url_schemes[0].scheme, "demo")
+  assert_eq(manifest.url_schemes[0].handler, "dev.example.demo")
+  let rendered = manifest.to_json_text()
+  assert_true(rendered.contains("\"fileAssociations\""))
+  assert_true(rendered.contains("\"urlSchemes\""))
+  assert_true(rendered.contains("\"mimeType\": \"text/markdown\""))
+}
+
+///|
+test "project manifest defaults association handlers to id without bundleId" {
+  let text =
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "id": "demo",
+    #|  "title": "Demo",
+    #|  "module": "example/demo",
+    #|  "mouiVersion": "0.10.7",
+    #|  "platforms": ["macos"],
+    #|  "fileAssociations": [
+    #|    {
+    #|      "extension": "txt",
+    #|      "mimeType": "text/plain"
+    #|    }
+    #|  ],
+    #|  "urlSchemes": [
+    #|    {
+    #|      "scheme": "demo"
+    #|    }
+    #|  ]
+    #|}
+  let manifest = match parse_project_manifest(text) {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  assert_eq(manifest.file_associations[0].handler, "demo")
+  assert_eq(manifest.url_schemes[0].handler, "demo")
+}
+
+///|
+test "project manifest rejects invalid association declarations" {
+  let base =
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "id": "demo",
+    #|  "title": "Demo",
+    #|  "module": "example/demo",
+    #|  "mouiVersion": "0.10.7",
+    #|  "platforms": ["macos"],
+    #|  "fileAssociations": [
+    #|    {
+    #|      "extension": ".md",
+    #|      "mimeType": "text/markdown"
+    #|    }
+    #|  ]
+    #|}
+  inspect(parse_project_manifest(base) is Err(_), content="true")
+  let bad_mime = base
+    .replace(old=".md", new="md")
+    .replace(old="text/markdown", new="text")
+  inspect(parse_project_manifest(bad_mime) is Err(_), content="true")
+  let bad_scheme = base.replace(
+    old="  \"fileAssociations\": [\n    {\n      \"extension\": \".md\",\n      \"mimeType\": \"text/markdown\"\n    }\n  ]",
+    new="  \"urlSchemes\": [\n    {\n      \"scheme\": \"Demo\"\n    }\n  ]",
+  )
+  inspect(parse_project_manifest(bad_scheme) is Err(_), content="true")
+}
+
+///|
+test "macOS plist declarations include document and URL types with escaping" {
+  let manifest : ProjectManifest = {
+    schema_version: 1,
+    id: "demo",
+    title: "Demo & <Docs>",
+    module_name: "example/demo",
+    moui_version: "0.10.7",
+    platforms: ["macos"],
+    bundle_id: Some("dev.example.demo"),
+    file_associations: [
+      {
+        extension: "md",
+        mime_type: "text/markdown",
+        handler: "dev.example.demo",
+      },
+    ],
+    url_schemes: [{ scheme: "demo", handler: "dev.example.demo", }],
+  }
+  let documents = macos_plist_document_types(manifest)
+  assert_true(documents.contains("<key>CFBundleDocumentTypes</key>"))
+  assert_true(documents.contains("<string>md</string>"))
+  assert_true(documents.contains("<string>text/markdown</string>"))
+  assert_true(documents.contains("Demo &amp; &lt;Docs&gt; md document"))
+  assert_true(documents.contains("<string>Editor</string>"))
+  assert_true(documents.contains("<string>Default</string>"))
+  let urls = macos_plist_url_types(manifest)
+  assert_true(urls.contains("<key>CFBundleURLTypes</key>"))
+  assert_true(urls.contains("dev.example.demo.demo"))
+  assert_true(urls.contains("<string>demo</string>"))
+  let empty : ProjectManifest = {
+    ..manifest,
+    file_associations: [],
+    url_schemes: [],
+  }
+  assert_eq(macos_plist_document_types(empty), "")
+  assert_eq(macos_plist_url_types(empty), "")
 }
 
 ///|

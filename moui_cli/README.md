@@ -186,6 +186,11 @@ Mobile project generation creates `moui.mobile.json` and an
 `android_window_hosted`, `ios_window_hosted`, or `harmonyos_window_hosted`
 package. Application code remains in `app/`.
 
+The generated `moui.project.json` may declare optional `fileAssociations` and
+`urlSchemes` arrays; `handler` defaults to `bundleId`, then `id`. macOS
+dev/package bundles emit `CFBundleDocumentTypes`/`CFBundleURLTypes`, while the
+desktop backends provide runtime registration.
+
 ## Build Mobile Targets
 
 `moui.mobile.json` holds the application id, display name, shared app package,

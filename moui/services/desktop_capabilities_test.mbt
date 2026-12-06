@@ -97,7 +97,7 @@ test "unavailable desktop service wrappers fail with typed errors" {
     .associations()
     .register_file(
       @services.FileAssociation::new(
-        extension=".moui",
+        extension="moui",
         mime_type="application/x-moui",
         handler="MoUI",
       ),
@@ -105,8 +105,12 @@ test "unavailable desktop service wrappers fail with typed errors" {
     "file associations",
   )
   assert_unavailable_task(
-    services.associations().unregister("moui"),
-    "file/protocol associations",
+    services.associations().unregister_file("moui"),
+    "file associations",
+  )
+  assert_unavailable_task(
+    services.associations().unregister_protocol("moui"),
+    "protocol associations",
   )
   assert_unavailable_task(
     services.window_state().read("main"),

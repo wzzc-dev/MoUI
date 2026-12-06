@@ -54,7 +54,7 @@ Chosen routes:
 - **W11 Performance visibility**: dedicated benchmark runner, per-release
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
-  notifications/associations/deep links, window state.
+  notifications/associations/deep links, window state. P2a file/URL-protocol backends are wired; macOS matching-host L3 passed (`bb22c43d9`; association implementation unchanged at code commit `708262f3`), while Windows/Linux L3 remains pending.
 - **W13 Security/supply chain**: signing, notarization, SBOM, dependency
   update policy, WebView bridge review.
 - **W14 Ecosystem scale**: typed service registry, camera/share/print/

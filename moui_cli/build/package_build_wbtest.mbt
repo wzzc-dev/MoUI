@@ -115,6 +115,86 @@ test "package macOS writes PkgInfo and copies the icon" {
 }
 
 ///|
+test "package macOS writes manifest document and URL declarations" {
+  let root = "/tmp/moui-package-macos-association-test"
+  remove_tree(root)
+  match mkdir_p(root) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  let manifest = "{\n" +
+    "  \"schemaVersion\": 1,\n" +
+    "  \"id\": \"demo\",\n" +
+    "  \"title\": \"Demo & <Docs>\",\n" +
+    "  \"module\": \"example/demo\",\n" +
+    "  \"mouiVersion\": \"0.10.7\",\n" +
+    "  \"platforms\": [\"macos\"],\n" +
+    "  \"bundleId\": \"dev.example.demo\",\n" +
+    "  \"fileAssociations\": [\n" +
+    "    {\"extension\": \"md\", \"mimeType\": \"text/markdown\"}\n" +
+    "  ],\n" +
+    "  \"urlSchemes\": [\n" +
+    "    {\"scheme\": \"moui-p2a\"}\n" +
+    "  ]\n" +
+    "}\n"
+  @fs.write_bytes_to_file(
+    join_path(root, "moui.project.json"),
+    @utf8.encode(manifest[:], bom=false),
+  ) catch {
+    _ => fail("could not write the project manifest")
+  }
+  let artifact = join_path(root, "demo.exe")
+  @fs.write_bytes_to_file(artifact, @utf8.encode("binary", bom=false)) catch {
+    _ => fail("could not write the fake artifact")
+  }
+  let target : DesktopTarget = {
+    platform: "macos",
+    package_path: "demo",
+    target: "native",
+  }
+  let flow : DesktopFlow = {
+    app_root: root,
+    build_base: root,
+    package_path: "demo",
+    target,
+  }
+  let options : PackageBuildOptions = {
+    output_dir: None,
+    name: None,
+    version: "1.0.0",
+    build_number: "7",
+    bundle_id: None,
+    icon: None,
+    renderer: "auto",
+    release: true,
+    allow_cross: false,
+    no_build: true,
+    dry_run: false,
+  }
+  let outcome = package_macos_bundle(
+    flow,
+    options,
+    "Demo",
+    join_path(root, "dist"),
+    artifact,
+    false,
+  )
+  inspect(outcome.exit_code, content="0")
+  let plist = @fs.read_file_to_string(
+    join_path(root, "dist/Demo.app/Contents/Info.plist"),
+  ) catch {
+    _ => fail("could not read the generated Info.plist")
+  }
+  assert_true(plist.contains("dev.example.demo"))
+  assert_true(plist.contains("<key>CFBundleDocumentTypes</key>"))
+  assert_true(plist.contains("<string>md</string>"))
+  assert_true(plist.contains("<string>text/markdown</string>"))
+  assert_true(plist.contains("Demo &amp; &lt;Docs&gt; md document"))
+  assert_true(plist.contains("<key>CFBundleURLTypes</key>"))
+  assert_true(plist.contains("<string>moui-p2a</string>"))
+}
+
+///|
 test "package Linux writes the launcher and desktop entry" {
   let root = "/tmp/moui-package-linux-test"
   remove_tree(root)

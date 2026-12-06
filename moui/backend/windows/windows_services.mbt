@@ -63,13 +63,13 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Autostart,
       reason="HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run REG_SZ registration and removal are wired through autostart.status/set, using the current executable path with AppIdentity.windows_aumid or logical_id. Matching-host Run-key L3 verification remains pending; only the current-user Run key is modified and no administrator rights are required.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason="No association backend yet; P2 owns registry-backed file associations.",
+      reason="HKCU\\Software\\Classes ProgID registration is wired through association.file.register/association.file.unregister with shell\\open\\command and read-back verification. It registers an available handler but does not write UserChoice or force a default; unregistration removes only the MoUI ProgID and its extension indirection. Matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason="No URL-scheme backend yet; P2 owns registry-backed protocol registration.",
+      reason="HKCU\\Software\\Classes\\<scheme> URL-protocol registration is wired through association.protocol.register/association.protocol.unregister with URL Protocol, shell\\open\\command, and read-back verification. It registers an available handler without claiming to force the system default; matching-host L3 evidence remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Share,

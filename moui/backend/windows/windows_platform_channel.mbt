@@ -259,6 +259,39 @@ pub fn dispatch_windows_platform_channel(
         "set",
       )
     }
+    "association.protocol.register"
+    | "association.file.register"
+    | "association.protocol.unregister"
+    | "association.file.unregister" =>
+      windows_association_platform_response(
+        request.operation,
+        request.payload,
+        identity,
+      )
+    "association.remove" => {
+      let value = match
+        @window_services.decode_association_unregister_payload(request.payload) {
+        Ok(value) => value
+        Err(message) => return Error(message)
+      }
+      if value.has_prefix("file:") {
+        windows_association_platform_response(
+          "association.file.unregister",
+          @json.to_json(value[5:].to_owned()).stringify(),
+          identity,
+        )
+      } else if value.has_prefix("scheme:") {
+        windows_association_platform_response(
+          "association.protocol.unregister",
+          @json.to_json(value[7:].to_owned()).stringify(),
+          identity,
+        )
+      } else {
+        Error(
+          "association request rejected: remove requires file: or scheme: prefix",
+        )
+      }
+    }
     _ =>
       Unavailable(
         "Windows platform channel operation is not implemented: " +

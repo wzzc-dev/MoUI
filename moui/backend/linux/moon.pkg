@@ -40,6 +40,7 @@ options(
     "linux_clock_host.c",
     "linux_atspi_host.c",
     "linux_autostart.c",
+    "linux_associations.c",
   ],
   targets: { },
 )

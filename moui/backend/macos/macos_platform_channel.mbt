@@ -20,6 +20,7 @@ extern "C" fn macos_permission_request(kind : Bytes) -> Int32 = "moui_macos_perm
 /// native implementation. Other operations stay explicitly unavailable.
 pub fn dispatch_macos_platform_channel(
   request : @host.PlatformChannelRequest,
+  identity~ : @services.AppIdentity? = None,
 ) -> @host.PlatformChannelResponse {
   if request.channel != "moui.platform" {
     return Unavailable("platform channel is unavailable: " + request.channel)
@@ -223,6 +224,39 @@ pub fn dispatch_macos_platform_channel(
         macos_autostart_set_code(if enabled { 1 } else { 0 }),
         "set",
       )
+    }
+    "association.protocol.register"
+    | "association.file.register"
+    | "association.protocol.unregister"
+    | "association.file.unregister" =>
+      macos_association_platform_response(
+        request.operation,
+        request.payload,
+        identity,
+      )
+    "association.remove" => {
+      let value = match
+        @window_services.decode_association_unregister_payload(request.payload) {
+        Ok(value) => value
+        Err(message) => return Error(message)
+      }
+      if value.has_prefix("file:") {
+        macos_association_platform_response(
+          "association.file.unregister",
+          @json.to_json(value[5:].to_owned()).stringify(),
+          identity,
+        )
+      } else if value.has_prefix("scheme:") {
+        macos_association_platform_response(
+          "association.protocol.unregister",
+          @json.to_json(value[7:].to_owned()).stringify(),
+          identity,
+        )
+      } else {
+        Error(
+          "association request rejected: remove requires file: or scheme: prefix",
+        )
+      }
     }
     _ =>
       Unavailable(
