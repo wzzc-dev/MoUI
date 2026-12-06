@@ -20,12 +20,7 @@ Use a physical serial in `device` state, then install and launch the Showcase:
 adb devices -l && adb -s <serial> install -r artifacts/android/showcase.apk && adb -s <serial> shell am start -n dev.wzzc.moui.showcase/dev.wzzc.window.template.HostedActivity && adb -s <serial> logcat -d > artifacts/accessibility/mobile/android/talkback-session.log
 ```
 Enable TalkBack, perform real next/previous and double-tap navigation, and record only observed speech from `SpeechController`/`TalkBackService` plus focused/activated results. If MoUI virtual nodes reject `ACTION_ACCESSIBILITY_FOCUS`, fix the Android accessibility provider so TalkBack can focus/activate them as far as the platform permits, and record the remaining rejection. Feed the log to the producer:
-```sh
-node scripts/record-mobile-screen-reader-evidence.mjs --descriptor <descriptor.json> \
-  --inventory-artifact artifacts/accessibility/mobile/inventory/<run-id>/inventory-summary.json \
-  --session-artifact artifacts/accessibility/mobile/android/talkback-session.log \
-  --require-passed --verify-artifacts
-```
+`node scripts/record-mobile-screen-reader-evidence.mjs --descriptor <descriptor.json> --inventory-artifact artifacts/accessibility/mobile/inventory/<run-id>/inventory-summary.json --session-artifact artifacts/accessibility/mobile/android/talkback-session.log --require-passed --verify-artifacts`
 ## iOS VoiceOver manual runbook
 Restore a paired/trusted iPhone with an online CoreDevice tunnel, DDI services, Developer Mode, one codesigning identity, and a profile. Build/install the `iphoneos` app, enable VoiceOver, launch it, and navigate with ordinary VoiceOver gestures; capture spoken captions only from what the operator actually heard or saw in VoiceOver's caption panel. If automatic capture is unavailable, write `session.spokenOutput` and each navigation `spokenText` from that manual record; never invent a transcript.
 ```sh
