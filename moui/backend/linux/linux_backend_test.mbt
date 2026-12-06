@@ -667,3 +667,76 @@ test "linux list directory filters hidden files in real dispatch" {
     _ => ()
   }
 }
+
+///|
+test "linux global shortcut channel fails closed on malformed payloads" {
+  let cases = [
+    ("global-shortcut.register", "not-json"),
+    ("global-shortcut.register", "{}"),
+    (
+      "global-shortcut.register", "{\"id\":\"\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":{\"key\":\"\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":false,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":\"not-an-object\"}",
+    ),
+    ("global-shortcut.unregister", ""),
+    ("global-shortcut.unregister", "\"\""),
+    ("global-shortcut.unregister", "42"),
+  ]
+  for pair in cases {
+    let (operation, payload) = pair
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation~,
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a Linux global shortcut payload error")
+    }
+  }
+}
+
+///|
+test "linux global shortcut channel rejects unsupported keys" {
+  let request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="global-shortcut.register",
+    payload="{\"id\":\"toggle\",\"shortcut\":{\"key\":\"not-a-key\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":false}}}",
+  )
+  match @linux.dispatch_linux_platform_channel(request) {
+    Error(message) => assert_true(message.contains("rejected"))
+    _ => fail("expected unsupported Linux shortcut key to be rejected")
+  }
+}
+
+///|
+test "linux global shortcut channel accepts valid payloads or reports unavailable" {
+  let register_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="global-shortcut.register",
+    payload="{\"id\":\"toggle\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":true}}}",
+  )
+  match @linux.dispatch_linux_platform_channel(register_request) {
+    Ok(result) => inspect(result, content="registered")
+    Unavailable(message) => assert_true(message != "")
+    Error(message) =>
+      fail("valid Linux shortcut payload was rejected: " + message)
+  }
+  let unregister_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="global-shortcut.unregister",
+    payload="\"toggle\"",
+  )
+  match @linux.dispatch_linux_platform_channel(unregister_request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid Linux shortcut id was rejected: " + message)
+  }
+}

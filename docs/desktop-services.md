@@ -1,5 +1,5 @@
-# 桌面系统服务能力（P1b 通知与托盘）
-P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘。证据以 L1/L2 为基线，macOS tray 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
+# 桌面系统服务能力（P1c 通知、托盘与全局快捷键）
+P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘，P1c 落地全局快捷键。证据以 L1/L2 为基线，macOS tray/global shortcut 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
 
 ## 状态与探针
 
@@ -12,7 +12,7 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 |---|---|---|---|---|
 | `tray` | available | degraded | degraded | P1 |
 | `notifications` | degraded | degraded | degraded | P1 |
-| `global_shortcuts` | planned | planned | planned | P1 |
+| `global_shortcuts` | available | degraded | degraded | P1 |
 | `autostart` | planned | planned | planned | P1 |
 | `file_associations` | planned | planned | planned | P2 |
 | `protocol_handler` | planned | planned | planned | P2 |
@@ -25,6 +25,9 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 `notifications` 分平台如实降级：macOS 经 `UNUserNotificationCenter` 支持发送/取消、默认点击、动作按钮和 dismiss 事件，匹配主机点击/动作 L3 待补；Windows 经 WinRT `ToastNotificationManager` 支持发送/取消，AUMID 缺失或不合法显式失败，点击/动作激活未声明支持；Linux 经 `org.freedesktop.Notifications` GDBus 支持发送/取消及 `ActionInvoked`/`NotificationClosed`，匹配主机 L3 待补。`window_management` 仍只有 app-facing `WindowControlSource` 意图契约，没有桌面后端。
 
 `tray`：macOS 使用 `NSStatusItem`/`NSMenu`，已在 macOS 26.3 (25D125) arm64 的 commit `b86ef9424` 通过匹配主机 L3（System Events 点击 status item、打开菜单并选择 Open，收到 `Activated`/`MenuOpened`/`Action(open)`），故为 `available`；`SecondaryActivated` 按平台事实不提供。Windows 使用 `Shell_NotifyIconW`/隐藏窗口/`TrackPopupMenuEx`，Linux 使用 GDBus `org.kde.StatusNotifierItem`；二者实现已接线但 L3 待补，保持 `degraded`。Linux 本批未实现 `com.canonical.dbusmenu`，带 actions 的 `tray.set` 显式返回 `Unavailable`。
+
+## 全局快捷键
+`GlobalShortcut` 复用 `@core.KeyboardShortcut`，要求非空 id/key 且至少一个 modifier；`GlobalShortcutServices` 注册/注销并返回 `Registered`/`Conflict`/`Rejected(reason)`。相同 id 更新先释放旧绑定；新绑定失败时该 id 无活动绑定且旧绑定不恢复。`GlobalShortcutEventSource` 以稳定 id 投递 `GlobalShortcutEvent`，`subscription` 的 `kind` 为 `global-shortcut-event`，无效事件 `publish` 返回 0。macOS 用 Carbon `RegisterEventHotKey`/`UnregisterEventHotKey` + `kEventHotKeyPressed`；Windows 在宿主消息泵线程用隐藏窗口承接 `RegisterHotKey`/`WM_HOTKEY` 并统一加 `MOD_NOREPEAT`；Linux 走 `org.freedesktop.portal.GlobalShortcuts` 的 `CreateSession`/`BindShortcuts`/`Activated`。macOS 已在 26.3 (25D125) arm64 的 commit `e1c213b57` 通过匹配主机 L3：临时探针注册 `Cmd+Shift+9`，同快捷键的第二个 id 返回 `Conflict`，System Events 实际按键产生 `GlobalShortcutEvent id=toggle`。Windows/Linux L3 待补，矩阵保持 `degraded`；Linux portal 可能弹出授权/选择对话框，当前同步等待 `Request.Response`（12s 超时），后续可用 `ServiceAsyncQueue` 改为异步，portal 缺失显式 `Unavailable`。
 
 ## 通知事件
 
@@ -42,4 +45,4 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 
 P1 通知、托盘、全局快捷键、自启动；P2 文件关联、协议、单实例、分享、打印、窗口状态；P3 系统查询与窗口管理；P4 Wayland/打包加固。
 
-公共 API 为增量新增：P0 的 `DesktopCapability*`、`AppIdentity`、`DesktopHostPlatform`、`DesktopCapabilityDiagnostics`，以及 `PlatformServices` 的 `desktop_capabilities` / `identity` 访问器；P1a 新增 `NotificationEventKind`、`NotificationEvent`、`NotificationEventSource`、`NotificationAction`、`NotificationRequest.actions` 和 `PlatformServices::notification_events()`；P1b 新增 `TrayAction`、扩展 `TrayItem`、`TrayEventKind`、`TrayEvent`、`TrayEventSource` 和 `PlatformServices::tray_events()`，保持 `TrayItem::new` 默认参数兼容。
+公共 API 为增量新增：P0 的 `DesktopCapability*`、`AppIdentity`、`DesktopHostPlatform`、`DesktopCapabilityDiagnostics`，以及 `PlatformServices` 的 `desktop_capabilities` / `identity` 访问器；P1a 新增 `NotificationEventKind`、`NotificationEvent`、`NotificationEventSource`、`NotificationAction`、`NotificationRequest.actions` 和 `PlatformServices::notification_events()`；P1b 新增 `TrayAction`、扩展 `TrayItem`、`TrayEventKind`、`TrayEvent`、`TrayEventSource` 和 `PlatformServices::tray_events()`，保持 `TrayItem::new` 默认参数兼容；P1c 新增 `GlobalShortcut`、`GlobalShortcutRegistrationOutcome`、`GlobalShortcutServices`、`GlobalShortcutEvent`、`GlobalShortcutEventSource` 和 `PlatformServices` 的 `global_shortcuts()`/`global_shortcut_events()`。

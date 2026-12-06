@@ -55,9 +55,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Notifications,
       reason="WinRT ToastNotificationManager send/cancel is wired through notification.send/cancel with an AppIdentity AUMID; default click and action activation remain unsupported until a matching Windows activation-path L3 run.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="No global shortcut registration backend yet.",
+      reason="RegisterHotKey/UnregisterHotKey registration and WM_HOTKEY delivery are wired through a hidden message window on the host pump thread with MOD_NOREPEAT and explicit conflict reporting; matching-host L3 trigger evidence remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Autostart,
@@ -98,6 +98,7 @@ pub fn windows_desktop_capability_matrix(
 pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
+  global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = windows_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -106,11 +107,17 @@ pub fn app_environment(
     None => @services.TrayEventSource::new()
   }
   ignore(install_windows_tray_events(tray_events))
+  let global_shortcut_events = match global_shortcut_events {
+    Some(source) => source
+    None => @services.GlobalShortcutEventSource::new()
+  }
+  ignore(install_windows_global_shortcut_events(global_shortcut_events))
   @window_services.app_environment(
     bridge=windows_service_bridge(identity~),
     timer=Some(windows_timer_source()),
     notification_events~,
     tray_events=Some(tray_events),
+    global_shortcut_events=Some(global_shortcut_events),
     desktop_capabilities~,
     identity~,
   )

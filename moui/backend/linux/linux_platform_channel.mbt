@@ -184,6 +184,44 @@ pub fn dispatch_linux_platform_channel(
         _ => Error("Linux tray item could not be removed")
       }
     }
+    "global-shortcut.register" => {
+      let shortcut = match
+        @window_services.decode_global_shortcut_payload(request.payload) {
+        Ok(shortcut) => shortcut
+        Err(message) => return Error(message)
+      }
+      match linux_global_shortcut_register(shortcut) {
+        1 => Ok("registered")
+        2 => Ok("conflict")
+        -1 =>
+          Unavailable(
+            "Linux global shortcuts require a session D-Bus connection and the org.freedesktop.portal.GlobalShortcuts portal",
+          )
+        -2 =>
+          Error(
+            "global shortcut registration rejected: Linux key is unsupported, or the portal rejected or cancelled the binding",
+          )
+        _ => Error("global shortcut registration failed")
+      }
+    }
+    "global-shortcut.unregister" => {
+      let id = match
+        @window_services.decode_global_shortcut_unregister_payload(
+          request.payload,
+        ) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match linux_global_shortcut_unregister(id) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "Linux global shortcuts require a session D-Bus connection",
+          )
+        -2 => Error("global shortcut unregistration rejected")
+        _ => Error("global shortcut unregistration failed")
+      }
+    }
     _ =>
       Unavailable(
         "Linux platform channel operation is not implemented: " +

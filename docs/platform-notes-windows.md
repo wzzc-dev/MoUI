@@ -31,6 +31,9 @@ variables; the prebuild adds `-DMOUI_WINDOWS_ENABLE_WEBVIEW2` when resolved.
 ## Tray
 `tray.set` and `tray.remove` use `Shell_NotifyIconW` with a hidden Win32 message window. A stable `uID` per tray id makes same-id sets `NIM_MODIFY`; remove uses `NIM_DELETE` and clears menu/icon resources. Left and double-click emit `Activated`, middle-click `SecondaryActivated`, and right-click `MenuOpened` followed by `CreatePopupMenu`/`TrackPopupMenuEx` actions. Icons load through `LoadImageW(..., LR_LOADFROMFILE)`, fall back to shared `IDI_APPLICATION`, and only file-owned `HICON`s are destroyed. Tray calls and callbacks stay on the host message-pump thread; teardown removes every notification-area icon and window. Matching-host L3 click/menu evidence is pending.
 
+## Global Shortcuts
+`global-shortcut.register`/`global-shortcut.unregister` use Win32 `RegisterHotKey`/`UnregisterHotKey` with a hidden message window created on the host message-pump thread. `WM_HOTKEY` maps the internal hot-key id back to the stable application id and publishes `GlobalShortcutEvent`; all register/unregister calls reject other threads with `Unavailable`. `MOD_NOREPEAT` is always set, modifiers map shift/control/alt/meta to `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN`, and `ERROR_HOTKEY_ALREADY_REGISTERED` returns `2`. Keys cover letters, digits, F1-F24, navigation/editing keys, and common punctuation; unsupported keys return `-2`. Re-registering an id releases the old binding first and never restores it if the replacement fails. Process teardown and explicit unregister remove every registered hot key. Matching-host L3 trigger/conflict evidence is pending; Windows MSVC CI only proves compile and contract coverage, and the matrix stays `degraded`.
+
 ## MSVC Setup
 
 ```powershell

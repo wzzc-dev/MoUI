@@ -222,9 +222,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Notifications,
       reason="freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired; matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="No global shortcut registration backend yet.",
+      reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog, registration is synchronous, and matching-host L3 evidence remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Autostart,
@@ -348,6 +348,7 @@ fn dispatch_linux_settings(
 pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
+  global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = linux_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -361,11 +362,17 @@ pub fn app_environment(
     None => @services.TrayEventSource::new()
   }
   ignore(install_linux_tray_events(tray_events))
+  let global_shortcut_events = match global_shortcut_events {
+    Some(source) => source
+    None => @services.GlobalShortcutEventSource::new()
+  }
+  ignore(install_linux_global_shortcut_events(global_shortcut_events))
   @window_services.app_environment(
     bridge=linux_service_bridge(identity~),
     timer=Some(linux_timer_source()),
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
+    global_shortcut_events=Some(global_shortcut_events),
     desktop_capabilities~,
     identity~,
   )

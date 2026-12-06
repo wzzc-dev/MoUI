@@ -173,6 +173,44 @@ pub fn dispatch_macos_platform_channel(
         _ => Error("macOS tray item could not be removed")
       }
     }
+    "global-shortcut.register" => {
+      let shortcut = match
+        @window_services.decode_global_shortcut_payload(request.payload) {
+        Ok(shortcut) => shortcut
+        Err(message) => return Error(message)
+      }
+      match macos_global_shortcut_register(shortcut) {
+        1 => Ok("registered")
+        2 => Ok("conflict")
+        -1 =>
+          Unavailable(
+            "macOS global shortcuts require a running NSApplication; use `moui run macos` or `moui package macos`",
+          )
+        -2 =>
+          Error(
+            "global shortcut registration rejected: macOS key or modifier is unsupported",
+          )
+        _ => Error("global shortcut registration failed")
+      }
+    }
+    "global-shortcut.unregister" => {
+      let id = match
+        @window_services.decode_global_shortcut_unregister_payload(
+          request.payload,
+        ) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match macos_global_shortcut_unregister(id) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "macOS global shortcuts require a running NSApplication; use `moui run macos` or `moui package macos`",
+          )
+        -2 => Error("global shortcut unregistration rejected")
+        _ => Error("global shortcut unregistration failed")
+      }
+    }
     _ =>
       Unavailable(
         "macOS platform channel operation is not implemented: " +

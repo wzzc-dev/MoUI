@@ -156,3 +156,142 @@ test "FakeAppServices covers platform services and lifecycle" {
     "lifecycle:publish", "tray-event:publish",
   ])
 }
+
+///|
+test "FakeAppServices registers replaces conflicts and unregisters global shortcuts" {
+  let fake = @services.FakeAppServices::new()
+  let outcomes : Array[@services.GlobalShortcutRegistrationOutcome] = []
+  let shortcuts = fake.services().platform().global_shortcuts()
+  let toggle = @services.GlobalShortcut::new(
+    id="toggle",
+    shortcut=@core.KeyboardShortcut::new(
+      key="9",
+      modifiers=@core.KeyModifiers::new(shift=true, meta=true),
+    ),
+  )
+  ignore(
+    shortcuts
+    .register(toggle)
+    .start(result => {
+      match result {
+        Success(outcome) => outcomes.push(outcome)
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  assert_eq(outcomes, [Registered])
+  assert_eq(fake.global_shortcut("toggle"), Some(toggle))
+
+  let updated = @services.GlobalShortcut::new(
+    id="toggle",
+    shortcut=@core.KeyboardShortcut::new(
+      key="8",
+      modifiers=@core.KeyModifiers::new(shift=true, meta=true),
+    ),
+  )
+  ignore(
+    shortcuts
+    .register(updated)
+    .start(result => {
+      match result {
+        Success(outcome) => outcomes.push(outcome)
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  assert_eq(outcomes, [Registered, Registered])
+  assert_eq(fake.global_shortcut("toggle"), Some(updated))
+
+  let other = @services.GlobalShortcut::new(
+    id="other",
+    shortcut=@core.KeyboardShortcut::new(
+      key="8",
+      modifiers=@core.KeyModifiers::new(shift=true, meta=true),
+    ),
+  )
+  ignore(
+    shortcuts
+    .register(other)
+    .start(result => {
+      match result {
+        Success(outcome) => outcomes.push(outcome)
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  assert_eq(outcomes, [Registered, Registered, Conflict])
+  assert_eq(fake.global_shortcut("other"), None)
+  assert_eq(fake.global_shortcut("toggle"), Some(updated))
+
+  let replacement = @services.GlobalShortcut::new(
+    id="other",
+    shortcut=@core.KeyboardShortcut::new(
+      key="7",
+      modifiers=@core.KeyModifiers::new(shift=true, meta=true),
+    ),
+  )
+  ignore(
+    shortcuts
+    .register(replacement)
+    .start(result => {
+      match result {
+        Success(outcome) => outcomes.push(outcome)
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  let conflicting_update = @services.GlobalShortcut::new(
+    id="toggle",
+    shortcut=@core.KeyboardShortcut::new(
+      key="7",
+      modifiers=@core.KeyModifiers::new(shift=true, meta=true),
+    ),
+  )
+  ignore(
+    shortcuts
+    .register(conflicting_update)
+    .start(result => {
+      match result {
+        Success(outcome) => outcomes.push(outcome)
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  assert_eq(outcomes[4], Conflict)
+  assert_eq(fake.global_shortcut("toggle"), None)
+  assert_eq(fake.global_shortcut("other"), Some(replacement))
+
+  let unregistered = Ref(false)
+  ignore(
+    shortcuts
+    .unregister("missing")
+    .start(result => {
+      match result {
+        Success(_) => unregistered.val = true
+        Failure(_) | Cancelled => ()
+      }
+    }),
+  )
+  assert_true(unregistered.val)
+  ignore(shortcuts.unregister("other").start(_ => ()))
+  assert_eq(fake.global_shortcut("other"), None)
+}
+
+///|
+test "FakeAppServices publishes global shortcut events through the platform source" {
+  let fake = @services.FakeAppServices::new()
+  let events : Array[@services.GlobalShortcutEvent] = []
+  match fake.services().platform().global_shortcut_events() {
+    Some(source) => {
+      let subscription = source.subscription(map=event => event)
+      ignore(
+        subscription.runtime_sources()[0].start(event => events.push(event)),
+      )
+    }
+    None => fail("expected fake global shortcut event source")
+  }
+  let event = @services.GlobalShortcutEvent::new(id="toggle")
+  assert_eq(fake.publish_global_shortcut_event(event), 1)
+  assert_eq(events, [event])
+  assert_true(fake.calls().contains("global-shortcut-event:publish"))
+}

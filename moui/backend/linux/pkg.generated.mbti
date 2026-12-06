@@ -14,7 +14,7 @@ import {
 }
 
 // Values
-pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn backend_info() -> LinuxBackendInfo
 
@@ -23,6 +23,8 @@ pub fn capability_matrix() -> LinuxBackendCapabilities
 pub fn dispatch_linux_platform_channel(@backend.PlatformChannelRequest, identity? : @services.AppIdentity?) -> @backend.PlatformChannelResponse
 
 pub fn entry(options? : LinuxHostAppOptions, smoke_options? : LinuxHostSmokeOptions) -> @apphost.PlatformEntry
+
+pub fn install_linux_global_shortcut_events(@services.GlobalShortcutEventSource) -> Bool
 
 pub fn install_linux_notification_events(@services.NotificationEventSource) -> Bool
 

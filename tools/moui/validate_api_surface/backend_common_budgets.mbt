@@ -103,8 +103,12 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // decode_tray_item_payload, decode_tray_remove_payload, and
       // encode_tray_actions_blob helpers shared by all three native backends:
       // 58 -> 64 lines / 29 -> 32 pub.
-      max_lines: 64,
-      max_pub_lines: 32,
+      // Global shortcut platform-channel decoding adds the fail-closed
+      // decode_global_shortcut_payload and
+      // decode_global_shortcut_unregister_payload helpers shared by all three
+      // native backends: 64 -> 68 lines / 32 -> 34 pub.
+      max_lines: 68,
+      max_pub_lines: 34,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

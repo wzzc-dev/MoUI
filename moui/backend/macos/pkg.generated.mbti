@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn application_menu_on_ready(Array[@services.ApplicationMenu], @runtime.AppRuntime) -> () -> Unit
 
@@ -24,6 +24,8 @@ pub fn backend_info() -> MacosBackendInfo
 pub fn dispatch_macos_platform_channel(@backend.PlatformChannelRequest) -> @backend.PlatformChannelResponse
 
 pub fn entry(options? : MacosHostAppOptions, smoke_options? : MacosHostSmokeOptions) -> @apphost.PlatformEntry
+
+pub fn install_macos_global_shortcut_events(@services.GlobalShortcutEventSource) -> Bool
 
 pub fn install_macos_notification_events(@services.NotificationEventSource) -> Bool
 

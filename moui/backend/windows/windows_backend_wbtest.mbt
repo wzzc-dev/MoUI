@@ -133,3 +133,53 @@ test "windows UIA action decoder rejects malformed requests" {
     None,
   )
 }
+
+///|
+test "windows global shortcut key mapping covers required desktop keys" {
+  let keys = [
+    "a", "z", "0", "9", "f1", "f10", "f12", "f20", "f21", "f24", "space", "return",
+    "enter", "escape", "tab", "backspace", "delete", "insert", "home", "end", "pageup",
+    "pagedown", "left", "right", "up", "down", ",", ".", "/", ";", "=", "-", "`",
+  ]
+  for key in keys {
+    assert_true(windows_global_shortcut_key_code(key) is Some(_))
+  }
+  assert_eq(windows_global_shortcut_key_code("a"), Some(0x41))
+  assert_eq(windows_global_shortcut_key_code("f1"), Some(0x70))
+  assert_eq(windows_global_shortcut_key_code("f24"), Some(0x87))
+  assert_true(windows_global_shortcut_key_code("unsupported-key") is None)
+}
+
+///|
+test "windows global shortcut modifier mask maps each bit" {
+  assert_eq(
+    windows_global_shortcut_modifier_mask(
+      @core.KeyModifiers::new(shift=true, control=false, alt=false, meta=false),
+    ),
+    1,
+  )
+  assert_eq(
+    windows_global_shortcut_modifier_mask(
+      @core.KeyModifiers::new(shift=false, control=true, alt=false, meta=false),
+    ),
+    2,
+  )
+  assert_eq(
+    windows_global_shortcut_modifier_mask(
+      @core.KeyModifiers::new(shift=false, control=false, alt=true, meta=false),
+    ),
+    4,
+  )
+  assert_eq(
+    windows_global_shortcut_modifier_mask(
+      @core.KeyModifiers::new(shift=false, control=false, alt=false, meta=true),
+    ),
+    8,
+  )
+  assert_eq(
+    windows_global_shortcut_modifier_mask(
+      @core.KeyModifiers::new(shift=true, control=true, alt=true, meta=true),
+    ),
+    15,
+  )
+}

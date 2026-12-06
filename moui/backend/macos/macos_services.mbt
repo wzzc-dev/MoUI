@@ -204,9 +204,11 @@ pub fn macos_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Notifications,
       reason="UNUserNotificationCenter send/cancel, default click, actions, and dismiss delegate delivery are wired; matching-host L3 evidence for click/action remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="No global shortcut registration backend yet.",
+      reason=Some(
+        "Carbon RegisterEventHotKey/UnregisterEventHotKey registration, conflict reporting, and kEventHotKeyPressed delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 (Mac16,10) at implementation commit e1c213b57: Cmd+Shift+9 fired GlobalShortcutEvent id=toggle via System Events, and a second id on the same chord returned Conflict.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Autostart,
@@ -345,6 +347,7 @@ pub fn app_environment(
   remote_image~ : @services.RemoteImageService = @services.RemoteImageService::unavailable(),
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
+  global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = macos_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -358,6 +361,11 @@ pub fn app_environment(
     None => @services.TrayEventSource::new()
   }
   ignore(install_macos_tray_events(tray_events))
+  let global_shortcut_events = match global_shortcut_events {
+    Some(source) => source
+    None => @services.GlobalShortcutEventSource::new()
+  }
+  ignore(install_macos_global_shortcut_events(global_shortcut_events))
   @window_services.app_environment(
     bridge=macos_service_bridge(),
     timer=Some(macos_timer_source()),
@@ -366,6 +374,7 @@ pub fn app_environment(
     remote_image~,
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
+    global_shortcut_events=Some(global_shortcut_events),
     desktop_capabilities~,
     identity~,
   )
