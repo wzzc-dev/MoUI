@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CATALOG_PATH = "checks/accessibility-mobile-screen-reader.json";
+const CATALOG_SCHEMA_VERSION = 2;
 const PLATFORMS = ["android", "ios", "harmonyos"];
 const STATUSES = new Set(["passed", "partial", "blocked"]);
 const DEVICE_KINDS = new Set(["physical", "emulator", "simulator", "unknown"]);
@@ -26,6 +28,48 @@ const ONLINE_DEVICE_STATES = new Set([
   "online",
   "available",
 ]);
+const SHA256_PATTERN = /^[a-f0-9]{64}$/;
+const SEMANTICS_RELATION = "separate-from-screen-reader";
+const INVENTORY_FIELDS = [
+  "kind",
+  "observedAt",
+  "host",
+  "artifact",
+  "artifactSha256",
+  "commands",
+  "onlinePhysicalDevices",
+  "observedDeviceKinds",
+  "devices",
+  "codesigning",
+  "summary",
+];
+const INVENTORY_COMMAND_FIELDS = [
+  "id",
+  "command",
+  "startedAt",
+  "endedAt",
+  "exitCode",
+  "output",
+  "outputSha256",
+  "artifact",
+];
+const ONLINE_DEVICE_FIELDS = [
+  "id",
+  "platform",
+  "name",
+  "model",
+  "serial",
+  "state",
+  "os",
+  "transport",
+];
+const CAPTURE_FIELDS = [
+  "method",
+  "command",
+  "artifact",
+  "artifactSha256",
+  "capturedAt",
+];
 const RECORD_FIELDS = [
   "id",
   "platform",
@@ -35,6 +79,7 @@ const RECORD_FIELDS = [
   "os",
   "screenReader",
   "semanticsEvidence",
+  "inventory",
   "session",
   "passedMarkers",
   "observedMarkers",
@@ -52,6 +97,7 @@ const PLATFORM_SUMMARY_FIELDS = [
   "physicalDeviceClaim",
   "semanticsEvidence",
   "artifact",
+  "artifactSha256",
   "observedAt",
   "reason",
 ];
@@ -82,8 +128,39 @@ const isIsoTimestamp = value => {
 const isCommit = value =>
   typeof value === "string" && /^[0-9a-f]{7,40}$/.test(value);
 
+const isSha256 = value =>
+  typeof value === "string" && SHA256_PATTERN.test(value);
+
+const isArtifactPath = value =>
+  isNonEmptyString(value) && !value.trim().endsWith("/");
+
+const sha256File = path =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
+
 const push = (failures, path, message) => {
   failures.push(`${path}: ${message}`);
+};
+
+const verifyArtifactFile = (
+  artifact,
+  expectedSha256,
+  path,
+  failures,
+  options = {},
+) => {
+  if (!options.verifyArtifacts) return;
+  if (!isArtifactPath(artifact)) {
+    push(failures, path, "must cite a file, not a directory, when verifying artifacts");
+    return;
+  }
+  const absolute = resolve(options.repoRoot ?? DEFAULT_REPO_ROOT, artifact);
+  if (!existsSync(absolute)) {
+    push(failures, path, `does not exist at ${artifact}`);
+    return;
+  }
+  if (!isSha256(expectedSha256) || sha256File(absolute) !== expectedSha256) {
+    push(failures, path, `sha256 does not match ${artifact}`);
+  }
 };
 
 const validateObjectKeys = (value, path, allowedKeys, failures) => {
@@ -162,6 +239,37 @@ const validateDeviceIdentity = (identity, path, record, failures) => {
       `must be online for a passed session (found ${identity.state ?? "<missing>"})`,
     );
   }
+  if (record.status === "passed" && record.deviceKind === "physical") {
+    if (
+      record.platform === "android" &&
+      (/^emulator-/.test(identity.serial) ||
+        /sdk_gphone|emu64|avd/i.test(identity.model))
+    ) {
+      push(
+        failures,
+        path,
+        "must identify a physical Android serial/model; emulator identity cannot satisfy the physical gate",
+      );
+    }
+    if (record.platform === "ios" && !isNonEmptyString(identity.coreDeviceId)) {
+      push(
+        failures,
+        `${path}.coreDeviceId`,
+        "is required to identify a physical iOS device",
+      );
+    }
+    if (
+      record.platform === "harmonyos" &&
+      !isNonEmptyString(identity.serial) &&
+      !isNonEmptyString(identity.hostname)
+    ) {
+      push(
+        failures,
+        path,
+        "must include a serial or hostname for a physical HarmonyOS target",
+      );
+    }
+  }
 };
 
 const validateOs = (os, path, record, failures) => {
@@ -188,6 +296,17 @@ const validateOs = (os, path, record, failures) => {
   if (os.build !== undefined && !isNonEmptyString(os.build)) {
     push(failures, `${path}.build`, "must not be empty when present");
   }
+  if (
+    record.status === "passed" &&
+    record.deviceKind === "physical" &&
+    !isNonEmptyString(os.build)
+  ) {
+    push(
+      failures,
+      `${path}.build`,
+      "is required for a passed physical session",
+    );
+  }
 };
 
 const validateScreenReader = (screenReader, path, record, failures) => {
@@ -198,7 +317,7 @@ const validateScreenReader = (screenReader, path, record, failures) => {
   validateObjectKeys(
     screenReader,
     path,
-    ["name", "service", "version", "versionCode"],
+    ["name", "service", "version", "versionCode", "active"],
     failures,
   );
   if (!isNonEmptyString(screenReader.name)) {
@@ -240,6 +359,13 @@ const validateScreenReader = (screenReader, path, record, failures) => {
     }
   }
   if (record.status === "passed") {
+    if (screenReader.active !== true) {
+      push(
+        failures,
+        `${path}.active`,
+        "must be true for a passed screen-reader session",
+      );
+    }
     for (const field of ["service", "version"]) {
       if (!isNonEmptyString(String(screenReader[field] ?? ""))) {
         push(
@@ -249,6 +375,10 @@ const validateScreenReader = (screenReader, path, record, failures) => {
         );
       }
     }
+  } else if (typeof screenReader.active !== "boolean") {
+    push(failures, `${path}.active`, "must record whether the screen reader was active");
+  } else if (record.status === "blocked" && screenReader.active !== false) {
+    push(failures, `${path}.active`, "must be false for a blocked session");
   }
 };
 
@@ -260,7 +390,7 @@ const validateSemanticsEvidence = (evidence, path, failures) => {
   validateObjectKeys(
     evidence,
     path,
-    ["kind", "status", "artifact", "note"],
+    ["kind", "status", "artifact", "note", "relation", "level"],
     failures,
   );
   for (const field of ["kind", "artifact", "note"]) {
@@ -273,6 +403,16 @@ const validateSemanticsEvidence = (evidence, path, failures) => {
       failures,
       `${path}.status`,
       "must be passed, partial, blocked, or documented",
+    );
+  }
+  if (evidence.relation !== SEMANTICS_RELATION) {
+    push(failures, `${path}.relation`, `must be ${SEMANTICS_RELATION}`);
+  }
+  if (evidence.level !== "L2") {
+    push(
+      failures,
+      `${path}.level`,
+      "must be L2; semantics evidence cannot populate L3 spoken output",
     );
   }
 };
@@ -288,7 +428,12 @@ const validateNavigation = (navigation, path, failures) => {
       push(failures, entryPath, "must be an object");
       continue;
     }
-    validateObjectKeys(entry, entryPath, ["action", "target", "result", "note"], failures);
+    validateObjectKeys(
+      entry,
+      entryPath,
+      ["action", "target", "result", "note", "spokenText"],
+      failures,
+    );
     for (const field of ["action", "target", "result"]) {
       if (!isNonEmptyString(entry[field])) {
         push(failures, `${entryPath}.${field}`, "must not be empty");
@@ -299,6 +444,23 @@ const validateNavigation = (navigation, path, failures) => {
         failures,
         `${entryPath}.result`,
         "must be spoken, focused, activated, observed, rejected, failed, or blocked",
+      );
+    }
+    if (entry.result === "spoken" && !isActionableString(entry.spokenText, 2)) {
+      push(
+        failures,
+        `${entryPath}.spokenText`,
+        "is required when result is spoken",
+      );
+    }
+    if (
+      entry.spokenText !== undefined &&
+      !isNonEmptyString(entry.spokenText)
+    ) {
+      push(
+        failures,
+        `${entryPath}.spokenText`,
+        "must not be empty when present",
       );
     }
     if (entry.note !== undefined && !isNonEmptyString(entry.note)) {
@@ -339,7 +501,303 @@ const validatePrerequisites = (prerequisites, path, record, failures) => {
   }
 };
 
-const validateProvenance = (provenance, path, record, failures) => {
+const validateInventory = (
+  inventory,
+  path,
+  record,
+  failures,
+  options,
+) => {
+  if (inventory === null) {
+    if (record.status === "blocked") {
+      push(
+        failures,
+        path,
+        "is required for a blocked record; cite the live inventory run that established the boundary",
+      );
+    }
+    if (record.status === "passed" && record.deviceKind === "physical") {
+      push(
+        failures,
+        path,
+        "is required for a passed physical session",
+      );
+    }
+    return;
+  }
+  if (!isObject(inventory)) {
+    push(failures, path, "must be an object or null");
+    return;
+  }
+  validateObjectKeys(inventory, path, INVENTORY_FIELDS, failures);
+  for (const field of [
+    "kind",
+    "observedAt",
+    "host",
+    "artifact",
+    "artifactSha256",
+    "commands",
+    "onlinePhysicalDevices",
+  ]) {
+    if (!Object.hasOwn(inventory, field)) {
+      push(failures, path, `is missing required field ${field}`);
+    }
+  }
+  if (inventory.kind !== "live-device-inventory") {
+    push(
+      failures,
+      `${path}.kind`,
+      "must be live-device-inventory",
+    );
+  }
+  if (!isIsoTimestamp(inventory.observedAt)) {
+    push(failures, `${path}.observedAt`, "must be a real UTC ISO timestamp");
+  }
+  if (!isNonEmptyString(inventory.host)) {
+    push(failures, `${path}.host`, "must not be empty");
+  }
+  if (!isArtifactPath(inventory.artifact)) {
+    push(
+      failures,
+      `${path}.artifact`,
+      "must cite an inventory summary file, not a directory",
+    );
+  }
+  if (!isSha256(inventory.artifactSha256)) {
+    push(failures, `${path}.artifactSha256`, "must be a lowercase SHA-256 digest");
+  } else {
+    verifyArtifactFile(
+      inventory.artifact,
+      inventory.artifactSha256,
+      `${path}.artifactSha256`,
+      failures,
+      options,
+    );
+  }
+  if (!Array.isArray(inventory.commands) || inventory.commands.length === 0) {
+    push(failures, `${path}.commands`, "must contain exact inventory commands");
+  } else {
+    for (const [index, command] of inventory.commands.entries()) {
+      const commandPath = `${path}.commands[${index}]`;
+      if (!isObject(command)) {
+        push(failures, commandPath, "must be an object");
+        continue;
+      }
+      validateObjectKeys(command, commandPath, INVENTORY_COMMAND_FIELDS, failures);
+      for (const field of [
+        "id",
+        "command",
+        "startedAt",
+        "endedAt",
+        "exitCode",
+        "outputSha256",
+        "artifact",
+      ]) {
+        if (!Object.hasOwn(command, field)) {
+          push(failures, commandPath, `is missing required field ${field}`);
+        }
+      }
+      if (!isActionableString(command.id, 2)) {
+        push(failures, `${commandPath}.id`, "must not be empty");
+      }
+      if (!isActionableString(command.command, 3)) {
+        push(failures, `${commandPath}.command`, "must be an exact command");
+      }
+      if (!isIsoTimestamp(command.startedAt)) {
+        push(failures, `${commandPath}.startedAt`, "must be a real UTC ISO timestamp");
+      }
+      if (!isIsoTimestamp(command.endedAt)) {
+        push(failures, `${commandPath}.endedAt`, "must be a real UTC ISO timestamp");
+      }
+      if (!Number.isInteger(command.exitCode)) {
+        push(failures, `${commandPath}.exitCode`, "must be an integer exit code");
+      }
+      if (!isSha256(command.outputSha256)) {
+        push(failures, `${commandPath}.outputSha256`, "must be a lowercase SHA-256 digest");
+      }
+      if (!isArtifactPath(command.artifact)) {
+        push(failures, `${commandPath}.artifact`, "must cite a captured output file");
+      }
+      if (command.output !== undefined && typeof command.output !== "string") {
+        push(failures, `${commandPath}.output`, "must be a string when present");
+      }
+      if (isSha256(command.outputSha256)) {
+        verifyArtifactFile(
+          command.artifact,
+          command.outputSha256,
+          `${commandPath}.artifact`,
+          failures,
+          options,
+        );
+      }
+    }
+  }
+  if (!Array.isArray(inventory.onlinePhysicalDevices)) {
+    push(
+      failures,
+      `${path}.onlinePhysicalDevices`,
+      "must be an array of online physical devices",
+    );
+  } else {
+    for (const [index, device] of inventory.onlinePhysicalDevices.entries()) {
+      const devicePath = `${path}.onlinePhysicalDevices[${index}]`;
+      if (!isObject(device)) {
+        push(failures, devicePath, "must be an object");
+        continue;
+      }
+      validateObjectKeys(device, devicePath, ONLINE_DEVICE_FIELDS, failures);
+      for (const field of ["id", "platform", "state"]) {
+        if (!isNonEmptyString(device[field])) {
+          push(failures, `${devicePath}.${field}`, "must not be empty");
+        }
+      }
+      if (!PLATFORMS.includes(device.platform)) {
+        push(failures, `${devicePath}.platform`, "must be a supported platform");
+      }
+      if (!ONLINE_DEVICE_STATES.has(device.state)) {
+        push(
+          failures,
+          `${devicePath}.state`,
+          "must be online; offline devices belong in commands output, not onlinePhysicalDevices",
+        );
+      }
+      for (const field of ["name", "model", "serial", "os", "transport"]) {
+        if (device[field] !== undefined && !isNonEmptyString(device[field])) {
+          push(failures, `${devicePath}.${field}`, "must not be empty when present");
+        }
+      }
+    }
+  }
+  if (inventory.observedDeviceKinds !== undefined) {
+    if (!Array.isArray(inventory.observedDeviceKinds)) {
+      push(failures, `${path}.observedDeviceKinds`, "must be an array");
+    } else {
+      for (const [index, kind] of inventory.observedDeviceKinds.entries()) {
+        if (!DEVICE_KINDS.has(kind)) {
+          push(
+            failures,
+            `${path}.observedDeviceKinds[${index}]`,
+            "must be physical, emulator, simulator, or unknown",
+          );
+        }
+      }
+    }
+  }
+  if (inventory.devices !== undefined && !Array.isArray(inventory.devices)) {
+    push(failures, `${path}.devices`, "must be an array when present");
+  }
+  if (inventory.codesigning !== undefined) {
+    if (!isObject(inventory.codesigning)) {
+      push(failures, `${path}.codesigning`, "must be an object when present");
+    } else {
+      for (const [key, value] of Object.entries(inventory.codesigning)) {
+        if (!["identities", "provisioningProfiles"].includes(key)) {
+          push(failures, `${path}.codesigning`, `contains unsupported field ${key}`);
+        } else if (!Number.isInteger(value) || value < 0) {
+          push(failures, `${path}.codesigning.${key}`, "must be a non-negative integer");
+        }
+      }
+    }
+  }
+  if (inventory.summary !== undefined && !isNonEmptyString(inventory.summary)) {
+    push(failures, `${path}.summary`, "must not be empty when present");
+  }
+
+  const onlineDevices = Array.isArray(inventory.onlinePhysicalDevices)
+    ? inventory.onlinePhysicalDevices.filter(isObject)
+    : [];
+  if (record.status === "blocked" && onlineDevices.length > 0) {
+    push(
+      failures,
+      `${path}.onlinePhysicalDevices`,
+      "cannot contain an online physical device while the session status is blocked",
+    );
+  }
+  if (
+    record.status === "blocked" &&
+    record.provenance?.observedAt !== inventory.observedAt
+  ) {
+    push(
+      failures,
+      `${path}.observedAt`,
+      "must match provenance.observedAt for a blocked record",
+    );
+  }
+  if (record.status === "passed" && record.deviceKind === "physical") {
+    const identity = record.deviceIdentity;
+    if (!isObject(identity)) {
+      push(
+        failures,
+        `${path}.onlinePhysicalDevices`,
+        "is required to prove the passed physical identity",
+      );
+    } else if (
+      !onlineDevices.some(device =>
+        device.id === identity.id ||
+        (isNonEmptyString(device.serial) && device.serial === identity.serial))
+    ) {
+      push(
+        failures,
+        `${path}.onlinePhysicalDevices`,
+        "must include the passed physical device identity",
+      );
+    }
+  }
+};
+
+const validateCapture = (capture, path, record, failures, options) => {
+  if (!isObject(capture)) {
+    push(failures, path, "must be an object");
+    return;
+  }
+  validateObjectKeys(capture, path, CAPTURE_FIELDS, failures);
+  for (const field of CAPTURE_FIELDS) {
+    if (!Object.hasOwn(capture, field)) {
+      push(failures, path, `is missing required field ${field}`);
+    }
+  }
+  if (!isActionableString(capture.method, 3)) {
+    push(failures, `${path}.method`, "must name the capture method");
+  }
+  if (!isActionableString(capture.command, 3)) {
+    push(failures, `${path}.command`, "must be the exact capture command");
+  }
+  if (!isArtifactPath(capture.artifact)) {
+    push(failures, `${path}.artifact`, "must cite a captured session artifact file");
+  }
+  if (!isSha256(capture.artifactSha256)) {
+    push(failures, `${path}.artifactSha256`, "must be a lowercase SHA-256 digest");
+  } else {
+    verifyArtifactFile(
+      capture.artifact,
+      capture.artifactSha256,
+      `${path}.artifactSha256`,
+      failures,
+      options,
+    );
+  }
+  if (!isIsoTimestamp(capture.capturedAt)) {
+    push(failures, `${path}.capturedAt`, "must be a real UTC ISO timestamp");
+  }
+  if (
+    record.semanticsEvidence &&
+    capture.artifact === record.semanticsEvidence.artifact
+  ) {
+    push(
+      failures,
+      `${path}.artifact`,
+      "must be a screen-reader session artifact distinct from semantics-only evidence",
+    );
+  }
+};
+
+const validateProvenance = (
+  provenance,
+  path,
+  record,
+  failures,
+  options = {},
+) => {
   if (!isObject(provenance)) {
     push(failures, path, "must be an object");
     return;
@@ -347,13 +805,48 @@ const validateProvenance = (provenance, path, record, failures) => {
   validateObjectKeys(
     provenance,
     path,
-    ["producer", "command", "artifact", "observedAt", "commit", "host"],
+    [
+      "producer",
+      "command",
+      "commands",
+      "artifact",
+      "artifactSha256",
+      "observedAt",
+      "commit",
+      "host",
+    ],
     failures,
   );
-  for (const field of ["producer", "command", "artifact", "host"]) {
+  for (const field of ["producer", "artifact", "host"]) {
     if (!isNonEmptyString(provenance[field])) {
       push(failures, `${path}.${field}`, "must not be empty");
     }
+  }
+  if (provenance.command !== undefined && !isNonEmptyString(provenance.command)) {
+    push(failures, `${path}.command`, "must not be empty when present");
+  }
+  if (provenance.commands !== undefined) {
+    const commands = validateStringArray(
+      provenance.commands,
+      `${path}.commands`,
+      failures,
+      { nonEmpty: true },
+    );
+    for (const [index, command] of commands.entries()) {
+      if (!isActionableString(command, 3)) {
+        push(failures, `${path}.commands[${index}]`, "must be an exact command");
+      }
+    }
+  }
+  if (
+    ["passed", "blocked"].includes(record.status) &&
+    !Array.isArray(provenance.commands)
+  ) {
+    push(
+      failures,
+      `${path}.commands`,
+      "must list the exact commands that produced a passed or blocked record",
+    );
   }
   if (!isIsoTimestamp(provenance.observedAt)) {
     push(failures, `${path}.observedAt`, "must be a real UTC ISO timestamp");
@@ -372,11 +865,98 @@ const validateProvenance = (provenance, path, record, failures) => {
       "must cite a screen-reader session artifact distinct from semantics-only evidence",
     );
   }
+  if (
+    ["passed", "blocked"].includes(record.status) &&
+    !isArtifactPath(provenance.artifact)
+  ) {
+    push(
+      failures,
+      `${path}.artifact`,
+      "must cite a file with a SHA-256, not a directory",
+    );
+  }
+  if (["passed", "blocked"].includes(record.status)) {
+    if (!isSha256(provenance.artifactSha256)) {
+      push(
+        failures,
+        `${path}.artifactSha256`,
+        "must be a lowercase SHA-256 digest for a passed or blocked record",
+      );
+    } else {
+      verifyArtifactFile(
+        provenance.artifact,
+        provenance.artifactSha256,
+        `${path}.artifactSha256`,
+        failures,
+        options,
+      );
+    }
+  }
+  if (record.status === "blocked" && isObject(record.inventory)) {
+    if (provenance.artifact !== record.inventory.artifact) {
+      push(
+        failures,
+        `${path}.artifact`,
+        "must match inventory.artifact for a blocked record",
+      );
+    }
+    if (provenance.artifactSha256 !== record.inventory.artifactSha256) {
+      push(
+        failures,
+        `${path}.artifactSha256`,
+        "must match inventory.artifactSha256 for a blocked record",
+      );
+    }
+    if (provenance.observedAt !== record.inventory.observedAt) {
+      push(
+        failures,
+        `${path}.observedAt`,
+        "must match inventory.observedAt for a blocked record",
+      );
+    }
+  }
+  if (
+    record.status === "passed" &&
+    record.deviceKind === "physical"
+  ) {
+    if (!isObject(record.session?.capture)) {
+      push(
+        failures,
+        `${path}.artifact`,
+        "cannot claim a passed physical session without session.capture provenance",
+      );
+    } else {
+      if (record.session.capture.artifact !== provenance.artifact) {
+        push(
+          failures,
+          `${path}.artifact`,
+          "must match session.capture.artifact for a passed physical session",
+        );
+      }
+      if (
+        record.session.capture.artifactSha256 !== provenance.artifactSha256
+      ) {
+        push(
+          failures,
+          `${path}.artifactSha256`,
+          "must match session.capture.artifactSha256 for a passed physical session",
+        );
+      }
+      if (record.session.capture.capturedAt !== provenance.observedAt) {
+        push(
+          failures,
+          `${path}.observedAt`,
+          "must match session.capture.capturedAt for a passed physical session",
+        );
+      }
+    }
+  }
 };
 
 export const validateScreenReaderRecord = (
   record,
   path = "record",
+  options = {},
 ) => {
   const failures = [];
   if (!isObject(record)) return [`${path}: must be a JSON object`];
@@ -436,13 +1016,22 @@ export const validateScreenReaderRecord = (
       failures,
     );
   }
+  if (Object.hasOwn(record, "inventory")) {
+    validateInventory(
+      record.inventory,
+      `${path}.inventory`,
+      record,
+      failures,
+      options,
+    );
+  }
   if (!isObject(record.session)) {
     push(failures, `${path}.session`, "must be an object");
   } else {
     validateObjectKeys(
       record.session,
       `${path}.session`,
-      ["navigation", "spokenOutput", "observations"],
+      ["navigation", "spokenOutput", "observations", "capture"],
       failures,
     );
     const navigation = validateNavigation(
@@ -455,6 +1044,15 @@ export const validateScreenReaderRecord = (
       `${path}.session.spokenOutput`,
       failures,
     );
+    for (const [index, entry] of spokenOutput.entries()) {
+      if (!isActionableString(entry, 2)) {
+        push(
+          failures,
+          `${path}.session.spokenOutput[${index}]`,
+          "must be actual spoken text, not a placeholder",
+        );
+      }
+    }
     if (!Array.isArray(record.session.observations)) {
       push(
         failures,
@@ -486,11 +1084,45 @@ export const validateScreenReaderRecord = (
           "must include a spoken, focused, or activated navigation step",
         );
       }
+      const spokenNavigation = navigation.filter(
+        entry => entry.result === "spoken",
+      );
+      if (spokenNavigation.length === 0) {
+        push(
+          failures,
+          `${path}.session.navigation`,
+          "must include an actual spoken navigation step for L3 evidence",
+        );
+      } else if (
+        !spokenNavigation.some(entry =>
+          spokenOutput.includes(entry.spokenText))
+      ) {
+        push(
+          failures,
+          `${path}.session.navigation`,
+          "must link a spokenText value to session.spokenOutput",
+        );
+      }
       if (spokenOutput.length === 0) {
         push(
           failures,
           `${path}.session.spokenOutput`,
           "must record actual spoken output for a passed session",
+        );
+      }
+      if (!isObject(record.session.capture)) {
+        push(
+          failures,
+          `${path}.session.capture`,
+          "must record the screen-reader session capture provenance for a passed session",
+        );
+      } else {
+        validateCapture(
+          record.session.capture,
+          `${path}.session.capture`,
+          record,
+          failures,
+          options,
         );
       }
     }
@@ -521,6 +1153,17 @@ export const validateScreenReaderRecord = (
       "must contain at least one passed screen-reader marker",
     );
   }
+  if (
+    record.status === "passed" &&
+    passedMarkers.length > 0 &&
+    !passedMarkers.some(marker => marker.startsWith("screen-reader:"))
+  ) {
+    push(
+      failures,
+      `${path}.passedMarkers`,
+      "must include a screen-reader: marker; semantics-only markers cannot satisfy L3",
+    );
+  }
   if (record.status !== "passed" && passedMarkers.length > 0) {
     push(
       failures,
@@ -540,24 +1183,41 @@ export const validateScreenReaderRecord = (
       "must record at least one observed marker for partial evidence",
     );
   }
+  if (record.status === "blocked" && observedMarkers.length === 0) {
+    push(
+      failures,
+      `${path}.observedMarkers`,
+      "must record the observed inventory boundary for blocked evidence",
+    );
+  }
   validateStringArray(
     record.unverifiedCapabilities,
     `${path}.unverifiedCapabilities`,
     failures,
   );
   validatePrerequisites(record.prerequisites, `${path}.prerequisites`, record, failures);
-  validateProvenance(record.provenance, `${path}.provenance`, record, failures);
+  validateProvenance(
+    record.provenance,
+    `${path}.provenance`,
+    record,
+    failures,
+    options,
+  );
   if (!isActionableString(record.reason, 20)) {
     push(failures, `${path}.reason`, "must explain the status concretely");
   }
   return failures;
 };
 
-export const validateCatalog = catalog => {
+export const validateCatalog = (catalog, options = {}) => {
   const failures = [];
   if (!isObject(catalog)) return ["catalog: must be a JSON object"];
-  if (catalog.schemaVersion !== 1) {
-    push(failures, "catalog.schemaVersion", "must be 1");
+  if (catalog.schemaVersion !== CATALOG_SCHEMA_VERSION) {
+    push(
+      failures,
+      "catalog.schemaVersion",
+      `must be ${CATALOG_SCHEMA_VERSION}`,
+    );
   }
   if (!isNonEmptyString(catalog.description)) {
     push(failures, "catalog.description", "must not be empty");
@@ -585,7 +1245,7 @@ export const validateCatalog = catalog => {
   const seenPlatforms = new Set();
   for (const [index, record] of catalog.records.entries()) {
     const path = `catalog.records[${index}]`;
-    failures.push(...validateScreenReaderRecord(record, path));
+    failures.push(...validateScreenReaderRecord(record, path, options));
     if (isObject(record)) {
       if (ids.has(record.id)) {
         push(failures, "catalog.records", `contains duplicate id ${record.id}`);
@@ -627,10 +1287,10 @@ const validatePlatformSemanticsEvidence = (
   validateObjectKeys(
     evidence,
     path,
-    ["kind", "status", "artifact", "note", "relation"],
+    ["kind", "status", "artifact", "note", "relation", "level"],
     failures,
   );
-  for (const field of ["kind", "artifact", "note", "relation"]) {
+  for (const field of ["kind", "artifact", "note", "relation", "level"]) {
     if (!isNonEmptyString(evidence[field])) {
       push(failures, `${path}.${field}`, "must not be empty");
     }
@@ -642,11 +1302,18 @@ const validatePlatformSemanticsEvidence = (
       "must be passed, partial, blocked, or documented",
     );
   }
-  if (evidence.relation !== "separate-from-screen-reader") {
+  if (evidence.relation !== SEMANTICS_RELATION) {
     push(
       failures,
       `${path}.relation`,
-      "must be separate-from-screen-reader",
+      `must be ${SEMANTICS_RELATION}`,
+    );
+  }
+  if (evidence.level !== "L2") {
+    push(
+      failures,
+      `${path}.level`,
+      "must be L2; semantics evidence cannot populate L3 spoken output",
     );
   }
   const catalogEvidence = record.semanticsEvidence;
@@ -658,7 +1325,7 @@ const validatePlatformSemanticsEvidence = (
     );
     return;
   }
-  for (const field of ["kind", "status", "artifact", "note"]) {
+  for (const field of ["kind", "status", "artifact", "note", "relation", "level"]) {
     if (evidence[field] !== catalogEvidence[field]) {
       push(
         failures,
@@ -790,6 +1457,27 @@ const validatePlatformSummary = (
       "must match the catalog record provenance.artifact",
     );
   }
+  if (summary.artifactSha256 !== undefined) {
+    if (!isSha256(summary.artifactSha256)) {
+      push(
+        failures,
+        `${path}.artifactSha256`,
+        "must be a lowercase SHA-256 digest when present",
+      );
+    } else if (summary.artifactSha256 !== record.provenance.artifactSha256) {
+      push(
+        failures,
+        `${path}.artifactSha256`,
+        "must match the catalog record provenance.artifactSha256",
+      );
+    }
+  } else if (record.provenance.artifactSha256 !== undefined) {
+    push(
+      failures,
+      `${path}.artifactSha256`,
+      "is required when the catalog record cites an artifact SHA-256",
+    );
+  }
   if (!isIsoTimestamp(summary.observedAt)) {
     push(failures, `${path}.observedAt`, "must be a real UTC ISO timestamp");
   } else if (summary.observedAt !== record.provenance.observedAt) {
@@ -917,7 +1605,12 @@ const gateFailureForPlatform = (catalog, platform) => {
 
 export const validateRepository = (
   repoRoot = DEFAULT_REPO_ROOT,
-  { requirePassed = false, platforms = [], catalogPath = CATALOG_PATH } = {},
+  {
+    requirePassed = false,
+    verifyArtifacts = false,
+    platforms = [],
+    catalogPath = CATALOG_PATH,
+  } = {},
 ) => {
   const root = resolve(repoRoot);
   const catalog = isObject(catalogPath)
@@ -940,7 +1633,7 @@ export const validateRepository = (
     );
   }
   const failures = [
-    ...validateCatalog(catalog),
+    ...validateCatalog(catalog, { repoRoot: root, verifyArtifacts }),
     ...validatePlatformBindings(catalog, platformRecords),
   ];
   if (failures.length > 0) {
@@ -985,7 +1678,7 @@ const usage = () => {
   console.error(
     "Usage: node scripts/validate-mobile-screen-reader-evidence.mjs " +
     "[--repo-root PATH] [--catalog PATH] [--platform NAME ...] " +
-    "[--require-passed]",
+    "[--require-passed] [--verify-artifacts]",
   );
 };
 
@@ -994,6 +1687,7 @@ const parseArgs = args => {
     repoRoot: DEFAULT_REPO_ROOT,
     catalogPath: CATALOG_PATH,
     requirePassed: false,
+    verifyArtifacts: false,
     platforms: [],
   };
   for (let index = 0; index < args.length; index += 1) {
@@ -1015,6 +1709,8 @@ const parseArgs = args => {
       index += 1;
     } else if (arg === "--require-passed") {
       options.requirePassed = true;
+    } else if (arg === "--verify-artifacts") {
+      options.verifyArtifacts = true;
     } else if (arg === "--help" || arg === "-h") {
       usage();
       process.exit(0);
@@ -1037,6 +1733,7 @@ const main = () => {
   try {
     const result = validateRepository(options.repoRoot, {
       requirePassed: options.requirePassed,
+      verifyArtifacts: options.verifyArtifacts,
       platforms: options.platforms,
       catalogPath: options.catalogPath,
     });

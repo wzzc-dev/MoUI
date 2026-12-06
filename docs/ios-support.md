@@ -126,9 +126,9 @@ not an R6 gap. Physical-device evidence is also blocked: the separate
 (`26.3.1`, UDID `00008150-001E43AE2688401C`, unavailable tunnel/DDI, no
 signing identity/profile), with no first-frame marker or artifact.
 
-### VoiceOver screen-reader boundary (2026-12-05)
+### VoiceOver screen-reader boundary (2026-12-06)
 
-The separate `screenReader` record is `status=blocked`. `devicectl` at 2026-12-05T14:45:05Z reported `zc的iPhone` as physical but unavailable (`tunnelState=unavailable`, `ddiServicesAvailable=false`); `xctrace` listed it under Devices Offline, `security find-identity` found 0 valid identities, and the provisioning-profile directory did not exist, so no device app or VoiceOver session could run.
+The separate `screenReader` record is `status=blocked`. The 2026-12-06 live inventory (`artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json`, SHA-256 `446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008`) reports `zc的iPhone` as physical but unavailable (`tunnelState=unavailable`, `ddiServicesAvailable=false`, `xcdevice available=false`), with 0 codesigning identities and no provisioning-profile directory, so no device app or VoiceOver session could run.
 
 The iPhone 17 simulator's UIAccessibilityElement tree (19 nodes with labels, traits, frames) is semantics evidence only; simulator accessibility does not start VoiceOver, and a simulator pass never satisfies the physical gate. Exact reconnect/sign/install/navigate prerequisites are in `checks/accessibility-mobile-screen-reader.json` under `ios-physical-voiceover`; `node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed` fails closed and prints them.
 
