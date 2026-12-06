@@ -41,6 +41,76 @@
       "a11y.separator": "Decorative separator. It must be present in the native accessibility tree with the canonical semantic id and a native role, and must be explicitly excluded from linear screen-reader navigation. It must not be fabricated as a spoken navigation event."
     }
   },
+  "webAccessibilityTree": {
+    "route": "showcase/accessibility-probe",
+    "dialogActivation": {
+      "target": "a11y.button",
+      "targetCanonicalRole": "button",
+      "targetName": "Open probe dialog",
+      "dialog": "a11y.dialog",
+      "dialogCanonicalRole": "dialog",
+      "dialogNamePrefix": "Probe dialog"
+    },
+    "captureMethods": {
+      "chrome": {
+        "method": "chromium-cdp-accessibility-tree",
+        "platformQuery": "chrome-accessibility-tree",
+        "activationKind": "cdp-keyboard-enter",
+        "nativeRoles": {
+          "a11y.button": ["button", ""],
+          "a11y.checkbox": ["checkbox", ""],
+          "a11y.slider": ["slider", ""],
+          "a11y.textfield": ["textbox", ""],
+          "a11y.tree": ["tree", ""],
+          "a11y.grid": ["grid", ""],
+          "a11y.scroll": ["region", ""],
+          "a11y.status": ["status", ""],
+          "a11y.alert": ["alert", ""],
+          "a11y.image": ["image", ""],
+          "a11y.separator": ["separator", ""],
+          "a11y.dialog": ["dialog", ""]
+        }
+      },
+      "safari": {
+        "method": "macos-axuiElement-webarea",
+        "platformQuery": "macos-ax-api",
+        "activationKind": "macos-axuiElement-perform-action",
+        "nativeRoles": {
+          "a11y.button": ["AXButton", ""],
+          "a11y.checkbox": ["AXCheckBox", ""],
+          "a11y.slider": ["AXSlider", ""],
+          "a11y.textfield": ["AXTextField", ""],
+          "a11y.tree": ["AXOutline", ""],
+          "a11y.grid": ["AXTable", ""],
+          "a11y.scroll": ["AXGroup", "AXLandmarkRegion"],
+          "a11y.status": ["AXGroup", "AXApplicationStatus"],
+          "a11y.alert": ["AXGroup", "AXApplicationAlert"],
+          "a11y.image": ["AXImage", ""],
+          "a11y.separator": ["AXSplitter", ""],
+          "a11y.dialog": ["AXGroup", "AXApplicationDialog"]
+        },
+        "nativeActionRequirements": {
+          "a11y.button": ["AXPress"],
+          "a11y.checkbox": ["AXPress"],
+          "a11y.slider": ["AXIncrement", "AXDecrement"]
+        }
+      }
+    },
+    "expected": {
+      "a11y.button": {"canonicalRole": "button", "name": "Open probe dialog"},
+      "a11y.checkbox": {"canonicalRole": "checkbox", "name": "Enable feature", "state": {"checked": true}},
+      "a11y.slider": {"canonicalRole": "slider", "name": "Coverage", "numericRange": {"min": 0, "max": 1}},
+      "a11y.textfield": {"canonicalRole": "text_field", "name": "Probe text", "value": "mobile-service-probe", "state": {"editable": true}},
+      "a11y.tree": {"canonicalRole": "tree", "name": ""},
+      "a11y.grid": {"canonicalRole": "grid", "name": "Responsive grid"},
+      "a11y.scroll": {"canonicalRole": "scroll_view", "name": "Probe scroll area"},
+      "a11y.status": {"canonicalRole": "status", "namePrefix": "Actions: ", "state": {"live": "polite"}},
+      "a11y.alert": {"canonicalRole": "alert", "name": "Probe alert", "state": {"live": "assertive"}},
+      "a11y.image": {"canonicalRole": "image", "name": "MoonBit logo"},
+      "a11y.separator": {"canonicalRole": "separator", "name": ""},
+      "a11y.dialog": {"canonicalRole": "dialog", "namePrefix": "Probe dialog", "state": {"modal": true}}
+    }
+  },
   "evidence": {
     "artifactRoot": "artifacts/accessibility",
     "manifestSchema": {

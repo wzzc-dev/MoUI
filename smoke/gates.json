@@ -429,8 +429,42 @@
       ],
       "artifacts": [
         "artifacts/accessibility/web/manifest.json",
+        "artifacts/accessibility/web/chrome-ax.json",
         "artifacts/accessibility/web/http-server.log",
         "artifacts/accessibility/web/chrome.log"
+      ]
+    },
+    {
+      "id": "accessibility.web-safari-ax-probe",
+      "tier": "nightly",
+      "kind": "native-accessibility-client-evidence",
+      "host": "matching-host",
+      "purpose": "Run the Showcase Accessibility Probe through Safari's real macOS AXWebArea, activate the canonical dialog button through AXPress, and record exact-generation runtime receipts.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "scripts/web-safari-accessibility-probe.sh"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "nightly-web"
+      },
+      "docs": [
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/web/safari-manifest.json",
+        "artifacts/accessibility/web/safari-ax.json",
+        "artifacts/accessibility/web/safari-driver.log",
+        "artifacts/accessibility/web/safari-http-server.log"
       ]
     },
     {

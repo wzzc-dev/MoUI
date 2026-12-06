@@ -6,7 +6,7 @@ device; when unavailable, the runtime reports the failure and falls back to Canv
 not accepted as WebGPU evidence. There is no JS-target fallback branch. Browser Canvas measurement
 and WebGPU glyph drawing share the CSS `system-ui` font stack from `FontSpec`; app fonts surface
 through browser APIs, but remote loading is not in the backend contract.
-`checks/web-browser-support.json` records separate family evidence: Chrome-only CI, matching-host Edge/Safari, blocked Firefox.
+`checks/web-browser-support.json` records separate family evidence: Chrome-only CI, matching-host Edge/Safari runtime presentation, and blocked Firefox; its `accessibilityTree` section separately records L2 AX-tree evidence for Chrome CDP and Safari macOS `AXWebArea`, while Edge remains unverified without an Edge-specific snapshot, Firefox remains blocked on `No WebGPU adapter available.`, and neither result is a screen-reader L3 claim.
 WebGPU entrypoints may opt into `webgpu.textSelection.enabled` when a canvas
 page needs browser-native selection/copy for drawn static text. That creates a
 transparent DOM text layer from each presented frame's `DrawText` bounds while
