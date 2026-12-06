@@ -143,7 +143,7 @@ The full profile runs the daily maintenance baseline plus
 to report registered large-file hotspots in addon/tool workspaces without
 expanding the daily gate.
 
-The generated-interface step snapshots every tracked `pkg.generated.mbti`, runs
+The generated-interface step snapshots tracked `pkg.generated.mbti` files, runs
 one workspace-wide `moon info`, and fails only when generation creates new
 differences. This keeps the check useful in a dirty working tree while a clean
 CI checkout still rejects uncommitted public-interface drift.
@@ -156,7 +156,7 @@ Agent wire shape. L2 queries and operates the real platform tree through AX,
 UIA, AT-SPI, Chrome CDP, or Safari `AXWebArea`; L3 records matching
 screen-reader navigation and spoken output, which an L2 client cannot substitute.
 
-Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; Narrator/NVDA L3 remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
+Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; a separate NVDA L3 run (11/11 navigable speech plus structural separator at `cbb0d1ca594`) passes `node scripts/validate-windows-screenreader-evidence.mjs --require-passed --check-artifacts`; Narrator remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3 on Linux, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:
