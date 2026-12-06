@@ -16,6 +16,14 @@ extern "C" fn macos_notification_cancel(identifier : Bytes) -> Int32 = "moui_mac
 extern "C" fn macos_permission_request(kind : Bytes) -> Int32 = "moui_macos_permission_request"
 
 ///|
+#borrow(title, text, url)
+extern "C" fn macos_share_open(
+  title : Bytes,
+  text : Bytes,
+  url : Bytes,
+) -> Int32 = "moui_macos_share_open"
+
+///|
 /// macOS `PlatformChannel` dispatch for the platform services that have a
 /// native implementation. Other operations stay explicitly unavailable.
 pub fn dispatch_macos_platform_channel(
@@ -130,6 +138,33 @@ pub fn dispatch_macos_platform_channel(
             "macOS permission requests require an app bundle; use `moui run macos` or `moui package macos`",
           )
         _ => Ok("restricted")
+      }
+    }
+    "share.open" => {
+      let request = match
+        @window_services.decode_share_request_payload(request.payload) {
+        Ok(request) => request
+        Err(message) => return Error(message)
+      }
+      let url = match request.url {
+        Some(value) => @utf8.encode(value[:], bom=false)
+        None => @utf8.encode(""[:], bom=false)
+      }
+      match
+        macos_share_open(
+          @utf8.encode(request.title[:], bom=false),
+          @utf8.encode(request.text[:], bom=false),
+          url,
+        ) {
+        1 => Ok("")
+        -3 =>
+          Error("macOS share.open url must be an absolute URL with a scheme")
+        -4 => Error("macOS share.open has no non-empty share item")
+        -2 =>
+          Unavailable(
+            "macOS share UI requires a key or main window with a visible content view on the AppKit main thread",
+          )
+        _ => Error("macOS share UI could not be presented")
       }
     }
     "tray.set" => {

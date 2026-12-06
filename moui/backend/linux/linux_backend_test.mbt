@@ -740,3 +740,44 @@ test "linux global shortcut channel accepts valid payloads or reports unavailabl
     Error(message) => fail("valid Linux shortcut id was rejected: " + message)
   }
 }
+
+///|
+test "linux share channel fails closed on malformed payloads" {
+  let cases = [
+    "{", "[]", "{\"title\":\"MoUI\"}", "{\"title\":42,\"text\":\"Hello\"}", "{\"title\":\"MoUI\",\"text\":null}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":42}", "{\"title\":\"\",\"text\":\" \",\"url\":null}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a share payload error: " + payload)
+    }
+  }
+}
+
+///|
+test "linux share channel reports the missing portal interface explicitly" {
+  let cases = [
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":null}", "{\"title\":\"MoUI\",\"text\":\"\",\"url\":\"https://example.test/path\"}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\"}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Unavailable(message) =>
+        assert_true(
+          message.contains("no standard org.freedesktop.portal.Share"),
+        )
+      _ => fail("expected Linux share to be explicitly unavailable")
+    }
+  }
+}

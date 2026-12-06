@@ -43,6 +43,7 @@ options(
     "windows_global_shortcuts.cpp",
     "windows_autostart.cpp",
     "windows_associations.cpp",
+    "windows_share.cpp",
     "windows_single_instance.cpp",
   ],
   targets: { },

@@ -71,9 +71,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::ProtocolHandler,
       reason="HKCU\\Software\\Classes\\<scheme> URL-protocol registration is wired through association.protocol.register/association.protocol.unregister with URL Protocol, shell\\open\\command, and read-back verification. It registers an available handler without claiming to force the system default; matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Share,
-      reason="No share backend yet; P2 owns the Windows share adapter.",
+      reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and WinRT single-threaded initialization; matching-host L3 observing the real Windows share UI remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Print,

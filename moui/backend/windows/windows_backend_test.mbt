@@ -144,6 +144,45 @@ test "windows platform channel fails closed without AUMID or with bad payloads" 
 }
 
 ///|
+test "windows share channel fails closed on malformed payloads" {
+  let cases = [
+    "{", "[]", "{\"title\":\"MoUI\"}", "{\"title\":42,\"text\":\"Hello\"}", "{\"title\":\"MoUI\",\"text\":null}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":42}", "{\"title\":\"\",\"text\":\" \",\"url\":null}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @windows.dispatch_windows_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a share payload error: " + payload)
+    }
+  }
+}
+
+///|
+test "windows share channel accepts valid payloads or reports unavailable" {
+  let cases = [
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":null}", "{\"title\":\"MoUI\",\"text\":\"\",\"url\":\"https://example.test/path\"}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\"}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @windows.dispatch_windows_platform_channel(request) {
+      Ok(_) => ()
+      Unavailable(message) => assert_true(!message.contains("not implemented"))
+      Error(message) => fail("valid share payload was rejected: " + message)
+    }
+  }
+}
+
+///|
 test "windows tray channel fails closed on malformed payloads" {
   let cases = [
     ("tray.set", "{"),

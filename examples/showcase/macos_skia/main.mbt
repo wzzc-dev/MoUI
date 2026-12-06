@@ -3,6 +3,7 @@ fn main {
   // P2b matching-host probe. Default showcase behavior is unchanged unless the
   // probe env flag is set; the route log is the L3 observation surface.
   let single_instance_probe = @showcase.env_flag("MOUI_SINGLE_INSTANCE_PROBE")
+  let share_probe = @showcase.env_flag("MOUI_SHARE_PROBE")
   let routes = @services.RouteSource::new()
   if single_instance_probe {
     let subscription = routes.subscription(
@@ -15,11 +16,12 @@ fn main {
     )
     ignore(subscription.runtime_sources()[0].start(_ => ()))
   }
+  let environment = @macos_backend.app_environment(
+    routes=if single_instance_probe { Some(routes) } else { None },
+  )
   let runtime = @showcase.runtime(
     host_summary=@macos_backend.macos_capability_summary(),
-    environment=@macos_backend.app_environment(
-      routes=if single_instance_probe { Some(routes) } else { None },
-    ),
+    environment~,
     initial_section_code=if @showcase.env_flag("MOUI_ACCESSIBILITY_PROBE") {
       2
     } else {
@@ -75,6 +77,62 @@ fn main {
           @services.SingleInstanceOptions::disabled()
         },
         on_ready=Some(() => {
+          if share_probe {
+            // `on_ready` runs before AppKit orders the first window front and
+            // makes it key. Wait for the first delayed timer tick so the share
+            // probe observes a visible main window instead of racing startup.
+            let timer = @macos_backend.macos_timer_source()
+            let subscription = timer.subscription(
+              interval_ms=400.0,
+              key="p2c-share-probe",
+              label="P2c share probe",
+              map=_ => (),
+            )
+            let ticks = Ref(0)
+            let cancel : Ref[(() -> Unit)?] = Ref(None)
+            let request_share = () => {
+              println("MOUI_P2C_SHARE_REQUEST")
+              let task = environment
+                .services()
+                .platform()
+                .sharing()
+                .share(
+                  @services.ShareRequest::new(
+                    title="MoUI P2c Share Probe",
+                    text="Native macOS share picker L3",
+                    url=Some("https://example.test/moui-p2c"),
+                  ),
+                )
+              ignore(
+                task.start(result => {
+                  match result {
+                    Success(_) => println("MOUI_P2C_SHARE_OK")
+                    Failure(error) =>
+                      println(
+                        "MOUI_P2C_SHARE_FAILURE " +
+                        error.code +
+                        ": " +
+                        error.message,
+                      )
+                    Cancelled => println("MOUI_P2C_SHARE_CANCELLED")
+                  }
+                }),
+              )
+            }
+            let handle = subscription.runtime_sources()[0].start(_ => {
+              ticks.val = ticks.val + 1
+              // The timer source fires once immediately; the second tick is
+              // the delayed observation point after window presentation.
+              if ticks.val == 2 {
+                match cancel.val {
+                  Some(stop) => stop()
+                  None => ()
+                }
+                request_share()
+              }
+            })
+            cancel.val = handle
+          }
           if @showcase.env_flag("MOUI_ACCESSIBILITY_PROBE") {
             @macos_backend.application_menu_on_ready(
               @showcase.accessibility_probe_menus(),
