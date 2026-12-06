@@ -131,6 +131,7 @@ fn platform_permission_result(
 fn HostServicesAdapter::app_platform_services(
   self : HostServicesAdapter,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
+  notification_events~ : @app_services.NotificationEventSource? = None,
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
 ) -> @app_services.PlatformServices {
@@ -248,6 +249,7 @@ fn HostServicesAdapter::app_platform_services(
       },
     ),
     lifecycle~,
+    notification_events~,
     window_drag=self.window_drag.unwrap_or(
       @app_services.WindowDragRegionSource::new(),
     ),
@@ -547,6 +549,7 @@ fn HostServicesAdapter::app_menu_services(
 fn HostServicesAdapter::as_app_services(
   self : HostServicesAdapter,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
+  notification_events~ : @app_services.NotificationEventSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
@@ -624,6 +627,7 @@ fn HostServicesAdapter::as_app_services(
     menus=self.app_menu_services(),
     platform=self.app_platform_services(
       lifecycle~,
+      notification_events~,
       desktop_capabilities~,
       identity~,
     ),
@@ -637,6 +641,7 @@ fn HostServicesAdapter::app_environment(
   timer~ : @app_services.TimerSource? = None,
   routes~ : @app_services.RouteSource? = None,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
+  notification_events~ : @app_services.NotificationEventSource? = None,
   clock~ : (() -> Double)? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -645,6 +650,7 @@ fn HostServicesAdapter::app_environment(
   @app_services.AppEnvironment::new(
     services=self.as_app_services(
       lifecycle~,
+      notification_events~,
       remote_image~,
       desktop_capabilities~,
       identity~,
@@ -662,6 +668,7 @@ pub fn app_services(
   bridge~ : @backend_host.HostServiceBridge,
   async_queue~ : ServiceAsyncQueue? = None,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
+  notification_events~ : @app_services.NotificationEventSource? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -669,6 +676,7 @@ pub fn app_services(
 ) -> @app_services.AppServices {
   HostServicesAdapter::new(bridge~, async_queue~, window_drag~).as_app_services(
     lifecycle~,
+    notification_events~,
     remote_image~,
     desktop_capabilities~,
     identity~,
@@ -683,6 +691,7 @@ pub fn app_environment(
   timer~ : @app_services.TimerSource? = None,
   routes~ : @app_services.RouteSource? = None,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
+  notification_events~ : @app_services.NotificationEventSource? = None,
   clock~ : (() -> Double)? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
@@ -693,6 +702,7 @@ pub fn app_environment(
     timer~,
     routes~,
     lifecycle~,
+    notification_events~,
     clock~,
     remote_image~,
     desktop_capabilities~,

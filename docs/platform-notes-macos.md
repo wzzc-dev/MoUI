@@ -220,7 +220,12 @@ macOS notification delivery uses `UNUserNotificationCenter` (not the deprecated
 `notification.send`, `notification.cancel`, and
 `permission.request(Notifications)`; other permission kinds stay `restricted`.
 The delegate presents banners, list entries, and sound while the app is
-foreground.
+foreground, and forwards `didReceiveNotificationResponse` as
+`NotificationEvent`: default click becomes `Opened`, `moui.action.<id>` becomes
+`Action` with the stripped action id, and dismiss becomes `Dismissed`.
+`app_environment` installs the shared `NotificationEventSource`; categories are
+registered per action set, and authorization stays lazy (first send or
+`permission.request`, never startup).
 
 Notification identity is bundle-based:
 

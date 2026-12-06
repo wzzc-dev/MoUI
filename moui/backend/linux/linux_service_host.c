@@ -8,6 +8,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <glib.h>
+#include <gio/gio.h>
 #include <moonbit.h>
 
 static char *capture_command(const char *command);
@@ -1023,6 +1025,381 @@ int32_t moui_linux_clipboard_write_image(moonbit_bytes_t mime,
   return 1;
 }
 
+typedef void (*moui_linux_notification_event_trampoline_t)(
+    void *closure, moonbit_bytes_t notification_id, int32_t kind,
+    moonbit_bytes_t action_id);
+
+typedef struct MouiLinuxNotificationEvent {
+  gchar *notification_id;
+  int32_t kind;
+  gchar *action_id;
+} MouiLinuxNotificationEvent;
+
+static GDBusConnection *g_moui_notification_connection = NULL;
+static guint g_moui_notification_action_subscription = 0;
+static guint g_moui_notification_closed_subscription = 0;
+static GHashTable *g_moui_notification_server_ids = NULL;
+static GHashTable *g_moui_notification_app_ids = NULL;
+static moui_linux_notification_event_trampoline_t
+    g_moui_notification_event_trampoline = NULL;
+static void *g_moui_notification_event_closure = NULL;
+
+static void moui_linux_notification_ensure_maps(void) {
+  if (g_moui_notification_server_ids == NULL) {
+    g_moui_notification_server_ids = g_hash_table_new_full(
+        g_direct_hash, g_direct_equal, NULL, g_free);
+  }
+  if (g_moui_notification_app_ids == NULL) {
+    g_moui_notification_app_ids = g_hash_table_new_full(
+        g_str_hash, g_str_equal, g_free, NULL);
+  }
+}
+
+static GDBusConnection *moui_linux_notification_connection(void) {
+  if (g_moui_notification_connection != NULL) {
+    return g_moui_notification_connection;
+  }
+  GError *error = NULL;
+  g_moui_notification_connection =
+      g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+  if (error != NULL) {
+    g_error_free(error);
+  }
+  return g_moui_notification_connection;
+}
+
+static gboolean moui_linux_notification_fire(gpointer data) {
+  MouiLinuxNotificationEvent *event = (MouiLinuxNotificationEvent *)data;
+  if (event == NULL) {
+    return G_SOURCE_REMOVE;
+  }
+  if (g_moui_notification_event_trampoline != NULL &&
+      g_moui_notification_event_closure != NULL) {
+    size_t id_len = strlen(event->notification_id);
+    moonbit_bytes_t id_bytes =
+        moonbit_make_bytes((int32_t)id_len, 0);
+    if (id_len > 0) {
+      memcpy(id_bytes, event->notification_id, id_len);
+    }
+    size_t action_len = event->action_id != NULL ? strlen(event->action_id) : 0;
+    moonbit_bytes_t action_bytes =
+        moonbit_make_bytes((int32_t)action_len, 0);
+    if (action_len > 0) {
+      memcpy(action_bytes, event->action_id, action_len);
+    }
+    g_moui_notification_event_trampoline(
+        g_moui_notification_event_closure, id_bytes, event->kind, action_bytes);
+    moonbit_decref(id_bytes);
+    moonbit_decref(action_bytes);
+  }
+  g_free(event->notification_id);
+  g_free(event->action_id);
+  g_free(event);
+  return G_SOURCE_REMOVE;
+}
+
+static void moui_linux_notification_queue_event(const gchar *notification_id,
+                                                 int32_t kind,
+                                                 const gchar *action_id) {
+  if (g_moui_notification_event_trampoline == NULL ||
+      g_moui_notification_event_closure == NULL || notification_id == NULL ||
+      notification_id[0] == '\0') {
+    return;
+  }
+  MouiLinuxNotificationEvent *event =
+      g_new0(MouiLinuxNotificationEvent, 1);
+  event->notification_id = g_strdup(notification_id);
+  event->kind = kind;
+  event->action_id = action_id != NULL ? g_strdup(action_id) : NULL;
+  g_idle_add(moui_linux_notification_fire, event);
+}
+
+static void moui_linux_notification_on_action(
+    GDBusConnection *connection, const gchar *sender, const gchar *object_path,
+    const gchar *interface_name, const gchar *signal_name, GVariant *parameters,
+    gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)signal_name;
+  (void)user_data;
+  guint32 server_id = 0;
+  const gchar *action_id = "";
+  g_variant_get(parameters, "(u&s)", &server_id, &action_id);
+  moui_linux_notification_ensure_maps();
+  const gchar *notification_id = (const gchar *)g_hash_table_lookup(
+      g_moui_notification_server_ids, GUINT_TO_POINTER(server_id));
+  if (notification_id == NULL) {
+    return;
+  }
+  if (g_strcmp0(action_id, "default") == 0) {
+    moui_linux_notification_queue_event(notification_id, 0, NULL);
+  } else {
+    moui_linux_notification_queue_event(notification_id, 1, action_id);
+  }
+}
+
+static void moui_linux_notification_on_closed(
+    GDBusConnection *connection, const gchar *sender, const gchar *object_path,
+    const gchar *interface_name, const gchar *signal_name, GVariant *parameters,
+    gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)signal_name;
+  (void)user_data;
+  guint32 server_id = 0;
+  guint32 reason = 0;
+  g_variant_get(parameters, "(uu)", &server_id, &reason);
+  (void)reason;
+  moui_linux_notification_ensure_maps();
+  const gchar *notification_id = (const gchar *)g_hash_table_lookup(
+      g_moui_notification_server_ids, GUINT_TO_POINTER(server_id));
+  if (notification_id == NULL) {
+    return;
+  }
+  gchar *copy = g_strdup(notification_id);
+  g_hash_table_remove(g_moui_notification_server_ids,
+                      GUINT_TO_POINTER(server_id));
+  g_hash_table_remove(g_moui_notification_app_ids, copy);
+  moui_linux_notification_queue_event(copy, 2, NULL);
+  g_free(copy);
+}
+
+static gboolean moui_linux_notification_subscribe(void) {
+  GDBusConnection *connection = moui_linux_notification_connection();
+  if (connection == NULL) {
+    return FALSE;
+  }
+  if (g_moui_notification_action_subscription == 0) {
+    g_moui_notification_action_subscription =
+        g_dbus_connection_signal_subscribe(
+            connection, "org.freedesktop.Notifications",
+            "org.freedesktop.Notifications", "ActionInvoked",
+            "/org/freedesktop/Notifications", NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+            moui_linux_notification_on_action, NULL, NULL);
+  }
+  if (g_moui_notification_closed_subscription == 0) {
+    g_moui_notification_closed_subscription =
+        g_dbus_connection_signal_subscribe(
+            connection, "org.freedesktop.Notifications",
+            "org.freedesktop.Notifications", "NotificationClosed",
+            "/org/freedesktop/Notifications", NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+            moui_linux_notification_on_closed, NULL, NULL);
+  }
+  return g_moui_notification_action_subscription != 0 &&
+         g_moui_notification_closed_subscription != 0;
+}
+
+static GVariant *moui_linux_notification_actions(const gchar *actions_text) {
+  GVariantBuilder builder;
+  g_variant_builder_init(&builder, G_VARIANT_TYPE("as"));
+  GVariant *parsed = NULL;
+  if (actions_text != NULL && actions_text[0] != '\0') {
+    parsed = g_variant_parse(G_VARIANT_TYPE("as"), actions_text, NULL, NULL,
+                             NULL);
+  }
+  if (parsed != NULL) {
+    g_variant_ref_sink(parsed);
+  }
+  gboolean has_default = FALSE;
+  gsize count = parsed != NULL ? g_variant_n_children(parsed) : 0;
+  for (gsize index = 0; index + 1 < count; index += 2) {
+    const gchar *action_id = NULL;
+    g_variant_get_child(parsed, index, "&s", &action_id);
+    if (g_strcmp0(action_id, "default") == 0) {
+      has_default = TRUE;
+      break;
+    }
+  }
+  if (!has_default) {
+    g_variant_builder_add(&builder, "s", "default");
+    g_variant_builder_add(&builder, "s", "");
+  }
+  for (gsize index = 0; index + 1 < count; index += 2) {
+    const gchar *action_id = NULL;
+    const gchar *label = NULL;
+    g_variant_get_child(parsed, index, "&s", &action_id);
+    g_variant_get_child(parsed, index + 1, "&s", &label);
+    if (action_id == NULL || action_id[0] == '\0' || label == NULL ||
+        label[0] == '\0') {
+      continue;
+    }
+    g_variant_builder_add(&builder, "s", action_id);
+    g_variant_builder_add(&builder, "s", label);
+  }
+  if (parsed != NULL) {
+    g_variant_unref(parsed);
+  }
+  return g_variant_builder_end(&builder);
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_send(moonbit_bytes_t identifier,
+                                     moonbit_bytes_t title,
+                                     moonbit_bytes_t body,
+                                     moonbit_bytes_t actions,
+                                     moonbit_bytes_t app_name,
+                                     moonbit_bytes_t desktop_id) {
+  GDBusConnection *connection = moui_linux_notification_connection();
+  if (connection == NULL) {
+    return -1;
+  }
+  gchar *notification_id = copy_bytes(
+      (const uint8_t *)identifier, (int32_t)Moonbit_array_length(identifier),
+      "");
+  if (notification_id == NULL || notification_id[0] == '\0') {
+    g_free(notification_id);
+    return 0;
+  }
+  gchar *notification_title = copy_bytes(
+      (const uint8_t *)title, (int32_t)Moonbit_array_length(title), "");
+  gchar *notification_body = copy_bytes(
+      (const uint8_t *)body, (int32_t)Moonbit_array_length(body), "");
+  gchar *actions_text = copy_bytes(
+      (const uint8_t *)actions, (int32_t)Moonbit_array_length(actions), "[]");
+  gchar *application_name = copy_bytes(
+      (const uint8_t *)app_name, (int32_t)Moonbit_array_length(app_name),
+      "MoUI");
+  if (application_name == NULL || application_name[0] == '\0') {
+    g_free(application_name);
+    application_name = g_strdup("MoUI");
+  }
+  gchar *desktop_entry = copy_bytes(
+      (const uint8_t *)desktop_id, (int32_t)Moonbit_array_length(desktop_id),
+      "");
+
+  moui_linux_notification_ensure_maps();
+  guint32 replaces_id = 0;
+  gpointer prior = g_hash_table_lookup(g_moui_notification_app_ids,
+                                       notification_id);
+  if (prior != NULL) {
+    replaces_id = GPOINTER_TO_UINT(prior);
+  }
+
+  GVariantBuilder hints;
+  g_variant_builder_init(&hints, G_VARIANT_TYPE("a{sv}"));
+  if (desktop_entry != NULL && desktop_entry[0] != '\0') {
+    g_variant_builder_add(&hints, "{sv}", "desktop-entry",
+                          g_variant_new_string(desktop_entry));
+  }
+
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection, "org.freedesktop.Notifications",
+      "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+      "Notify",
+      g_variant_new("(susss@as@a{sv}i)", application_name, replaces_id, "",
+                    notification_title, notification_body,
+                    moui_linux_notification_actions(actions_text),
+                    g_variant_builder_end(&hints), -1),
+      G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL, &error);
+  if (reply == NULL) {
+    gint result = -1;
+    if (error != NULL &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_DISCONNECTED) &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED)) {
+      result = 0;
+    }
+    if (error != NULL) {
+      g_error_free(error);
+    }
+    g_free(notification_id);
+    g_free(notification_title);
+    g_free(notification_body);
+    g_free(actions_text);
+    g_free(application_name);
+    g_free(desktop_entry);
+    return result;
+  }
+  guint32 server_id = 0;
+  g_variant_get(reply, "(u)", &server_id);
+  g_variant_unref(reply);
+  if (prior != NULL) {
+    g_hash_table_remove(g_moui_notification_server_ids,
+                        GUINT_TO_POINTER(replaces_id));
+  }
+  g_hash_table_replace(g_moui_notification_app_ids, g_strdup(notification_id),
+                       GUINT_TO_POINTER(server_id));
+  g_hash_table_replace(g_moui_notification_server_ids,
+                       GUINT_TO_POINTER(server_id),
+                       g_strdup(notification_id));
+  g_free(notification_id);
+  g_free(notification_title);
+  g_free(notification_body);
+  g_free(actions_text);
+  g_free(application_name);
+  g_free(desktop_entry);
+  return 1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_cancel(moonbit_bytes_t identifier) {
+  GDBusConnection *connection = moui_linux_notification_connection();
+  if (connection == NULL) {
+    return -1;
+  }
+  gchar *notification_id = copy_bytes(
+      (const uint8_t *)identifier, (int32_t)Moonbit_array_length(identifier),
+      "");
+  if (notification_id == NULL || notification_id[0] == '\0') {
+    g_free(notification_id);
+    return 0;
+  }
+  moui_linux_notification_ensure_maps();
+  gpointer value = g_hash_table_lookup(g_moui_notification_app_ids,
+                                       notification_id);
+  if (value == NULL) {
+    g_free(notification_id);
+    return 1;
+  }
+  guint32 server_id = GPOINTER_TO_UINT(value);
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection, "org.freedesktop.Notifications",
+      "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+      "CloseNotification", g_variant_new("(u)", server_id), NULL,
+      G_DBUS_CALL_FLAGS_NONE, 5000, NULL, &error);
+  if (reply == NULL) {
+    gint result = -1;
+    if (error != NULL &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_DISCONNECTED) &&
+        !g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED)) {
+      result = 0;
+    }
+    if (error != NULL) {
+      g_error_free(error);
+    }
+    g_free(notification_id);
+    return result;
+  }
+  g_variant_unref(reply);
+  g_hash_table_remove(g_moui_notification_app_ids, notification_id);
+  g_hash_table_remove(g_moui_notification_server_ids,
+                      GUINT_TO_POINTER(server_id));
+  g_free(notification_id);
+  return 1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_events_install(
+    moui_linux_notification_event_trampoline_t trampoline, void *closure) {
+  if (trampoline == NULL || closure == NULL) {
+    return -1;
+  }
+  if (g_moui_notification_event_closure != NULL) {
+    moonbit_decref(g_moui_notification_event_closure);
+  }
+  g_moui_notification_event_trampoline = trampoline;
+  g_moui_notification_event_closure = closure;
+  moonbit_incref(closure);
+  return moui_linux_notification_subscribe() ? 1 : -1;
+}
+
 #else
 
 #include <stdint.h>
@@ -1102,6 +1479,40 @@ int32_t moui_linux_clipboard_write_image(moonbit_bytes_t mime,
   (void)mime;
   (void)data;
   return 0;
+}
+
+typedef void (*moui_linux_notification_event_trampoline_t)(
+    void *closure, moonbit_bytes_t notification_id, int32_t kind,
+    moonbit_bytes_t action_id);
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_send(moonbit_bytes_t identifier,
+                                     moonbit_bytes_t title,
+                                     moonbit_bytes_t body,
+                                     moonbit_bytes_t actions,
+                                     moonbit_bytes_t app_name,
+                                     moonbit_bytes_t desktop_id) {
+  (void)identifier;
+  (void)title;
+  (void)body;
+  (void)actions;
+  (void)app_name;
+  (void)desktop_id;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_cancel(moonbit_bytes_t identifier) {
+  (void)identifier;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_notification_events_install(
+    moui_linux_notification_event_trampoline_t trampoline, void *closure) {
+  (void)trampoline;
+  (void)closure;
+  return -1;
 }
 
 #endif

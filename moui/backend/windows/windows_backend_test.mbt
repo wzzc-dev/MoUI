@@ -75,12 +75,71 @@ test "windows service bridge reports unregistered platform channels unavailable"
         ),
       ),
     ) {
-    Unavailable(message) =>
+    PlatformChannel(Unavailable(message)) =>
       inspect(
         message,
         content="platform channel is unavailable: windows.missing",
       )
     _ => fail("expected unavailable Windows platform channel")
+  }
+}
+
+///|
+test "windows platform channel fails closed without AUMID or with bad payloads" {
+  let no_aumid = @windows.dispatch_windows_platform_channel(
+    @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="notification.send",
+      payload="{\"id\":\"build\",\"title\":\"Build\",\"body\":\"Done\"}",
+    ),
+  )
+  match no_aumid {
+    Unavailable(message) => assert_true(message.contains("AUMID"))
+    _ => fail("expected unavailable without an AUMID")
+  }
+  let bad_json = @windows.dispatch_windows_platform_channel(
+    @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="notification.send",
+      payload="{",
+    ),
+  )
+  match bad_json {
+    Error(message) => assert_true(message.contains("not valid JSON"))
+    _ => fail("expected an invalid-payload error")
+  }
+  let actions = @windows.dispatch_windows_platform_channel(
+    @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="notification.send",
+      payload="{\"id\":\"build\",\"title\":\"Build\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"}]}",
+    ),
+  )
+  match actions {
+    Unavailable(message) => assert_true(message.contains("action buttons"))
+    _ => fail("expected action buttons to be unavailable")
+  }
+  let bad_cancel = @windows.dispatch_windows_platform_channel(
+    @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="notification.cancel",
+      payload="\"\"",
+    ),
+  )
+  match bad_cancel {
+    Error(message) => assert_true(message.contains("non-empty string"))
+    _ => fail("expected an invalid-cancel error")
+  }
+  let cancel_without_aumid = @windows.dispatch_windows_platform_channel(
+    @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="notification.cancel",
+      payload="\"build\"",
+    ),
+  )
+  match cancel_without_aumid {
+    Unavailable(message) => assert_true(message.contains("AUMID"))
+    _ => fail("expected unavailable cancel without an AUMID")
   }
 }
 

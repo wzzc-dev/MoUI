@@ -61,6 +61,20 @@ macOS hosts running the app inside a VM/SPICE guest should align the guest's
 feel, since the host client translates trackpad gestures into wheel button
 events before the guest sees them.
 
+## Notifications
+
+`notification.send` and `notification.cancel` call
+`org.freedesktop.Notifications` over the session GDBus connection
+(`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app
+name and desktop-entry hint come from `AppIdentity`; no session bus or missing
+notification service returns `Unavailable`, and malformed payloads fail closed.
+`ActionInvoked` maps `default` to `Opened` and other ids to `Action`;
+`NotificationClosed` maps to `Dismissed`, and both are queued through
+`g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus
+callbacks never block the runtime. Linux has no notification permission prompt;
+the matrix stays `degraded` until matching-host L3 evidence covers send/click/
+action.
+
 ## Runtime Requirements
 
 Linux runtime requirements are intentionally native:

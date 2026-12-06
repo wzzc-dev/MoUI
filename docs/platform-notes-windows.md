@@ -1,47 +1,40 @@
 # Windows Platform Notes
 
-Windows native examples use the MSVC toolchain with Visual Studio C++
-build tools and vcpkg `zlib:x64-windows`. The Skia C++ stub (`moui_skia/native`)
-is no longer compiled by the `mbt`-driven `native-stub` path: it ships as a
-prebuilt archive in MoUI's own `skia-stub-<skia-tag>` release (published by
-`.github/workflows/moui-skia-stub-release.yml`) and is resolved by the
-`moui_skia` prebuild (`build.mbtx`). The CLI's MSVC `/std:c11` injection therefore
-never meets a Skia `/std:c++20`, so the D8016 clash is gone and Skia builds no
-longer require `MOON_CC=clang-cl.exe`; a regular MSVC `cl.exe`/`lib.exe`
-environment is enough. The C++-only stub compile now runs inside the prebuild
-(the `MOUI_SKIA_DISABLE_PREBUILD_SKIA=1` escape hatch included), where the
-prebuild owns the compiler command line and passes `/std:c++20` explicitly;
-`clang-cl.exe` remains a valid override via `MOUI_SKIA_STUB_CC`. Under the hatch
-that stub is compiled plain (no Skia defines), so the executable reports Skia
-unavailable: keep the hatch for build/link gates only. Real-Skia builds must not
-set it; export the fetched `MOUI_SKIA_SKIA_INCLUDE` / `MOUI_SKIA_SKIA_LIB_DIR` /
-`MOUI_SKIA_LINK_MODE` variables (or use `MOUI_SKIA_STUB_LIB`) and let the
-prebuild supply the Skia flags, rather than hand-editing `native/moon.pkg`. The
-Skia
-entrypoints are the recommended native mainline. WGPU diagnostic entrypoints still use `wgpu_mbt` dynamic
-mode with the official `wgpu-windows-x86_64-msvc-release.zip` release. The
-`wgpu_mbt` C stubs include `<stdatomic.h>`, which on MSVC requires C11 mode:
-`scripts/windows/msvc_env.ps1` provides `/experimental:c11atomics /utf-8`
-through the shared `CL` environment, and the Windows build/package helpers
-add `/std:c11` for packages that import the WGPU provider. For a plain sourced
-shell, call `Enable-MsvcGlobalC11ModeForCOnlyStubs` before running WGPU
-entrypoints. `/std:c11` stays out of the shared `CL` default on purpose:
-only packages that import the WGPU provider need it.
-Windows native WebView support is auto-detected by the `moui_webview`
-prebuild from the `.tools/webview2/` cache directory (set up by
-`scripts/windows/setup_msvc_deps.ps1 -InstallWebView2`), matching how Linux
-auto-detects WebKitGTK via `pkg-config`. Fallback builds compile without the
-WebView2 SDK and report `HostWebViewCapabilities.available=false`; builds with
-the SDK use WebView2 controllers parented to the app HWND, sync
-`DrawFrame.platform_views`, forward controlled navigation and
-title/history/bridge events, and drain `WebViewController` tasks after renderer
-presentation. Override auto-detection by setting environment variables
-such as `MOUI_WINDOWS_ENABLE_WEBVIEW2=1`,
-`MOUI_WINDOWS_WEBVIEW2_INCLUDE=<webview2-sdk-include>`, and
-`MOUI_WINDOWS_WEBVIEW2_LINK_FLAGS=\"<WebView2Loader link flags>\"`, or by setting
-the explicit `MOUI_WINDOWS_WEBVIEW2_STUB_CC_FLAGS` /
-`MOUI_WINDOWS_WEBVIEW2_CC_LINK_FLAGS` pair. The prebuild adds
-`-DMOUI_WINDOWS_ENABLE_WEBVIEW2` when WebView2 flags are resolved.
+Windows native examples use MSVC with Visual Studio C++ build tools and vcpkg
+`zlib:x64-windows`. The Skia C++ stub is a prebuilt archive from MoUI's
+`skia-stub-<skia-tag>` release, resolved by the `moui_skia` prebuild, which
+owns `/std:c++20`; a regular `cl.exe`/`lib.exe` environment is enough, and
+`MOUI_SKIA_STUB_CC` can still select `clang-cl.exe`. The
+`MOUI_SKIA_DISABLE_PREBUILD_SKIA=1` hatch compiles a plain stub that reports
+Skia unavailable, so keep it for build/link gates only. Real-Skia builds export
+`MOUI_SKIA_SKIA_INCLUDE` / `MOUI_SKIA_SKIA_LIB_DIR` / `MOUI_SKIA_LINK_MODE` (or
+`MOUI_SKIA_STUB_LIB`) instead of hand-editing `native/moon.pkg`.
+
+WGPU diagnostic entrypoints use `wgpu_mbt` dynamic mode with the official
+`wgpu-windows-x86_64-msvc-release.zip`. Its C stubs include `<stdatomic.h>`, so
+`scripts/windows/msvc_env.ps1` provides `/experimental:c11atomics /utf-8` and
+helpers add `/std:c11` only for WGPU importers; plain shells call
+`Enable-MsvcGlobalC11ModeForCOnlyStubs` first.
+
+`moui_webview` auto-detects WebView2 from `.tools/webview2/` (set up by
+`scripts/windows/setup_msvc_deps.ps1 -InstallWebView2`); fallback builds report
+`HostWebViewCapabilities.available=false`, while SDK builds parent controllers
+to the app HWND, sync `DrawFrame.platform_views`, forward controlled
+navigation/title/history/bridge events, and drain tasks after presentation.
+Override with the `MOUI_WINDOWS_ENABLE_WEBVIEW2*` / `MOUI_WINDOWS_WEBVIEW2_*`
+variables; the prebuild adds `-DMOUI_WINDOWS_ENABLE_WEBVIEW2` when resolved.
+
+## Notifications
+
+`notification.send` and `notification.cancel` use WinRT
+`ToastNotificationManager` / `CreateToastNotifierWithId` through the platform
+channel. The composition root must inject a registered `AppIdentity.windows_aumid`;
+a missing or empty AUMID returns `Unavailable`, and an invalid/unregistered
+AUMID fails closed instead of claiming delivery. Toast action buttons are
+rejected for now. Default click and action activation are not claimed: the
+capability matrix reports notifications `degraded` with Windows click/action
+unsupported until a matching-host COM activation L3 run exists. Windows has no
+OS notification permission prompt, so MoUI does not invent one.
 
 ## MSVC Setup
 

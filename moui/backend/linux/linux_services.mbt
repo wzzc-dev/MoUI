@@ -209,6 +209,59 @@ pub fn linux_accessibility_bridge(
 }
 
 ///|
+pub fn linux_desktop_capability_matrix(
+  identity~ : @services.AppIdentity? = None,
+) -> @services.DesktopCapabilityMatrix {
+  let _ = identity
+  @services.DesktopCapabilityMatrix::new(entries=[
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Tray,
+      reason="No tray backend yet; P1 evaluates a StatusNotifierItem adapter.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::Notifications,
+      reason="freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired; matching-host L3 evidence remains pending.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::GlobalShortcuts,
+      reason="No global shortcut registration backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Autostart,
+      reason="No XDG autostart backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::FileAssociations,
+      reason="No MIME/desktop-entry registration backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::ProtocolHandler,
+      reason="No desktop-entry protocol registration backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Share,
+      reason="No desktop-portal share backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Print,
+      reason="No Linux print backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowState,
+      reason="Only the unavailable in-memory contract exists.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::SystemInfo,
+      reason="No bound system-info backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowManagement,
+      reason="Window-control intents are not wired to a Linux desktop backend.",
+    ),
+  ])
+}
+
+///|
 fn dispatch_linux_menu(commands : Array[@core.ActionCommand]) -> Int32 {
   linux_show_menu_bytes(@host_services_desktop.encode_menu_commands(commands))
 }
@@ -224,7 +277,13 @@ pub fn linux_service_bridge(
   settings~ : (@host.HostSettingsRequest) -> @host.HostServiceResponse = dispatch_linux_settings,
   menu~ : (Array[@core.ActionCommand]) -> Int32 = dispatch_linux_menu,
   list_directory~ : (String) -> @host.HostServiceResponse = @host_services_native.dispatch_list_directory,
+  identity~ : @services.AppIdentity? = None,
+  platform_channel~ : ((@host.PlatformChannelRequest) -> @host.PlatformChannelResponse)? = None,
 ) -> @host.HostServiceBridge {
+  let platform_channel = match platform_channel {
+    Some(handler) => handler
+    None => request => dispatch_linux_platform_channel(request, identity~)
+  }
   @host_services_desktop.DesktopHostServices::new(
     capabilities=service_capabilities(),
     system_theme~,
@@ -241,6 +300,7 @@ pub fn linux_service_bridge(
       )
     },
     list_directory~,
+    platform_channel=Some(platform_channel),
   ).bridge()
 }
 
@@ -285,10 +345,22 @@ fn dispatch_linux_settings(
 }
 
 ///|
-pub fn app_environment() -> @services.AppEnvironment {
+pub fn app_environment(
+  notification_events~ : @services.NotificationEventSource? = None,
+  desktop_capabilities~ : @services.DesktopCapabilityMatrix = linux_desktop_capability_matrix(),
+  identity~ : @services.AppIdentity? = None,
+) -> @services.AppEnvironment {
+  let notification_events = match notification_events {
+    Some(source) => source
+    None => @services.NotificationEventSource::new()
+  }
+  ignore(install_linux_notification_events(notification_events))
   @window_services.app_environment(
-    bridge=linux_service_bridge(),
+    bridge=linux_service_bridge(identity~),
     timer=Some(linux_timer_source()),
+    notification_events=Some(notification_events),
+    desktop_capabilities~,
+    identity~,
   )
 }
 

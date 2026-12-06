@@ -189,6 +189,59 @@ pub fn macos_system_theme() -> @core.ColorScheme {
 }
 
 ///|
+pub fn macos_desktop_capability_matrix(
+  identity~ : @services.AppIdentity? = None,
+) -> @services.DesktopCapabilityMatrix {
+  let _ = identity
+  @services.DesktopCapabilityMatrix::new(entries=[
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Tray,
+      reason="No NSStatusItem backend yet; P1 owns the macOS tray adapter.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::Notifications,
+      reason="UNUserNotificationCenter send/cancel, default click, actions, and dismiss delegate delivery are wired; matching-host L3 evidence for click/action remains pending.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::GlobalShortcuts,
+      reason="No global shortcut registration backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Autostart,
+      reason="No login-item backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::FileAssociations,
+      reason="P2 uses packaged document-type declarations.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::ProtocolHandler,
+      reason="P2 uses packaged URL-type declarations.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Share,
+      reason="No NSSharingService backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Print,
+      reason="No macOS print backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowState,
+      reason="Only the unavailable in-memory contract exists.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::SystemInfo,
+      reason="No bound system-info backend yet.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::WindowManagement,
+      reason="Window-control intents are not wired to a macOS desktop backend.",
+    ),
+  ])
+}
+
+///|
 fn macos_environment_with_accessibility_settings(
   environment : @core.Environment,
 ) -> @core.Environment {
@@ -288,13 +341,24 @@ fn dispatch_macos_settings(
 pub fn app_environment(
   window_drag~ : @services.WindowDragRegionSource? = None,
   remote_image~ : @services.RemoteImageService = @services.RemoteImageService::unavailable(),
+  notification_events~ : @services.NotificationEventSource? = None,
+  desktop_capabilities~ : @services.DesktopCapabilityMatrix = macos_desktop_capability_matrix(),
+  identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
+  let notification_events = match notification_events {
+    Some(source) => source
+    None => @services.NotificationEventSource::new()
+  }
+  ignore(install_macos_notification_events(notification_events))
   @window_services.app_environment(
     bridge=macos_service_bridge(),
     timer=Some(macos_timer_source()),
     clock=Some(macos_perf_now_ms),
     window_drag~,
     remote_image~,
+    notification_events=Some(notification_events),
+    desktop_capabilities~,
+    identity~,
   )
 }
 

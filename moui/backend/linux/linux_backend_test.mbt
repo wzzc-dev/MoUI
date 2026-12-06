@@ -339,9 +339,40 @@ test "linux service bridge reports unregistered platform channels unavailable" {
         ),
       ),
     ) {
-    Unavailable(message) =>
+    PlatformChannel(Unavailable(message)) =>
       inspect(message, content="platform channel is unavailable: linux.missing")
     _ => fail("expected unavailable Linux platform channel")
+  }
+}
+
+///|
+test "linux platform channel rejects malformed notification payloads" {
+  let missing_id = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.send",
+    payload="{\"title\":\"Build\",\"body\":\"Done\"}",
+  )
+  match @linux.dispatch_linux_platform_channel(missing_id) {
+    Error(message) => assert_true(message.contains("missing id"))
+    _ => fail("expected a missing-id error")
+  }
+  let bad_actions = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.send",
+    payload="{\"id\":\"build\",\"title\":\"Build\",\"actions\":[{\"id\":\"open\"}]}",
+  )
+  match @linux.dispatch_linux_platform_channel(bad_actions) {
+    Error(message) => assert_true(message.contains("non-empty id and label"))
+    _ => fail("expected an invalid-action error")
+  }
+  let bad_cancel = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="notification.cancel",
+    payload="\"   \"",
+  )
+  match @linux.dispatch_linux_platform_channel(bad_cancel) {
+    Error(message) => assert_true(message.contains("non-empty string"))
+    _ => fail("expected an invalid-cancel error")
   }
 }
 
