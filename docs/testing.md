@@ -189,14 +189,14 @@ node scripts/record-macos-voiceover-evidence.mjs --write-blocked
 node scripts/validate-accessibility-foundation.mjs --evidence artifacts/accessibility/macos/voiceover-full/manifest.json --require-screen-reader
 ```
 
-Mobile screen-reader evidence is separate from native accessibility-tree evidence: `checks/accessibility-mobile-screen-reader.json` records platform, device kind, identity, OS/build, TalkBack/VoiceOver service, navigation, spoken output, prerequisites, and provenance; a semantics-node or provider publish belongs only in `semanticsEvidence`.
+Mobile screen-reader evidence is separate from native accessibility-tree evidence: schema v2 in `checks/accessibility-mobile-screen-reader.json` records physical inventory, device identity, OS/build, TalkBack/VoiceOver service, navigation, spoken output, and provenance; semantics/provider publishes stay under `semanticsEvidence` with `level=L2`.
 ```sh
-node scripts/validate-mobile-screen-reader-evidence.mjs
+node scripts/capture-mobile-screen-reader-inventory.mjs
+node scripts/validate-mobile-screen-reader-evidence.mjs --verify-artifacts
 node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed
 node --test scripts/test-mobile-screen-reader-evidence.mjs
-node scripts/record-mobile-screen-reader-evidence.mjs --help
 ```
-`--require-passed` fails closed unless each platform has a passed physical session with actual navigation and spoken output, printing exact prerequisites; emulator/simulator records stay `physicalDeviceClaim=false`. The producer fills `observedAt`, `commit`, `producer`, and `host`, validates before writing, and snapshots under `artifacts/accessibility/mobile/<platform>/`.
+`--require-passed` fails closed unless each platform has a passed physical session with linked navigation and spoken output, printing exact prerequisites; emulator/simulator records stay `physicalDeviceClaim=false`. The producer (`--help`) hashes inventory/session artifacts and snapshots beside them without overwriting cited evidence.
 
 ### Linux RISC-V64 Experimental Route
 

@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "description": "Explicit mobile screen-reader evidence. A semantics-node tree is not TalkBack/VoiceOver evidence, and emulator/simulator semantics never satisfy the physical-device screen-reader gate.",
+  "schemaVersion": 2,
+  "description": "Explicit mobile screen-reader evidence. L2 semantics trees and ArkUI/UIAccessibility provider publishes are separate from L3 TalkBack/VoiceOver navigation and spoken output; emulator/simulator evidence never satisfies the physical-device gate.",
   "requiredPlatforms": [
     "android",
     "ios",
@@ -28,14 +28,18 @@
         "name": "TalkBack",
         "service": "com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService",
         "version": "14.2.0.618048417",
-        "versionCode": "60137245"
+        "versionCode": "60137245",
+        "active": true
       },
       "semanticsEvidence": {
         "kind": "android-uiautomator-accessibility-node-tree",
         "status": "passed",
         "artifact": "artifacts/accessibility/mobile/android/uiautomator-semantics.xml",
-        "note": "uiautomator dump exposes the MoUI text nodes with bounds and role classNames. This is semantics-node evidence only, not TalkBack navigation or spoken output."
+        "note": "uiautomator dump exposes the MoUI text nodes with bounds and role classNames. This is L2 semantics-node evidence only, not TalkBack navigation or spoken output.",
+        "relation": "separate-from-screen-reader",
+        "level": "L2"
       },
+      "inventory": null,
       "session": {
         "navigation": [
           {
@@ -59,7 +63,8 @@
         "observations": [
           "TalkBack 14.2.0.618048417 was the enabled accessibility service with FEEDBACK_SPOKEN and touch exploration.",
           "TalkBack logged genuine SpeechController Speak calls and WindowStateChange announcements for the Showcase and IME window.",
-          "Content-node accessibility focus on MoUI virtual nodes returned false, so double-tap activation and swipe-by-node navigation were not observed."
+          "Content-node accessibility focus on MoUI virtual nodes returned false, so double-tap activation and swipe-by-node navigation were not observed.",
+          "A live recheck at 2026-12-06T13:25:34Z listed no adb devices; this historical emulator session remains partial and is not substituted for physical evidence."
         ]
       },
       "passedMarkers": [],
@@ -84,7 +89,7 @@
         "commit": "a5f920df3ef7482c42ca31844c2beb5e5ee9fe39",
         "host": "local macOS accessibility evidence host"
       },
-      "reason": "Genuine TalkBack spoken output was observed on emulator-5554, but only at window-state and IME-announcement level. MoUI content nodes rejected ACTION_ACCESSIBILITY_FOCUS, so this is emulator partial evidence and cannot satisfy the physical-device gate.",
+      "reason": "Genuine TalkBack spoken output was observed on emulator-5554 only at window-state and IME-announcement level. MoUI content nodes rejected ACTION_ACCESSIBILITY_FOCUS, so this is emulator partial evidence and cannot satisfy the physical-device gate.",
       "physicalDeviceClaim": false
     },
     {
@@ -95,22 +100,45 @@
       "deviceIdentity": null,
       "os": null,
       "screenReader": {
-        "name": "TalkBack"
+        "name": "TalkBack",
+        "active": false
       },
       "semanticsEvidence": null,
+      "inventory": {
+        "kind": "live-device-inventory",
+        "observedAt": "2026-12-06T13:25:34Z",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64",
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "commands": [
+          {
+            "id": "adb-devices",
+            "command": "/opt/homebrew/bin/adb devices -l",
+            "startedAt": "2026-12-06T13:25:34Z",
+            "endedAt": "2026-12-06T13:25:34Z",
+            "exitCode": 0,
+            "output": "List of devices attached\n\n",
+            "outputSha256": "36f15c2fe32964a6fbe902e914a47739d4e6304b0d3e812bf08096ff0419b7ae",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/adb-devices.txt"
+          }
+        ],
+        "onlinePhysicalDevices": [],
+        "summary": "adb devices -l listed no devices; no physical Android serial was attached, authorized, or online."
+      },
       "session": {
         "navigation": [],
         "spokenOutput": [],
         "observations": [
-          "adb devices -l at 2026-12-05T14:45:05Z listed only emulator-5554.",
+          "adb devices -l at 2026-12-06T13:25:34Z printed only 'List of devices attached' with no serial.",
           "No physical Android device was attached, authorized, or available for a TalkBack session.",
-          "The emulator-5554 TalkBack record is separate and is not substituted for this physical boundary."
+          "The historical emulator-5554 TalkBack record is separate and is not substituted for this physical boundary."
         ]
       },
       "passedMarkers": [],
       "observedMarkers": [
-        "inventory:adb-devices=emulator-5554",
-        "inventory:physical-devices=none"
+        "inventory:adb-devices=none",
+        "inventory:physical-devices=none",
+        "inventory:talkback-session=not-started"
       ],
       "unverifiedCapabilities": [
         "physical-talkback-session",
@@ -135,19 +163,22 @@
           "command": "adb -s <physical-serial> shell am start -n dev.wzzc.moui.showcase/dev.wzzc.window.template.HostedActivity && adb -s <physical-serial> logcat -d | grep -E 'talkback|TalkBack|SpeechController'"
         },
         {
-          "step": "Write the descriptor and run the producer against the physical record; a real session must contain navigation and spoken output.",
-          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/android/physical-talkback-descriptor.json --require-passed"
+          "step": "Write the descriptor with session.capture and the real inventory command, then run the producer against the physical record.",
+          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/android/physical-talkback-descriptor.json --session-artifact artifacts/accessibility/mobile/android/physical-talkback-logcat.txt --require-passed --verify-artifacts"
         }
       ],
       "provenance": {
-        "producer": "local device inventory",
-        "command": "ANDROID_HOME=$HOME/Library/Android/sdk $ANDROID_HOME/platform-tools/adb devices -l",
-        "artifact": "artifacts/accessibility/mobile/android/adb-devices.txt",
-        "observedAt": "2026-12-05T14:45:05Z",
-        "commit": "a5f920df3ef7482c42ca31844c2beb5e5ee9fe39",
-        "host": "local macOS accessibility evidence host"
+        "producer": "scripts/capture-mobile-screen-reader-inventory.mjs",
+        "commands": [
+          "/opt/homebrew/bin/adb devices -l"
+        ],
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "observedAt": "2026-12-06T13:25:34Z",
+        "commit": "2cf9ba133578b4449b79a4760a14e81c73edcaf8",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64"
       },
-      "reason": "adb devices -l reported only emulator-5554 and no physical Android target. No physical TalkBack navigation or spoken output could be observed, so this record is blocked and carries no passed markers.",
+      "reason": "adb devices -l at 2026-12-06T13:25:34Z printed only 'List of devices attached' with no serial. No physical TalkBack navigation or spoken output could be observed, so this record is blocked and carries no passed markers.",
       "physicalDeviceClaim": false
     },
     {
@@ -168,16 +199,79 @@
         "build": "23D8133"
       },
       "screenReader": {
-        "name": "iOS VoiceOver"
+        "name": "iOS VoiceOver",
+        "active": false
       },
       "semanticsEvidence": null,
+      "inventory": {
+        "kind": "live-device-inventory",
+        "observedAt": "2026-12-06T13:25:46Z",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64",
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "commands": [
+          {
+            "id": "devicectl-list",
+            "command": "xcrun devicectl list devices --json-output /Users/zc/orca/workspaces/MoUI/moui-mobile-physical-l3/artifacts/accessibility/mobile/inventory/20261206T132534Z/devicectl-devices.json",
+            "startedAt": "2026-12-06T13:25:34Z",
+            "endedAt": "2026-12-06T13:25:38Z",
+            "exitCode": 0,
+            "output": "Name        Hostname                      Identifier                             State         Model                  \n---------   ---------------------------   ------------------------------------   -----------   -----------------------\nzc的iPhone   zcdeiPhone.coredevice.local   D008FD1C-6A08-51B9-9355-7AFB76E39D4A   unavailable   iPhone Air (iPhone18,4)\n",
+            "outputSha256": "5a4058d7d2ba9a1d6b046dc42a408ad8ced8cf9002daf54b95ed5ce8bacb103a",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/devicectl-list.txt"
+          },
+          {
+            "id": "xcdevice-list",
+            "command": "xcrun xcdevice list",
+            "startedAt": "2026-12-06T13:25:38Z",
+            "endedAt": "2026-12-06T13:25:44Z",
+            "exitCode": 0,
+            "outputSha256": "6e8bf1fe9905c05a2141de44da8d18d3cd2af2428f3209e70e4ea2cdc64db656",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/xcdevice-list.txt"
+          },
+          {
+            "id": "security-find-identity",
+            "command": "security find-identity -v -p codesigning",
+            "startedAt": "2026-12-06T13:25:46Z",
+            "endedAt": "2026-12-06T13:25:46Z",
+            "exitCode": 0,
+            "output": "     0 valid identities found\n",
+            "outputSha256": "0ad30eb1563c325d77f4dc564c5d96851d5a39205307f5cdd7d762b59688f87a",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/security-find-identity.txt"
+          },
+          {
+            "id": "provisioning-profiles",
+            "command": "sh -c 'ls -la \"$HOME/Library/MobileDevice/Provisioning Profiles\"'",
+            "startedAt": "2026-12-06T13:25:46Z",
+            "endedAt": "2026-12-06T13:25:46Z",
+            "exitCode": 1,
+            "output": "ls: /Users/zc/Library/MobileDevice/Provisioning Profiles: No such file or directory\n",
+            "outputSha256": "8168d7c62dd3373c29301ee4369e88ecf4bd51749e40c01661649b214f36c372",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/provisioning-profiles.txt"
+          }
+        ],
+        "onlinePhysicalDevices": [],
+        "devices": [
+          {
+            "id": "00008150-001E43AE2688401C",
+            "state": "unavailable",
+            "tunnelState": "unavailable",
+            "ddiServicesAvailable": false
+          }
+        ],
+        "codesigning": {
+          "identities": 0,
+          "provisioningProfiles": 0
+        },
+        "summary": "devicectl reported zc的iPhone as paired but unavailable; CoreDevice tunnelState=unavailable, ddiServicesAvailable=false; xcdevice reported available=false; 0 codesigning identities; provisioning-profile directory absent."
+      },
       "session": {
         "navigation": [],
         "spokenOutput": [],
         "observations": [
-          "devicectl reported zc的iPhone as physical but unavailable: tunnelState=unavailable and ddiServicesAvailable=false.",
-          "xctrace listed the iPhone under Devices Offline.",
-          "security find-identity reported 0 valid codesigning identities and no provisioning profile directory existed.",
+          "devicectl at 2026-12-06T13:25:34Z reported zc的iPhone as physical but unavailable with tunnelState=unavailable and ddiServicesAvailable=false.",
+          "xcrun xcdevice list at 2026-12-06T13:25:44Z also reported the physical iPhone Air as available=false with deviceprep error -27.",
+          "security find-identity at 2026-12-06T13:25:46Z reported 0 valid codesigning identities and no provisioning-profile directory existed.",
           "No device-platform app could be built, signed, installed, or launched for a VoiceOver session."
         ]
       },
@@ -186,7 +280,9 @@
         "inventory:devicectl-state=unavailable",
         "inventory:tunnel-state=unavailable",
         "inventory:ddi-services=false",
-        "inventory:codesigning-identities=0"
+        "inventory:xcdevice-available=false",
+        "inventory:codesigning-identities=0",
+        "inventory:provisioning-profiles=0"
       ],
       "unverifiedCapabilities": [
         "physical-voiceover-navigation",
@@ -196,11 +292,11 @@
       "prerequisites": [
         {
           "step": "Reconnect and trust the iPhone, then wait until CoreDevice reports an online tunnel with DDI services available.",
-          "command": "xcrun devicectl list devices --json-output /tmp/moui-devices.json"
+          "command": "xcrun devicectl list devices --json-output /tmp/moui-devices.json && xcrun xcdevice list"
         },
         {
           "step": "Install a valid Apple Development signing identity and a provisioning profile for the Showcase bundle id.",
-          "command": "security find-identity -v -p codesigning; ls \"$HOME/Library/MobileDevice/Provisioning Profiles\""
+          "command": "security find-identity -v -p codesigning; sh -c 'ls -la \"$HOME/Library/MobileDevice/Provisioning Profiles\"'"
         },
         {
           "step": "Build, install, and launch the device-platform Showcase app on the physical UDID.",
@@ -211,17 +307,23 @@
           "command": "xcrun devicectl device process launch --device 00008150-001E43AE2688401C --terminate-existing --console --timeout 30 <bundle-id>"
         },
         {
-          "step": "Write the descriptor and run the producer against the physical VoiceOver record.",
-          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/ios/physical-voiceover-descriptor.json --require-passed"
+          "step": "Write the descriptor with the observed spoken text and capture provenance, then run the producer against the physical VoiceOver record.",
+          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/ios/physical-voiceover-descriptor.json --session-artifact artifacts/accessibility/mobile/ios/physical-voiceover-session.json --require-passed --verify-artifacts"
         }
       ],
       "provenance": {
-        "producer": "local device inventory",
-        "command": "xcrun devicectl list devices --json-output artifacts/accessibility/mobile/ios/devicectl-devices.json; xcrun xctrace list devices; security find-identity -v -p codesigning; ls \"$HOME/Library/MobileDevice/Provisioning Profiles\"",
-        "artifact": "artifacts/accessibility/mobile/ios/",
-        "observedAt": "2026-12-05T14:45:05Z",
-        "commit": "a5f920df3ef7482c42ca31844c2beb5e5ee9fe39",
-        "host": "local macOS accessibility evidence host"
+        "producer": "scripts/capture-mobile-screen-reader-inventory.mjs",
+        "commands": [
+          "xcrun devicectl list devices --json-output /Users/zc/orca/workspaces/MoUI/moui-mobile-physical-l3/artifacts/accessibility/mobile/inventory/20261206T132534Z/devicectl-devices.json",
+          "xcrun xcdevice list",
+          "security find-identity -v -p codesigning",
+          "sh -c 'ls -la \"$HOME/Library/MobileDevice/Provisioning Profiles\"'"
+        ],
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "observedAt": "2026-12-06T13:25:46Z",
+        "commit": "2cf9ba133578b4449b79a4760a14e81c73edcaf8",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64"
       },
       "reason": "The physical iPhone is paired but offline and unsigned for install, so no device-platform app or VoiceOver session could run. The record stays blocked and carries no navigation, spoken output, or passed markers.",
       "physicalDeviceClaim": false
@@ -239,22 +341,50 @@
         "state": "Shutdown"
       },
       "os": {
-        "version": "26.3"
+        "version": "26.3.1",
+        "build": "23D8133"
       },
       "screenReader": {
-        "name": "iOS VoiceOver"
+        "name": "iOS VoiceOver",
+        "active": false
       },
       "semanticsEvidence": {
         "kind": "ios-uiaccessibility-element-tree",
         "status": "documented",
         "artifact": "checks/platforms/ios.json",
-        "note": "The UIAccessibilityElement bridge in runtimeL3 exposes 19 nodes with labels, traits, and frames. That is semantics evidence only; it does not start VoiceOver or prove spoken output."
+        "note": "The UIAccessibilityElement bridge in runtimeL3 exposes 19 nodes with labels, traits, and frames. That is L2 semantics evidence only; it does not start VoiceOver or prove spoken output.",
+        "relation": "separate-from-screen-reader",
+        "level": "L2"
+      },
+      "inventory": {
+        "kind": "live-device-inventory",
+        "observedAt": "2026-12-06T13:25:44Z",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64",
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "commands": [
+          {
+            "id": "simctl-devices-available",
+            "command": "xcrun simctl list devices available",
+            "startedAt": "2026-12-06T13:25:44Z",
+            "endedAt": "2026-12-06T13:25:44Z",
+            "exitCode": 0,
+            "output": "== Devices ==\n-- iOS 26.3 --\n    iPhone 17 Pro (8C2B2851-2D6F-4750-A8C4-D321482D2E8D) (Shutdown) \n    iPhone 17 Pro Max (43E4C536-19D3-4ED0-B06C-389E2E8F4F48) (Shutdown) \n    iPhone Air (F36A8B9E-1077-413B-A4C3-599C8669EF3F) (Shutdown) \n    iPhone 17 (9842F8D4-8D65-41BF-BE9C-956122957C73) (Shutdown) \n    iPhone 16e (C3783021-6C9B-44E5-ACFA-453E47879843) (Shutdown) \n    iPad Pro 13-inch (M5) (33E45CC1-A8C6-4245-B820-CAFBC9AB6E5C) (Shutdown) \n    iPad Pro 11-inch (M5) (83E94E58-9B43-4AAD-BB7A-40B97A9B1B0D) (Shutdown) \n    iPad mini (A17 Pro) (31A965A6-EF33-4D3F-BC19-281536EE6158) (Shutdown) \n    iPad (A16) (40F4116C-E4BF-42E0-A7A3-AFDC5040D124) (Shutdown) \n    iPad Air 13-inch (M3) (E61277AD-362B-496D-8927-6861B16468B9) (Shutdown) \n    iPad Air 11-inch (M3) (7C9A4D7F-D6D1-4863-BCC0-651CBF9CD8DF) (Shutdown) \n",
+            "outputSha256": "b4b658b7f69e3bae0497fef47eeaf4dbf3a21ef7f88038748834b38b5fd9f729",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/simctl-devices-available.txt"
+          }
+        ],
+        "onlinePhysicalDevices": [],
+        "observedDeviceKinds": [
+          "simulator"
+        ],
+        "summary": "xcrun simctl list devices available listed 11 iOS 26.3 simulators, all Shutdown; no simulator was booted and no VoiceOver session ran."
       },
       "session": {
         "navigation": [],
         "spokenOutput": [],
         "observations": [
-          "The iPhone 17 simulator was shutdown at inventory time; no simulator VoiceOver session was started.",
+          "xcrun simctl list devices available at 2026-12-06T13:25:44Z listed 11 iOS 26.3 simulators; all were Shutdown.",
           "Simulator accessibility trees are automation semantics, not a running screen reader.",
           "A simulator pass can never satisfy the physical VoiceOver boundary."
         ]
@@ -279,17 +409,20 @@
           "command": "xcrun devicectl list devices --json-output /tmp/moui-devices.json"
         },
         {
-          "step": "After the physical VoiceOver session, write the descriptor and run the producer with navigation and spoken output.",
-          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/ios/physical-voiceover-descriptor.json --require-passed"
+          "step": "After the physical VoiceOver session, write the descriptor with session.capture and run the producer with navigation and spoken output.",
+          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/ios/physical-voiceover-descriptor.json --session-artifact artifacts/accessibility/mobile/ios/physical-voiceover-session.json --require-passed --verify-artifacts"
         }
       ],
       "provenance": {
-        "producer": "local simulator inventory",
-        "command": "xcrun simctl list devices available",
-        "artifact": "artifacts/accessibility/mobile/ios/",
-        "observedAt": "2026-12-05T14:45:05Z",
-        "commit": "a5f920df3ef7482c42ca31844c2beb5e5ee9fe39",
-        "host": "local macOS accessibility evidence host"
+        "producer": "scripts/capture-mobile-screen-reader-inventory.mjs",
+        "commands": [
+          "xcrun simctl list devices available"
+        ],
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "observedAt": "2026-12-06T13:25:44Z",
+        "commit": "2cf9ba133578b4449b79a4760a14e81c73edcaf8",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64"
       },
       "reason": "iOS simulator accessibility exposes a UIAccessibilityElement tree but does not run VoiceOver as a screen-reader session. This record is blocked, semantics-only, and never satisfies the physical VoiceOver gate.",
       "physicalDeviceClaim": false
@@ -302,21 +435,46 @@
       "deviceIdentity": null,
       "os": null,
       "screenReader": {
-        "name": "HarmonyOS Screen Reader"
+        "name": "HarmonyOS Screen Reader",
+        "active": false
       },
       "semanticsEvidence": {
         "kind": "harmonyos-arkui-accessibility-provider",
         "status": "documented",
         "artifact": "checks/platforms/harmonyos.json",
-        "note": "The ArkUI accessibility provider registered and published 87 nodes in runtimeL3. Provider publication is semantics evidence only, not screen-reader navigation or spoken output."
+        "note": "The ArkUI accessibility provider registered and published 87 nodes in runtimeL3. Provider publication is L2 semantics evidence only, not screen-reader navigation or spoken output.",
+        "relation": "separate-from-screen-reader",
+        "level": "L2"
+      },
+      "inventory": {
+        "kind": "live-device-inventory",
+        "observedAt": "2026-12-06T13:25:46Z",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64",
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "commands": [
+          {
+            "id": "hdc-list-targets",
+            "command": "/Users/zc/Library/OpenHarmony/Sdk/20/toolchains/hdc list targets",
+            "startedAt": "2026-12-06T13:25:44Z",
+            "endedAt": "2026-12-06T13:25:46Z",
+            "exitCode": 0,
+            "output": "[Empty]\r\n",
+            "outputSha256": "c769b18b5babef2903583320036d1e507ee1e80e1386b29d098721999cd20bcf",
+            "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/hdc-list-targets.txt"
+          }
+        ],
+        "onlinePhysicalDevices": [],
+        "observedDeviceKinds": [],
+        "summary": "hdc list targets returned [Empty]; no matching HarmonyOS device or HVD target was online."
       },
       "session": {
         "navigation": [],
         "spokenOutput": [],
         "observations": [
-          "hdc list targets returned [Empty] at inventory time.",
+          "hdc list targets returned [Empty] at 2026-12-06T13:25:46Z.",
           "No matching HarmonyOS device or HVD was available for a screen-reader session.",
-          "The ArkUI provider publish remains semantics evidence and is not substituted for screen-reader output."
+          "The ArkUI provider publish remains L2 semantics evidence and is not substituted for screen-reader output."
         ]
       },
       "passedMarkers": [],
@@ -343,19 +501,22 @@
           "command": "hdc -t <target> shell param get accessibility.screen_reader; hdc -t <target> shell hilog | grep -i accessibility"
         },
         {
-          "step": "Write the descriptor and run the producer against the device screen-reader record.",
-          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/harmonyos/screen-reader-descriptor.json --require-passed"
+          "step": "Write the descriptor with session.capture and run the producer against the device screen-reader record.",
+          "command": "node scripts/record-mobile-screen-reader-evidence.mjs --descriptor artifacts/accessibility/mobile/harmonyos/screen-reader-descriptor.json --session-artifact artifacts/accessibility/mobile/harmonyos/screen-reader-hilog.txt --require-passed --verify-artifacts"
         }
       ],
       "provenance": {
-        "producer": "local device inventory",
-        "command": "hdc list targets",
-        "artifact": "artifacts/accessibility/mobile/harmonyos/",
-        "observedAt": "2026-12-05T14:45:05Z",
-        "commit": "a5f920df3ef7482c42ca31844c2beb5e5ee9fe39",
-        "host": "local macOS accessibility evidence host"
+        "producer": "scripts/capture-mobile-screen-reader-inventory.mjs",
+        "commands": [
+          "/Users/zc/Library/OpenHarmony/Sdk/20/toolchains/hdc list targets"
+        ],
+        "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+        "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+        "observedAt": "2026-12-06T13:25:46Z",
+        "commit": "2cf9ba133578b4449b79a4760a14e81c73edcaf8",
+        "host": "zcdeMac-mini.local; macOS 26.3 (25D125); Darwin 25.3.0; arm64"
       },
-      "reason": "hdc list targets returned [Empty], so no matching HarmonyOS device or HVD existed to run a screen-reader session. The provider-publish evidence stays semantics-only and this record is blocked.",
+      "reason": "hdc list targets returned [Empty] at 2026-12-06T13:25:46Z, so no matching HarmonyOS device or HVD existed to run a screen-reader session. The provider-publish evidence stays semantics-only and this record is blocked.",
       "physicalDeviceClaim": false
     }
   ]

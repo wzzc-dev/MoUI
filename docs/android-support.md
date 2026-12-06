@@ -116,9 +116,9 @@ input, surface detach/recreate, IME, clipboard, accessibility, and async-image
 observations. Emulator evidence stays emulator-only; the separate physical
 record is described below.
 
-### Physical-device boundary and TalkBack (2026-12-05)
+### Physical-device boundary and TalkBack (2026-12-06)
 
-`physicalDevice.status=blocked`, `deviceKind=unknown`, no identity/first-frame marker/presenter-surface route/artifact. SDK `adb` 37.0.1 at 2026-12-05T14:45:05Z listed only `emulator-5554` (`device`); no physical target was attached. Prerequisites are USB debugging, host authorization, and a `device` state (not `offline`/`unauthorized`); then build/install and run `moui verify android showcase --device <serial> --require-passed`. Explicit ids must exist in observed inventory, and the provenance validator needs `cpu-blit-anative-window`/`anative-window` routes.
+`physicalDevice.status=blocked`, `deviceKind=unknown`, no identity/first-frame marker/presenter-surface route/artifact. The 2026-12-06 live inventory (`artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json`, SHA-256 `446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008`) shows `adb devices -l` with no serial; no physical target was attached. Prerequisites are USB debugging, host authorization, and a `device` state (not `offline`/`unauthorized`); then build/install and run `moui verify android showcase --device <serial> --require-passed`. Explicit ids must exist in observed inventory, and the provenance validator needs `cpu-blit-anative-window`/`anative-window` routes.
 
 TalkBack 14.2.0.618048417 on matching emulator-5554 produced genuine window-state speech (`MoUI Showcase`, `keyboard hidden`, `Showing English (US) (QWERTY)`), but `ACTION_ACCESSIBILITY_FOCUS` returned false for MoUI virtual nodes (starting with `Back`). Swipe-by-node navigation and double-tap activation on content nodes were not observed, so the record is `status=partial` with no passed markers and is not a physical pass.
 

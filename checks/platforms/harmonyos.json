@@ -43,11 +43,13 @@
       "kind": "harmonyos-arkui-accessibility-provider",
       "status": "documented",
       "artifact": "checks/platforms/harmonyos.json",
-      "note": "The ArkUI accessibility provider registered and published 87 nodes in runtimeL3. Provider publication is semantics evidence only, not screen-reader navigation or spoken output.",
-      "relation": "separate-from-screen-reader"
+      "note": "The ArkUI accessibility provider registered and published 87 nodes in runtimeL3. Provider publication is L2 semantics evidence only, not screen-reader navigation or spoken output.",
+      "relation": "separate-from-screen-reader",
+      "level": "L2"
     },
-    "artifact": "artifacts/accessibility/mobile/harmonyos/",
-    "observedAt": "2026-12-05T14:45:05Z",
-    "reason": "hdc list targets returned [Empty] at 2026-12-05T14:45:05Z; no matching HarmonyOS device or HVD was available for a screen-reader session. Provider publication remains semantics-only."
+    "artifact": "artifacts/accessibility/mobile/inventory/20261206T132534Z/inventory-summary.json",
+    "artifactSha256": "446e6dac615c6ea4ddda49a2683e089648004e2e48927ea1d94a38406fefc008",
+    "observedAt": "2026-12-06T13:25:46Z",
+    "reason": "hdc list targets returned [Empty] at 2026-12-06T13:25:46Z; no matching HarmonyOS device or HVD was available for a screen-reader session. Provider publication remains L2 semantics-only."
   }
 }
