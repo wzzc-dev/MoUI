@@ -62,8 +62,8 @@ struct MouiWindowsSharePayload {
 
 class MouiWindowsShareDataRequestedHandler
     : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
-                          ITypedEventHandler<IDataTransferManager *,
-                                              IDataRequestedEventArgs *>> {
+                          ITypedEventHandler<DataTransferManager *,
+                                              DataRequestedEventArgs *>> {
  public:
   HRESULT STDMETHODCALLTYPE Invoke(IDataTransferManager *,
                                    IDataRequestedEventArgs *args) override {
@@ -113,7 +113,12 @@ class MouiWindowsShareDataRequestedHandler
       }
     }
     if (payload_.uri != nullptr) {
-      result = package->SetWebLink(payload_.uri.Get());
+      ComPtr<IDataPackage2> package2;
+      result = package.As(&package2);
+      if (FAILED(result)) {
+        return result;
+      }
+      result = package2->SetWebLink(payload_.uri.Get());
       if (FAILED(result)) {
         return result;
       }
