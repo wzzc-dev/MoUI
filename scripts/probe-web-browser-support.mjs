@@ -139,7 +139,16 @@ const capabilitiesFor = browser => {
       args: ["-headless", "--no-remote"],
       prefs: {
         "dom.webgpu.enabled": true,
+        "gfx.webgpu.force-enabled": true,
+        "gfx.webgpu.enabled": true,
         "gfx.webrender.all": true,
+        "gfx.webrender.enabled": true,
+        "webgl.force-enabled": true,
+        "layers.acceleration.force-enabled": true,
+      },
+      env: {
+        MOZ_WEBRENDER: "1",
+        MOZ_ACCELERATED: "1",
       },
     };
     if (options.firefoxBin) firefoxOptions.binary = options.firefoxBin;
@@ -465,6 +474,12 @@ const run = async () => {
           "moz:headless": capabilities["moz:headless"],
         },
       },
+      firefoxPreferences: options.browser === "firefox"
+        ? capabilitiesFor("firefox").alwaysMatch["moz:firefoxOptions"].prefs
+        : undefined,
+      firefoxEnvironment: options.browser === "firefox"
+        ? capabilitiesFor("firefox").alwaysMatch["moz:firefoxOptions"].env
+        : undefined,
       host: hostname(),
     };
     writeManifest(manifest);

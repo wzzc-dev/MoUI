@@ -28,6 +28,32 @@ import {
 
 const repoRoot = resolve(new URL("..", import.meta.url).pathname);
 const probe = JSON.parse(readFileSync(resolve(repoRoot, "checks/accessibility-probe.json"), "utf8"));
+const CHROMIUM_CDP_BROWSERS = new Set(["chrome", "edge"]);
+const BROWSER_META = {
+  chrome: {
+    label: "Google Chrome",
+    runtimeLabel: "Chrome",
+    engineDistinctRole: "reference-engine",
+    manifest: "artifacts/accessibility/web/manifest.json",
+    axArtifact: "artifacts/accessibility/web/chrome-ax.json",
+    reproduceCommand: "sh scripts/web-accessibility-probe.sh",
+  },
+  edge: {
+    label: "Microsoft Edge",
+    runtimeLabel: "Edge",
+    engineDistinctRole: "same-engine-product",
+    manifest: "artifacts/accessibility/web/edge-manifest.json",
+    axArtifact: "artifacts/accessibility/web/edge-ax.json",
+    reproduceCommand: "sh scripts/web-edge-accessibility-probe.sh",
+  },
+  safari: {
+    label: "Safari / WebKit",
+    engineDistinctRole: "distinct-engine",
+    manifest: "artifacts/accessibility/web/safari-manifest.json",
+    axArtifact: "artifacts/accessibility/web/safari-ax.json",
+    reproduceCommand: "sh scripts/web-safari-accessibility-probe.sh",
+  },
+};
 const stableIds = probe.controls.map(control => control.id);
 const expectedRoles = new Map([
   ["a11y.button", "button"],
@@ -56,6 +82,7 @@ const options = {
   timeoutMs: 20000,
   requirePassed: false,
   reproduceCommand: "",
+  updateMatrix: false,
 };
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
@@ -77,28 +104,30 @@ for (let index = 0; index < args.length; index += 1) {
     index += 1;
   } else if (arg === "--require-passed") {
     options.requirePassed = true;
+  } else if (arg === "--update-matrix") {
+    options.updateMatrix = true;
   } else if (arg === "--help" || arg === "-h") {
     console.error(
       "Usage: node scripts/record-web-accessibility-evidence.mjs " +
-      "--browser <chrome|safari> --base-url URL " +
+      "--browser <chrome|edge|safari> --base-url URL " +
       "[--cdp-url URL | --webdriver-url URL --safari-pid PID] " +
       "[--manifest PATH] [--ax-artifact PATH] [--timeout-ms N] " +
-      "[--reproduce-command CMD] [--require-passed]",
+      "[--reproduce-command CMD] [--update-matrix] [--require-passed]",
     );
     process.exit(0);
   } else {
     throw new Error(`unknown argument: ${arg}`);
   }
 }
-if (!new Set(["chrome", "safari"]).has(options.browser)) {
-  throw new Error("--browser must be chrome or safari");
+if (!new Set(["chrome", "edge", "safari"]).has(options.browser)) {
+  throw new Error("--browser must be chrome, edge, or safari");
 }
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.baseUrl)) {
   throw new Error("--base-url must be a local HTTP URL");
 }
-if (options.browser === "chrome" &&
+if (CHROMIUM_CDP_BROWSERS.has(options.browser) &&
     !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.cdpUrl)) {
-  throw new Error("--cdp-url must be a local HTTP URL for Chrome");
+  throw new Error(`--cdp-url must be a local HTTP URL for ${options.browser}`);
 }
 if (options.browser === "safari" &&
     !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(options.webdriverUrl)) {
@@ -111,25 +140,18 @@ if (options.browser === "safari" && options.safariPid < 0) {
   throw new Error("--safari-pid must be positive when provided");
 }
 if (!options.manifest) {
-  options.manifest = resolve(
-    repoRoot,
-    options.browser === "chrome"
-      ? "artifacts/accessibility/web/manifest.json"
-      : "artifacts/accessibility/web/safari-manifest.json",
-  );
+  options.manifest = resolve(repoRoot, BROWSER_META[options.browser].manifest);
 }
 if (!options.axArtifact) {
-  options.axArtifact = resolve(
-    repoRoot,
-    options.browser === "chrome"
-      ? "artifacts/accessibility/web/chrome-ax.json"
-      : "artifacts/accessibility/web/safari-ax.json",
-  );
+  options.axArtifact = resolve(repoRoot, BROWSER_META[options.browser].axArtifact);
 }
 if (!options.reproduceCommand) {
-  options.reproduceCommand = options.browser === "chrome"
-    ? "sh scripts/web-accessibility-probe.sh"
-    : "sh scripts/web-safari-accessibility-probe.sh";
+  options.reproduceCommand = BROWSER_META[options.browser].reproduceCommand;
+}
+const isChromiumCdp = CHROMIUM_CDP_BROWSERS.has(options.browser);
+const capture = probe.webAccessibilityTree.captureMethods[options.browser] ?? null;
+if (isChromiumCdp && !capture) {
+  throw new Error(`checks/accessibility-probe.json has no capture method for ${options.browser}`);
 }
 
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms));
@@ -137,6 +159,21 @@ const ensureDir = path => mkdirSync(dirname(path), { recursive: true });
 const writeManifest = manifest => {
   ensureDir(options.manifest);
   writeFileSync(options.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
+};
+const updateAccessibilityMatrix = entry => {
+  const matrixPath = resolve(repoRoot, "checks/web-browser-support.json");
+  const matrix = JSON.parse(readFileSync(matrixPath, "utf8"));
+  const families = matrix.accessibilityTree?.families;
+  if (!Array.isArray(families)) {
+    throw new Error("checks/web-browser-support.json has no accessibilityTree.families");
+  }
+  const index = families.findIndex(item => item.family === entry.family);
+  if (index < 0) {
+    throw new Error(`accessibilityTree.families is missing ${entry.family}`);
+  }
+  families[index] = entry;
+  writeFileSync(matrixPath, `${JSON.stringify(matrix, null, 2)}\n`);
+  console.log(`updated checks/web-browser-support.json accessibilityTree.${entry.family}`);
 };
 const command = (name, commandArgs) => {
   const result = spawnSync(name, commandArgs, { cwd: repoRoot, encoding: "utf8" });
@@ -246,7 +283,7 @@ const collectRawTree = async session => {
   const tree = await session.send("Accessibility.getFullAXTree");
   const rawNodes = tree.nodes ?? [];
   return {
-    source: "chrome-accessibility-tree",
+    source: capture.platformQuery,
     rawNodes,
     nodeCount: rawNodes.length,
   };
@@ -255,7 +292,7 @@ const collectRawTree = async session => {
 const collectTree = async (session, requiredIds = []) => {
   const deadline = Date.now() + options.timeoutMs;
   let lastTree = {
-    source: "chrome-accessibility-tree",
+    source: capture.platformQuery,
     rawNodes: [],
     nodes: [],
     nodeCount: 0,
@@ -276,7 +313,7 @@ const collectTree = async (session, requiredIds = []) => {
   throw new Error(
     requiredIds.length > 0
       ? `timed out waiting for AX nodes ${requiredIds.join(", ")}`
-      : "timed out waiting for the Chrome accessibility tree",
+      : `timed out waiting for the ${BROWSER_META[options.browser].runtimeLabel} accessibility tree`,
   );
 };
 
@@ -292,7 +329,7 @@ const runAction = async (session, id, action, operation, actions, focusLog) => {
   actions.push({
     id,
     action,
-    source: "chrome-cdp",
+    source: `${options.browser}-cdp`,
     result: event.status === "passed" ? "passed" : "failed",
     requestGeneration: event.request_generation ?? beforeState.generation,
     before: event.before ?? "",
@@ -348,6 +385,7 @@ const activateSemantic = async (session, id) => {
 };
 
 const main = async () => {
+  const browserMeta = BROWSER_META[options.browser];
   const common = {
     level: "L2",
     commit: command("git", ["rev-parse", "HEAD"]),
@@ -357,7 +395,7 @@ const main = async () => {
     window: "showcase/accessibility-probe",
     backend: "web",
     generations: [],
-    nativeTree: { source: "chrome-accessibility-tree", requiredIdentifiers: stableIds, missingIdentifiers: [], nodes: [], nodeCount: 0 },
+    nativeTree: { source: capture.platformQuery, requiredIdentifiers: stableIds, missingIdentifiers: [], nodes: [], nodeCount: 0 },
     semanticsCommits: [],
     actions: [],
     keyboardFocus: [],
@@ -387,7 +425,7 @@ const main = async () => {
     await waitFor(
       async () => presenterRouteFromLog((await pageState(session)).runtimeLog),
       session,
-      "Chrome runtime presenter route",
+      `${browserMeta.runtimeLabel} runtime presenter route`,
     );
     await session.send("Accessibility.enable");
     const generations = new Set();
@@ -422,7 +460,7 @@ const main = async () => {
     const initialCanonicalNodes = initialIds.map(id => {
       const node = initialById.get(id);
       return node
-        ? normalizeChromeAccessibilityNode(probe, node)
+        ? normalizeChromeAccessibilityNode(probe, node, options.browser)
         : normalizeChromeAccessibilityNode(probe, {
             semanticId: id,
             backendDOMNodeId: null,
@@ -431,12 +469,12 @@ const main = async () => {
             value: null,
             properties: [],
             actions: [],
-          });
+          }, options.browser);
     });
     common.failures.push(
       ...validateWebAccessibilityCanonicalNodes(
         probe,
-        "chrome",
+        options.browser,
         initialCanonicalNodes,
       ),
     );
@@ -467,7 +505,7 @@ const main = async () => {
     }
     const dialogTree = await collectTree(session, [dialogId]);
     const dialog = dialogTree.nodes.find(node => node.semanticId === dialogId);
-    if (!dialog) common.failures.push("opened dialog is missing from the Chrome AX tree");
+    if (!dialog) common.failures.push(`opened dialog is missing from the ${browserMeta.runtimeLabel} AX tree`);
     const dialogCanonicalNode = normalizeChromeAccessibilityNode(probe, dialog ?? {
       semanticId: dialogId,
       backendDOMNodeId: null,
@@ -476,7 +514,7 @@ const main = async () => {
       value: null,
       properties: [],
       actions: [],
-    });
+    }, options.browser);
     const dialogEvidence = {
       dialogInitiallyPresent: initial.ids.includes(dialogId),
       backgroundIsolated:
@@ -484,7 +522,7 @@ const main = async () => {
       initialSemanticIds: initial.ids,
       afterSemanticIds: modalState.ids,
       activationTarget: probe.webAccessibilityTree.dialogActivation.target,
-      activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+      activationKind: capture.activationKind,
       activationReceipt: {
         kind: "runtime-accessibility-action",
         nativeAction: "Input.dispatchKeyEvent(Enter)",
@@ -495,7 +533,7 @@ const main = async () => {
       node: dialogCanonicalNode,
     };
     common.failures.push(
-      ...validateWebAccessibilityDialog(probe, "chrome", dialogEvidence),
+      ...validateWebAccessibilityDialog(probe, options.browser, dialogEvidence),
     );
     generations.add((await pageState(session)).generation);
 
@@ -552,11 +590,16 @@ const main = async () => {
       userAgent: finalState.userAgent,
       presenterRoute,
     };
-    if (browser.family !== "chrome" || browser.engine !== "chromium") {
-      common.failures.push("Chrome session product/user-agent did not identify Chromium");
+    if (browser.family !== options.browser || browser.engine !== "chromium") {
+      common.failures.push(
+        `${browserMeta.runtimeLabel} session product/user-agent did not identify ` +
+        `${options.browser}/Chromium`,
+      );
     }
     if (!["browser-webgpu", "browser-canvas2d"].includes(presenterRoute)) {
-      common.failures.push("Chrome runtime log did not expose an observed presenter route");
+      common.failures.push(
+        `${browserMeta.runtimeLabel} runtime log did not expose an observed presenter route`,
+      );
     }
     const initialMapping = Object.fromEntries(
       initialTree.nodes
@@ -573,9 +616,9 @@ const main = async () => {
       mode: "web-accessibility-tree",
       source: WEB_ACCESSIBILITY_MATRIX_SOURCE,
       capture: {
-        method: probe.webAccessibilityTree.captureMethods.chrome.method,
-        platformQuery: probe.webAccessibilityTree.captureMethods.chrome.platformQuery,
-        activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+        method: capture.method,
+        platformQuery: capture.platformQuery,
+        activationKind: capture.activationKind,
         browser,
         host: common.host,
         os: common.os,
@@ -599,18 +642,18 @@ const main = async () => {
     mkdirSync(dirname(options.axArtifact), { recursive: true });
     writeFileSync(options.axArtifact, `${JSON.stringify(axArtifact, null, 2)}\n`);
     const matrixEntry = {
-      family: "chrome",
-      label: "Google Chrome",
+      family: options.browser,
+      label: browserMeta.label,
       engine: "chromium",
-      engineDistinctRole: "reference-engine",
+      engineDistinctRole: browserMeta.engineDistinctRole,
       status: common.failures.length === 0 ? "passed" : "failed",
-      captureMethod: probe.webAccessibilityTree.captureMethods.chrome.method,
-      platformQuery: probe.webAccessibilityTree.captureMethods.chrome.platformQuery,
-      activationKind: probe.webAccessibilityTree.captureMethods.chrome.activationKind,
+      captureMethod: capture.method,
+      platformQuery: capture.platformQuery,
+      activationKind: capture.activationKind,
       idMapping:
         "CDP DOM.describeNode maps backendDOMNodeId -> data-moui-semantic-id; roles/names/values/properties come only from Accessibility.getFullAXTree",
       reason:
-        `Chrome ${browser.version} exposed the canonical Probe nodes in a real CDP AX tree and opened the dialog by keyboard-activating the focused semantic button with a trusted CDP Enter event.`,
+        `${browserMeta.runtimeLabel} ${browser.version} exposed the canonical Probe nodes in a real CDP AX tree and opened the dialog by keyboard-activating the focused semantic button with a trusted CDP Enter event.`,
       browser,
       provenance: {
         kind: "matching-host-artifact",
@@ -619,7 +662,7 @@ const main = async () => {
         host: common.host,
         os: common.os,
         architecture: common.architecture,
-        tool: "scripts/record-web-accessibility-evidence.mjs --browser chrome",
+        tool: `scripts/record-web-accessibility-evidence.mjs --browser ${options.browser}`,
         artifact: relative(repoRoot, options.axArtifact),
         artifactSha256: sha256File(options.axArtifact),
         manifest: relative(repoRoot, options.manifest),
@@ -630,7 +673,7 @@ const main = async () => {
     };
     common.matrixEvidence = matrixEntry;
     common.nativeTree = {
-      source: "chrome-accessibility-tree",
+      source: capture.platformQuery,
       requiredIdentifiers: stableIds,
       missingIdentifiers: stableIds.filter(id => !observedNodes.some(node => node.semanticId === id)),
       nodes: observedNodes,
@@ -640,14 +683,22 @@ const main = async () => {
     };
     common.semanticsCommits = semanticsCommits;
     common.keyboardFocus = focusLog;
-    common.accessibilityFocus = common.actions.map(action => ({ generation: action.after, semanticId: action.id, source: "chrome-accessibility-tree" }));
+    common.accessibilityFocus = common.actions.map(action => ({
+      generation: action.after,
+      semanticId: action.id,
+      source: capture.platformQuery,
+    }));
     common.announcements = [
       { semanticId: "a11y.status", live: "polite", atomic: true, text: finalState.statusText },
       { semanticId: "a11y.alert", live: "assertive", atomic: true, text: finalState.alertText },
     ];
     common.environment = await evaluate(session, `({ textScale: window.devicePixelRatio, accessibilityContrast: window.matchMedia('(prefers-contrast: more)').matches ? 'more' : 'no-preference', reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches })`);
     if (common.nativeTree.missingIdentifiers.length > 0) common.failures.push(`AX tree is missing ${common.nativeTree.missingIdentifiers.join(", ")}`);
-    if (common.actions.some(action => action.result !== "passed")) common.failures.push("one or more Chrome actions did not receive a passed runtime receipt");
+    if (common.actions.some(action => action.result !== "passed")) {
+      common.failures.push(
+        `one or more ${browserMeta.runtimeLabel} actions did not receive a passed runtime receipt`,
+      );
+    }
     if (common.failures.length === 0) common.result = "passed";
   } catch (error) {
     common.failures.push(error.message);
@@ -658,6 +709,9 @@ const main = async () => {
   const validation = validateEvidenceManifest(common, probe, false, options.requirePassed);
   common.failures.push(...validation);
   writeManifest(common);
+  if (options.updateMatrix && common.matrixEvidence && common.failures.length === 0) {
+    updateAccessibilityMatrix(common.matrixEvidence);
+  }
   console.log(`wrote ${options.manifest}`);
   for (const failure of common.failures) console.error(`- ${failure}`);
   if (options.requirePassed && common.failures.length > 0) process.exit(1);

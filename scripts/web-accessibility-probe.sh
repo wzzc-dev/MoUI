@@ -61,4 +61,5 @@ node scripts/record-web-accessibility-evidence.mjs \
   --manifest "$manifest" \
   --ax-artifact "$ax_artifact" \
   --reproduce-command "sh scripts/web-accessibility-probe.sh" \
+  --update-matrix \
   --require-passed

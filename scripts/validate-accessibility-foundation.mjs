@@ -1239,7 +1239,11 @@ export const validateEvidenceManifest = (
     }
     const requiredNativeSources = {
       macos: ["ax-api"],
-      web: ["chrome-accessibility-tree", "macos-axuiElement-webarea"],
+      web: [
+        "chrome-accessibility-tree",
+        "edge-accessibility-tree",
+        "macos-axuiElement-webarea",
+      ],
       windows: ["uia-client"],
       linux: ["at-spi-client"],
     };
