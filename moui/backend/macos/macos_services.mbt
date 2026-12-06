@@ -194,9 +194,11 @@ pub fn macos_desktop_capability_matrix(
 ) -> @services.DesktopCapabilityMatrix {
   let _ = identity
   @services.DesktopCapabilityMatrix::new(entries=[
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Tray,
-      reason="NSStatusItem + NSMenu set/remove and Activated/MenuOpened/Action events are wired through tray.set/tray.remove; matching-host L3 click/menu evidence remains pending.",
+      reason=Some(
+        "NSStatusItem + NSMenu set/remove and Activated/MenuOpened/Action events are wired. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 at implementation commit b86ef9424: System Events clicked a text status item, opened its menu, and selected Open, producing Activated kind=0, MenuOpened kind=2, and Action kind=3 action=open. SecondaryActivated is unsupported by design; icon loading and fallback remain L2-covered.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,

@@ -99,8 +99,12 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // Desktop capability diagnostics add one adjacent struct plus six
       // accessors/composition helpers while keeping the frozen host summary:
       // 49 -> 58 lines / 22 -> 29 pub.
-      max_lines: 58,
-      max_pub_lines: 29,
+      // Cross-platform tray payload decoding adds the fail-closed
+      // decode_tray_item_payload, decode_tray_remove_payload, and
+      // encode_tray_actions_blob helpers shared by all three native backends:
+      // 58 -> 64 lines / 29 -> 32 pub.
+      max_lines: 64,
+      max_pub_lines: 32,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

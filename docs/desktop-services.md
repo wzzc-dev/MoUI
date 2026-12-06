@@ -1,5 +1,5 @@
 # 桌面系统服务能力（P1b 通知与托盘）
-P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘。证据仍为 L1/L2，`degraded` 表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
+P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘。证据以 L1/L2 为基线，macOS tray 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
 
 ## 状态与探针
 
@@ -10,7 +10,7 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 
 | 能力 | macOS | Windows | Linux | 目标阶段 |
 |---|---|---|---|---|
-| `tray` | degraded | degraded | degraded | P1 |
+| `tray` | available | degraded | degraded | P1 |
 | `notifications` | degraded | degraded | degraded | P1 |
 | `global_shortcuts` | planned | planned | planned | P1 |
 | `autostart` | planned | planned | planned | P1 |
@@ -24,7 +24,7 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 
 `notifications` 分平台如实降级：macOS 经 `UNUserNotificationCenter` 支持发送/取消、默认点击、动作按钮和 dismiss 事件，匹配主机点击/动作 L3 待补；Windows 经 WinRT `ToastNotificationManager` 支持发送/取消，AUMID 缺失或不合法显式失败，点击/动作激活未声明支持；Linux 经 `org.freedesktop.Notifications` GDBus 支持发送/取消及 `ActionInvoked`/`NotificationClosed`，匹配主机 L3 待补。`window_management` 仍只有 app-facing `WindowControlSource` 意图契约，没有桌面后端。
 
-`tray` 三平台均已接线但保持 `degraded`：macOS 使用 `NSStatusItem`/`NSMenu`，Windows 使用 `Shell_NotifyIconW`/隐藏窗口/`TrackPopupMenuEx`，Linux 使用 GDBus `org.kde.StatusNotifierItem`。macOS 支持 `Activated`/`MenuOpened`/`Action`，Windows 另支持 `SecondaryActivated`，Linux 支持 `Activated`/`SecondaryActivated`/`MenuOpened` 但本批未实现 `com.canonical.dbusmenu`，带 actions 的 `tray.set` 显式返回 `Unavailable`；三平台匹配主机 L3 均待补。
+`tray`：macOS 使用 `NSStatusItem`/`NSMenu`，已在 macOS 26.3 (25D125) arm64 的 commit `b86ef9424` 通过匹配主机 L3（System Events 点击 status item、打开菜单并选择 Open，收到 `Activated`/`MenuOpened`/`Action(open)`），故为 `available`；`SecondaryActivated` 按平台事实不提供。Windows 使用 `Shell_NotifyIconW`/隐藏窗口/`TrackPopupMenuEx`，Linux 使用 GDBus `org.kde.StatusNotifierItem`；二者实现已接线但 L3 待补，保持 `degraded`。Linux 本批未实现 `com.canonical.dbusmenu`，带 actions 的 `tray.set` 显式返回 `Unavailable`。
 
 ## 通知事件
 

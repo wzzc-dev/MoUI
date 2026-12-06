@@ -1695,7 +1695,7 @@ static gboolean moui_linux_tray_register_watcher(const gchar *object_path) {
       connection, "org.kde.StatusNotifierWatcher",
       "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
       "RegisterStatusNotifierItem", g_variant_new("(s)", object_path), NULL,
-      G_DBUS_CALL_FLAGS_NONE, 2_000, NULL, &error);
+      G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &error);
   if (reply != NULL) {
     g_variant_unref(reply);
     return TRUE;
@@ -1713,7 +1713,7 @@ static gboolean moui_linux_tray_register_watcher(const gchar *object_path) {
       connection, "org.kde.StatusNotifierWatcher",
       "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
       "RegisterStatusNotifierItem", g_variant_new("(s)", bus_name), NULL,
-      G_DBUS_CALL_FLAGS_NONE, 2_000, NULL, &error);
+      G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &error);
   if (reply != NULL) {
     g_variant_unref(reply);
     return TRUE;
