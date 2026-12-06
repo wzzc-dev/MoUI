@@ -3,6 +3,7 @@
 #ifdef __linux__
 
 #include <gio/gio.h>
+#include <gio/gdesktopappinfo.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 
