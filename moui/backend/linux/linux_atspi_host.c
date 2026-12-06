@@ -135,7 +135,7 @@ static const gchar *k_xml =
     "</interface>"
     "<interface name='org.a11y.atspi.Event.Object'>"
     "<signal name='PropertyChange'><arg type='s'/><arg type='v'/></signal>"
-    "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='(so)'/></signal>"
+    "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='a{sv}'/></signal>"
     "<signal name='ChildrenChanged'><arg type='s'/><arg type='(so)'/></signal>"
     "<signal name='TextChanged'><arg type='s'/><arg type='i'/></signal>"
     "</interface>"
@@ -274,12 +274,14 @@ static void record_evidence(const gchar *message) {
 static void emit_state_changed(const gchar *path, const gchar *state,
                                gboolean value) {
   if (!g_connection || !path || !state) return;
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
   GError *error = NULL;
   gboolean sent = g_dbus_connection_emit_signal(
       g_connection, NULL, path, "org.a11y.atspi.Event.Object",
       "StateChanged",
-      g_variant_new("(siiv(so))", state, value ? 1 : 0, 0,
-                    g_variant_new_string("0"), bus_name(), path),
+      g_variant_new("(siiva{sv})", state, value ? 1 : 0, 0,
+                    g_variant_new_string("0"), &properties),
       &error);
   if (!sent) {
     g_warning("failed to emit AT-SPI state change %s at %s: %s", state, path,

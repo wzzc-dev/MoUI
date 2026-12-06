@@ -403,7 +403,8 @@ for (const required of [
   "<method name='GetDescription'><arg type='i' direction='in'/>",
   "<method name='GetName'><arg type='i' direction='in'/>",
   "<method name='GetLocalizedName'><arg type='i' direction='in'/>",
-  "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='(so)'/></signal>",
+  "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='a{sv}'/></signal>",
+  'g_variant_new("(siiva{sv})"',
   'G_VARIANT_TYPE("a(sss)")',
 ]) {
   assert(
@@ -414,6 +415,10 @@ for (const required of [
 assert(
   !atspiContract.includes("a(ssss)"),
   "Linux AT-SPI Action must not advertise the non-standard a(ssss) tuple",
+);
+assert(
+  !atspiContract.includes('g_variant_new("(siiv(so))"'),
+  "Linux AT-SPI StateChanged must use the standard a{sv} event properties map",
 );
 const atspiProbe = readFileSync(
   resolve(repoRoot, "scripts/linux-accessibility-probe.py"),
