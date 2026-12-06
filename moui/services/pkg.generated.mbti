@@ -27,6 +27,22 @@ pub fn AppEnvironment::services(Self) -> AppServices
 pub fn AppEnvironment::timer(Self) -> TimerSource?
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AppIdentity {
+  logical_id : String
+  macos_bundle_id : String?
+  windows_aumid : String?
+  linux_desktop_id : String?
+}
+pub fn AppIdentity::equal(Self, Self) -> Bool
+pub fn AppIdentity::has_platform_id(Self, DesktopHostPlatform) -> Bool
+pub fn AppIdentity::new(logical_id~ : String, macos_bundle_id? : String?, windows_aumid? : String?, linux_desktop_id? : String?) -> Self
+pub fn AppIdentity::not_equal(Self, Self) -> Bool
+pub fn AppIdentity::platform_id(Self, DesktopHostPlatform) -> String?
+pub fn AppIdentity::stable_id(Self, DesktopHostPlatform) -> String
+pub fn AppIdentity::to_json(Self) -> @json.Json
+pub fn AppIdentity::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum AppLifecycleEvent {
   Foreground
   Background
@@ -126,6 +142,84 @@ pub fn ClipboardServices::read_image(Self) -> ServiceTask[ClipboardImage]
 pub fn ClipboardServices::read_text(Self) -> ServiceTask[String]
 pub fn ClipboardServices::write_image(Self, ClipboardImage) -> ServiceTask[Unit]
 pub fn ClipboardServices::write_text(Self, String) -> ServiceTask[Unit]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DesktopCapability {
+  kind : DesktopCapabilityKind
+  status : DesktopCapabilityStatus
+  reason : String?
+}
+pub fn DesktopCapability::available(DesktopCapabilityKind, reason? : String?) -> Self
+pub fn DesktopCapability::degraded(DesktopCapabilityKind, reason~ : String) -> Self
+pub fn DesktopCapability::equal(Self, Self) -> Bool
+pub fn DesktopCapability::is_explicit(Self) -> Bool
+pub fn DesktopCapability::not_equal(Self, Self) -> Bool
+pub fn DesktopCapability::planned(DesktopCapabilityKind, reason~ : String) -> Self
+pub fn DesktopCapability::to_json(Self) -> @json.Json
+pub fn DesktopCapability::to_repr(Self) -> @debug.Repr
+pub fn DesktopCapability::unsupported(DesktopCapabilityKind, reason~ : String) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum DesktopCapabilityKind {
+  Tray
+  Notifications
+  GlobalShortcuts
+  Autostart
+  FileAssociations
+  ProtocolHandler
+  Share
+  Print
+  WindowState
+  SystemInfo
+  WindowManagement
+}
+pub fn DesktopCapabilityKind::all() -> Array[Self]
+pub fn DesktopCapabilityKind::equal(Self, Self) -> Bool
+pub fn DesktopCapabilityKind::key(Self) -> String
+pub fn DesktopCapabilityKind::not_equal(Self, Self) -> Bool
+pub fn DesktopCapabilityKind::to_json(Self) -> @json.Json
+pub fn DesktopCapabilityKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct DesktopCapabilityMatrix {
+  // private fields
+}
+pub fn DesktopCapabilityMatrix::entries(Self) -> Array[DesktopCapability]
+pub fn DesktopCapabilityMatrix::equal(Self, Self) -> Bool
+pub fn DesktopCapabilityMatrix::get(Self, DesktopCapabilityKind) -> DesktopCapability?
+pub fn DesktopCapabilityMatrix::is_complete(Self) -> Bool
+pub fn DesktopCapabilityMatrix::missing_kinds(Self) -> Array[DesktopCapabilityKind]
+pub fn DesktopCapabilityMatrix::new(entries~ : Array[DesktopCapability]) -> Self
+pub fn DesktopCapabilityMatrix::not_equal(Self, Self) -> Bool
+pub fn DesktopCapabilityMatrix::preflight_fields(Self) -> String
+pub fn DesktopCapabilityMatrix::to_json(Self) -> @json.Json
+pub fn DesktopCapabilityMatrix::to_repr(Self) -> @debug.Repr
+pub fn DesktopCapabilityMatrix::unavailable(reason? : String) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum DesktopCapabilityStatus {
+  Available
+  Degraded
+  Unsupported
+  Planned
+}
+pub fn DesktopCapabilityStatus::equal(Self, Self) -> Bool
+pub fn DesktopCapabilityStatus::key(Self) -> String
+pub fn DesktopCapabilityStatus::not_equal(Self, Self) -> Bool
+pub fn DesktopCapabilityStatus::to_json(Self) -> @json.Json
+pub fn DesktopCapabilityStatus::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum DesktopHostPlatform {
+  Macos
+  Windows
+  Linux
+}
+pub fn DesktopHostPlatform::equal(Self, Self) -> Bool
+pub fn DesktopHostPlatform::key(Self) -> String
+pub fn DesktopHostPlatform::not_equal(Self, Self) -> Bool
+pub fn DesktopHostPlatform::to_json(Self) -> @json.Json
+pub fn DesktopHostPlatform::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct DirectoryEntry {
@@ -288,10 +382,14 @@ pub struct PlatformServices {
   lifecycle_value : AppLifecycleSource?
   window_drag_value : WindowDragRegionSource
   window_controls_value : WindowControlSource
+  desktop_capabilities_value : DesktopCapabilityMatrix
+  identity_value : AppIdentity?
 }
 pub fn PlatformServices::associations(Self) -> AssociationServices
+pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
+pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices
 pub fn PlatformServices::printing(Self) -> PrintServices
