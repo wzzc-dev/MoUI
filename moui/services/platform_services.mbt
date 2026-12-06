@@ -517,6 +517,12 @@ pub struct PlatformServices {
   /// call window-control intents unconditionally, and an unhosted source simply
   /// reports no capabilities.
   window_controls_value : WindowControlSource
+  /// Non-optional for the same reason: app code can always query capability
+  /// status, and the default matrix reports every desktop service explicitly.
+  desktop_capabilities_value : DesktopCapabilityMatrix
+  /// Present only when the composition root can supply a stable packaged
+  /// identity. P1/P2 services should read this from the platform edge.
+  identity_value : AppIdentity?
 }
 
 ///|
@@ -531,6 +537,8 @@ pub fn PlatformServices::new(
   lifecycle~ : AppLifecycleSource? = None,
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
+  desktop_capabilities~ : DesktopCapabilityMatrix = DesktopCapabilityMatrix::unavailable(),
+  identity~ : AppIdentity? = None,
 ) -> PlatformServices {
   {
     notifications_value: notifications,
@@ -543,6 +551,8 @@ pub fn PlatformServices::new(
     lifecycle_value: lifecycle,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
+    desktop_capabilities_value: desktop_capabilities,
+    identity_value: identity,
   }
 }
 
@@ -592,6 +602,22 @@ pub fn PlatformServices::window_state(
   self : PlatformServices,
 ) -> WindowStateServices {
   self.window_state_value
+}
+
+///|
+/// Typed desktop service readiness. This is additive diagnostics alongside
+/// `@backend.HostCapabilitySummary`; it does not replace the frozen host DTO.
+pub fn PlatformServices::desktop_capabilities(
+  self : PlatformServices,
+) -> DesktopCapabilityMatrix {
+  self.desktop_capabilities_value
+}
+
+///|
+/// Stable application identity supplied by the composition root. P0 only
+/// plumbs it through; platform entrypoints migrate in P1/P2.
+pub fn PlatformServices::identity(self : PlatformServices) -> AppIdentity? {
+  self.identity_value
 }
 
 ///|

@@ -408,6 +408,10 @@
       "reason": "Platform reference page kept in the repo for maintainers; not part of the public get-started/guides/examples set."
     },
     {
+      "path": "docs/desktop-services.md",
+      "reason": "Desktop service capability status reference kept in the repo for maintainers; not part of the public get-started/guides/examples set."
+    },
+    {
       "path": "docs/window-hosted-moui.md",
       "reason": "Platform reference page kept in the repo for maintainers; not part of the public get-started/guides/examples set."
     },

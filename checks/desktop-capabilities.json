@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "platforms": ["macos", "windows", "linux"],
+  "capabilities": [
+    "tray",
+    "notifications",
+    "global_shortcuts",
+    "autostart",
+    "file_associations",
+    "protocol_handler",
+    "share",
+    "print",
+    "window_state",
+    "system_info",
+    "window_management"
+  ],
+  "entries": [
+    {
+      "platform": "macos",
+      "capability": "tray",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No NSStatusItem backend yet; P1 owns the macOS status-item adapter."
+    },
+    {
+      "platform": "windows",
+      "capability": "tray",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No notification-area backend yet; P1 owns the Win32 tray adapter."
+    },
+    {
+      "platform": "linux",
+      "capability": "tray",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No tray backend yet; P1 evaluates a StatusNotifierItem adapter."
+    },
+    {
+      "platform": "macos",
+      "capability": "notifications",
+      "status": "degraded",
+      "phase": "P1",
+      "note": "UNUserNotificationCenter send/cancel exists through PlatformChannel, but async authorization, completion, and capability diagnostics remain incomplete."
+    },
+    {
+      "platform": "windows",
+      "capability": "notifications",
+      "status": "planned",
+      "phase": "P1",
+      "note": "PlatformChannel is not wired; P1 owns the Windows notification backend."
+    },
+    {
+      "platform": "linux",
+      "capability": "notifications",
+      "status": "planned",
+      "phase": "P1",
+      "note": "PlatformChannel is not wired; P1 owns the freedesktop notification backend."
+    },
+    {
+      "platform": "macos",
+      "capability": "global_shortcuts",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No global shortcut registration backend yet; P1 owns macOS registration and conflict reporting."
+    },
+    {
+      "platform": "windows",
+      "capability": "global_shortcuts",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No global shortcut registration backend yet; P1 owns the Win32 hotkey adapter."
+    },
+    {
+      "platform": "linux",
+      "capability": "global_shortcuts",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No global shortcut registration backend yet; P1 evaluates desktop-portal or compositor support."
+    },
+    {
+      "platform": "macos",
+      "capability": "autostart",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No login-item backend yet; P1 owns autostart registration."
+    },
+    {
+      "platform": "windows",
+      "capability": "autostart",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No autostart backend yet; P1 owns Run-key or startup-folder registration."
+    },
+    {
+      "platform": "linux",
+      "capability": "autostart",
+      "status": "planned",
+      "phase": "P1",
+      "note": "No autostart backend yet; P1 owns XDG autostart desktop-entry registration."
+    },
+    {
+      "platform": "macos",
+      "capability": "file_associations",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No association backend yet; P2 uses packaged document-type declarations."
+    },
+    {
+      "platform": "windows",
+      "capability": "file_associations",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No association backend yet; P2 owns registry-backed file associations."
+    },
+    {
+      "platform": "linux",
+      "capability": "file_associations",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No association backend yet; P2 owns MIME and desktop-entry registration."
+    },
+    {
+      "platform": "macos",
+      "capability": "protocol_handler",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No URL-scheme backend yet; P2 uses packaged URL-type declarations."
+    },
+    {
+      "platform": "windows",
+      "capability": "protocol_handler",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No URL-scheme backend yet; P2 owns registry-backed protocol registration."
+    },
+    {
+      "platform": "linux",
+      "capability": "protocol_handler",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No URL-scheme backend yet; P2 owns desktop-entry protocol registration."
+    },
+    {
+      "platform": "macos",
+      "capability": "share",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No share backend yet; P2 owns the NSSharingService adapter."
+    },
+    {
+      "platform": "windows",
+      "capability": "share",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No share backend yet; P2 owns the Windows share adapter."
+    },
+    {
+      "platform": "linux",
+      "capability": "share",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No share backend yet; P2 evaluates a desktop-portal share adapter."
+    },
+    {
+      "platform": "macos",
+      "capability": "print",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No print backend yet; P2 owns the macOS print adapter."
+    },
+    {
+      "platform": "windows",
+      "capability": "print",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No print backend yet; P2 owns the Windows print adapter."
+    },
+    {
+      "platform": "linux",
+      "capability": "print",
+      "status": "planned",
+      "phase": "P2",
+      "note": "No print backend yet; P2 owns the Linux print adapter."
+    },
+    {
+      "platform": "macos",
+      "capability": "window_state",
+      "status": "planned",
+      "phase": "P2",
+      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+    },
+    {
+      "platform": "windows",
+      "capability": "window_state",
+      "status": "planned",
+      "phase": "P2",
+      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+    },
+    {
+      "platform": "linux",
+      "capability": "window_state",
+      "status": "planned",
+      "phase": "P2",
+      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+    },
+    {
+      "platform": "macos",
+      "capability": "system_info",
+      "status": "planned",
+      "phase": "P3",
+      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+    },
+    {
+      "platform": "windows",
+      "capability": "system_info",
+      "status": "planned",
+      "phase": "P3",
+      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+    },
+    {
+      "platform": "linux",
+      "capability": "system_info",
+      "status": "planned",
+      "phase": "P3",
+      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+    },
+    {
+      "platform": "macos",
+      "capability": "window_management",
+      "status": "planned",
+      "phase": "P3",
+      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+    },
+    {
+      "platform": "windows",
+      "capability": "window_management",
+      "status": "planned",
+      "phase": "P3",
+      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+    },
+    {
+      "platform": "linux",
+      "capability": "window_management",
+      "status": "planned",
+      "phase": "P3",
+      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+    }
+  ]
+}

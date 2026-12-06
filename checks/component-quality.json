@@ -32,7 +32,12 @@
       "package": "moui/services",
       "level": "preview",
       "status": "contract-only",
-      "evidence": ["moui/services/platform_services.mbt", "docs/platform-host-contract.md"]
+      "evidence": [
+        "moui/services/platform_services.mbt",
+        "moui/services/desktop_capabilities.mbt",
+        "docs/desktop-services.md",
+        "checks/desktop-capabilities.json"
+      ]
     }
   ]
 }
