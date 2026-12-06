@@ -35,6 +35,16 @@ fn main {
       smoke_options=@macos_backend.MacosHostSmokeOptions::new(
         first_frame_smoke_auto_exit=@showcase.env_flag("MOUI_FIRST_FRAME_EXIT"),
       ),
+      options=@macos_backend.MacosHostAppOptions::new(
+        on_ready=Some(() => {
+          if @showcase.env_flag("MOUI_ACCESSIBILITY_PROBE") {
+            @macos_backend.application_menu_on_ready(
+              @showcase.accessibility_probe_menus(),
+              runtime,
+            )()
+          }
+        }),
+      ),
     ),
   )
   .run()

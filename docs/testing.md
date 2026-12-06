@@ -174,21 +174,20 @@ node scripts/validate-accessibility-foundation.mjs \
   --require-native-client
 ```
 
-The producer launches the Showcase Accessibility Probe, queries the external
-AX tree by stable `a11y.*` identifiers, performs actions, and matches each
-native action to the bridge request and exact-generation runtime receipt. It
-also observes `AXAnnouncementRequested` without moving focus. Missing TCC
-permission or incomplete evidence produces a failed manifest under
-`artifacts/accessibility/macos/`; it never promotes capability.
+The producer queries the external AX tree by stable `a11y.*` identifiers,
+performs actions, and matches each action to its bridge request and
+exact-generation receipt. Missing TCC permission or incomplete evidence yields
+a failed manifest and never promotes capability.
 
-VoiceOver L3 is a separate matching-host gate. The manual producer observes an
-already-running process without launching VoiceOver or sending shortcuts; the
-assisted producer sends ordinary `VO` shortcuts only after owner authorization
-and OCRs VoiceOver's own captions. On 2026-12-05 operator `zc` recorded all 11
-navigable Probe controls with matching captions at head `352b2c2cb`, plus
-`a11y.separator` structural evidence; the validator passed. Blocked evidence
-keeps `result=blocked` and fails `--require-screen-reader`; CI cannot capture it.
-The path and gate are in `scripts/macos-voiceover-evidence.md`.
+VoiceOver L3 is separate: after authorization, ordinary `VO` shortcuts and
+VoiceOver's own OCR captions are recorded; blocked evidence fails
+`--require-screen-reader`. On 2026-12-05 operator `zc` recorded all 11 navigable
+Probe controls plus `a11y.separator` at head `352b2c2cb`; see the runbook.
+
+The five-scenario matrix covers menu, modal dialog, text/IME, dynamic live
+region, and multi-window. `scripts/macos-accessibility-scenarios.sh` records AX
+L2, captures owner-authorized VoiceOver caption OCR, and fails validation when
+any scenario, hash, host, or commit is missing or unverified.
 
 ```sh
 node scripts/record-macos-voiceover-evidence.mjs --status

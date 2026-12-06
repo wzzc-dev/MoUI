@@ -59,3 +59,8 @@ pub fn route_host(
 pub fn env_flag(name : String) -> Bool {
   @env.get_env_var(name) == Some("1")
 }
+
+///|
+pub fn accessibility_probe_menus() -> Array[@services.ApplicationMenu] {
+  @app.accessibility_probe_menus()
+}

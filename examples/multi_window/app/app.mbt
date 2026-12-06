@@ -180,21 +180,32 @@ fn main_view(model : Model) -> @moui.View[Msg] {
   center(
     card(
       column([
-        text("MoUI Multi-Window").title(),
+        text("MoUI Multi-Window")
+        .title()
+        .semantic_id("scenario.multiwindow.main.title"),
         text(
           "Each scene is an independent AppRuntime. Shared state is app-owned.",
         ),
         text("Local counter: \{model.count}"),
         text("Shared counter snapshot: \{model.shared_count}"),
-        text(model.status),
+        text(model.status)
+        .semantics_role(Status)
+        .semantics_live(Polite, live_atomic=true)
+        .semantic_id("scenario.multiwindow.status"),
         row([
           button("Increment local", on_click=Increment),
           button("Increment shared", on_click=IncrementShared),
         ]),
         row([
-          button("Open Inspector", on_click=OpenInspector),
-          button("Focus Inspector", on_click=FocusInspector),
-          button("Close Inspector", on_click=CloseInspector),
+          button("Open Inspector", on_click=OpenInspector).semantic_id(
+            "scenario.multiwindow.open",
+          ),
+          button("Focus Inspector", on_click=FocusInspector).semantic_id(
+            "scenario.multiwindow.focus",
+          ),
+          button("Close Inspector", on_click=CloseInspector).semantic_id(
+            "scenario.multiwindow.close",
+          ),
         ]),
       ]),
     ),
@@ -206,7 +217,9 @@ fn inspector_view(model : Model, source : String) -> @moui.View[Msg] {
   center(
     card(
       column([
-        text("Inspector").title(),
+        text("Inspector")
+        .title()
+        .semantic_id("scenario.multiwindow.inspector.title"),
         text("Opened from: \{source}"),
         text("Independent counter: \{model.count}"),
         text("Shared snapshot in payload is fixed at open time."),

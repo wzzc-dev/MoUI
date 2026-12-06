@@ -166,10 +166,12 @@ AX nodes and 18 actions at head `352b2c2cb`; it is not screen-reader evidence.
 After authorization, operator `zc` ran an owner-authorized assisted VoiceOver 10
 build `993` session on `zcdeMac-mini.local` (macOS 26.3 build `25D125`, arm64),
 recording all 11 navigable Probe controls with matching captions and verifying
-`a11y.separator` as native `AXSplitter` structural evidence. The validator passed;
-manifest, transcript, caption screenshots, status snapshots, and L2 reference are
-hash-checked under gitignored `artifacts/`. The runbook has exact captions and
-reproduction; this covers only these observations, not every state or future OS.
+`a11y.separator` as native `AXSplitter` structural evidence. Manifest, transcript,
+caption screenshots, status snapshots, and L2 reference are hash-checked under
+gitignored `artifacts/`. The five-scenario matrix separately
+exercises menu, modal dialog, text/native IME, dynamic live region, and
+multi-window AX actions plus VoiceOver caption OCR against one clean commit;
+neither record claims every state or future-OS parity.
 
 ## Text Input And IME (real-system verified)
 

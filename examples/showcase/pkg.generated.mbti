@@ -12,6 +12,8 @@ import {
 }
 
 // Values
+pub fn accessibility_probe_menus() -> Array[@services.ApplicationMenu]
+
 pub fn diagnostics_input(@backend.HostCapabilitySummary, Array[@render.RendererProvider]) -> @diagnostics.ShowcaseDiagnosticsInput
 
 pub fn env_flag(String) -> Bool
