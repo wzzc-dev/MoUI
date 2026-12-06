@@ -415,5 +415,14 @@ assert(
   !atspiContract.includes("a(ssss)"),
   "Linux AT-SPI Action must not advertise the non-standard a(ssss) tuple",
 );
+const atspiProbe = readFileSync(
+  resolve(repoRoot, "scripts/linux-accessibility-probe.py"),
+  "utf8",
+);
+assert(
+  atspiProbe.includes('signal["name"] == "StateChanged"') &&
+    atspiProbe.includes('signal["arguments"][0] == "focused"'),
+  "Linux AT-SPI probe must consume standard focused StateChanged signals",
+);
 
 console.log(`Linux accessibility evidence validator tests passed (${passed} cases).`);
