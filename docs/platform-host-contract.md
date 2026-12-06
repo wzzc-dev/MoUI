@@ -243,70 +243,30 @@ must not repeat validation or convert an action back into screen-coordinate
 input. Web semantics-only commits are synchronized independently of redraw.
 
 Typed wire services live on the same boundary. `HostServiceBridge` exposes
-capability-checked dispatch for clipboard, file dialogs, menus, open-URL, and
-system-theme requests. The app-facing `@services.PlatformServices` facade adds
-neutral contracts for notifications, tray items, permission prompts, sharing,
-printing, protocol/file associations, window-state persistence, and an
-optional foreground/background lifecycle source. These operations use the
-`PlatformChannel` extension point (`channel="moui.platform"`) so concrete
-platform backends can add native behavior without importing platform types into
-the app package. Backends can report unavailable services without
-pretending that app code can call platform APIs directly.
-
-macOS implements the first `PlatformChannel` slice: `notification.send` /
-`notification.cancel` use `NSUserNotificationCenter`, and
-`permission.request` returns `granted` for notifications, `restricted` for the
-other permission kinds, and an explicit error for unknown operations. This is a
-best-effort notification authorization boundary, not a synchronous
-authorization-status query; the OS may still suppress delivery.
-
-Web implements the same operations through the browser Notification API
-(`moui/backend/web/notifications`, imported by the Web composition root). A
-pending permission prompt reports `restricted`; the app can retry `notify`
-after the user responds.
-
-Android implements them through the window-hosted `HostedActivity`
-(`NotificationManager` + `POST_NOTIFICATIONS`) and the
-`moui/backend/android/android_notifications.mbt` JNI bridge. A pending
-`POST_NOTIFICATIONS` request reports `restricted`; the app retries after the
-user responds. The Android host services answer synchronously like the
-clipboard bridge, so no `platform-channel` queue drain is required.
-`HostCapabilitySummary` folds those service flags together with input,
-window-lifecycle, text-input, IME, drag/drop, async-service, and native
-accessibility readiness. It is a high-level reporting API for apps, diagnostics,
-and Showcase. Its `preflight_fields()` helper emits a renderer-neutral ready/gap
-field string for provider/package audits such as native Skia preflight logs;
-`HostServiceBridge`, `HostInputContract`, and platform backend setup remain the
-source of truth for actual behavior.
-Apps do not consume this bridge. `@backend_common.app_services(...)` adapts it to
-`@services.AppServices`, and `@backend_common.app_environment(...)` combines those
-services with optional `@services.TimerSource` and `@services.RouteSource`.
-`PlatformServices::unavailable()` is the default, so a host must opt into each
-new operation and may return an explicit `ServiceError::unavailable` when the
-matching OS capability or permission is absent. `AppLifecycleSource` follows
-the same subscription ownership and cancellation rules as route sources.
-Platform backends expose `app_environment()` to composition roots; Program
-closures capture the environment without placing it in business `Model` data.
+capability-checked dispatch for clipboard, file dialogs, menus, open-URL,
+system-theme, and `PlatformChannel` requests. `@services.PlatformServices` keeps
+the app-facing desktop contracts; their status matrix and `AppIdentity` boundary
+are documented in [Desktop services](desktop-services.md). The
+`PlatformChannel` (`channel="moui.platform"`) path keeps platform types out of
+apps; macOS owns the best-effort notification/permission slice, while Web and
+Android own their notification paths. `HostCapabilitySummary` remains a
+high-level report, and `HostServiceBridge`/platform setup remain behavioral
+sources of truth. Apps use `@backend_common.app_services(...)` and
+`app_environment(...)`; `PlatformServices::unavailable()` stays the default,
+with `ServiceError::unavailable` for absent OS permission or capability.
+`AppLifecycleSource` follows route-source ownership, and Program closures
+capture the environment without storing it in business `Model` data.
 Services that cannot finish synchronously, especially browser clipboard reads
-and file dialogs that need a permission or picker callback, can return
-`HostServiceResponse::Pending` through `@backend_common.ServiceAsyncQueue`. The host drains
-pending requests into an in-flight set at the platform edge, completes them with
-the original request attached, and records the completion. Runtime-owned
-effects such as async paste are handed to `HostRuntimeDriver`. The host adapter
-converts app-owned operations to `ServiceTask[T]`; apps receive
-`ServiceTaskResult::Success`, `Failure`, or `Cancelled` through their typed
-message loop. Request ids are protocol values; queue handlers stay in
-`backend/common`, and
-stale task dispatch is rejected by the runtime task lifecycle.
+and picker callbacks, return `HostServiceResponse::Pending` through
+`@backend_common.ServiceAsyncQueue`; the host drains and completes them with the
+original request. Apps see `ServiceTaskResult` through the typed message loop,
+while request ids and stale-dispatch checks stay host/runtime-owned.
 The Web backend wires that queue to browser host imports and exported wasm
 completion callbacks for clipboard reads and file pickers.
-Web, macOS, and Windows entrypoints query that bridge at startup and install
-the reported light/dark scheme into `AppRuntime` before the first host driver
-layout/redraw pass, so initial view builds see the platform color scheme through
-`ViewEnvironment` reads during the initial Program view build.
-`ThemeChanged` window events are also normalized into `Event::ThemeChanged`;
-`HostRuntimeDriver` applies them to runtime environment instead of leaking a
-platform-specific event into app code.
+Web, macOS, and Windows entrypoints install the startup light/dark scheme before
+the first layout/redraw pass, so initial view builds see it through
+`ViewEnvironment`. `ThemeChanged` events become `Event::ThemeChanged`, which
+`HostRuntimeDriver` applies without leaking platform types into app code.
 
 Keyboard shortcuts, menus, and host command responses share the
 `ActionCommand`/`CommandIntent` model. `ActionCommandMap` is the platform-neutral

@@ -27,6 +27,8 @@ Current tools:
   return types.
 - `validate_check_profiles/` validates `checks/profiles.json`, the source
   catalog for `scripts/check.mjs` PR, daily, platform, theme, and full gates.
+- `validate_desktop_capabilities/` validates the schema-1 desktop capability
+  matrix and fails closed on missing, duplicate, or malformed rows.
 - `validate_portfolio_governance/` layers owner, intent, review, graduation,
   and retirement policy over the canonical route and release-module catalogs.
   It also checks synchronized release coupling, evidence files, generated

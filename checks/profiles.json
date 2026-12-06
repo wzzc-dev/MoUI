@@ -123,6 +123,13 @@
           ]
         },
         {
+          "name": "desktop capability matrix",
+          "argv": [
+            "node",
+            "scripts/desktop-capabilities-check.mjs"
+          ]
+        },
+        {
           "name": "portfolio governance",
           "argv": [
             "node",
