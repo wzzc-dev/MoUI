@@ -78,8 +78,42 @@ limits stay in `unverifiedCapabilities`.
 
 ## Current Matching-Host Record
 
-Pending the real capture run. The table and hashes are added in the evidence
-commit, not fabricated here.
+On `LAPTOP-9MQ4MLTN` (Windows 10.0.26300.0, x86_64) the owner-authorized
+assisted run `l3-20261206c` started NVDA 2026.3 from
+`C:\Program Files\NVDA\nvda_noUIAccess.exe` in interactive session 1 (PID 7284)
+at implementation head `cbb0d1ca594`. It ran from
+`2026-12-06T13:11:38.998Z` to `13:12:19.671Z`, refreshed the separate UIA L2
+manifest, focused `a11y.button`, walked the flattened object hierarchy with
+`NVDA+numpad3`, invoked the dialog through `InvokePattern.Invoke`, and recorded
+the following real `speech.speech.speak` lines:
+
+| Identifier | Action | Observed NVDA speech |
+|---|---|---|
+| `a11y.button` | `AutomationElement.SetFocus` | `Open probe dialog 按钮` |
+| `a11y.checkbox` | `NVDA+numpad3` | `Enable feature 复选框 已选中` |
+| `a11y.slider` | `NVDA+numpad3` | `Coverage 滑块 1` |
+| `a11y.textfield` | `NVDA+numpad3` | `Probe text 编辑框 mobile-service-probe` |
+| `a11y.tree` | `NVDA+numpad3` | `Project tree 树视图 已折叠 ，2 之 1 项` |
+| `a11y.grid` | `NVDA+numpad3` | `Responsive grid 数据网格` |
+| `a11y.scroll` | `NVDA+numpad3` | `Scrollable content` |
+| `a11y.status` | `NVDA+numpad3` | `Actions: 0` |
+| `a11y.alert` | `NVDA+numpad3` | `Probe alert` |
+| `a11y.image` | `NVDA+numpad3` | `MoonBit logo 图形` |
+| `a11y.dialog` | `InvokePattern.Invoke(a11y.button)` | `Probe dialog 窗口` |
+
+`a11y.separator` was observed by NVDA as `Probe separator 分隔符` and is kept as
+native structural evidence, not navigation. The Chinese role words are the
+configured OneCore voice (`MSTTS_V110_zhCN_HuihuiM`); the labels are the
+English Probe names. The passed manifest is
+`artifacts/accessibility/windows/screenreader/manifest.json` (SHA-256
+`68d5b22181a99623ccd0a1f94d0b364542f157b0eb6d7dca5c50c4afaf1130a8`); the
+NVDA log (`e55c0f16be5b08d50ef013791a148e092a3b26690f36a55a7ddf705c6eef69e9`),
+session transcript (`8269b6fda86c7a2710a317c32e6a7f81fef2ccb052b64b5e7ed73d2cf62143f3`),
+and UIA L2 manifest (`c1c331685e8676849439e050180fee539b781782e6a70fb7537475a3603fa9bc`)
+are hash-checked under gitignored `artifacts/`. This record proves the 11
+navigable Probe controls and the structural separator on this host and commit
+only, not Narrator, exhaustive states, keyboard-only parity, braille, or future
+Windows releases.
 
 ## Blocked Evidence
 

@@ -155,9 +155,10 @@ It depends on the narrow `mbw_install_native_message_hook` API in
 `WM_GETOBJECT` without subclassing the HWND. Matching-host UIA L2 passed on
 2026-12-05 (12/12 identifiers, eight actions, modal dialog, focus, live events,
 receipts); `native_accessibility_bridge_available` is true for L2 only.
-Narrator/NVDA, text selection, slider changes, and tree patterns remain
-unverified; `scripts/windows-accessibility-evidence.ps1` records evidence under
-`artifacts/accessibility/windows/`.
+NVDA L3 passed on 2026-12-06 (11/11 navigable speech plus structural separator at
+`cbb0d1ca594`); Narrator, text selection, slider changes, and tree patterns remain
+unverified. L2 stays under `artifacts/accessibility/windows/`; L3 uses
+`scripts/windows-screenreader-evidence.ps1`.
 Right-click context-menu requests use the same `TrackPopupMenu` path and dispatch
 the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are
