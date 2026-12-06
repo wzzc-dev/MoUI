@@ -37,9 +37,44 @@ pub fn[Msg] tree_view(
       width~,
     )
   }
-  @layout.column(rows, spacing=resolved_theme.spacing_scale.xs, align=Start).semantics_role(
-    Tree,
+  let column = @layout.column(
+    rows,
+    spacing=resolved_theme.spacing_scale.xs,
+    align=Start,
   )
+  let handlers : Array[@core.ViewSemanticsActionHandler[Msg]] = []
+  let first_id = if items.length() > 0 { items[0].id } else { "" }
+  let action_target = if selected != "" { selected } else { first_id }
+  let toggle_target = if expanded.length() > 0 { expanded[0] } else { first_id }
+  match on_select {
+    Some(handler) if action_target != "" =>
+      handlers.push(
+        @core.ViewSemanticsActionHandler::select(_ctx => {
+          @core.ViewSemanticsActionResult::message(handler(action_target))
+        }),
+      )
+    _ => ()
+  }
+  match on_toggle {
+    Some(handler) if toggle_target != "" => {
+      handlers.push(
+        @core.ViewSemanticsActionHandler::expand(_ctx => {
+          @core.ViewSemanticsActionResult::message(handler(toggle_target))
+        }),
+      )
+      handlers.push(
+        @core.ViewSemanticsActionHandler::collapse(_ctx => {
+          @core.ViewSemanticsActionResult::message(handler(toggle_target))
+        }),
+      )
+    }
+    _ => ()
+  }
+  if handlers.length() == 0 {
+    column.semantics_role(Tree)
+  } else {
+    @controls.semantic_action_group_control(column, role=Tree, handlers~)
+  }
 }
 
 ///|

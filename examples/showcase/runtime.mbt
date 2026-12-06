@@ -64,3 +64,11 @@ pub fn env_flag(name : String) -> Bool {
 pub fn accessibility_probe_menus() -> Array[@services.ApplicationMenu] {
   @app.accessibility_probe_menus()
 }
+
+///|
+pub fn env_int(name : String) -> Int32? {
+  match @env.get_env_var(name) {
+    Some(value) => Some(@strconv.parse_int(value)) catch { _ => None }
+    None => None
+  }
+}

@@ -45,8 +45,9 @@
   announcements.
 - [x] macOS VoiceOver and five-scenario AX/L3 evidence stay separate and
   scoped to the recorded matching host and observations.
-- [x] Windows raised `native_accessibility_available=true` after matching-host UIA L2 observed the canonical tree, actions, dialog, focus, live events, and receipts; Linux remains `false` pending real AT-SPI evidence.
+- [x] Windows raised `native_accessibility_available=true` after matching-host UIA L2 observed the canonical tree, actions, dialog, focus, live events, and receipts.
 - [ ] Windows screen-reader L3 remains unverified.
+- [x] Linux passes L2 AT-SPI client evidence on the matching host; screen-reader navigation and spoken output stay open as L3.
 - [x] Agent MCP remains exactly `read_semantics` and `perform_action`, backed by
   the same committed generation/action/receipt protocol as native adapters.
 - [x] L1 runs on PRs, L2 on controlled platform/nightly hosts, and L3 only on
@@ -114,3 +115,4 @@ starts only after NA-01 freezes the DTO and its wire codes.
 | 2026-11-07 | Raised the macOS `native_accessibility_bridge_available` capability to `true` in `moui/backend/macos` now that the external AX L2 probe has passed on a matching host (`record-macos-accessibility-evidence.mjs --require-passed`); VoiceOver screen-reader session evidence stays open and Windows/Linux remain `false` pending their client evidence. |
 | 2026-12-05 | Added a fail-closed macOS VoiceOver L3 producer, manifest validation, manual matching-host gate, and runbook. After owner authorization, a real matching-host VoiceOver 10 session passed L3 with all 11 navigable Probe controls, OCR-verified speech captions, structural separator evidence, and hash-checked provenance; AX L2 remains separately recorded and unmodified. |
 | 2026-12-05 | Added the Windows matching-host UIA client evidence path. `scripts/windows-accessibility-evidence.ps1` launched the Showcase Probe in the user's interactive session, recorded 12/12 canonical identifiers, eight real UIA actions, modal dialog open/close, focus transitions, notification/live-region events, and causality-checked runtime receipts. Windows `native_accessibility_bridge_available` is now `true` for that L2 surface; Narrator/NVDA L3 and unsupported UIA patterns remain open. |
+| 2026-12-06 | Implemented the real Linux AT-SPI client probe and matching-host recorder/validator. On `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64, Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0), `node scripts/record-linux-accessibility-evidence.mjs --require-passed` (self-wrapped in isolated D-Bus) passed L2 with 12/12 Probe IDs, 14/14 AT-SPI actions, dialog open/dismiss, focus and polite/assertive live signals, generation-checked runtime receipts, clean lifecycle disposal, and hashed artifact provenance. Raised only Linux `native_accessibility_bridge_available=true`; physical desktop, screen-reader navigation, spoken output, keyboard focus traversal, libatspi action cache, and Vulkan/GPU remain unverified. |

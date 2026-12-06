@@ -150,15 +150,13 @@ CI checkout still rejects uncommitted public-interface drift.
 
 ### Accessibility evidence
 
-Accessibility has three separate evidence levels. L1 package tests validate
-the committed semantics contract, generation checks, focus/modal behavior,
-and Agent wire shape. L2 must query and operate the real platform tree through
-AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
-spoken output from a matching screen reader; an L2 client cannot substitute
-for it.
+Accessibility has three evidence levels. L1 package tests validate the
+committed semantics contract, generation checks, focus/modal behavior, and
+Agent wire shape. L2 queries and operates the real platform tree through AX,
+UIA, AT-SPI, or Chrome's accessibility tree; L3 records matching screen-reader
+navigation and spoken output, which an L2 client cannot substitute.
 
-Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`;
-Narrator/NVDA L3 and Linux AT-SPI remain unverified.
+Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`; Narrator/NVDA L3 remains unverified. Linux passes L2 AT-SPI on `ubunutu2404` (Ubuntu 24.04.3 LTS, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0) using `node scripts/record-linux-accessibility-evidence.mjs --require-passed` and `node scripts/validate-linux-accessibility-evidence.mjs`: 12/12 Probe IDs, 14/14 actions, dialog open/dismiss, focus/live signals, generation-tracked receipts, clean lifecycle, and hash/provenance checks. Screen-reader L3, physical desktop, keyboard traversal, libatspi cache, and Vulkan/GPU remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:
