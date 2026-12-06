@@ -204,9 +204,11 @@ pub fn macos_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Notifications,
       reason="UNUserNotificationCenter send/cancel, default click, actions, and dismiss delegate delivery are wired; matching-host L3 evidence for click/action remains pending.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="Carbon RegisterEventHotKey/UnregisterEventHotKey registration, conflict reporting, and kEventHotKeyPressed delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource; matching-host L3 trigger evidence remains pending.",
+      reason=Some(
+        "Carbon RegisterEventHotKey/UnregisterEventHotKey registration, conflict reporting, and kEventHotKeyPressed delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 (Mac16,10) at implementation commit e1c213b57: Cmd+Shift+9 fired GlobalShortcutEvent id=toggle via System Events, and a second id on the same chord returned Conflict.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Autostart,

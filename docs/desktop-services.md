@@ -1,5 +1,5 @@
 # 桌面系统服务能力（P1c 通知、托盘与全局快捷键）
-P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘，P1c 落地全局快捷键。证据以 L1/L2 为基线，macOS tray 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
+P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P1b 落地托盘，P1c 落地全局快捷键。证据以 L1/L2 为基线，macOS tray/global shortcut 另有匹配主机 L3；`degraded` 仍表示原生路径已接线但缺少匹配真机 L3，不代表完整可用。
 
 ## 状态与探针
 
@@ -12,7 +12,7 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 |---|---|---|---|---|
 | `tray` | available | degraded | degraded | P1 |
 | `notifications` | degraded | degraded | degraded | P1 |
-| `global_shortcuts` | degraded | degraded | degraded | P1 |
+| `global_shortcuts` | available | degraded | degraded | P1 |
 | `autostart` | planned | planned | planned | P1 |
 | `file_associations` | planned | planned | planned | P2 |
 | `protocol_handler` | planned | planned | planned | P2 |
@@ -27,7 +27,7 @@ P0 建立显式能力面、稳定身份和可复现探针；P1a 落地通知，P
 `tray`：macOS 使用 `NSStatusItem`/`NSMenu`，已在 macOS 26.3 (25D125) arm64 的 commit `b86ef9424` 通过匹配主机 L3（System Events 点击 status item、打开菜单并选择 Open，收到 `Activated`/`MenuOpened`/`Action(open)`），故为 `available`；`SecondaryActivated` 按平台事实不提供。Windows 使用 `Shell_NotifyIconW`/隐藏窗口/`TrackPopupMenuEx`，Linux 使用 GDBus `org.kde.StatusNotifierItem`；二者实现已接线但 L3 待补，保持 `degraded`。Linux 本批未实现 `com.canonical.dbusmenu`，带 actions 的 `tray.set` 显式返回 `Unavailable`。
 
 ## 全局快捷键
-`GlobalShortcut` 复用 `@core.KeyboardShortcut`，要求非空 id/key 且至少一个 modifier；`GlobalShortcutServices` 注册/注销并返回 `Registered`/`Conflict`/`Rejected(reason)`。相同 id 更新先释放旧绑定；新绑定失败时该 id 无活动绑定且旧绑定不恢复。`GlobalShortcutEventSource` 以稳定 id 投递 `GlobalShortcutEvent`，`subscription` 的 `kind` 为 `global-shortcut-event`，无效事件 `publish` 返回 0。macOS 用 Carbon `RegisterEventHotKey`/`UnregisterEventHotKey` + `kEventHotKeyPressed`；Windows 在宿主消息泵线程用隐藏窗口承接 `RegisterHotKey`/`WM_HOTKEY` 并统一加 `MOD_NOREPEAT`；Linux 走 `org.freedesktop.portal.GlobalShortcuts` 的 `CreateSession`/`BindShortcuts`/`Activated`。Linux portal 可能弹出授权/选择对话框，当前同步等待 `Request.Response`（12s 超时），后续可用 `ServiceAsyncQueue` 改为异步；portal 缺失显式 `Unavailable`。三平台均已接线但匹配主机 L3 待补，矩阵保持 `degraded`。
+`GlobalShortcut` 复用 `@core.KeyboardShortcut`，要求非空 id/key 且至少一个 modifier；`GlobalShortcutServices` 注册/注销并返回 `Registered`/`Conflict`/`Rejected(reason)`。相同 id 更新先释放旧绑定；新绑定失败时该 id 无活动绑定且旧绑定不恢复。`GlobalShortcutEventSource` 以稳定 id 投递 `GlobalShortcutEvent`，`subscription` 的 `kind` 为 `global-shortcut-event`，无效事件 `publish` 返回 0。macOS 用 Carbon `RegisterEventHotKey`/`UnregisterEventHotKey` + `kEventHotKeyPressed`；Windows 在宿主消息泵线程用隐藏窗口承接 `RegisterHotKey`/`WM_HOTKEY` 并统一加 `MOD_NOREPEAT`；Linux 走 `org.freedesktop.portal.GlobalShortcuts` 的 `CreateSession`/`BindShortcuts`/`Activated`。macOS 已在 26.3 (25D125) arm64 的 commit `e1c213b57` 通过匹配主机 L3：临时探针注册 `Cmd+Shift+9`，同快捷键的第二个 id 返回 `Conflict`，System Events 实际按键产生 `GlobalShortcutEvent id=toggle`。Windows/Linux L3 待补，矩阵保持 `degraded`；Linux portal 可能弹出授权/选择对话框，当前同步等待 `Request.Response`（12s 超时），后续可用 `ServiceAsyncQueue` 改为异步，portal 缺失显式 `Unavailable`。
 
 ## 通知事件
 

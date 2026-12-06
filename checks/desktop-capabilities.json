@@ -60,9 +60,9 @@
     {
       "platform": "macos",
       "capability": "global_shortcuts",
-      "status": "degraded",
+      "status": "available",
       "phase": "P1",
-      "note": "Carbon RegisterEventHotKey/UnregisterEventHotKey registration, duplicate-id replacement, conflict reporting, and kEventHotKeyPressed delivery through GlobalShortcutEventSource are wired through global-shortcut.register/unregister. Matching-host L3 trigger/conflict evidence remains pending."
+      "note": "Carbon RegisterEventHotKey/UnregisterEventHotKey registration, duplicate-id replacement, conflict reporting, and kEventHotKeyPressed delivery through GlobalShortcutEventSource are wired through global-shortcut.register/unregister. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 (Mac16,10) at implementation commit e1c213b57: a temporary native probe registered Cmd+Shift+9 as toggle, a second id on the same chord returned Conflict, and System Events key code 25 using command+shift produced GlobalShortcutEvent id=toggle."
     },
     {
       "platform": "windows",
