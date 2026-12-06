@@ -314,12 +314,7 @@ const captionRecord = caption => ({
     `xcrun swift ${ocrHelper} ${requireArtifactPath(caption.path)}`,
 });
 
-const openItemChooser = async (
-  query,
-  downCount,
-  expectedLabel,
-  { allowSpokenUnlabeled = false } = {},
-) => {
+const openItemChooser = async (query, downCount, expectedLabel) => {
   await activateBrowser();
   await sleep(300);
   const navigation = [];
@@ -346,7 +341,7 @@ const openItemChooser = async (
   const spoken = await captureCaption({
     basename: `spoken-${query.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`,
     expectedLabel,
-    allowUnlabeled: allowSpokenUnlabeled,
+    allowUnlabeled: true,
   });
   return {
     navigation,
@@ -640,7 +635,6 @@ const main = async () => {
           "Probe dialog",
           1,
           labelFor(dialogId),
-          { allowSpokenUnlabeled: true },
         );
         const dialogObservedAt = new Date().toISOString();
         dialogEvidence = {

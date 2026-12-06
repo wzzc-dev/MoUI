@@ -347,6 +347,16 @@ test("a typed label cannot replace the normalized OCR caption", () => {
   );
 });
 
+test("the chooser receipt must name the claimed canonical control", () => {
+  const { root, probe, section, entry } = makeFixture();
+  entry.observations[0].chooserCaption.text = "another control";
+  entry.observations[0].chooserCaption.rawOcrText = "another control";
+  assert.match(
+    validateWebScreenReaderL3Section(root, section, probe).join("\n"),
+    /chooserCaption\.text must contain the canonical label/,
+  );
+});
+
 test("AX/DOM text cannot be promoted to an L3 observation", () => {
   const { root, probe, section, entry } = makeFixture();
   entry.observations[0].source = "accessibility-tree";

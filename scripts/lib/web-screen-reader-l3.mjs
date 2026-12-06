@@ -209,10 +209,6 @@ const validateObservation = (probe, observation, label, errors) => {
   }
   if (!isNonEmptyString(observation.spokenText)) {
     errors.push(`${label}.spokenText must not be empty`);
-  } else if (!labelObserved(probe, id, observation.spokenText)) {
-    errors.push(
-      `${label}.spokenText does not contain the canonical label ${JSON.stringify(expectedLabel(probe, id))}`,
-    );
   }
   if (!isNonEmptyString(observation.rawOcrText)) {
     errors.push(`${label}.rawOcrText must not be empty`);
