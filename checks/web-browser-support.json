@@ -776,13 +776,13 @@
   "screenReaderL3": {
     "source": "checks/accessibility-probe.json#screenReaderCoverage",
     "level": "L3",
-    "screenReaderEvidence": "not-claimed",
+    "screenReaderEvidence": "claimed",
     "screenReader": {
       "name": "VoiceOver",
       "version": "10",
       "build": "993"
     },
-    "evidenceBoundary": "No Web VoiceOver L3 session is currently claimed. The L3 section is separate from the L2 AX-tree section: AX trees, DOM roles/ARIA, source labels, and typed strings are never promoted to spoken output. Any unavailable or incomplete VoiceOver run must be recorded with its exact blocker; the --require-passed gate fails closed.",
+    "evidenceBoundary": "L3 is only the observed VoiceOver session over the matching-host Chrome Showcase Probe: browser identity, live VoiceOver process, Accessibility permission, Item Chooser navigation, OCR-decoded caption PNGs, and dialog generation receipts. AX trees, DOM roles/ARIA, source labels, and typed strings are never promoted to L3 speech. Safari, Edge, and Firefox L3 remain separate and unverified; Firefox WebGPU remains blocked and Canvas2D is not a WebGPU pass.",
     "requiredNavigableCanonicalIds": [
       "a11y.button",
       "a11y.checkbox",
@@ -803,10 +803,10 @@
       "chrome"
     ],
     "claim": {
-      "scope": "No Web VoiceOver L3 session is claimed on the matching host.",
+      "scope": "Chrome 157.0.8103.38 on macOS 26.3 (25D125), arm64, with VoiceOver 10 (993)",
       "webAccessibilityMature": false,
       "residualBoundaries": [
-        "No Web VoiceOver L3 session is claimed on this host.",
+        "Chrome VoiceOver L3 evidence is scoped to this Chrome/macOS host and does not establish Safari, Edge, or Firefox L3.",
         "Safari has separate L2 AX-tree evidence only; no Safari VoiceOver L3 session is claimed.",
         "Edge has separate Chromium AX-tree evidence only; no Edge VoiceOver L3 session is claimed.",
         "Firefox remains blocked on the exact WebGPU adapter failure and its Canvas2D fallback is not a WebGPU pass.",
@@ -818,11 +818,10 @@
         "family": "chrome",
         "label": "Google Chrome",
         "engine": "chromium",
-        "status": "unverified",
-        "captureMethod": "not-captured",
-        "navigationKind": "not-run",
-        "activationKind": "not-run",
-        "reason": "No Chrome VoiceOver L3 session has been recorded yet; L2 Chrome CDP AX-tree evidence cannot be promoted to speech.",
+        "status": "passed",
+        "captureMethod": "voiceover-caption-ocr",
+        "navigationKind": "voiceover-item-chooser",
+        "activationKind": "voiceover-vo-space",
         "browser": {
           "family": "chrome",
           "engine": "chromium",
@@ -831,10 +830,690 @@
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
           "presenterRoute": "browser-webgpu"
         },
-        "blocker": {
-          "kind": "evidence-boundary",
-          "missing": "a matching-host Chrome VoiceOver L3 session with OCR-decoded captions",
-          "detail": "The Chrome CDP AX tree is L2 evidence only. No live VoiceOver navigation, spoken caption, or dialog activation receipt was recorded for this L3 section yet."
+        "voiceOver": {
+          "version": "10",
+          "build": "993",
+          "pid": 68722,
+          "runningAtBegin": true,
+          "runningAtEnd": true,
+          "accessibilityTrusted": true
+        },
+        "reason": "Chrome 157.0.8103.38 exposed all canonical Probe controls to VoiceOver 10 (993) through a real macOS Item Chooser session. Ten non-dialog controls and the activated dialog produced OCR-decoded VoiceOver captions; the dialog opened from a real VO+Space activation and advanced semantics 2 -> 3. The separator is structural AX evidence only and is not claimed as speech.",
+        "provenance": {
+          "kind": "matching-host-artifact",
+          "authorizedBy": "zc",
+          "authorization": "授权，操作者 zc，开始 VoiceOver 证据会话",
+          "verifiedOn": "2026-12-06",
+          "observedAt": "2026-12-06T15:35:59.284Z",
+          "host": "zcdeMac-mini.local",
+          "os": "macOS 26.3",
+          "osBuild": "25D125",
+          "architecture": "arm64",
+          "commit": "5ca7866ccc3f3d653cecf06b2b86da7b6d3882c2",
+          "tool": "scripts/capture-web-voiceover-session.mjs",
+          "commands": [
+            "node scripts/capture-web-voiceover-session.mjs --authorized-by zc --authorization \"授权，操作者 zc，开始 VoiceOver 证据会话\" --browser chrome --base-url http://127.0.0.1:18082 --cdp-url http://127.0.0.1:9333 --force",
+            "xcrun swift scripts/macos-voiceover-ax.swift caption-window",
+            "node scripts/record-macos-voiceover-evidence.mjs --status",
+            "osascript -e 'tell application \"Google Chrome\" to activate'",
+            "osascript -e 'tell application \"System Events\" to key code 53'",
+            "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Open probe dialog\"'",
+            "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'",
+            "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Enable feature\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Coverage\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Probe text\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Project tree\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Responsive grid\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Probe scroll area\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Actions: 1\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Probe alert\"'",
+            "osascript -e 'tell application \"System Events\" to keystroke \"MoonBit logo\"'",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-open-probe-dialog-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-open-probe-dialog-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-open-probe-dialog.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-open-probe-dialog.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-enable-feature-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-enable-feature-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-enable-feature.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-enable-feature.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-coverage-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-coverage-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-coverage.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-coverage.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-probe-text-3.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-probe-text-3.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-text.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-text.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-project-tree-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-project-tree-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-project-tree.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-project-tree.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-responsive-grid-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-responsive-grid-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-responsive-grid.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-responsive-grid.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-probe-scroll-area-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-probe-scroll-area-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-scroll-area.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-scroll-area.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-actions-1-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-actions-1-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-actions-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-actions-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-probe-alert-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-probe-alert-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-alert.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-alert.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-moonbit-logo-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-moonbit-logo-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-moonbit-logo.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-moonbit-logo.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/dialog-activation.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/dialog-activation.png",
+            "osascript -e 'tell application \"System Events\" to keystroke \"Probe dialog\"'",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-probe-dialog-1.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-probe-dialog-1.png",
+            "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-dialog.png",
+            "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-dialog.png"
+          ],
+          "artifact": "artifacts/accessibility/web/voiceover/session.json",
+          "artifactSha256": "c8f188da067ab3791d6a06a7d20434cd651b2b6c5a9d55cbab12398a96a0b453",
+          "manifest": "artifacts/accessibility/web/voiceover/manifest.json",
+          "reproduceCommand": "node scripts/capture-web-voiceover-session.mjs --authorized-by zc --authorization \"授权，操作者 zc，开始 VoiceOver 证据会话\" --browser chrome --base-url http://127.0.0.1:18082 --cdp-url http://127.0.0.1:9333 --force"
+        },
+        "observations": [
+          {
+            "id": "a11y.button",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Open probe dialog",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Open probe dialog\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-open-probe-dialog-1.png",
+              "sha256": "b2139c7f290fbb06aecc0eaded5eaff322629709530c892e2d58004d02f7e92e",
+              "windowId": 10658,
+              "rawOcrText": "× Open probe dialog，按钮",
+              "text": "Open probe dialog，按钮"
+            },
+            "spokenText": "Open probe dialog，按钮",
+            "rawOcrText": "× Open probe dialog，按钮",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:34:32.534Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-open-probe-dialog.png",
+              "sha256": "b2139c7f290fbb06aecc0eaded5eaff322629709530c892e2d58004d02f7e92e",
+              "windowId": 10658,
+              "rawOcrText": "× Open probe dialog，按钮",
+              "text": "Open probe dialog，按钮",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-open-probe-dialog.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-open-probe-dialog.png"
+            }
+          },
+          {
+            "id": "a11y.checkbox",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Enable feature",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Enable feature\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-enable-feature-1.png",
+              "sha256": "a35af34c73ecb985bd88062f47c8a5112c7b834469feca10f70a50173d40b28d",
+              "windowId": 10658,
+              "rawOcrText": "X Enable feature 已勾选 复选框",
+              "text": "Enable feature 已勾选 复选框"
+            },
+            "spokenText": "Enable feature，已勾选，复选框",
+            "rawOcrText": "X Enable feature，已勾选，复选框",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:34:52.696Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-enable-feature.png",
+              "sha256": "378208b907d4bac65c99a366f1ad605fd9611845c65c276fcc2b7c23b0c5d639",
+              "windowId": 10658,
+              "rawOcrText": "X Enable feature，已勾选，复选框",
+              "text": "Enable feature，已勾选，复选框",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-enable-feature.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-enable-feature.png"
+            }
+          },
+          {
+            "id": "a11y.slider",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Coverage",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Coverage\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-coverage-1.png",
+              "sha256": "17872d275c9d22db0fa9e4f5b0d90c4e04c5c87c9bb2099e2c912f45dae0de0f",
+              "windowId": 10658,
+              "rawOcrText": "× 66 percent, Coverage，滑块",
+              "text": "66 percent, Coverage，滑块"
+            },
+            "spokenText": "66 percent, Coverage，滑块",
+            "rawOcrText": "× 66 percent, Coverage，滑块",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:00.755Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-coverage.png",
+              "sha256": "17872d275c9d22db0fa9e4f5b0d90c4e04c5c87c9bb2099e2c912f45dae0de0f",
+              "windowId": 10658,
+              "rawOcrText": "× 66 percent, Coverage，滑块",
+              "text": "66 percent, Coverage，滑块",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-coverage.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-coverage.png"
+            }
+          },
+          {
+            "id": "a11y.textfield",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Probe text",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Probe text\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-probe-text-3.png",
+              "sha256": "41d5e90fd35b04a262c3e19072f6a4572c5e9ecb25f6950350395d1892c7c8dd",
+              "windowId": 10658,
+              "rawOcrText": "× mobile-service-probe，\n在文本的开头插入的内容。，\nProbe text，编辑文本",
+              "text": "mobile-service-probe， 在文本的开头插入的内容。， Probe text，编辑文本"
+            },
+            "spokenText": "Text input，文本输入区",
+            "rawOcrText": "× Text input，文本输入区",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:10.353Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-probe-text.png",
+              "sha256": "45f8f355a16f3793890b19d5bd221dd75019a36a7c4106b5ba6d0f9e8487adc6",
+              "windowId": 10658,
+              "rawOcrText": "× Text input，文本输入区",
+              "text": "Text input，文本输入区",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-text.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-text.png"
+            }
+          },
+          {
+            "id": "a11y.tree",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Project tree",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Project tree\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-project-tree-1.png",
+              "sha256": "eb70361fb8eff58e2f945144f87e0068ff5f9818d68957e53db8601097d47625",
+              "windowId": 10658,
+              "rawOcrText": "X Project tree 表格",
+              "text": "Project tree 表格"
+            },
+            "spokenText": "Project tree，表格，第2行（共2行）已选择",
+            "rawOcrText": "X Project tree，表格，第2行（共2行）已选择",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:18.428Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-project-tree.png",
+              "sha256": "e32ca5cce60e69dfb1e67155cfb8f0a21fcec10a01fac58fee39853e939a2c8e",
+              "windowId": 10658,
+              "rawOcrText": "X Project tree，表格，第2行（共2行）已选择",
+              "text": "Project tree，表格，第2行（共2行）已选择",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-project-tree.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-project-tree.png"
+            }
+          },
+          {
+            "id": "a11y.grid",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Responsive grid",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Responsive grid\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-responsive-grid-1.png",
+              "sha256": "36ac1466012e4012bbd103b9686e18503a8351f3845a24d097f57bbfeee9fe72",
+              "windowId": 10658,
+              "rawOcrText": "× Responsive grid 空的2列，1行",
+              "text": "Responsive grid 空的2列，1行"
+            },
+            "spokenText": "你当前在表格上。",
+            "rawOcrText": "X你当前在表格上。",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:26.519Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-responsive-grid.png",
+              "sha256": "4d8cc1ac636ebb2355e3a0dcc94447614b1b7c14f9af031336ad67a22bf128fc",
+              "windowId": 10658,
+              "rawOcrText": "X你当前在表格上。",
+              "text": "你当前在表格上。",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-responsive-grid.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-responsive-grid.png"
+            }
+          },
+          {
+            "id": "a11y.scroll",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Probe scroll area",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Probe scroll area\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-probe-scroll-area-1.png",
+              "sha256": "c9ca7e41dfa5ac74a608c87f52dc65486a25adc05e62b440ea8c028dffee33c7",
+              "windowId": 10658,
+              "rawOcrText": "× Probe scroll area",
+              "text": "Probe scroll area"
+            },
+            "spokenText": "你当前在可选择文本上。",
+            "rawOcrText": "X你当前在可选择文本上。",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:34.576Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-probe-scroll-area.png",
+              "sha256": "beaa9d99036f2aa8d2668a829cb899e6c19f10d608d118d4a4aabae133a9fb8e",
+              "windowId": 10658,
+              "rawOcrText": "X你当前在可选择文本上。",
+              "text": "你当前在可选择文本上。",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-scroll-area.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-scroll-area.png"
+            }
+          },
+          {
+            "id": "a11y.status",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Actions: 1",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Actions: 1\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-actions-1-1.png",
+              "sha256": "fcb2168cf2831199a82cb14dc8f0c8bf19f156ef8a4f44eb3a4f046784b560a0",
+              "windowId": 10658,
+              "rawOcrText": "× Actions: 1",
+              "text": "Actions: 1"
+            },
+            "spokenText": "你当前在可选择文本上。",
+            "rawOcrText": "X你当前在可选择文本上。",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:42.613Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-actions-1.png",
+              "sha256": "beaa9d99036f2aa8d2668a829cb899e6c19f10d608d118d4a4aabae133a9fb8e",
+              "windowId": 10658,
+              "rawOcrText": "X你当前在可选择文本上。",
+              "text": "你当前在可选择文本上。",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-actions-1.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-actions-1.png"
+            }
+          },
+          {
+            "id": "a11y.alert",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Probe alert",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Probe alert\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-probe-alert-1.png",
+              "sha256": "112c2020af19086184347929867cf977d2d24ad8bf22baf4b19160c7e3ba0cd1",
+              "windowId": 10658,
+              "rawOcrText": "X Probe alert",
+              "text": "Probe alert"
+            },
+            "spokenText": "你当前在可选择文本上。",
+            "rawOcrText": "X你当前在可选择文本上。",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:50.684Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-probe-alert.png",
+              "sha256": "beaa9d99036f2aa8d2668a829cb899e6c19f10d608d118d4a4aabae133a9fb8e",
+              "windowId": 10658,
+              "rawOcrText": "X你当前在可选择文本上。",
+              "text": "你当前在可选择文本上。",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-alert.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-alert.png"
+            }
+          },
+          {
+            "id": "a11y.image",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "MoonBit logo",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"MoonBit logo\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-moonbit-logo-1.png",
+              "sha256": "f7702092d0709dd3a5671e09162edd5efd6aa6d3642056b24cfdeb1cf0913560",
+              "windowId": 10658,
+              "rawOcrText": "× MoonBit logo，可点按，图像",
+              "text": "MoonBit logo，可点按，图像"
+            },
+            "spokenText": "MoonBit logo，可点按，图像",
+            "rawOcrText": "× MoonBit logo，可点按，图像",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:35:58.747Z",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-moonbit-logo.png",
+              "sha256": "f7702092d0709dd3a5671e09162edd5efd6aa6d3642056b24cfdeb1cf0913560",
+              "windowId": 10658,
+              "rawOcrText": "× MoonBit logo，可点按，图像",
+              "text": "MoonBit logo，可点按，图像",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-moonbit-logo.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-moonbit-logo.png"
+            }
+          }
+        ],
+        "structuralEvidence": [
+          {
+            "id": "a11y.separator",
+            "presentInAxTree": true,
+            "axRole": "separator",
+            "navigable": false,
+            "linearTraversal": "excluded",
+            "reason": "Decorative separator. It must be present in the native accessibility tree with the canonical semantic id and a native role, and must be explicitly excluded from linear screen-reader navigation. It must not be fabricated as a spoken navigation event.",
+            "result": "observed"
+          }
+        ],
+        "dialogEvidence": {
+          "activationTarget": "a11y.button",
+          "dialogId": "a11y.dialog",
+          "dialogInitiallyPresent": false,
+          "backgroundIsolated": true,
+          "beforeGeneration": "2",
+          "afterGeneration": "3",
+          "beforeIds": [
+            "a11y.button",
+            "a11y.checkbox",
+            "a11y.slider",
+            "a11y.textfield",
+            "a11y.tree",
+            "a11y.grid",
+            "a11y.scroll",
+            "a11y.status",
+            "a11y.alert",
+            "a11y.image"
+          ],
+          "afterIds": [
+            "a11y.dialog"
+          ],
+          "activation": [
+            {
+              "kind": "voiceover-shortcut",
+              "shortcut": "VO+Space",
+              "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+            }
+          ],
+          "activationSpokenText": "你当前在图像上。若要开始与此图像的内容交互，请按下 Control-Option-Shift-下箭头。",
+          "activationRawOcrText": "×你当前在图像上。若要开始与此图像的内容交互，请按下\nControl-Option-Shift-下箭头。",
+          "activationCaption": {
+            "path": "artifacts/accessibility/web/voiceover/captions/dialog-activation.png",
+            "sha256": "290221f777a333d1be9a8693990741d719a1accd863381db996f8264f70e2eb4",
+            "windowId": 10658,
+            "rawOcrText": "×你当前在图像上。若要开始与此图像的内容交互，请按下\nControl-Option-Shift-下箭头。",
+            "text": "你当前在图像上。若要开始与此图像的内容交互，请按下 Control-Option-Shift-下箭头。",
+            "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/dialog-activation.png",
+            "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/dialog-activation.png"
+          },
+          "spokenOutput": {
+            "id": "a11y.dialog",
+            "navigation": [
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+I",
+                "command": "osascript -e 'tell application \"System Events\" to key code 34 using {control down, option down}'"
+              },
+              {
+                "kind": "type",
+                "text": "Probe dialog",
+                "command": "osascript -e 'tell application \"System Events\" to keystroke \"Probe dialog\"'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "Down",
+                "command": "osascript -e 'tell application \"System Events\" to key code 125 using {control down, option down}'"
+              },
+              {
+                "kind": "voiceover-shortcut",
+                "shortcut": "VO+Space",
+                "command": "osascript -e 'tell application \"System Events\" to key code 49 using {control down, option down}'"
+              }
+            ],
+            "chooserCaption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/chooser-probe-dialog-1.png",
+              "sha256": "18799f093d27500e7f3732a1664170f2bfac3ecb398837b6dde79b10a3895eb4",
+              "windowId": 10658,
+              "rawOcrText": "× Probe dialog",
+              "text": "Probe dialog",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/chooser-probe-dialog-1.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/chooser-probe-dialog-1.png"
+            },
+            "spokenText": "你当前在对话框内部的可选择文本上。若要退出此群组， 请按下 Control-Option-Shift-上箭头。",
+            "rawOcrText": "×你当前在对话框内部的可选择文本上。若要退出此群组，\n请按下 Control-Option-Shift-上箭头。",
+            "source": "voiceover-caption-ocr",
+            "result": "observed",
+            "observedAt": "2026-12-06T15:34:43.715Z",
+            "generation": "3",
+            "caption": {
+              "path": "artifacts/accessibility/web/voiceover/captions/spoken-probe-dialog.png",
+              "sha256": "87b41aa8efd9e6da5e26ddbf38a41674ea1ac0de53ab03aadce1b0c210f3352b",
+              "windowId": 10658,
+              "rawOcrText": "×你当前在对话框内部的可选择文本上。若要退出此群组，\n请按下 Control-Option-Shift-上箭头。",
+              "text": "你当前在对话框内部的可选择文本上。若要退出此群组， 请按下 Control-Option-Shift-上箭头。",
+              "captureCommand": "screencapture -x -l 10658 artifacts/accessibility/web/voiceover/captions/spoken-probe-dialog.png",
+              "ocrCommand": "xcrun swift scripts/macos-caption-ocr.swift artifacts/accessibility/web/voiceover/captions/spoken-probe-dialog.png"
+            }
+          },
+          "dismissal": {
+            "kind": "cdp-focus-and-escape",
+            "command": "Runtime.evaluate focus [data-moui-semantic-id=\"a11y.dialog\"]; Input.dispatchKeyEvent Escape",
+            "generationBefore": "3",
+            "generationAfter": "4",
+            "idsAfter": [
+              "a11y.button",
+              "a11y.checkbox",
+              "a11y.slider",
+              "a11y.textfield",
+              "a11y.tree",
+              "a11y.grid",
+              "a11y.scroll",
+              "a11y.status",
+              "a11y.alert",
+              "a11y.image"
+            ],
+            "status": "passed"
+          }
         }
       },
       {

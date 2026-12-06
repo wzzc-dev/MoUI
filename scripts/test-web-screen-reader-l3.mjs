@@ -118,6 +118,29 @@ const labelById = {
   "a11y.dialog": "Probe dialog",
 };
 
+const withoutPassedChrome = section => {
+  const chromeIndex = section.families.findIndex(entry => entry.family === "chrome");
+  assert.ok(chromeIndex >= 0);
+  const chrome = section.families[chromeIndex];
+  section.families[chromeIndex] = {
+    family: "chrome",
+    label: chrome.label,
+    engine: "chromium",
+    status: "unverified",
+    captureMethod: "not-captured",
+    navigationKind: "not-run",
+    activationKind: "not-run",
+    browser: chrome.browser,
+    reason: "No matching-host Chrome VoiceOver L3 session.",
+    blocker: {
+      kind: "evidence-boundary",
+      missing: "a matching-host Chrome VoiceOver L3 session",
+      detail: "No live VoiceOver navigation or OCR-decoded caption was recorded.",
+    },
+  };
+  return section;
+};
+
 const makeEntry = (root, probe) => {
   const observedAt = "2026-12-06T15:00:00.000Z";
   const nonDialogIds = probe.screenReaderCoverage.navigable.filter(
@@ -291,10 +314,12 @@ test("an AX tree level cannot satisfy the L3 section", () => {
 test("--require-passed fails closed with no observed VoiceOver session", () => {
   const probe = readJson(join(repoRoot, probePath));
   const matrix = readJson(join(repoRoot, matrixPath));
+  const section = withoutPassedChrome(structuredClone(matrix.screenReaderL3));
+  section.screenReaderEvidence = "not-claimed";
   assert.match(
     validateWebScreenReaderL3Section(
       repoRoot,
-      matrix.screenReaderL3,
+      section,
       probe,
       { requirePassed: true, requireFamily: "chrome" },
     ).join("\n"),
@@ -305,6 +330,7 @@ test("--require-passed fails closed with no observed VoiceOver session", () => {
 test("claimed evidence cannot exist without a passed VoiceOver family", () => {
   const probe = readJson(join(repoRoot, probePath));
   const section = structuredClone(readJson(join(repoRoot, matrixPath)).screenReaderL3);
+  withoutPassedChrome(section);
   section.screenReaderEvidence = "claimed";
   assert.match(
     validateWebScreenReaderL3Section(repoRoot, section, probe).join("\n"),
