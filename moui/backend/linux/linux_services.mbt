@@ -349,6 +349,7 @@ pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
+  autostart~ : @services.AutostartServices? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = linux_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -373,6 +374,7 @@ pub fn app_environment(
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),
+    autostart~,
     desktop_capabilities~,
     identity~,
   )

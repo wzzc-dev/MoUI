@@ -503,6 +503,59 @@ pub fn[Msg] GlobalShortcutEventSource::subscription(
 }
 
 ///|
+/// Login-startup registration state. `RequiresApproval` means the platform
+/// accepted the registration but the user must still approve it before the app
+/// actually launches at login.
+#derive(Eq, Debug, ToJson)
+pub(all) enum AutostartStatus {
+  Enabled
+  Disabled
+  RequiresApproval
+}
+
+///|
+pub fn AutostartStatus::key(self : AutostartStatus) -> String {
+  match self {
+    Enabled => "enabled"
+    Disabled => "disabled"
+    RequiresApproval => "requires-approval"
+  }
+}
+
+///|
+pub struct AutostartServices {
+  status_fn : () -> ServiceTask[AutostartStatus]
+  set_fn : (Bool) -> ServiceTask[AutostartStatus]
+}
+
+///|
+pub fn AutostartServices::new(
+  status~ : () -> ServiceTask[AutostartStatus] = () => {
+    unavailable_task("autostart:status", "login autostart")
+  },
+  set~ : (Bool) -> ServiceTask[AutostartStatus] = _enabled => {
+    unavailable_task("autostart:set", "login autostart")
+  },
+) -> AutostartServices {
+  { status_fn: status, set_fn: set, }
+}
+
+///|
+pub fn AutostartServices::status(
+  self : AutostartServices,
+) -> ServiceTask[AutostartStatus] {
+  (self.status_fn)()
+}
+
+///|
+pub fn AutostartServices::set(
+  self : AutostartServices,
+  enabled : Bool,
+) -> ServiceTask[AutostartStatus] {
+  (self.set_fn)(enabled)
+}
+
+///|
 pub fn NotificationAction::new(
   id~ : String,
   label~ : String,
@@ -969,6 +1022,7 @@ pub struct PlatformServices {
   notifications_value : NotificationServices
   tray_value : TrayServices
   global_shortcuts_value : GlobalShortcutServices
+  autostart_value : AutostartServices
   permissions_value : PermissionServices
   sharing_value : ShareServices
   printing_value : PrintServices
@@ -999,6 +1053,7 @@ pub fn PlatformServices::new(
   notifications~ : NotificationServices = NotificationServices::new(),
   tray~ : TrayServices = TrayServices::new(),
   global_shortcuts~ : GlobalShortcutServices = GlobalShortcutServices::new(),
+  autostart~ : AutostartServices = AutostartServices::new(),
   permissions~ : PermissionServices = PermissionServices::new(),
   sharing~ : ShareServices = ShareServices::new(),
   printing~ : PrintServices = PrintServices::new(),
@@ -1017,6 +1072,7 @@ pub fn PlatformServices::new(
     notifications_value: notifications,
     tray_value: tray,
     global_shortcuts_value: global_shortcuts,
+    autostart_value: autostart,
     permissions_value: permissions,
     sharing_value: sharing,
     printing_value: printing,
@@ -1055,6 +1111,13 @@ pub fn PlatformServices::global_shortcuts(
   self : PlatformServices,
 ) -> GlobalShortcutServices {
   self.global_shortcuts_value
+}
+
+///|
+pub fn PlatformServices::autostart(
+  self : PlatformServices,
+) -> AutostartServices {
+  self.autostart_value
 }
 
 ///|

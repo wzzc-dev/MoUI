@@ -207,3 +207,86 @@ test "linux global shortcut trigger maps keys and every modifier combination" {
     }
   }
 }
+
+///|
+test "linux autostart stable ids are restricted and desktop suffix is stable" {
+  for id in ["com.example.MoUI", "moui_1.2.3", "com.example.desktop"] {
+    assert_true(linux_autostart_valid_stable_id(id))
+  }
+  for id in ["", ".hidden", "a/b", "a..b", "a b", "moui:auto", "moui\n"] {
+    assert_false(linux_autostart_valid_stable_id(id))
+  }
+  assert_eq(
+    linux_autostart_file_name("com.example.MoUI"),
+    Some("com.example.MoUI.desktop"),
+  )
+  assert_eq(
+    linux_autostart_file_name("com.example.MoUI.desktop"),
+    Some("com.example.MoUI.desktop"),
+  )
+  assert_eq(linux_autostart_file_name("../MoUI"), None)
+}
+
+///|
+test "linux autostart Exec quoting escapes reserved characters and percent" {
+  assert_eq(
+    linux_autostart_quote_exec("/opt/My App/MoUI"),
+    "\"/opt/My App/MoUI\"",
+  )
+  assert_eq(
+    linux_autostart_quote_exec("/opt/a\\b\"c`d$e%"),
+    "\"/opt/a\\\\b\\\"c\\`d\\$e%%\"",
+  )
+}
+
+///|
+test "linux autostart desktop entry generation includes required fields" {
+  let entry = linux_autostart_entry_text(
+    "MoUI\nDesktop", "/opt/My App/MoUI%launcher",
+  )
+  assert_true(entry.contains("[Desktop Entry]"))
+  assert_true(entry.contains("Type=Application"))
+  assert_true(entry.contains("Name=MoUI Desktop"))
+  assert_true(entry.contains("Exec=\"/opt/My App/MoUI%%launcher\""))
+  assert_true(entry.contains("Terminal=false"))
+  assert_true(entry.contains("X-GNOME-Autostart-enabled=true"))
+}
+
+///|
+test "linux autostart desktop entry status honors Hidden and GNOME enablement" {
+  let enabled = linux_autostart_entry_text("MoUI", "/opt/MoUI")
+  assert_eq(linux_autostart_status_from_entry(enabled), Ok(1))
+  let hidden = "[Desktop Entry]\nHidden=true\nX-GNOME-Autostart-enabled=true\n"
+  assert_eq(linux_autostart_status_from_entry(hidden), Ok(0))
+  let gnome_disabled = "[Desktop Entry]\nHidden=false\nX-GNOME-Autostart-enabled=false\n"
+  assert_eq(linux_autostart_status_from_entry(gnome_disabled), Ok(0))
+  let missing_group = "Hidden=false\nX-GNOME-Autostart-enabled=true\n"
+  match linux_autostart_status_from_entry(missing_group) {
+    Err(message) => assert_true(message.contains("[Desktop Entry]"))
+    Ok(_) => fail("expected missing desktop-entry group to fail")
+  }
+  let invalid_boolean = "[Desktop Entry]\nX-GNOME-Autostart-enabled=maybe\n"
+  match linux_autostart_status_from_entry(invalid_boolean) {
+    Err(_) => ()
+    Ok(_) => fail("expected invalid autostart boolean to fail")
+  }
+}
+
+///|
+test "Linux autostart native codes map to channel responses" {
+  assert_eq(linux_autostart_response(1, "status"), Ok("enabled"))
+  assert_eq(linux_autostart_response(0, "status"), Ok("disabled"))
+  assert_eq(linux_autostart_response(2, "status"), Ok("requires-approval"))
+  match linux_autostart_response(-1, "set") {
+    Unavailable(message) => assert_true(message.contains("/proc/self/exe"))
+    _ => fail("expected Linux autostart -1 to be unavailable")
+  }
+  match linux_autostart_response(-2, "set") {
+    Error(message) => assert_true(message.contains("request rejected"))
+    _ => fail("expected Linux autostart -2 to be rejected")
+  }
+  match linux_autostart_response(99, "set") {
+    Error(message) => assert_true(message.contains("failed"))
+    _ => fail("expected unknown Linux autostart code to fail")
+  }
+}

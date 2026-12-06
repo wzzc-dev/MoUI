@@ -150,15 +150,60 @@ fn platform_global_shortcut_result(
 }
 
 ///|
+fn platform_autostart_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[@app_services.AutostartStatus] {
+  match response {
+    Ok("enabled") => Success(Enabled)
+    Ok("disabled") => Success(Disabled)
+    Ok("requires-approval") => Success(RequiresApproval)
+    Ok(_) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message="autostart service returned an unknown status",
+        ),
+      )
+    Unavailable(message) =>
+      Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      Failure(@app_services.ServiceError::new(code="platform-error", message~))
+  }
+}
+
+///|
 fn HostServicesAdapter::app_platform_services(
   self : HostServicesAdapter,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  autostart~ : @app_services.AutostartServices? = None,
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
 ) -> @app_services.PlatformServices {
+  let autostart = match autostart {
+    Some(services) => services
+    None =>
+      @app_services.AutostartServices::new(
+        status=() => {
+          self.platform_task(
+            operation="autostart.status",
+            payload="{}",
+            decode=platform_autostart_result,
+          )
+        },
+        set=enabled => {
+          self.platform_task(
+            operation="autostart.set",
+            payload="{\"enabled\":" +
+              (if enabled { "true" } else { "false" }) +
+              "}",
+            decode=platform_autostart_result,
+          )
+        },
+      )
+  }
   @app_services.PlatformServices::new(
     notifications=@app_services.NotificationServices::new(
       notify=request => {
@@ -208,6 +253,7 @@ fn HostServicesAdapter::app_platform_services(
         )
       },
     ),
+    autostart~,
     permissions=@app_services.PermissionServices::new(request=kind => {
       self.platform_task(
         operation="permission.request",
@@ -594,6 +640,7 @@ fn HostServicesAdapter::as_app_services(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  autostart~ : @app_services.AutostartServices? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
@@ -674,6 +721,7 @@ fn HostServicesAdapter::as_app_services(
       notification_events~,
       tray_events~,
       global_shortcut_events~,
+      autostart~,
       desktop_capabilities~,
       identity~,
     ),
@@ -690,6 +738,7 @@ fn HostServicesAdapter::app_environment(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  autostart~ : @app_services.AutostartServices? = None,
   clock~ : (() -> Double)? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -701,6 +750,7 @@ fn HostServicesAdapter::app_environment(
       notification_events~,
       tray_events~,
       global_shortcut_events~,
+      autostart~,
       remote_image~,
       desktop_capabilities~,
       identity~,
@@ -721,6 +771,7 @@ pub fn app_services(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  autostart~ : @app_services.AutostartServices? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -731,6 +782,7 @@ pub fn app_services(
     notification_events~,
     tray_events~,
     global_shortcut_events~,
+    autostart~,
     remote_image~,
     desktop_capabilities~,
     identity~,
@@ -748,6 +800,7 @@ pub fn app_environment(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  autostart~ : @app_services.AutostartServices? = None,
   clock~ : (() -> Double)? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
@@ -761,6 +814,7 @@ pub fn app_environment(
     notification_events~,
     tray_events~,
     global_shortcut_events~,
+    autostart~,
     clock~,
     remote_image~,
     desktop_capabilities~,

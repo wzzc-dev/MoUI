@@ -107,8 +107,11 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // decode_global_shortcut_payload and
       // decode_global_shortcut_unregister_payload helpers shared by all three
       // native backends: 64 -> 68 lines / 32 -> 34 pub.
-      max_lines: 68,
-      max_pub_lines: 34,
+      // Login autostart adds the fail-closed decode_autostart_set_payload
+      // helper shared by all three native backends: 68 -> 70 lines / 34 -> 35
+      // pub.
+      max_lines: 70,
+      max_pub_lines: 35,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

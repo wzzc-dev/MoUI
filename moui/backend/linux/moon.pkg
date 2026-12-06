@@ -39,6 +39,7 @@ options(
     "linux_timer_host.c",
     "linux_clock_host.c",
     "linux_atspi_host.c",
+    "linux_autostart.c",
   ],
   targets: { },
 )

@@ -211,6 +211,19 @@ pub fn dispatch_macos_platform_channel(
         _ => Error("global shortcut unregistration failed")
       }
     }
+    "autostart.status" =>
+      macos_autostart_response(macos_autostart_status_code(), "status")
+    "autostart.set" => {
+      let enabled = match
+        @window_services.decode_autostart_set_payload(request.payload) {
+        Ok(enabled) => enabled
+        Err(message) => return Error(message)
+      }
+      macos_autostart_response(
+        macos_autostart_set_code(if enabled { 1 } else { 0 }),
+        "set",
+      )
+    }
     _ =>
       Unavailable(
         "macOS platform channel operation is not implemented: " +

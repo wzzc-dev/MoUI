@@ -188,3 +188,22 @@ test "macos global shortcut modifier mask maps each bit" {
     15,
   )
 }
+
+///|
+test "macOS autostart native codes map to channel responses" {
+  assert_eq(macos_autostart_response(1, "status"), Ok("enabled"))
+  assert_eq(macos_autostart_response(0, "status"), Ok("disabled"))
+  assert_eq(macos_autostart_response(2, "status"), Ok("requires-approval"))
+  match macos_autostart_response(-1, "status") {
+    Unavailable(message) => assert_true(message.contains("main-thread"))
+    _ => fail("expected macOS autostart -1 to be unavailable")
+  }
+  match macos_autostart_response(-2, "set") {
+    Error(message) => assert_true(message.contains("request rejected"))
+    _ => fail("expected macOS autostart -2 to be rejected")
+  }
+  match macos_autostart_response(99, "set") {
+    Error(message) => assert_true(message.contains("failed"))
+    _ => fail("expected unknown macOS autostart code to fail")
+  }
+}
