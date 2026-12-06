@@ -123,6 +123,13 @@
           ]
         },
         {
+          "name": "Linux Orca L3 evidence validator tests",
+          "argv": [
+            "node",
+            "scripts/test-linux-orca-evidence.mjs"
+          ]
+        },
+        {
           "name": "mobile screen-reader evidence",
           "argv": [
             "node",

@@ -219,6 +219,46 @@
       ]
     },
     {
+      "id": "accessibility.linux-orca-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate a matching-host Linux GNOME Orca L3 transcript with real navigation and spoken output; blocked or L2-only evidence fails closed and never promotes L2.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-linux-orca-evidence.mjs",
+            "--manifest",
+            "artifacts/accessibility/linux/orca-full/manifest.json",
+            "--require-passed"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "scripts/linux-orca-evidence.md",
+        "docs/plans/active/native-accessibility.md",
+        "docs/testing.md",
+        "docs/platform-notes-linux.md",
+        "docs/platform-readiness-declaration.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/linux/orca-full/manifest.json",
+        "artifacts/accessibility/linux/orca-full/session.json",
+        "artifacts/accessibility/linux/orca-full/status-start.json",
+        "artifacts/accessibility/linux/orca-full/status-end.json"
+      ]
+    },
+    {
       "id": "accessibility.mobile-screen-reader-evidence",
       "tier": "release",
       "kind": "screen-reader-evidence-validation",
