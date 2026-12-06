@@ -56,7 +56,7 @@ static std::wstring moui_windows_utf8(moonbit_bytes_t bytes,
   }
   std::wstring value((size_t)wide_length, L'\0');
   if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char *)bytes,
-                          length, value.data(), wide_length) <= 0) {
+                          length, &value[0], wide_length) <= 0) {
     return std::wstring(fallback);
   }
   return value;
@@ -109,12 +109,12 @@ static HRESULT moui_windows_create_xml_document(
   if (FAILED(result)) {
     return result;
   }
-  result = inspectable.As(&document);
+  result = inspectable.As(document);
   if (FAILED(result)) {
     return result;
   }
   ComPtr<IXmlDocumentIO> document_io;
-  result = document.As(&document_io);
+  result = document->As(&document_io);
   if (FAILED(result)) {
     return result;
   }
@@ -123,8 +123,7 @@ static HRESULT moui_windows_create_xml_document(
   if (FAILED(result)) {
     return result;
   }
-  ComPtr<IInspectable> parse_error;
-  result = document_io->LoadXml(xml_string, parse_error.ReleaseAndGetAddressOf());
+  result = document_io->LoadXml(xml_string);
   WindowsDeleteString(xml_string);
   return result;
 }
