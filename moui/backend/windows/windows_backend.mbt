@@ -1036,6 +1036,10 @@ fn WindowsNativeHostBackend::dispose_window(
   self : WindowsNativeHostBackend,
   window_id : @host.WindowId,
 ) -> Unit {
+  match self.core.platform_slots.lookup_host(window_id) {
+    Some(slot) => windows_share_teardown(slot.window.native_window_handle())
+    None => ()
+  }
   self.dispose_accessibility_window(window_id)
   @window_host.dispose_window(
     self.core.lifecycle,

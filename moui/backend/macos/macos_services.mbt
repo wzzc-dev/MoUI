@@ -228,9 +228,11 @@ pub fn macos_desktop_capability_matrix(
         "LaunchServices URL-scheme registration/unregistration is wired through association.protocol.register/association.protocol.unregister and the packaged CFBundleURLTypes declaration path. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit bb22c43d9 (the association implementation is unchanged at association code commit 708262f3; that commit only splits association services into a separate source file): the same moui run macos dev .app declared scheme moui-p2a with handler dev.example.moui-p2a.dev, and LSCopyDefaultHandlerForURLScheme returned dev.example.moui-p2a.dev after registration; explicit unregistration succeeded and LaunchServices recorded the URL handler preference as none. The baseline was nil; after temporary lsregister -u of the dev bundle it returned nil again, so no prior default needed restoration. Registration requires a main-thread call from the current .app whose Info.plist declares the scheme; unregistration removes only the MoUI default. Evidence: artifacts/platform-evidence/macos/p2a-l3/l3-evidence.txt.",
       ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Share,
-      reason="NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread. A key/main window with a visible content view is required; matching-host L3 observing the real share picker or popover remains pending.",
+      reason=Some(
+        "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at implementation commit c22615b38: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive. Evidence: artifacts/platform-evidence/macos/p2c-l3/l3-evidence.txt.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Print,

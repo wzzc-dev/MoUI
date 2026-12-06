@@ -119,8 +119,10 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // DesktopRouteIntakeReport, argv/wire payload helpers, and source
       // labels shared by all three native backends: 78 -> 113 lines /
       // 39 -> 58 pub.
-      max_lines: 113,
-      max_pub_lines: 58,
+      // P2c native sharing adds the fail-closed share.open payload decoder
+      // shared by all three native backends: 113 -> 115 lines / 58 -> 59 pub.
+      max_lines: 115,
+      max_pub_lines: 59,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

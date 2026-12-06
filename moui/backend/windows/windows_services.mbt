@@ -73,7 +73,7 @@ pub fn windows_desktop_capability_matrix(
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Share,
-      reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and WinRT single-threaded initialization; matching-host L3 observing the real Windows share UI remains pending.",
+      reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment; matching-host L3 observing the real Windows share UI remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Print,

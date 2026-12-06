@@ -23,6 +23,9 @@ extern "C" fn windows_share_open(
 ) -> Int32 = "moui_windows_share_open"
 
 ///|
+extern "C" fn windows_share_teardown(hwnd : UInt64) -> Unit = "moui_windows_share_teardown"
+
+///|
 fn windows_notification_aumid(identity : @services.AppIdentity?) -> String? {
   match identity {
     Some(value) =>

@@ -135,33 +135,41 @@ struct MouiWindowsShareContext {
   EventRegistrationToken token = {};
 };
 
-struct MouiWindowsApartmentGuard {
-  bool initialized = false;
-
-  ~MouiWindowsApartmentGuard() {
-    if (initialized) {
-      RoUninitialize();
-    }
-  }
-};
-
 static std::map<HWND, MouiWindowsShareContext *> g_moui_share_contexts;
 static bool g_moui_share_cleanup_installed = false;
+static bool g_moui_share_winrt_initialized = false;
+
+static void moui_windows_share_release_context(
+    MouiWindowsShareContext *context) {
+  if (context == nullptr) {
+    return;
+  }
+  if (context->manager != nullptr) {
+    context->manager->remove_DataRequested(context->token);
+  }
+  delete context;
+}
 
 static void moui_windows_share_cleanup(void) {
   for (std::map<HWND, MouiWindowsShareContext *>::iterator it =
            g_moui_share_contexts.begin();
        it != g_moui_share_contexts.end(); ++it) {
-    MouiWindowsShareContext *context = it->second;
-    if (context == nullptr) {
-      continue;
-    }
-    if (context->manager != nullptr) {
-      context->manager->remove_DataRequested(context->token);
-    }
-    delete context;
+    moui_windows_share_release_context(it->second);
   }
   g_moui_share_contexts.clear();
+}
+
+static void moui_windows_share_prune_dead_windows(void) {
+  std::map<HWND, MouiWindowsShareContext *>::iterator it =
+      g_moui_share_contexts.begin();
+  while (it != g_moui_share_contexts.end()) {
+    if (IsWindow(it->first)) {
+      ++it;
+      continue;
+    }
+    moui_windows_share_release_context(it->second);
+    it = g_moui_share_contexts.erase(it);
+  }
 }
 
 static void moui_share_install_cleanup(void) {
@@ -236,17 +244,19 @@ int32_t moui_windows_share_open(moonbit_bytes_t title,
   if (window == NULL) {
     return MOUI_WINDOWS_SHARE_UNAVAILABLE;
   }
-  // WinRT may already be initialized by the notification bridge. Keep the
-  // host's apartment and only balance an initialization this call performed.
-  HRESULT result = RoInitialize(RO_INIT_MULTITHREADED);
-  MouiWindowsApartmentGuard apartment;
-  if (SUCCEEDED(result)) {
-    apartment.initialized = true;
-  } else if (result != RPC_E_CHANGED_MODE) {
-    return MOUI_WINDOWS_SHARE_UNAVAILABLE;
+  // DataRequested can run after ShowShareUIForWindow returns. Keep the
+  // process-lifetime apartment like the notification bridge so retained COM
+  // objects never outlive the initialization that created them.
+  if (!g_moui_share_winrt_initialized) {
+    HRESULT apartment_result = RoInitialize(RO_INIT_MULTITHREADED);
+    if (FAILED(apartment_result) && apartment_result != RPC_E_CHANGED_MODE) {
+      return MOUI_WINDOWS_SHARE_UNAVAILABLE;
+    }
+    g_moui_share_winrt_initialized = true;
   }
+  moui_windows_share_prune_dead_windows();
   ComPtr<IDataTransferManagerInterop> interop;
-  result = RoGetActivationFactory(
+  HRESULT result = RoGetActivationFactory(
       HStringReference(
           RuntimeClass_Windows_ApplicationModel_DataTransfer_DataTransferManager)
           .Get(),
@@ -298,6 +308,21 @@ int32_t moui_windows_share_open(moonbit_bytes_t title,
   return MOUI_WINDOWS_SHARE_OK;
 }
 
+extern "C" MOONBIT_FFI_EXPORT
+void moui_windows_share_teardown(uint64_t raw_window) {
+  HWND window = reinterpret_cast<HWND>(static_cast<uintptr_t>(raw_window));
+  if (window == NULL) {
+    return;
+  }
+  std::map<HWND, MouiWindowsShareContext *>::iterator found =
+      g_moui_share_contexts.find(window);
+  if (found == g_moui_share_contexts.end()) {
+    return;
+  }
+  moui_windows_share_release_context(found->second);
+  g_moui_share_contexts.erase(found);
+}
+
 #else
 
 #include <moonbit.h>
@@ -311,6 +336,11 @@ int32_t moui_windows_share_open(moonbit_bytes_t title,
   (void)text;
   (void)url;
   return -1;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+void moui_windows_share_teardown(uint64_t raw_window) {
+  (void)raw_window;
 }
 
 #endif

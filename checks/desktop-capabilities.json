@@ -144,16 +144,16 @@
     {
       "platform": "macos",
       "capability": "share",
-      "status": "degraded",
+      "status": "available",
       "phase": "P2",
-      "note": "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread. A key/main window with a visible content view is required; matching-host L3 observing the real share picker or popover remains pending."
+      "note": "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at implementation commit c22615b38: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive."
     },
     {
       "platform": "windows",
       "capability": "share",
       "status": "degraded",
       "phase": "P2",
-      "note": "WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and WinRT single-threaded initialization; matching-host L3 observing the real Windows share UI remains pending."
+      "note": "WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment; matching-host L3 observing the real Windows share UI remains pending."
     },
     {
       "platform": "linux",
