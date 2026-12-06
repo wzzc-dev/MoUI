@@ -281,7 +281,7 @@ static HICON moui_tray_load_icon(const std::wstring &path, bool *owned) {
       return icon;
     }
   }
-  return LoadIconW(NULL, IDI_APPLICATION);
+  return LoadIconW(NULL, MAKEINTRESOURCEW(32512));
 }
 
 extern "C" MOONBIT_FFI_EXPORT

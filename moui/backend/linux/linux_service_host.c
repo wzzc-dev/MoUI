@@ -1702,6 +1702,7 @@ static gboolean moui_linux_tray_register_watcher(const gchar *object_path) {
   }
   if (error != NULL) {
     g_error_free(error);
+    error = NULL;
   }
   // Some implementations accept the unique bus name instead of the object
   // path. Try it once so registration works across KDE/ayatana watchers.
