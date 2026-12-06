@@ -144,6 +144,68 @@ test "windows platform channel fails closed without AUMID or with bad payloads" 
 }
 
 ///|
+test "windows tray channel fails closed on malformed payloads" {
+  let cases = [
+    ("tray.set", "{"),
+    ("tray.set", "{\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"\",\"label\":\"MoUI\"}"),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\" \"}"),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\" \",\"label\":\"Open\"}]}",
+    ),
+    (
+      "tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"},{\"id\":\"open\",\"label\":\"Again\"}]}",
+    ),
+    ("tray.set", "{\"id\":\"tray\",\"label\":\"MoUI\",\"icon\":42}"),
+    ("tray.remove", "42"),
+  ]
+  for pair in cases {
+    let (operation, payload) = pair
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation~,
+      payload~,
+    )
+    match @windows.dispatch_windows_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ =>
+        fail("expected a tray payload error for " + operation + " " + payload)
+    }
+  }
+}
+
+///|
+test "windows tray channel accepts a valid remove payload" {
+  let request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.remove",
+    payload="\"tray\"",
+  )
+  match @windows.dispatch_windows_platform_channel(request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message.contains("message-pump"))
+    Error(message) => fail("valid tray.remove payload was rejected: " + message)
+  }
+}
+
+///|
+test "windows tray channel accepts a valid item payload" {
+  let request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="tray.set",
+    payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"tooltip\":\"Status\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"}],\"icon\":null}",
+  )
+  match @windows.dispatch_windows_platform_channel(request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message.contains("message-pump"))
+    Error(message) => fail("valid tray.set payload was rejected: " + message)
+  }
+}
+
+///|
 test "windows service bridge exposes file dialog contract" {
   let seen_kind = Ref(@host.HostFileDialogKind::OpenFile)
   let bridge = @windows.windows_service_bridge(system_theme=Light, file_dialog=options => {

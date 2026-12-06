@@ -26,15 +26,10 @@ variables; the prebuild adds `-DMOUI_WINDOWS_ENABLE_WEBVIEW2` when resolved.
 
 ## Notifications
 
-`notification.send` and `notification.cancel` use WinRT
-`ToastNotificationManager` / `CreateToastNotifierWithId` through the platform
-channel. The composition root must inject a registered `AppIdentity.windows_aumid`;
-a missing or empty AUMID returns `Unavailable`, and an invalid/unregistered
-AUMID fails closed instead of claiming delivery. Toast action buttons are
-rejected for now. Default click and action activation are not claimed: the
-capability matrix reports notifications `degraded` with Windows click/action
-unsupported until a matching-host COM activation L3 run exists. Windows has no
-OS notification permission prompt, so MoUI does not invent one.
+`notification.send` and `notification.cancel` use WinRT `ToastNotificationManager` / `CreateToastNotifierWithId` through the platform channel. The composition root must inject a registered `AppIdentity.windows_aumid`; a missing or empty AUMID returns `Unavailable`, and an invalid/unregistered AUMID fails closed instead of claiming delivery. Toast action buttons are rejected for now. Default click and action activation are not claimed: the capability matrix reports notifications `degraded` with Windows click/action unsupported until a matching-host COM activation L3 run exists. Windows has no OS notification permission prompt, so MoUI does not invent one.
+
+## Tray
+`tray.set` and `tray.remove` use `Shell_NotifyIconW` with a hidden Win32 message window. A stable `uID` per tray id makes same-id sets `NIM_MODIFY`; remove uses `NIM_DELETE` and clears menu/icon resources. Left and double-click emit `Activated`, middle-click `SecondaryActivated`, and right-click `MenuOpened` followed by `CreatePopupMenu`/`TrackPopupMenuEx` actions. Icons load through `LoadImageW(..., LR_LOADFROMFILE)`, fall back to shared `IDI_APPLICATION`, and only file-owned `HICON`s are destroyed. Tray calls and callbacks stay on the host message-pump thread; teardown removes every notification-area icon and window. Matching-host L3 click/menu evidence is pending.
 
 ## MSVC Setup
 

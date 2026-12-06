@@ -1400,6 +1400,471 @@ int32_t moui_linux_notification_events_install(
   return moui_linux_notification_subscribe() ? 1 : -1;
 }
 
+// ---------------------------------------------------------------------------
+// StatusNotifierItem tray backend.
+//
+// This batch wires SNI icon lifecycle plus Activate/SecondaryActivate/
+// ContextMenu events. The com.canonical.dbusmenu action path is intentionally
+// not claimed: tray.set with actions returns -2 and the platform channel
+// reports Unavailable instead of silently dropping actions.
+
+typedef void (*moui_linux_tray_event_trampoline_t)(
+    void *closure, moonbit_bytes_t tray_id, int32_t kind,
+    moonbit_bytes_t action_id);
+
+typedef struct MouiLinuxTrayEntry {
+  gchar *id;
+  gchar *app_id;
+  gchar *label;
+  gchar *tooltip;
+  gchar *icon_name;
+  gchar *object_path;
+  guint registration_id;
+  gboolean has_actions;
+} MouiLinuxTrayEntry;
+
+typedef struct MouiLinuxTrayEvent {
+  gchar *tray_id;
+  int32_t kind;
+  gchar *action_id;
+} MouiLinuxTrayEvent;
+
+static const gchar *g_moui_sni_xml =
+    "<node>"
+    "<interface name='org.kde.StatusNotifierItem'>"
+    "<method name='Activate'><arg name='pos' type='(ii)' direction='in'/>"
+    "</method>"
+    "<method name='SecondaryActivate'><arg name='pos' type='(ii)' "
+    "direction='in'/></method>"
+    "<method name='ContextMenu'><arg name='pos' type='(ii)' "
+    "direction='in'/></method>"
+    "<method name='Scroll'><arg name='delta' type='(ii)' direction='in'/>"
+    "<arg name='orientation' type='s' direction='in'/></method>"
+    "<signal name='NewIcon'/>"
+    "<signal name='NewToolTip'/>"
+    "<signal name='NewStatus'><arg name='status' type='s'/></signal>"
+    "<property name='Category' type='s' access='read'/>"
+    "<property name='Id' type='s' access='read'/>"
+    "<property name='Title' type='s' access='read'/>"
+    "<property name='Status' type='s' access='read'/>"
+    "<property name='IconName' type='s' access='read'/>"
+    "<property name='IconPixmap' type='a(iiay)' access='read'/>"
+    "<property name='ToolTip' type='(sa(iiay)ss)' access='read'/>"
+    "<property name='Menu' type='o' access='read'/>"
+    "</interface>"
+    "</node>";
+
+static GDBusConnection *g_moui_tray_connection = NULL;
+static GDBusNodeInfo *g_moui_sni_node_info = NULL;
+static GDBusInterfaceInfo *g_moui_sni_interface_info = NULL;
+static GHashTable *g_moui_trays = NULL;
+static moui_linux_tray_event_trampoline_t g_moui_tray_event_trampoline =
+    NULL;
+static void *g_moui_tray_event_closure = NULL;
+
+static gchar *moui_linux_tray_dup_bytes(moonbit_bytes_t bytes) {
+  int32_t len = (int32_t)Moonbit_array_length(bytes);
+  if (len <= 0) {
+    return g_strdup("");
+  }
+  return g_strndup((const char *)bytes, (gsize)len);
+}
+
+static gboolean moui_linux_tray_ensure_interface(void) {
+  if (g_moui_sni_node_info != NULL) {
+    return TRUE;
+  }
+  GError *error = NULL;
+  g_moui_sni_node_info =
+      g_dbus_node_info_new_for_xml(g_moui_sni_xml, &error);
+  if (error != NULL) {
+    g_error_free(error);
+    return FALSE;
+  }
+  if (g_moui_sni_node_info == NULL) {
+    return FALSE;
+  }
+  g_moui_sni_interface_info = g_dbus_node_info_lookup_interface(
+      g_moui_sni_node_info, "org.kde.StatusNotifierItem");
+  return g_moui_sni_interface_info != NULL;
+}
+
+static GDBusConnection *moui_linux_tray_connection(void) {
+  if (g_moui_tray_connection != NULL) {
+    return g_moui_tray_connection;
+  }
+  GError *error = NULL;
+  g_moui_tray_connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+  if (error != NULL) {
+    g_error_free(error);
+    g_moui_tray_connection = NULL;
+  }
+  return g_moui_tray_connection;
+}
+
+static gchar *moui_linux_tray_object_path(const gchar *id) {
+  return g_strdup_printf("/org/kde/StatusNotifierItem/moui_%u",
+                         g_str_hash(id));
+}
+
+static gboolean moui_linux_tray_fire_event(gpointer data) {
+  MouiLinuxTrayEvent *event = (MouiLinuxTrayEvent *)data;
+  if (event == NULL) {
+    return G_SOURCE_REMOVE;
+  }
+  if (g_moui_tray_event_trampoline != NULL &&
+      g_moui_tray_event_closure != NULL) {
+    size_t id_len = strlen(event->tray_id);
+    moonbit_bytes_t id_bytes = moonbit_make_bytes((int32_t)id_len, 0);
+    if (id_len > 0) {
+      memcpy(id_bytes, event->tray_id, id_len);
+    }
+    size_t action_len =
+        event->action_id != NULL ? strlen(event->action_id) : 0;
+    moonbit_bytes_t action_bytes = moonbit_make_bytes((int32_t)action_len, 0);
+    if (action_len > 0) {
+      memcpy(action_bytes, event->action_id, action_len);
+    }
+    g_moui_tray_event_trampoline(g_moui_tray_event_closure, id_bytes,
+                                 event->kind, action_bytes);
+    moonbit_decref(id_bytes);
+    moonbit_decref(action_bytes);
+  }
+  g_free(event->tray_id);
+  g_free(event->action_id);
+  g_free(event);
+  return G_SOURCE_REMOVE;
+}
+
+static void moui_linux_tray_queue_event(const gchar *tray_id, int32_t kind,
+                                        const gchar *action_id) {
+  if (g_moui_tray_event_trampoline == NULL ||
+      g_moui_tray_event_closure == NULL || tray_id == NULL ||
+      tray_id[0] == '\0') {
+    return;
+  }
+  MouiLinuxTrayEvent *event = g_new0(MouiLinuxTrayEvent, 1);
+  event->tray_id = g_strdup(tray_id);
+  event->kind = kind;
+  event->action_id = action_id != NULL ? g_strdup(action_id) : NULL;
+  g_idle_add(moui_linux_tray_fire_event, event);
+}
+
+static GVariant *moui_linux_tray_pixmaps_empty(void) {
+  return g_variant_new_array(G_VARIANT_TYPE("(iiay)"), NULL, 0);
+}
+
+static GVariant *moui_linux_tray_tooltip(MouiLinuxTrayEntry *entry) {
+  return g_variant_new("(s@a(iiay)ss)", entry->icon_name,
+                       moui_linux_tray_pixmaps_empty(), entry->label,
+                       entry->tooltip);
+}
+
+static GVariant *moui_linux_tray_get_property(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *property_name, GError **error, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  MouiLinuxTrayEntry *entry = (MouiLinuxTrayEntry *)user_data;
+  if (entry == NULL) {
+    g_set_error(error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+                "tray entry is not available");
+    return NULL;
+  }
+  if (g_strcmp0(property_name, "Category") == 0) {
+    return g_variant_new_string("ApplicationStatus");
+  }
+  if (g_strcmp0(property_name, "Id") == 0) {
+    return g_variant_new_string(entry->app_id);
+  }
+  if (g_strcmp0(property_name, "Title") == 0) {
+    return g_variant_new_string(entry->label);
+  }
+  if (g_strcmp0(property_name, "Status") == 0) {
+    return g_variant_new_string("Active");
+  }
+  if (g_strcmp0(property_name, "IconName") == 0) {
+    return g_variant_new_string(entry->icon_name);
+  }
+  if (g_strcmp0(property_name, "IconPixmap") == 0) {
+    return moui_linux_tray_pixmaps_empty();
+  }
+  if (g_strcmp0(property_name, "ToolTip") == 0) {
+    return moui_linux_tray_tooltip(entry);
+  }
+  if (g_strcmp0(property_name, "Menu") == 0) {
+    return g_variant_new_object_path("/");
+  }
+  g_set_error(error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+              "unknown StatusNotifierItem property: %s", property_name);
+  return NULL;
+}
+
+static void moui_linux_tray_method_call(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *method_name, GVariant *parameters,
+    GDBusMethodInvocation *invocation, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)parameters;
+  MouiLinuxTrayEntry *entry = (MouiLinuxTrayEntry *)user_data;
+  if (entry != NULL) {
+    if (g_strcmp0(method_name, "Activate") == 0) {
+      moui_linux_tray_queue_event(entry->id, 0, NULL);
+    } else if (g_strcmp0(method_name, "SecondaryActivate") == 0) {
+      moui_linux_tray_queue_event(entry->id, 1, NULL);
+    } else if (g_strcmp0(method_name, "ContextMenu") == 0) {
+      moui_linux_tray_queue_event(entry->id, 2, NULL);
+    }
+  }
+  g_dbus_method_invocation_return_value(invocation, NULL);
+}
+
+static const GDBusInterfaceVTable g_moui_sni_vtable = {
+    moui_linux_tray_method_call,
+    moui_linux_tray_get_property,
+    NULL,
+};
+
+static void moui_linux_tray_entry_free(gpointer data) {
+  MouiLinuxTrayEntry *entry = (MouiLinuxTrayEntry *)data;
+  if (entry == NULL) {
+    return;
+  }
+  if (entry->registration_id != 0 && g_moui_tray_connection != NULL) {
+    g_dbus_connection_unregister_object(g_moui_tray_connection,
+                                        entry->registration_id);
+  }
+  g_free(entry->id);
+  g_free(entry->app_id);
+  g_free(entry->label);
+  g_free(entry->tooltip);
+  g_free(entry->icon_name);
+  g_free(entry->object_path);
+  g_free(entry);
+}
+
+static void moui_linux_tray_ensure_table(void) {
+  if (g_moui_trays == NULL) {
+    g_moui_trays = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
+                                         moui_linux_tray_entry_free);
+  }
+}
+
+static void moui_linux_tray_emit_properties(MouiLinuxTrayEntry *entry) {
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL) {
+    return;
+  }
+  GVariantBuilder changed;
+  g_variant_builder_init(&changed, G_VARIANT_TYPE("a{sv}"));
+  g_variant_builder_add(&changed, "{sv}", "Title",
+                        g_variant_new_string(entry->label));
+  g_variant_builder_add(&changed, "{sv}", "IconName",
+                        g_variant_new_string(entry->icon_name));
+  GVariantBuilder invalidated;
+  g_variant_builder_init(&invalidated, G_VARIANT_TYPE("as"));
+  g_variant_builder_add(&invalidated, "s", "ToolTip");
+  g_dbus_connection_emit_signal(
+      connection, NULL, entry->object_path,
+      "org.freedesktop.DBus.Properties", "PropertiesChanged",
+      g_variant_new("(sa{sv}as)", "org.kde.StatusNotifierItem", &changed,
+                    &invalidated),
+      NULL);
+  g_dbus_connection_emit_signal(connection, NULL, entry->object_path,
+                                "org.kde.StatusNotifierItem", "NewIcon", NULL,
+                                NULL);
+  g_dbus_connection_emit_signal(connection, NULL, entry->object_path,
+                                "org.kde.StatusNotifierItem", "NewToolTip",
+                                NULL, NULL);
+}
+
+static gboolean moui_linux_tray_register_watcher(const gchar *object_path) {
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL) {
+    return FALSE;
+  }
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection, "org.kde.StatusNotifierWatcher",
+      "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
+      "RegisterStatusNotifierItem", g_variant_new("(s)", object_path), NULL,
+      G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &error);
+  if (reply != NULL) {
+    g_variant_unref(reply);
+    return TRUE;
+  }
+  if (error != NULL) {
+    g_error_free(error);
+    error = NULL;
+  }
+  // Some implementations accept the unique bus name instead of the object
+  // path. Try it once so registration works across KDE/ayatana watchers.
+  const gchar *bus_name = g_dbus_connection_get_unique_name(connection);
+  if (bus_name == NULL) {
+    return FALSE;
+  }
+  reply = g_dbus_connection_call_sync(
+      connection, "org.kde.StatusNotifierWatcher",
+      "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher",
+      "RegisterStatusNotifierItem", g_variant_new("(s)", bus_name), NULL,
+      G_DBUS_CALL_FLAGS_NONE, 2000, NULL, &error);
+  if (reply != NULL) {
+    g_variant_unref(reply);
+    return TRUE;
+  }
+  if (error != NULL) {
+    g_error_free(error);
+  }
+  return FALSE;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
+                            moonbit_bytes_t label,
+                            moonbit_bytes_t tooltip,
+                            moonbit_bytes_t actions_blob,
+                            moonbit_bytes_t icon_name,
+                            moonbit_bytes_t app_id) {
+  if (Moonbit_array_length(actions_blob) > 0) {
+    return -2;
+  }
+  gchar *id = moui_linux_tray_dup_bytes(tray_id);
+  gchar *title = moui_linux_tray_dup_bytes(label);
+  if (id[0] == '\0' || title[0] == '\0') {
+    g_free(id);
+    g_free(title);
+    return 0;
+  }
+  gchar *tip = moui_linux_tray_dup_bytes(tooltip);
+  gchar *icon = moui_linux_tray_dup_bytes(icon_name);
+  if (icon[0] == '\0') {
+    g_free(icon);
+    icon = g_strdup("application-x-executable");
+  } else if (icon[0] == '/') {
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    return -2;
+  }
+  gchar *identity = moui_linux_tray_dup_bytes(app_id);
+  if (identity[0] == '\0') {
+    g_free(identity);
+    identity = g_strdup(id);
+  }
+  if (!moui_linux_tray_ensure_interface()) {
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    g_free(identity);
+    return 0;
+  }
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL) {
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    g_free(identity);
+    return -1;
+  }
+  moui_linux_tray_ensure_table();
+  MouiLinuxTrayEntry *entry =
+      (MouiLinuxTrayEntry *)g_hash_table_lookup(g_moui_trays, id);
+  if (entry != NULL) {
+    g_free(entry->label);
+    entry->label = g_strdup(title);
+    g_free(entry->tooltip);
+    entry->tooltip = g_strdup(tip);
+    g_free(entry->icon_name);
+    entry->icon_name = g_strdup(icon);
+    g_free(entry->app_id);
+    entry->app_id = g_strdup(identity);
+    moui_linux_tray_emit_properties(entry);
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    g_free(identity);
+    return 1;
+  }
+  entry = g_new0(MouiLinuxTrayEntry, 1);
+  entry->id = g_strdup(id);
+  entry->app_id = g_strdup(identity);
+  entry->label = g_strdup(title);
+  entry->tooltip = g_strdup(tip);
+  entry->icon_name = g_strdup(icon);
+  entry->object_path = moui_linux_tray_object_path(id);
+  entry->has_actions = FALSE;
+  entry->registration_id = g_dbus_connection_register_object(
+      connection, entry->object_path, g_moui_sni_interface_info,
+      &g_moui_sni_vtable,
+      entry, NULL, NULL);
+  if (entry->registration_id == 0) {
+    moui_linux_tray_entry_free(entry);
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    g_free(identity);
+    return 0;
+  }
+  g_hash_table_insert(g_moui_trays, g_strdup(id), entry);
+  if (!moui_linux_tray_register_watcher(entry->object_path)) {
+    g_hash_table_remove(g_moui_trays, id);
+    g_free(id);
+    g_free(title);
+    g_free(tip);
+    g_free(icon);
+    g_free(identity);
+    return -1;
+  }
+  g_free(id);
+  g_free(title);
+  g_free(tip);
+  g_free(icon);
+  g_free(identity);
+  return 1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_remove(moonbit_bytes_t tray_id) {
+  gchar *id = moui_linux_tray_dup_bytes(tray_id);
+  if (id[0] == '\0') {
+    g_free(id);
+    return 0;
+  }
+  if (g_moui_trays == NULL || !g_hash_table_remove(g_moui_trays, id)) {
+    g_free(id);
+    return 1;
+  }
+  g_free(id);
+  return 1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_events_install(
+    moui_linux_tray_event_trampoline_t trampoline, void *closure) {
+  if (trampoline == NULL || closure == NULL) {
+    return -1;
+  }
+  if (g_moui_tray_event_closure != NULL) {
+    moonbit_decref(g_moui_tray_event_closure);
+  }
+  g_moui_tray_event_trampoline = trampoline;
+  g_moui_tray_event_closure = closure;
+  moonbit_incref(closure);
+  return 1;
+}
+
 #else
 
 #include <stdint.h>
@@ -1510,6 +1975,40 @@ int32_t moui_linux_notification_cancel(moonbit_bytes_t identifier) {
 MOONBIT_FFI_EXPORT
 int32_t moui_linux_notification_events_install(
     moui_linux_notification_event_trampoline_t trampoline, void *closure) {
+  (void)trampoline;
+  (void)closure;
+  return -1;
+}
+
+typedef void (*moui_linux_tray_event_trampoline_t)(
+    void *closure, moonbit_bytes_t tray_id, int32_t kind,
+    moonbit_bytes_t action_id);
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
+                            moonbit_bytes_t label,
+                            moonbit_bytes_t tooltip,
+                            moonbit_bytes_t actions_blob,
+                            moonbit_bytes_t icon_name,
+                            moonbit_bytes_t app_id) {
+  (void)tray_id;
+  (void)label;
+  (void)tooltip;
+  (void)actions_blob;
+  (void)icon_name;
+  (void)app_id;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_remove(moonbit_bytes_t tray_id) {
+  (void)tray_id;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_tray_events_install(
+    moui_linux_tray_event_trampoline_t trampoline, void *closure) {
   (void)trampoline;
   (void)closure;
   return -1;

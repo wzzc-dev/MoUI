@@ -14,7 +14,7 @@ import {
 }
 
 // Values
-pub fn app_environment(notification_events? : @services.NotificationEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn backend_info() -> LinuxBackendInfo
 
@@ -25,6 +25,8 @@ pub fn dispatch_linux_platform_channel(@backend.PlatformChannelRequest, identity
 pub fn entry(options? : LinuxHostAppOptions, smoke_options? : LinuxHostSmokeOptions) -> @apphost.PlatformEntry
 
 pub fn install_linux_notification_events(@services.NotificationEventSource) -> Bool
+
+pub fn install_linux_tray_events(@services.TrayEventSource) -> Bool
 
 pub fn linux_accessibility_bridge(@apphost.HostRuntimeDriver) -> @accesskit.AccessKitBridge
 

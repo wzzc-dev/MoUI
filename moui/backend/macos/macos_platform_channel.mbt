@@ -131,6 +131,48 @@ pub fn dispatch_macos_platform_channel(
         _ => Ok("restricted")
       }
     }
+    "tray.set" => {
+      let item = match
+        @window_services.decode_tray_item_payload(request.payload) {
+        Ok(item) => item
+        Err(message) => return Error(message)
+      }
+      let tooltip = @utf8.encode(item.tooltip[:], bom=false)
+      let icon = match item.icon {
+        Some(value) => @utf8.encode(value[:], bom=false)
+        None => @utf8.encode(""[:], bom=false)
+      }
+      let actions = @window_services.encode_tray_actions_blob(item.actions)
+      match
+        macos_tray_set_bytes(
+          @utf8.encode(item.id[:], bom=false),
+          @utf8.encode(item.label[:], bom=false),
+          tooltip,
+          actions,
+          icon,
+        ) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "macOS tray items require a running NSApplication; use `moui run macos` or `moui package macos`",
+          )
+        -2 => Unavailable("macOS does not support this tray item request")
+        _ => Error("macOS tray item could not be created")
+      }
+    }
+    "tray.remove" => {
+      let id = match
+        @window_services.decode_tray_remove_payload(request.payload) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match macos_tray_remove_bytes(@utf8.encode(id[:], bom=false)) {
+        1 => Ok("")
+        -1 =>
+          Unavailable("macOS tray items are unavailable without NSApplication")
+        _ => Error("macOS tray item could not be removed")
+      }
+    }
     _ =>
       Unavailable(
         "macOS platform channel operation is not implemented: " +

@@ -75,6 +75,9 @@ callbacks never block the runtime. Linux has no notification permission prompt;
 the matrix stays `degraded` until matching-host L3 evidence covers send/click/
 action.
 
+## Tray
+`tray.set` and `tray.remove` register/unregister GDBus `org.kde.StatusNotifierItem` objects and call `org.kde.StatusNotifierWatcher.RegisterStatusNotifierItem` on the session bus. Properties include `Category`, `Id`, `Title`, `Status`, `IconName`, `IconPixmap`, `ToolTip`, and `Menu`; `Id` prefers `AppIdentity::stable_id(Linux)` and falls back to the tray id. `Activate`, `SecondaryActivate`, and `ContextMenu` are queued through `g_idle_add` before entering `TrayEventSource`, while same-id sets update the existing item. Icons accept a freedesktop `IconName`; an absolute path is explicitly `Unavailable`, and an empty icon falls back to `application-x-executable`. `com.canonical.dbusmenu` is not implemented in this batch, so `tray.set` with actions fails explicitly instead of dropping menu actions. Matching-host L3 evidence is pending; CI or simulated tray clicks do not count.
+
 ## Runtime Requirements
 
 Linux runtime requirements are intentionally native:

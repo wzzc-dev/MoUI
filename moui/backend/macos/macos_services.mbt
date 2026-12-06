@@ -194,9 +194,11 @@ pub fn macos_desktop_capability_matrix(
 ) -> @services.DesktopCapabilityMatrix {
   let _ = identity
   @services.DesktopCapabilityMatrix::new(entries=[
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Tray,
-      reason="No NSStatusItem backend yet; P1 owns the macOS tray adapter.",
+      reason=Some(
+        "NSStatusItem + NSMenu set/remove and Activated/MenuOpened/Action events are wired. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 at implementation commit b86ef9424: System Events clicked a text status item, opened its menu, and selected Open, producing Activated kind=0, MenuOpened kind=2, and Action kind=3 action=open. SecondaryActivated is unsupported by design; icon loading and fallback remain L2-covered.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,
@@ -342,6 +344,7 @@ pub fn app_environment(
   window_drag~ : @services.WindowDragRegionSource? = None,
   remote_image~ : @services.RemoteImageService = @services.RemoteImageService::unavailable(),
   notification_events~ : @services.NotificationEventSource? = None,
+  tray_events~ : @services.TrayEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = macos_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -350,6 +353,11 @@ pub fn app_environment(
     None => @services.NotificationEventSource::new()
   }
   ignore(install_macos_notification_events(notification_events))
+  let tray_events = match tray_events {
+    Some(source) => source
+    None => @services.TrayEventSource::new()
+  }
+  ignore(install_macos_tray_events(tray_events))
   @window_services.app_environment(
     bridge=macos_service_bridge(),
     timer=Some(macos_timer_source()),
@@ -357,6 +365,7 @@ pub fn app_environment(
     window_drag~,
     remote_image~,
     notification_events=Some(notification_events),
+    tray_events=Some(tray_events),
     desktop_capabilities~,
     identity~,
   )

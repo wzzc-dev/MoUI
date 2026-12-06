@@ -214,9 +214,9 @@ pub fn linux_desktop_capability_matrix(
 ) -> @services.DesktopCapabilityMatrix {
   let _ = identity
   @services.DesktopCapabilityMatrix::new(entries=[
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Tray,
-      reason="No tray backend yet; P1 evaluates a StatusNotifierItem adapter.",
+      reason="GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. Matching-host L3 evidence remains pending.",
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,
@@ -347,6 +347,7 @@ fn dispatch_linux_settings(
 ///|
 pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
+  tray_events~ : @services.TrayEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = linux_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -355,10 +356,16 @@ pub fn app_environment(
     None => @services.NotificationEventSource::new()
   }
   ignore(install_linux_notification_events(notification_events))
+  let tray_events = match tray_events {
+    Some(source) => source
+    None => @services.TrayEventSource::new()
+  }
+  ignore(install_linux_tray_events(tray_events))
   @window_services.app_environment(
     bridge=linux_service_bridge(identity~),
     timer=Some(linux_timer_source()),
     notification_events=Some(notification_events),
+    tray_events=Some(tray_events),
     desktop_capabilities~,
     identity~,
   )

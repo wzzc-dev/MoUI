@@ -208,11 +208,13 @@ Focus areas:
 - Use `HostServiceBridge` as the typed host-service boundary for clipboard,
   menus, file dialogs, URL opening, and system-theme queries.
 - Track desktop services by explicit capability status through
-  `DesktopCapabilityMatrix` and `AppIdentity`: P1 notifications (P1a lands
-  send/cancel plus macOS/Linux click-action events; Windows send only), tray/
-  global shortcuts/autostart, P2 associations/protocol/single instance/share/
-  print/window state, P3 system queries/window management, then P4
-  Wayland/packaging.
+  `DesktopCapabilityMatrix` and `AppIdentity`: P1a notifications (send/cancel
+  plus macOS/Linux click-action events; Windows send only), P1b cross-platform
+  tray set/remove plus click/menu events (macOS matching-host L3 passed at
+  `b86ef9424`; Windows/Linux L3 pending; Linux menu actions explicitly
+  unsupported), then P1 global shortcuts/autostart, P2 associations/protocol/
+  single instance/share/print/window state, P3 system queries/window
+  management, and P4 Wayland/packaging.
 - Use `ServiceAsyncQueue` for browser or platform services that require
   permission prompts, picker callbacks, or other async completion before the
   runtime can safely apply the result.

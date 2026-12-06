@@ -235,11 +235,140 @@ pub fn[Msg] NotificationEventSource::subscription(
 }
 
 ///|
+/// Unified tray interaction event. `Activated` is the primary click/left
+/// button/SNI Activate path; `SecondaryActivated` is the middle button/SNI
+/// SecondaryActivate path and must not be synthesized on platforms that do not
+/// provide it. `Action` always carries the original menu action id.
+#derive(Eq, Debug, ToJson)
+pub(all) enum TrayEventKind {
+  Activated
+  SecondaryActivated
+  MenuOpened
+  Action
+}
+
+///|
+pub extend TrayEventKind with Debug::{to_repr}
+
+///|
+pub extend TrayEventKind with Eq::{not_equal, equal}
+
+///|
+pub extend TrayEventKind with ToJson::{to_json}
+
+///|
+#derive(Eq, Debug, ToJson)
+pub(all) struct TrayEvent {
+  id : String
+  kind : TrayEventKind
+  action_id : String?
+}
+
+///|
+pub extend TrayEvent with Debug::{to_repr}
+
+///|
+pub extend TrayEvent with Eq::{not_equal, equal}
+
+///|
+pub extend TrayEvent with ToJson::{to_json}
+
+///|
+pub fn TrayEvent::new(
+  id~ : String,
+  kind~ : TrayEventKind,
+  action_id~ : String? = None,
+) -> TrayEvent {
+  { id, kind, action_id, }
+}
+
+///|
+pub fn TrayEvent::is_valid(self : TrayEvent) -> Bool {
+  if self.id.trim().to_owned() == "" {
+    return false
+  }
+  match self.kind {
+    Action =>
+      match self.action_id {
+        Some(value) => value.trim().to_owned() != ""
+        None => false
+      }
+    Activated | SecondaryActivated | MenuOpened => self.action_id is None
+  }
+}
+
+///|
+priv struct TrayEventHandler {
+  token : Int32
+  handle : (TrayEvent) -> Unit
+}
+
+///|
+/// Push source populated by a platform composition root. An absent source on
+/// `PlatformServices` means the host does not expose tray events.
+pub struct TrayEventSource {
+  priv mut next_token : Int32
+  priv mut handlers : Array[TrayEventHandler]
+}
+
+///|
+pub fn TrayEventSource::new() -> TrayEventSource {
+  { next_token: 1, handlers: [], }
+}
+
+///|
+pub fn TrayEventSource::publish(
+  self : TrayEventSource,
+  event : TrayEvent,
+) -> Int32 {
+  if !event.is_valid() {
+    return 0
+  }
+  let handlers = self.handlers.copy()
+  for handler in handlers {
+    (handler.handle)(event)
+  }
+  handlers.length()
+}
+
+///|
+pub fn TrayEventSource::active_handler_count(self : TrayEventSource) -> Int32 {
+  self.handlers.length()
+}
+
+///|
+pub fn[Msg] TrayEventSource::subscription(
+  self : TrayEventSource,
+  map~ : (TrayEvent) -> Msg,
+  key~ : String = "app:tray-events",
+  label~ : String = "Tray events",
+) -> @core.Subscription[Msg] {
+  @core.Subscription::listen(key~, label~, kind="tray-event", start=dispatch => {
+    let token = self.next_token
+    self.next_token = self.next_token + 1
+    self.handlers.push({ token, handle: event => dispatch(map(event)), })
+    Some(() => {
+      self.handlers = self.handlers.filter(handler => handler.token != token)
+    })
+  })
+}
+
+///|
 pub fn NotificationAction::new(
   id~ : String,
   label~ : String,
 ) -> NotificationAction {
   { id, label, }
+}
+
+///|
+pub fn TrayAction::new(id~ : String, label~ : String) -> TrayAction {
+  { id, label, }
+}
+
+///|
+pub fn TrayAction::is_valid(self : TrayAction) -> Bool {
+  self.id.trim().to_owned() != "" && self.label.trim().to_owned() != ""
 }
 
 ///|
@@ -257,8 +386,29 @@ pub fn TrayItem::new(
   id~ : String,
   label~ : String,
   tooltip~ : String = "",
+  actions~ : Array[TrayAction] = [],
+  icon~ : String? = None,
 ) -> TrayItem {
-  { id, label, tooltip, }
+  { id, label, tooltip, actions, icon, }
+}
+
+///|
+pub fn TrayItem::is_valid(self : TrayItem) -> Bool {
+  if self.id.trim().to_owned() == "" || self.label.trim().to_owned() == "" {
+    return false
+  }
+  match self.icon {
+    Some(value) => if value.trim().to_owned() == "" { return false }
+    None => ()
+  }
+  let seen : Map[String, Unit] = Map([])
+  for action in self.actions {
+    if !action.is_valid() || seen.contains(action.id) {
+      return false
+    }
+    seen[action.id] = ()
+  }
+  true
 }
 
 ///|
@@ -334,10 +484,28 @@ pub extend NotificationAction with ToJson::{to_json}
 
 ///|
 #derive(Eq, Debug, ToJson)
+pub(all) struct TrayAction {
+  id : String
+  label : String
+}
+
+///|
+pub extend TrayAction with Debug::{to_repr}
+
+///|
+pub extend TrayAction with Eq::{not_equal, equal}
+
+///|
+pub extend TrayAction with ToJson::{to_json}
+
+///|
+#derive(Eq, Debug, ToJson)
 pub(all) struct TrayItem {
   id : String
   label : String
   tooltip : String
+  actions : Array[TrayAction]
+  icon : String?
 }
 
 ///|
@@ -658,6 +826,7 @@ pub struct PlatformServices {
   window_state_value : WindowStateServices
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
+  tray_events_value : TrayEventSource?
   /// Non-optional so app code stays unconditional: hosts without native
   /// window dragging keep the unwired default, whose declarations are simply
   /// never applied.
@@ -685,6 +854,7 @@ pub fn PlatformServices::new(
   window_state~ : WindowStateServices = WindowStateServices::new(),
   lifecycle~ : AppLifecycleSource? = None,
   notification_events~ : NotificationEventSource? = None,
+  tray_events~ : TrayEventSource? = None,
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
   desktop_capabilities~ : DesktopCapabilityMatrix = DesktopCapabilityMatrix::unavailable(),
@@ -700,6 +870,7 @@ pub fn PlatformServices::new(
     window_state_value: window_state,
     lifecycle_value: lifecycle,
     notification_events_value: notification_events,
+    tray_events_value: tray_events,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
     desktop_capabilities_value: desktop_capabilities,
@@ -783,6 +954,13 @@ pub fn PlatformServices::notification_events(
   self : PlatformServices,
 ) -> NotificationEventSource? {
   self.notification_events_value
+}
+
+///|
+pub fn PlatformServices::tray_events(
+  self : PlatformServices,
+) -> TrayEventSource? {
+  self.tray_events_value
 }
 
 ///|

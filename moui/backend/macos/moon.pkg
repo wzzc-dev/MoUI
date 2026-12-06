@@ -39,6 +39,7 @@ options(
     "macos_application_menu.m",
     "macos_bundle_icon.m",
     "macos_notifications.m",
+    "macos_tray.m",
     "macos_service_host.m",
     "macos_timer_host.m",
     "macos_perf_clock.c",
