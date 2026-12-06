@@ -393,4 +393,27 @@ for (const testCase of cases) {
   }
 }
 
+const atspiContract = readFileSync(
+  resolve(repoRoot, "moui/backend/linux/linux_atspi_host.c"),
+  "utf8",
+);
+for (const required of [
+  "<property name='NActions' type='i' access='read'/>",
+  "<method name='GetActions'><arg type='a(sss)' direction='out'/></method>",
+  "<method name='GetDescription'><arg type='i' direction='in'/>",
+  "<method name='GetName'><arg type='i' direction='in'/>",
+  "<method name='GetLocalizedName'><arg type='i' direction='in'/>",
+  "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='(so)'/></signal>",
+  'G_VARIANT_TYPE("a(sss)")',
+]) {
+  assert(
+    atspiContract.includes(required),
+    `Linux AT-SPI contract is missing ${JSON.stringify(required)}`,
+  );
+}
+assert(
+  !atspiContract.includes("a(ssss)"),
+  "Linux AT-SPI Action must not advertise the non-standard a(ssss) tuple",
+);
+
 console.log(`Linux accessibility evidence validator tests passed (${passed} cases).`);

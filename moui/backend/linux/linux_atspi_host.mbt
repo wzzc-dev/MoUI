@@ -43,6 +43,12 @@ fn LinuxAtspiHostState::remove(
 extern "C" fn linux_atspi_attach_native() -> Int32 = "moui_linux_atspi_attach"
 
 ///|
+extern "C" fn linux_atspi_set_active_native(
+  window_id : UInt64,
+  active : Int32,
+) -> Unit = "moui_linux_atspi_set_active"
+
+///|
 extern "C" fn linux_atspi_begin_native(
   window_id : UInt64,
   full : Int32,
@@ -545,6 +551,18 @@ fn LinuxNativeHostBackend::sync_atspi_window(
   if !binding.attached {
     return
   }
+  let active = match self.core.platform_slots.lookup_host(window_id) {
+    Some(slot) => slot.window.has_focus()
+    None => false
+  }
+  linux_atspi_set_active_native(
+    window_id.value.to_uint64(),
+    if active {
+      1
+    } else {
+      0
+    },
+  )
   self.dispatch_atspi_actions(window_id, runtime_slot.driver)
   let read = match binding.cursor {
     Some(generation) => runtime_slot.driver.read_semantics(since=generation)

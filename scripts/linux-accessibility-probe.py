@@ -552,7 +552,7 @@ class ShowcaseProbe:
                     "org.a11y.atspi.Action",
                     "GetActions",
                     None,
-                    "(a(ssss))",
+                    "(a(sss))",
                     1500,
                 )[0]
                 node["actions"] = [

@@ -367,7 +367,10 @@ fn ElementNode::accepts_tab_input(
   target : ElementId,
 ) -> Bool {
   if self.id == target {
-    self.view_accepts_text_input(self.view_node)
+    // Text areas are the only editable control that should consume Tab for
+    // text entry. Single-line fields must let Tab advance focus, otherwise a
+    // search or form field can trap keyboard and screen-reader traversal.
+    self.view_node.semantics().multiline == Some(true)
   } else {
     for child in self.children {
       if child.accepts_tab_input(target) {
@@ -376,25 +379,6 @@ fn ElementNode::accepts_tab_input(
     }
     false
   }
-}
-
-///|
-fn ElementNode::view_accepts_text_input(
-  self : ElementNode,
-  data : &RuntimeViewNode,
-) -> Bool {
-  data.text_input_state({
-    frame: Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
-    child_frames: [],
-    focused: true,
-    state: self.control.view_context(true),
-    text_control: self.control.text_context(),
-    environment: Environment::neutral(),
-    style: ViewStyle::empty(),
-    text_system: TextSystem::fallback(),
-    now_ms: 0.0,
-  })
-  is Some(_)
 }
 
 ///|
