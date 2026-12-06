@@ -40,6 +40,7 @@ options(
     "windows_notifications.cpp",
     "windows_tray.cpp",
     "windows_global_shortcuts.cpp",
+    "windows_autostart.cpp",
   ],
   targets: { },
 )

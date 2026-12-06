@@ -59,9 +59,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::GlobalShortcuts,
       reason="RegisterHotKey/UnregisterHotKey registration and WM_HOTKEY delivery are wired through a hidden message window on the host pump thread with MOD_NOREPEAT and explicit conflict reporting; matching-host L3 trigger evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Autostart,
-      reason="No autostart backend yet; P1 owns Run-key or startup-folder registration.",
+      reason="HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run REG_SZ registration and removal are wired through autostart.status/set, using the current executable path with AppIdentity.windows_aumid or logical_id. Matching-host Run-key L3 verification remains pending; only the current-user Run key is modified and no administrator rights are required.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::FileAssociations,
@@ -99,6 +99,7 @@ pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
+  autostart~ : @services.AutostartServices? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = windows_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -118,6 +119,7 @@ pub fn app_environment(
     notification_events~,
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),
+    autostart~,
     desktop_capabilities~,
     identity~,
   )

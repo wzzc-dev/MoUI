@@ -14,7 +14,7 @@ import {
 }
 
 // Values
-pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn backend_info() -> LinuxBackendInfo
 

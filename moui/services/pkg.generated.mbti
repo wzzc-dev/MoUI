@@ -122,6 +122,22 @@ pub fn AssociationServices::register_file(Self, FileAssociation) -> ServiceTask[
 pub fn AssociationServices::register_protocol(Self, ProtocolRegistration) -> ServiceTask[Unit]
 pub fn AssociationServices::unregister(Self, String) -> ServiceTask[Unit]
 
+pub struct AutostartServices {
+  status_fn : () -> ServiceTask[AutostartStatus]
+  set_fn : (Bool) -> ServiceTask[AutostartStatus]
+}
+pub fn AutostartServices::new(status? : () -> ServiceTask[AutostartStatus], set? : (Bool) -> ServiceTask[AutostartStatus]) -> Self
+pub fn AutostartServices::set(Self, Bool) -> ServiceTask[AutostartStatus]
+pub fn AutostartServices::status(Self) -> ServiceTask[AutostartStatus]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum AutostartStatus {
+  Enabled
+  Disabled
+  RequiresApproval
+}
+pub fn AutostartStatus::key(Self) -> String
+
 #derive(Eq, @debug.Debug)
 pub(all) struct ClipboardImage {
   mime_type : String
@@ -244,6 +260,7 @@ pub struct FakeAppServices {
   notifications : Map[String, NotificationRequest]
   tray_items : Map[String, TrayItem]
   global_shortcuts : Map[String, GlobalShortcut]
+  autostart_enabled_value : @ref.Ref[Bool]
   permission_values : Map[PermissionKind, PermissionStatus]
   share_requests : Array[ShareRequest]
   print_requests : Array[PrintRequest]
@@ -256,6 +273,7 @@ pub struct FakeAppServices {
   global_shortcut_event_source : GlobalShortcutEventSource
   calls_value : Array[String]
 }
+pub fn FakeAppServices::autostart_enabled(Self) -> Bool
 pub fn FakeAppServices::calls(Self) -> Array[String]
 pub fn FakeAppServices::clipboard_text(Self) -> String
 pub fn FakeAppServices::global_shortcut(Self, String) -> GlobalShortcut?
@@ -465,6 +483,7 @@ pub struct PlatformServices {
   notifications_value : NotificationServices
   tray_value : TrayServices
   global_shortcuts_value : GlobalShortcutServices
+  autostart_value : AutostartServices
   permissions_value : PermissionServices
   sharing_value : ShareServices
   printing_value : PrintServices
@@ -480,12 +499,13 @@ pub struct PlatformServices {
   identity_value : AppIdentity?
 }
 pub fn PlatformServices::associations(Self) -> AssociationServices
+pub fn PlatformServices::autostart(Self) -> AutostartServices
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
 pub fn PlatformServices::global_shortcut_events(Self) -> GlobalShortcutEventSource?
 pub fn PlatformServices::global_shortcuts(Self) -> GlobalShortcutServices
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, autostart? : AutostartServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices

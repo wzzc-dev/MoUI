@@ -222,6 +222,40 @@ pub fn dispatch_linux_platform_channel(
         _ => Error("global shortcut unregistration failed")
       }
     }
+    "autostart.status" => {
+      let stable_id = match linux_autostart_channel_stable_id(identity) {
+        Ok(value) => value
+        Err(response) => return response
+      }
+      linux_autostart_response(
+        linux_autostart_status_bytes(@utf8.encode(stable_id[:], bom=false)),
+        "status",
+      )
+    }
+    "autostart.set" => {
+      let enabled = match
+        @window_services.decode_autostart_set_payload(request.payload) {
+        Ok(enabled) => enabled
+        Err(message) => return Error(message)
+      }
+      let stable_id = match linux_autostart_channel_stable_id(identity) {
+        Ok(value) => value
+        Err(response) => return response
+      }
+      let display_name = linux_autostart_display_name(identity, stable_id)
+      linux_autostart_response(
+        linux_autostart_set_bytes(
+          @utf8.encode(stable_id[:], bom=false),
+          @utf8.encode(display_name[:], bom=false),
+          if enabled {
+            1
+          } else {
+            0
+          },
+        ),
+        "set",
+      )
+    }
     _ =>
       Unavailable(
         "Linux platform channel operation is not implemented: " +

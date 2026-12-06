@@ -158,6 +158,32 @@ test "FakeAppServices covers platform services and lifecycle" {
 }
 
 ///|
+test "FakeAppServices autostart toggles idempotently and records calls" {
+  let fake = @services.FakeAppServices::new()
+  let autostart = fake.services().platform().autostart()
+  let results : Array[@services.ServiceTaskResult[@services.AutostartStatus]] = []
+  ignore(autostart.set(true).start(result => results.push(result)))
+  ignore(autostart.set(true).start(result => results.push(result)))
+  ignore(autostart.status().start(result => results.push(result)))
+  ignore(autostart.set(false).start(result => results.push(result)))
+  ignore(autostart.set(false).start(result => results.push(result)))
+  ignore(autostart.status().start(result => results.push(result)))
+  assert_eq(results, [
+    Success(Enabled),
+    Success(Enabled),
+    Success(Enabled),
+    Success(Disabled),
+    Success(Disabled),
+    Success(Disabled),
+  ])
+  assert_false(fake.autostart_enabled())
+  assert_eq(fake.calls(), [
+    "autostart:set:true", "autostart:set:true", "autostart:status", "autostart:set:false",
+    "autostart:set:false", "autostart:status",
+  ])
+}
+
+///|
 test "FakeAppServices registers replaces conflicts and unregisters global shortcuts" {
   let fake = @services.FakeAppServices::new()
   let outcomes : Array[@services.GlobalShortcutRegistrationOutcome] = []

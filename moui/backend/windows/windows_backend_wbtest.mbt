@@ -90,6 +90,73 @@ test "windows host options carry optional scene resolver and smoke options stay 
 }
 
 ///|
+test "windows autostart value name prefers AUMID and falls back to logical id" {
+  let preferred = @services.AppIdentity::new(
+    logical_id="com.example.MoUI",
+    windows_aumid=Some("Example.MoUI_123"),
+  )
+  assert_eq(
+    windows_autostart_value_name(Some(preferred)),
+    Some("Example.MoUI_123"),
+  )
+  let blank_aumid = @services.AppIdentity::new(
+    logical_id="com.example.MoUI",
+    windows_aumid=Some("   "),
+  )
+  assert_eq(
+    windows_autostart_value_name(Some(blank_aumid)),
+    Some("com.example.MoUI"),
+  )
+  assert_eq(
+    windows_autostart_value_name(
+      Some(@services.AppIdentity::new(logical_id="")),
+    ),
+    None,
+  )
+  assert_eq(windows_autostart_value_name(None), None)
+}
+
+///|
+test "windows autostart executable prefix normalization and quoting" {
+  assert_eq(
+    windows_autostart_normalize_executable_path("\\\\?\\C:\\Apps\\MoUI.exe"),
+    "C:\\Apps\\MoUI.exe",
+  )
+  assert_eq(
+    windows_autostart_normalize_executable_path(
+      "\\\\?\\UNC\\server\\share\\MoUI.exe",
+    ),
+    "\\\\server\\share\\MoUI.exe",
+  )
+  assert_eq(
+    windows_autostart_quote_executable_path("C:\\Apps\\MoUI.exe"),
+    Some("\"C:\\Apps\\MoUI.exe\""),
+  )
+  assert_eq(windows_autostart_quote_executable_path(""), None)
+  assert_eq(windows_autostart_quote_executable_path("C:\\bad\"path.exe"), None)
+}
+
+///|
+test "Windows autostart native codes map to channel responses" {
+  assert_eq(windows_autostart_response(1, "status"), Ok("enabled"))
+  assert_eq(windows_autostart_response(0, "status"), Ok("disabled"))
+  assert_eq(windows_autostart_response(2, "status"), Ok("requires-approval"))
+  match windows_autostart_response(-1, "set") {
+    Unavailable(message) =>
+      assert_true(message.contains("current-user Run key"))
+    _ => fail("expected Windows autostart -1 to be unavailable")
+  }
+  match windows_autostart_response(-2, "set") {
+    Error(message) => assert_true(message.contains("request rejected"))
+    _ => fail("expected Windows autostart -2 to be rejected")
+  }
+  match windows_autostart_response(99, "set") {
+    Error(message) => assert_true(message.contains("failed"))
+    _ => fail("expected unknown Windows autostart code to fail")
+  }
+}
+
+///|
 test "windows UIA actions use latest generation and typed payload" {
   let numeric = windows_decode_accessibility_action(
     b"{\"node_id\":\"42\",\"generation\":\"7\",\"kind\":\"set_numeric_value\",\"value\":\"37.5\"}",

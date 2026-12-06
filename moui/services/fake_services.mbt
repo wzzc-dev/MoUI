@@ -12,6 +12,7 @@ pub struct FakeAppServices {
   notifications : Map[String, NotificationRequest]
   tray_items : Map[String, TrayItem]
   global_shortcuts : Map[String, GlobalShortcut]
+  autostart_enabled_value : Ref[Bool]
   permission_values : Map[PermissionKind, PermissionStatus]
   share_requests : Array[ShareRequest]
   print_requests : Array[PrintRequest]
@@ -37,6 +38,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let notifications : Map[String, NotificationRequest] = Map([])
   let tray_items : Map[String, TrayItem] = Map([])
   let global_shortcuts : Map[String, GlobalShortcut] = Map([])
+  let autostart_enabled_value : Ref[Bool] = Ref(false)
   let permission_values : Map[PermissionKind, PermissionStatus] = Map([])
   let share_requests : Array[ShareRequest] = []
   let print_requests : Array[PrintRequest] = []
@@ -217,6 +219,25 @@ pub fn FakeAppServices::new() -> FakeAppServices {
         ServiceTask::succeed(key="fake:global-shortcut:unregister", value=())
       },
     ),
+    autostart=AutostartServices::new(
+      status=() => {
+        calls_value.push("autostart:status")
+        ServiceTask::succeed(
+          key="fake:autostart:status",
+          value=if autostart_enabled_value.val { Enabled } else { Disabled },
+        )
+      },
+      set=enabled => {
+        calls_value.push(
+          "autostart:set:" + (if enabled { "true" } else { "false" }),
+        )
+        autostart_enabled_value.val = enabled
+        ServiceTask::succeed(
+          key="fake:autostart:set",
+          value=if enabled { Enabled } else { Disabled },
+        )
+      },
+    ),
     permissions=PermissionServices::new(request=kind => {
       calls_value.push("permission:request")
       ServiceTask::succeed(
@@ -296,6 +317,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     notifications,
     tray_items,
     global_shortcuts,
+    autostart_enabled_value,
     permission_values,
     share_requests,
     print_requests,
@@ -377,6 +399,11 @@ pub fn FakeAppServices::global_shortcut(
   id : String,
 ) -> GlobalShortcut? {
   self.global_shortcuts.get(id)
+}
+
+///|
+pub fn FakeAppServices::autostart_enabled(self : FakeAppServices) -> Bool {
+  self.autostart_enabled_value.val
 }
 
 ///|

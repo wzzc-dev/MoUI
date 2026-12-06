@@ -314,6 +314,11 @@
       "path": "moui/views/controls/picker_control.mbt",
       "maxLines": 1525,
       "reason": "Existing picker trigger/popup control. Registered at 1525 2026-11-29 (measured 1513) after the mature-dropdown pass added popup scrolling, active-row keyboard/type-ahead navigation, disabled rows, and trigger state layers to the existing file; splitting the popup into its own source file remains follow-up."
+    },
+    {
+      "path": "moui/services/platform_services.mbt",
+      "maxLines": 1225,
+      "reason": "Existing app-facing service facade. Registered at 1225 2026-12-06 (measured 1215) for the P1d autostart additive API (AutostartStatus, AutostartServices, PlatformServices::autostart, and autostart~); splitting the service definitions into sibling files remains follow-up."
     }
   ],
   "data": [

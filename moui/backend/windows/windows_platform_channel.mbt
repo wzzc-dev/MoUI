@@ -227,6 +227,38 @@ pub fn dispatch_windows_platform_channel(
         _ => Error("global shortcut unregistration failed")
       }
     }
+    "autostart.status" => {
+      let value_name = match windows_autostart_value_name(identity) {
+        Some(value) => value
+        None => return Unavailable(windows_autostart_identity_message("status"))
+      }
+      windows_autostart_response(
+        windows_autostart_status_bytes(@utf8.encode(value_name[:], bom=false)),
+        "status",
+      )
+    }
+    "autostart.set" => {
+      let enabled = match
+        @window_services.decode_autostart_set_payload(request.payload) {
+        Ok(enabled) => enabled
+        Err(message) => return Error(message)
+      }
+      let value_name = match windows_autostart_value_name(identity) {
+        Some(value) => value
+        None => return Unavailable(windows_autostart_identity_message("set"))
+      }
+      windows_autostart_response(
+        windows_autostart_set_bytes(
+          @utf8.encode(value_name[:], bom=false),
+          if enabled {
+            1
+          } else {
+            0
+          },
+        ),
+        "set",
+      )
+    }
     _ =>
       Unavailable(
         "Windows platform channel operation is not implemented: " +

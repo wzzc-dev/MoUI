@@ -242,25 +242,11 @@ handler validation. Host adapters only transport the request and receipt; they
 must not repeat validation or convert an action back into screen-coordinate
 input. Web semantics-only commits are synchronized independently of redraw.
 
-Typed wire services live on the same boundary. `HostServiceBridge` exposes
-capability-checked dispatch for clipboard, file dialogs, menus, open-URL,
-system-theme, and `PlatformChannel` requests. `@services.PlatformServices` keeps
-the app-facing desktop contracts; their status matrix and `AppIdentity` boundary
-are documented in [Desktop services](desktop-services.md). The
-`PlatformChannel` (`channel="moui.platform"`) path keeps platform types out of
-apps; macOS owns the best-effort notification/permission slice, while Web and
-Android own their notification paths. `HostCapabilitySummary` remains a
-high-level report, and `HostServiceBridge`/platform setup remain behavioral
-sources of truth. Apps use `@backend_common.app_services(...)` and
-`app_environment(...)`; `PlatformServices::unavailable()` stays the default,
-with `ServiceError::unavailable` for absent OS permission or capability.
-`PlatformChannel` also carries `tray.set` with a JSON `TrayItem` payload
-(`id`, `label`, optional `tooltip`/`actions`/`icon`) and `tray.remove` with a JSON
-string id. Backends fail closed on malformed payloads; native results map to
-success `1`, general error `0`, host unavailable `-1`, and unsupported requested
-capability `-2`. Tray events use `0 Activated`, `1 SecondaryActivated`,
-`2 MenuOpened`, and `3 Action`; Action events carry the original action id.
-`global-shortcut.register` takes a JSON `GlobalShortcut` (`id` plus `shortcut.key`/`modifiers`) and `global-shortcut.unregister` takes a JSON string id. Missing/empty fields, all-false modifiers, and wrong shapes fail closed. Native `1` maps to `Ok("registered")`, `2` to `Ok("conflict")`, `-2` to `Error("global shortcut registration rejected: ...")`, `-1` to `Unavailable`, and `0` to `Error("global shortcut registration failed")`; unregister success is `Ok("")`, unknown ids are idempotent, and event bridges publish stable ids through `GlobalShortcutEventSource`.
+Typed wire services live on the same boundary. `HostServiceBridge` exposes capability-checked dispatch for clipboard, file dialogs, menus, open-URL, system-theme, and `PlatformChannel` requests. `@services.PlatformServices` keeps the app-facing desktop contracts; their status matrix and `AppIdentity` boundary are documented in [Desktop services](desktop-services.md). The `PlatformChannel` (`channel="moui.platform"`) path keeps platform types out of apps; macOS owns the best-effort notification/permission slice, while Web and Android own their notification paths. `HostCapabilitySummary` remains a high-level report, and `HostServiceBridge`/platform setup remain behavioral sources of truth.
+Apps use `@backend_common.app_services(...)` and `app_environment(...)`; `PlatformServices::unavailable()` stays the default, with `ServiceError::unavailable` for absent OS permission or capability. `PlatformChannel` also carries `tray.set` with a JSON `TrayItem` payload (`id`, `label`, optional `tooltip`/`actions`/`icon`) and `tray.remove` with a JSON string id; backends fail closed on malformed payloads, and native results map to success `1`, general error `0`, host unavailable `-1`, and unsupported requested capability `-2`.
+Tray events use `0 Activated`, `1 SecondaryActivated`, `2 MenuOpened`, and `3 Action`; Action events carry the original action id. `global-shortcut.register` takes a JSON `GlobalShortcut` (`id` plus `shortcut.key`/`modifiers`) and `global-shortcut.unregister` takes a JSON string id; missing/empty fields, all-false modifiers, and wrong shapes fail closed.
+Native `1` maps to `Ok("registered")`, `2` to `Ok("conflict")`, `-2` to `Error("global shortcut registration rejected: ...")`, `-1` to `Unavailable`, and `0` to `Error("global shortcut registration failed")`; unregister success is `Ok("")`, unknown ids are idempotent, and event bridges publish stable ids through `GlobalShortcutEventSource`.
+`autostart.status` takes an empty JSON object and returns `Ok("enabled")`, `Ok("disabled")`, or `Ok("requires-approval")`; `autostart.set` accepts exactly `{"enabled": true|false}` and rejects missing, non-boolean, or extra-shape payloads. Native `1/0/2` map to those strings, `-1` to `Unavailable`, `-2` to `Error("autostart request rejected: ...")`, and other codes to `Error("autostart ... failed")`; the app adapter maps unknown strings to `invalid-platform-response`.
 `AppLifecycleSource` follows route-source ownership, and Program closures
 capture the environment without storing it in business `Model` data.
 Services that cannot finish synchronously, especially browser clipboard reads
