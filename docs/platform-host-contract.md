@@ -62,8 +62,10 @@ moving platform event conversion into `core`.
 `@services.TimerSource` and `@services.RouteSource` are the app-facing
 subscription adapters. Platform schedulers and history/deep-link integrations
 adapt into those sources at the composition edge; cancellation runs their
-cleanup and stale callbacks cannot re-enter the Program. `backend` does not
-export a second app-facing timer or route model.
+cleanup and stale callbacks cannot re-enter the Program. Opt-in
+`SingleInstanceOptions` forwards native launch arguments and later URL/file
+activations into the same `RouteSource`; secondaries exit before window
+creation. `backend` exports no second timer or route model.
 `backend/common.resolve_open_request` pairs a successful scene resolution
 with the created registry record so the host can keep window id, scene metadata,
 and runtime together. `WindowRuntimeSlot` then wraps that record with a

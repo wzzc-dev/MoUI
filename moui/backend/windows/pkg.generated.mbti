@@ -12,7 +12,7 @@ import {
 }
 
 // Values
-pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(routes? : @services.RouteSource?, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn dispatch_windows_platform_channel(@backend.PlatformChannelRequest, identity? : @services.AppIdentity?) -> @backend.PlatformChannelResponse
 
@@ -59,7 +59,9 @@ pub fn WindowsAccessibilityBridgeInfo::to_repr(Self) -> @debug.Repr
 pub struct WindowsHostAppOptions {
   // private fields
 }
-pub fn WindowsHostAppOptions::new(scene_resolver? : @lifecycle.WindowSceneResolver, event_sources? : @apphost.HostPlatformEventSources?, platform_view_plugins? : Array[@backend.PlatformViewPlugin], frame_clock? : (() -> Double)?, on_frame_presented? : (() -> Unit)?, pump_tick? : (async () -> Bool)?, window_controls? : @services.WindowControlSource?) -> Self
+pub fn WindowsHostAppOptions::new(scene_resolver? : @lifecycle.WindowSceneResolver, event_sources? : @apphost.HostPlatformEventSources?, platform_view_plugins? : Array[@backend.PlatformViewPlugin], frame_clock? : (() -> Double)?, on_frame_presented? : (() -> Unit)?, pump_tick? : (async () -> Bool)?, window_controls? : @services.WindowControlSource?, routes? : @services.RouteSource?, single_instance? : @services.SingleInstanceOptions) -> Self
+pub fn WindowsHostAppOptions::routes(Self) -> @services.RouteSource?
+pub fn WindowsHostAppOptions::single_instance(Self) -> @services.SingleInstanceOptions
 
 pub struct WindowsHostSmokeOptions {
   // private fields

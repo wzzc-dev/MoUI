@@ -94,6 +94,9 @@ pub struct WindowsHostAppOptions {
   /// App-facing window controls. `None` keeps every window-control intent a
   /// no-op, which is what composition roots that do not opt in get.
   priv window_controls : @services.WindowControlSource?
+  /// Must be the same route source passed to `app_environment(routes=...)`.
+  priv routes : @services.RouteSource?
+  priv single_instance : @services.SingleInstanceOptions
 }
 
 ///|
@@ -117,6 +120,7 @@ struct WindowsNativeHostBackend {
   accessibility_state : WindowsAccessibilityState
   on_frame_presented : (() -> Unit)?
   window_controls : @services.WindowControlSource?
+  route_intake : @window_services.DesktopRouteIntake?
 }
 
 ///|
@@ -143,6 +147,8 @@ pub fn WindowsHostAppOptions::new(
   on_frame_presented~ : (() -> Unit)? = None,
   pump_tick~ : (async () -> Bool)? = None,
   window_controls~ : @services.WindowControlSource? = None,
+  routes~ : @services.RouteSource? = None,
+  single_instance~ : @services.SingleInstanceOptions = @services.SingleInstanceOptions::disabled(),
 ) -> WindowsHostAppOptions {
   {
     scene_resolver,
@@ -152,7 +158,23 @@ pub fn WindowsHostAppOptions::new(
     on_frame_presented,
     pump_tick,
     window_controls,
+    routes,
+    single_instance,
   }
+}
+
+///|
+pub fn WindowsHostAppOptions::routes(
+  self : WindowsHostAppOptions,
+) -> @services.RouteSource? {
+  self.routes
+}
+
+///|
+pub fn WindowsHostAppOptions::single_instance(
+  self : WindowsHostAppOptions,
+) -> @services.SingleInstanceOptions {
+  self.single_instance
 }
 
 ///|
@@ -240,15 +262,23 @@ fn launch_windows_app(
   smoke_options~ : WindowsHostSmokeOptions,
   window_requests~ : @host.WindowRequests,
 ) -> Unit {
-  let (event_loop, app) = create_windows_app(
-    title,
-    runtime,
-    binding~,
-    options~,
-    smoke_options~,
-    window_requests~,
-  )
-  event_loop.run_app(app)
+  let launch = windows_prepare_route_launch(options)
+  match launch.role {
+    Secondary => windows_finish_route_launch(launch)
+    Disabled | Primary | Unavailable => {
+      let (event_loop, app) = create_windows_app(
+        title,
+        runtime,
+        binding~,
+        options~,
+        smoke_options~,
+        window_requests~,
+        route_intake=launch.intake,
+      )
+      event_loop.run_app(app)
+      windows_finish_route_launch(launch)
+    }
+  }
 }
 
 ///|
@@ -260,6 +290,11 @@ async fn launch_windows_app_async_pump(
   window_requests~ : @host.WindowRequests,
   frame_interval_ms~ : Int32,
 ) -> Unit {
+  let launch = windows_prepare_route_launch(options)
+  if launch.role is Secondary {
+    windows_finish_route_launch(launch)
+    return ()
+  }
   let (event_loop, app) = create_windows_app(
     title,
     runtime,
@@ -267,7 +302,9 @@ async fn launch_windows_app_async_pump(
     options~,
     smoke_options=WindowsHostSmokeOptions::new(),
     window_requests~,
+    route_intake=launch.intake,
   )
+  defer windows_finish_route_launch(launch)
   // The pump's inter-iteration sleep is what paces presented frames; raise
   // the scheduler clock resolution so the sleep deadline is honored within
   // ~1 ms instead of being quantized to the default 15.625 ms system tick
@@ -308,6 +345,7 @@ fn create_windows_app(
   options~ : WindowsHostAppOptions,
   smoke_options~ : WindowsHostSmokeOptions,
   window_requests~ : @host.WindowRequests,
+  route_intake~ : @window_services.DesktopRouteIntake?,
 ) -> (@win.EventLoop, WindowsNativeHostBackend) {
   let event_loop = @win.EventLoop::new()
   let services = windows_service_bridge()
@@ -330,6 +368,7 @@ fn create_windows_app(
     accessibility_state: WindowsAccessibilityState::new(),
     on_frame_presented: options.on_frame_presented,
     window_controls: options.window_controls,
+    route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (
@@ -574,6 +613,10 @@ pub impl @win.ApplicationHandler for WindowsNativeHostBackend with fn can_create
           self.sync_accessibility_window(window_id)
           window.request_redraw()
           self.drain_window_requests(event_loop)
+          match self.route_intake {
+            Some(intake) => ignore(intake.mark_ready())
+            None => ()
+          }
         }
         None => {
           self.rollback_window_record(window_id)
@@ -602,6 +645,10 @@ pub impl @win.ApplicationHandler for WindowsNativeHostBackend with fn about_to_w
     None => event_loop.set_control_flow(Wait)
   }
   self.drain_window_requests(event_loop)
+  match self.route_intake {
+    Some(intake) => ignore(intake.drain())
+    None => ()
+  }
   self.sync_accessibility_environment()
   self.sync_accessibility_windows()
 }

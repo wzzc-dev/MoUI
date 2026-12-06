@@ -86,6 +86,8 @@ action.
 
 ## File Associations And URL Schemes
 `association.file.register`/`association.protocol.register` write or merge `~/.local/share/applications/<stable-id>.desktop` through GLib (`g_get_user_data_dir()`), with `Type=Application`, `Name`, quoted `Exec=<quoted exe> %U`, `Terminal=false`, and a merged `MimeType` list containing `type/subtype` or `x-scheme-handler/<scheme>`. They call `g_desktop_app_info_new_from_filename` and `g_app_info_set_as_default_for_type` to set the default. Writes are atomic with `0600`, ids are validated against traversal, and `Exec` follows desktop-entry quoting rules. Unregistration removes the MIME/scheme from the desktop entry and from `~/.config/mimeapps.list`, deleting the desktop file when empty; missing bindings are idempotent success. Without an XDG/desktop session or resolvable `/proc/self/exe`, registration returns `Unavailable`; matching-host L3 is pending, so the matrix stays `degraded`.
+## Single Instance And Deep Links
+`SingleInstanceOptions` claims the session-bus name `dev.moui.SingleInstance.<hash>` through GLib/GDBus and exports `dev.moui.SingleInstance.Activate((ay))`; the primary publishes accepted URL/file/argv frames in order on the GLib main loop through the supplied `RouteSource`. A secondary calls `Activate` with a bounded frame and exits without creating a window. Missing session bus, registration failure, or a held name that cannot be activated returns an explicit unavailable/failed result and falls back to normal multi-instance startup; no single-instance guarantee is claimed there. Matching-host Linux L3 remains explicitly pending; CI only proves compile/contract behavior.
 ## Runtime Requirements
 
 Linux runtime requirements are intentionally native:

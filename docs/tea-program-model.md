@@ -176,9 +176,8 @@ provides the integration-only `HostEventSource` fanout adapter for
 `Subscription::host_event`, `HostWindowEventSource` for
 `Subscription::window_event`; `@services.TimerSource` and
 `@services.RouteSource` are the app-facing adapters for timer ticks and route
-events. Browser
-history, native URL bars, and OS deep-link dispatch remain platform/app-layer
-follow-up work.
+events. Browser history and native URL bars remain platform/app-layer work;
+desktop P2b host intake now forwards OS deep links through that same source.
 `Program::with_commands` declares typed `ProgramCommand[Msg]` values alongside
 the Program. Runtime keeps the current command map synchronized with the model;
 keyboard shortcuts, native application menus, and context-menu selections all

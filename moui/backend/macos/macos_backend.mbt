@@ -67,6 +67,9 @@ pub struct MacosHostAppOptions {
   /// icon, and unbundled binaries get the embedded MoUI Moonbud icon instead
   /// of the generic system icon. See `docs/platform-notes-macos.md`.
   priv dock_icon_path : String?
+  /// Must be the same route source passed to `app_environment(routes=...)`.
+  priv routes : @services.RouteSource?
+  priv single_instance : @services.SingleInstanceOptions
 }
 
 ///|
@@ -167,6 +170,7 @@ struct MacosNativeHostBackend {
   mut promotion_recovery_count_before : Int32
   mut promotion_recovery_count_after : Int32
   mut promotion_fallback_count : Int32
+  route_intake : @window_services.DesktopRouteIntake?
 }
 
 ///|
@@ -205,6 +209,8 @@ pub fn MacosHostAppOptions::new(
   window_controls~ : @services.WindowControlSource? = None,
   window_background~ : @core.Color? = None,
   dock_icon_path~ : String? = None,
+  routes~ : @services.RouteSource? = None,
+  single_instance~ : @services.SingleInstanceOptions = @services.SingleInstanceOptions::disabled(),
 ) -> MacosHostAppOptions {
   {
     scene_resolver,
@@ -221,7 +227,23 @@ pub fn MacosHostAppOptions::new(
     window_controls,
     window_background,
     dock_icon_path,
+    routes,
+    single_instance,
   }
+}
+
+///|
+pub fn MacosHostAppOptions::routes(
+  self : MacosHostAppOptions,
+) -> @services.RouteSource? {
+  self.routes
+}
+
+///|
+pub fn MacosHostAppOptions::single_instance(
+  self : MacosHostAppOptions,
+) -> @services.SingleInstanceOptions {
+  self.single_instance
 }
 
 ///|

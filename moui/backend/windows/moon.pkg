@@ -1,6 +1,7 @@
 import {
   "moonbitlang/async",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
   "wzzc-dev/moui/core",
@@ -42,6 +43,7 @@ options(
     "windows_global_shortcuts.cpp",
     "windows_autostart.cpp",
     "windows_associations.cpp",
+    "windows_single_instance.cpp",
   ],
   targets: { },
 )

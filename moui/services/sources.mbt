@@ -290,6 +290,46 @@ pub fn AppEnvironment::clock(self : AppEnvironment) -> (() -> Double)? {
 }
 
 ///|
+/// Opt-in desktop single-instance policy. The app passes the same
+/// `RouteSource` to `app_environment(routes=...)` and the host options so
+/// launch arguments and later native activations reach the primary runtime.
+/// An empty key asks the host to derive a stable process-wide default.
+#derive(Eq, Debug, ToJson)
+pub(all) struct SingleInstanceOptions {
+  enabled : Bool
+  key : String
+}
+
+///|
+pub extend SingleInstanceOptions with Debug::{to_repr}
+
+///|
+pub extend SingleInstanceOptions with Eq::{not_equal, equal}
+
+///|
+pub extend SingleInstanceOptions with ToJson::{to_json}
+
+///|
+pub fn SingleInstanceOptions::new(
+  enabled~ : Bool = false,
+  key~ : String = "",
+) -> SingleInstanceOptions {
+  { enabled, key, }
+}
+
+///|
+pub fn SingleInstanceOptions::disabled() -> SingleInstanceOptions {
+  SingleInstanceOptions::new()
+}
+
+///|
+pub fn SingleInstanceOptions::enabled(
+  key~ : String = "",
+) -> SingleInstanceOptions {
+  SingleInstanceOptions::new(enabled=true, key~)
+}
+
+///|
 fn route_split_once(value : String, separator : Char) -> (String, String)? {
   let before : Array[Char] = []
   let after : Array[Char] = []

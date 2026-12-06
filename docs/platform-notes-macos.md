@@ -234,34 +234,21 @@ Reproduction commands were `moon build` on the temporary showcase tray probe pac
 
 ## File Associations And URL Schemes
 `association.file.register`/`association.protocol.register` use LaunchServices `LSSetDefaultRoleHandlerForContentType`/`LSSetDefaultHandlerForURLScheme` from the AppKit main thread and verify the new default with `LSCopyDefaultRoleHandlerForContentType`/`LSCopyDefaultHandlerForURLScheme`. Registration requires a bundled `.app` whose `Info.plist` already declares the extension/MIME under `CFBundleDocumentTypes` or the scheme under `CFBundleURLTypes`; otherwise it returns `Unavailable`. `moui run macos`/`moui package macos` write those sections from `moui.project.json`; a development bundle's identity is `<bundleId>.dev`, so L3 probes must use the actual development bundle id. Unregistration removes only the MoUI default, does not restore a previous default, and verifies the binding no longer points at the current bundle. Matching-host L3 passed on 2026-12-07 on `zcdeMac-mini.local` with macOS 26.3 build `25D125` (arm64) at implementation commit `bb22c43d9` (the association implementation is unchanged at association code commit `708262f3`; that commit only splits association services into a separate source file): `moui run macos` produced `_build/moui-run/Showcase.app` from a temporary showcase `moui.project.json` declaring file `moui-p2a` -> `text/plain` and scheme `moui-p2a` with handler `dev.example.moui-p2a.dev`; the probe printed `MOUI_P2A_FILE_REGISTER_OK`/`MOUI_P2A_PROTOCOL_REGISTER_OK`, both LaunchServices queries returned `dev.example.moui-p2a.dev`, explicit unregistration printed `MOUI_P2A_FILE_UNREGISTER_OK`/`MOUI_P2A_PROTOCOL_UNREGISTER_OK`, and LaunchServices recorded `none`. The baseline queries were `nil`; while the dev app remained the sole registered claimant LaunchServices still reported it, and after temporary `lsregister -u _build/moui-run/Showcase.app` both queries returned `nil`. Because `LSSetDefault...` rejects a `NULL` handler with `paramErr` on this macOS release, unregistration retries with LaunchServices' `none` sentinel; the matrix is `available` for this observed chain. The transcript and probe sources are under gitignored `artifacts/platform-evidence/macos/p2a-l3/`.
+## Single Instance And Deep Links
+`SingleInstanceOptions` is opt-in; the host acquires an `flock` lock under `NSTemporaryDirectory()` before window creation and installs a Unix-domain socket. A secondary forwards up to 8192 UTF-8 bytes, exits before creating a window or UI loop, and the primary dispatches accepted frames onto the AppKit main thread, activates the visible window, and publishes through the supplied `RouteSource`. `application:openURLs:`/`openFile:`/`openFiles:` are proxied without replacing any existing delegate; a plain reopen focuses the primary without inventing a route. Matching-host L3 passed on 2026-12-07 on macOS 26.3 build `25D125` arm64 using a temporary showcase dev bundle: initial argv, native URL/file opens, forced secondary forwards, reopen focus, and malformed/oversized frames were observed, with no second process or window. Limitations: AppKit may append a real `desktop-open-file` echo after a direct file-argv launch, and a forced quit can leave an empty `.sock` file; the lock is released and the next primary recreates the endpoint.
 ## Application Icon (Dock)
 
 Unbundled macOS binaries (everything launched through `moon run`/`moon build`
 output) would normally show the generic system gear in the Dock. The macOS
 backend applies an application-wide icon automatically:
 
-- Unbundled binaries get the embedded MoUI Moonbud icon
-  (`moui/backend/macos/macos_branding_icon.mbt`, generated from
-  `resource/branding/moonbud-mascot-100.png` by
-  `scripts/generate-macos-branding-icon.mjs`).
-- Bundled `.app` binaries with a `CFBundleIconFile` or `CFBundleIconName`
-  keep the bundle-declared icon, so packaging MoUI apps with `Info.plist`
-  icons is not affected.
-- Development bundles created by `moui run macos` declare no icon, so they
-  fall back to the embedded Moonbud icon instead of a generic Dock tile.
+- Unbundled binaries get the embedded MoUI Moonbud icon (`moui/backend/macos/macos_branding_icon.mbt`, generated from `resource/branding/moonbud-mascot-100.png` by `scripts/generate-macos-branding-icon.mjs`).
+- Bundled `.app` binaries with `CFBundleIconFile`/`CFBundleIconName` keep the bundle-declared icon, so `Info.plist` packaging is unaffected.
+- Development bundles from `moui run macos` declare no icon, so they fall back to the embedded Moonbud icon instead of a generic Dock tile.
 
-Pass `MacosHostAppOptions::new(dock_icon_path=Some(path))` at the composition
-root to use a custom image file (anything `NSImage` decodes). The icon is
-applied from the `on_ready` hook, after `did_finish_launching`: the launch
-policy switch re-registers the app with the Dock and would reset an icon set
-earlier back to the generic system icon.
+Pass `MacosHostAppOptions::new(dock_icon_path=Some(path))` at the composition root to use a custom image (anything `NSImage` decodes). The icon is applied from the `on_ready` hook after `did_finish_launching` because the launch policy switch re-registers the app with the Dock and would reset an earlier icon.
 
-For runtime changes (for example swapping the icon while the app runs), call
-the `wzzc-dev/window/macos` APIs directly on the main thread:
-`set_application_icon_path(path)` / `set_application_icon_data(bytes)` return
-false when AppKit is unavailable or the image cannot be decoded, and
-`application_is_bundled()` reports which default policy applies. Loading
-failures are reported on stdout and leave the previous icon in place.
+For runtime changes, call the `wzzc-dev/window/macos` main-thread APIs: `set_application_icon_path(path)` / `set_application_icon_data(bytes)` return false when AppKit is unavailable or the image cannot be decoded, `application_is_bundled()` reports the default policy, and loading failures print and leave the previous icon in place.
 
 ## Link Flags
 

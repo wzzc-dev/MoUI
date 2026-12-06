@@ -2,6 +2,7 @@
 package "wzzc-dev/moui/backend/common/services"
 
 import {
+  "moonbitlang/core/debug",
   "wzzc-dev/moui/backend",
 }
 
@@ -28,6 +29,16 @@ pub fn decode_tray_item_payload(String) -> Result[@wzzc-dev/moui/services.TrayIt
 
 pub fn decode_tray_remove_payload(String) -> Result[String, String]
 
+pub fn desktop_process_launch_args(Array[String]) -> Array[String]
+
+pub let desktop_route_initial_source : String
+
+pub let desktop_route_open_file_source : String
+
+pub let desktop_route_open_url_source : String
+
+pub fn encode_desktop_initial_targets(Array[String]) -> Bytes
+
 pub fn encode_tray_actions_blob(Array[@wzzc-dev/moui/services.TrayAction]) -> Bytes
 
 // Errors
@@ -42,6 +53,30 @@ pub fn DesktopCapabilityDiagnostics::host_summary(Self) -> @backend.HostCapabili
 pub fn DesktopCapabilityDiagnostics::identity(Self) -> @wzzc-dev/moui/services.AppIdentity?
 pub fn DesktopCapabilityDiagnostics::new(host~ : @backend.HostCapabilitySummary, desktop~ : @wzzc-dev/moui/services.DesktopCapabilityMatrix, identity? : @wzzc-dev/moui/services.AppIdentity?) -> Self
 pub fn DesktopCapabilityDiagnostics::preflight_fields(Self) -> String
+
+pub struct DesktopRouteIntake {
+  // private fields
+}
+pub fn DesktopRouteIntake::accept_native_event(Self, Int32, Bytes) -> DesktopRouteIntakeReport
+pub fn DesktopRouteIntake::dispose(Self) -> Unit
+pub fn DesktopRouteIntake::drain(Self) -> Int32
+pub fn DesktopRouteIntake::is_disposed(Self) -> Bool
+pub fn DesktopRouteIntake::is_ready(Self) -> Bool
+pub fn DesktopRouteIntake::mark_ready(Self) -> Int32
+pub fn DesktopRouteIntake::new(routes? : @wzzc-dev/moui/services.RouteSource?, max_bytes? : Int32) -> Self
+pub fn DesktopRouteIntake::pending_count(Self) -> Int32
+pub fn DesktopRouteIntake::submit_file(Self, String) -> DesktopRouteIntakeReport
+pub fn DesktopRouteIntake::submit_initial_args(Self, Array[String]) -> DesktopRouteIntakeReport
+pub fn DesktopRouteIntake::submit_url(Self, String) -> DesktopRouteIntakeReport
+pub fn DesktopRouteIntake::submit_wire_payload(Self, Bytes) -> DesktopRouteIntakeReport
+
+#derive(Eq, @debug.Debug)
+pub struct DesktopRouteIntakeReport {
+  mut accepted : Int32
+  mut ignored : Int32
+  mut rejected : Int32
+  mut diagnostic : String
+}
 
 pub struct ServiceAsyncQueue {
   mut next_value : Int32

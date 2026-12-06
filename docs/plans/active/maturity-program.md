@@ -54,7 +54,7 @@ Chosen routes:
 - **W11 Performance visibility**: dedicated benchmark runner, per-release
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
-  notifications/associations/deep links, window state. P2a file/URL-protocol backends are wired; macOS matching-host L3 passed (`bb22c43d9`; association implementation unchanged at code commit `708262f3`), while Windows/Linux L3 remains pending.
+  notifications/associations, P2b single instance/deep links, window state. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending.
 - **W13 Security/supply chain**: signing, notarization, SBOM, dependency
   update policy, WebView bridge review.
 - **W14 Ecosystem scale**: typed service registry, camera/share/print/
@@ -106,3 +106,4 @@ Chosen routes:
 | 2026-12-06 | P1b tray landed: app-facing actions/icon contract and `TrayEventSource`; macOS `NSStatusItem`/`NSMenu`, Windows `Shell_NotifyIconW`/hidden window/`TrackPopupMenu`, Linux GDBus StatusNotifierItem set/remove and click/menu-open events; macOS matching-host L3 passed at `b86ef9424` (Activated/MenuOpened/Action), Windows/Linux L3 pending, and Linux dbusmenu actions explicitly unsupported. |
 | 2026-12-06 | P1c global shortcuts landed: `GlobalShortcutServices`/`GlobalShortcutEventSource` plus macOS Carbon, Windows Win32 message-pump, and Linux GlobalShortcuts portal backends; duplicate-id replacement, conflicts, and fail-closed payloads are covered, macOS matching-host L3 passed at `e1c213b57` (Cmd+Shift+9 event plus same-chord Conflict), and Windows/Linux L3 remains pending. |
 | 2026-12-06 | P1d autostart landed: `AutostartStatus`/`AutostartServices` plus macOS `SMAppService.mainAppService`, Windows current-user Run-key, and Linux XDG desktop-entry backends; macOS matching-host L3 passed at `224a402a6` (`disabled -> enabled -> disabled`), while Windows/Linux L3 remains pending. |
+| 2026-12-07 | P2b single-instance/deep-link intake landed: `SingleInstanceOptions`, shared `DesktopRouteIntake`, macOS Unix-socket/AppKit delegate forwarding, Windows named-mutex/`WM_COPYDATA`, and Linux GDBus/session-name activation publish through the existing `RouteSource`; macOS matching-host L3 passed (initial argv, URL/file activations, forced secondary, reopen, malformed payload), while Windows/Linux L3 remains pending. |
