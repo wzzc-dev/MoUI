@@ -143,8 +143,9 @@ The full profile runs the daily maintenance baseline plus
 to report registered large-file hotspots in addon/tool workspaces without
 expanding the daily gate.
 
-The generated-interface step snapshots every tracked `pkg.generated.mbti`, runs one
-workspace-wide `moon info`, and fails only when generation creates new differences. This keeps the check useful in a dirty working tree while a clean
+The generated-interface step snapshots tracked `pkg.generated.mbti` files, runs
+one workspace-wide `moon info`, and fails only when generation creates new
+differences. This keeps the check useful in a dirty working tree while a clean
 CI checkout still rejects uncommitted public-interface drift.
 
 ### Accessibility evidence
