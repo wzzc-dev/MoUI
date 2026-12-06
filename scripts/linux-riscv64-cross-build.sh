@@ -185,6 +185,7 @@ fi
 required_headers=(
   "$sysroot/usr/include/wayland-client.h"
   "$sysroot/usr/include/glib-2.0/glib.h"
+  "$sysroot/usr/include/gio-unix-2.0/gio/gdesktopappinfo.h"
   "$sysroot/usr/include/fontconfig/fontconfig.h"
   "$sysroot/usr/include/freetype2/ft2build.h"
   "$sysroot/usr/include/harfbuzz/hb.h"
@@ -225,7 +226,7 @@ pkg_flags() {
 
 # The window module's prebuild only emits X11/Wayland link flags on Linux
 # hosts; from a macOS cross host the X11 libraries are carried here instead.
-for package in gio-2.0 glib-2.0 wayland-client x11 xext xrandr fontconfig freetype2 harfbuzz; do
+for package in gio-2.0 gio-unix-2.0 glib-2.0 wayland-client x11 xext xrandr fontconfig freetype2 harfbuzz; do
   if ! pkg_flags --exists "$package"; then
     echo "target pkg-config package is missing: $package" >&2
     echo "  PKG_CONFIG_LIBDIR=$PKG_CONFIG_LIBDIR" >&2
@@ -241,8 +242,8 @@ if [[ -z "$protocol_dir" || ! -d "$protocol_dir" ]]; then
   exit 1
 fi
 
-glib_stub_flags="$(pkg_flags --cflags gio-2.0)"
-glib_link_flags="$(pkg_flags --libs gio-2.0)"
+glib_stub_flags="$(pkg_flags --cflags gio-2.0 gio-unix-2.0)"
+glib_link_flags="$(pkg_flags --libs gio-2.0 gio-unix-2.0)"
 native_stub_flags="$(pkg_flags --cflags fontconfig freetype2 harfbuzz wayland-client)"
 native_link_flags="$(pkg_flags --libs fontconfig freetype2 harfbuzz wayland-client x11 xext xrandr)"
 if [[ -z "$glib_stub_flags" || -z "$glib_link_flags" || -z "$native_link_flags" ]]; then
