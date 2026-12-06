@@ -21,7 +21,7 @@ test "windows capability summary exposes native service readiness" {
   inspect(summary.services.file_access, content="true")
   inspect(summary.drag_drop_available, content="true")
   inspect(summary.multi_window, content="true")
-  inspect(summary.native_accessibility_available, content="false")
+  inspect(summary.native_accessibility_available, content="true")
 }
 
 ///|
@@ -427,7 +427,7 @@ test "windows accessibility bridge reports UI Automation contract" {
   let info = @windows.windows_accessibility_bridge_info()
   inspect(info.kind, content="uiautomation")
   inspect(info.semantics_bridge_available, content="true")
-  inspect(info.native_accessibility_bridge_available, content="false")
+  inspect(info.native_accessibility_bridge_available, content="true")
 }
 
 ///|

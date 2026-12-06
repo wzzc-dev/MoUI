@@ -153,16 +153,18 @@ The native app entrypoint applies that reported theme to the runtime environment
 before creating the host driver, matching the macOS startup path. Windows
 theme-change events use the shared `Event::ThemeChanged` runtime path when
 emitted by the local window backend.
-The UI Automation bridge in `backend/windows` is a candidate native adapter.
-It consumes committed semantics snapshots/deltas, creates fragment providers,
-and returns UIA actions through the exact-generation runtime action entrypoint.
+The UI Automation bridge in `backend/windows` is a native adapter. It consumes
+committed semantics snapshots/deltas, creates fragment providers, and returns
+UIA actions through the runtime action entrypoint using the latest committed
+node state.
 It depends on the narrow `mbw_install_native_message_hook` API in
 `wzzc-dev/window/windows` so the window-owned WndProc can delegate
-`WM_GETOBJECT` without subclassing the HWND. The hook must first be released in
-the pinned window package and the adapter must compile with MSVC plus the
-Windows SDK. Native accessibility readiness remains false until a real UIA
-client proves tree queries, patterns, actions, focus, deletion, and live
-notifications; package tests and non-Windows fallback builds are only L1.
+`WM_GETOBJECT` without subclassing the HWND. Matching-host UIA L2 passed on
+2026-12-05 (12/12 identifiers, eight actions, modal dialog, focus, live events,
+receipts); `native_accessibility_bridge_available` is true for L2 only.
+Narrator/NVDA, text selection, slider changes, and tree patterns remain
+unverified; `scripts/windows-accessibility-evidence.ps1` records evidence under
+`artifacts/accessibility/windows/`.
 Right-click context-menu requests use the same `TrackPopupMenu` path and dispatch
 the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are

@@ -157,12 +157,8 @@ AX, UIA, AT-SPI, or Chrome's accessibility tree. L3 records navigation and
 spoken output from a matching screen reader; an L2 client cannot substitute
 for it.
 
-Windows and Linux candidate adapters remain below L2. Windows requires an MSVC
-plus Windows SDK build against a released window-host message hook, followed by
-a UIA client action/query trace. Linux requires AT-SPI accessibility-bus and
-Registry registration followed by a real AT-SPI client trace. A process-local
-hook preflight or ordinary session-bus object export does not promote either
-platform's native capability.
+Windows has matching-host UIA L2 via `scripts/windows-accessibility-evidence.ps1`;
+Narrator/NVDA L3 and Linux AT-SPI remain unverified.
 
 On macOS, grant Accessibility permission to the shell or Agent host that runs
 the probe, then use:

@@ -3,6 +3,11 @@ fn main {
   let runtime = @showcase.runtime(
     host_summary=@windows_backend.windows_capability_summary(),
     environment=@windows_backend.app_environment(),
+    initial_section_code=if @showcase.env_flag("MOUI_ACCESSIBILITY_PROBE") {
+      2
+    } else {
+      0
+    },
   )
   @apphost.run_app("MoUI Showcase", runtime)
   // .render(@render_skia.raster())
