@@ -189,6 +189,44 @@ pub fn dispatch_windows_platform_channel(
         _ => Error("Windows tray item could not be removed")
       }
     }
+    "global-shortcut.register" => {
+      let shortcut = match
+        @window_services.decode_global_shortcut_payload(request.payload) {
+        Ok(shortcut) => shortcut
+        Err(message) => return Error(message)
+      }
+      match windows_global_shortcut_register(shortcut) {
+        1 => Ok("registered")
+        2 => Ok("conflict")
+        -1 =>
+          Unavailable(
+            "Windows global shortcuts must be registered from the host message-pump thread after the shortcut event bridge is installed",
+          )
+        -2 =>
+          Error(
+            "global shortcut registration rejected: Windows key or modifier is unsupported",
+          )
+        _ => Error("global shortcut registration failed")
+      }
+    }
+    "global-shortcut.unregister" => {
+      let id = match
+        @window_services.decode_global_shortcut_unregister_payload(
+          request.payload,
+        ) {
+        Ok(id) => id
+        Err(message) => return Error(message)
+      }
+      match windows_global_shortcut_unregister(id) {
+        1 => Ok("")
+        -1 =>
+          Unavailable(
+            "Windows global shortcuts must be unregistered from the host message-pump thread",
+          )
+        -2 => Error("global shortcut unregistration rejected")
+        _ => Error("global shortcut unregistration failed")
+      }
+    }
     _ =>
       Unavailable(
         "Windows platform channel operation is not implemented: " +

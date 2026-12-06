@@ -39,6 +39,7 @@ options(
     "windows_accessibility_host.cpp",
     "windows_notifications.cpp",
     "windows_tray.cpp",
+    "windows_global_shortcuts.cpp",
   ],
   targets: { },
 )

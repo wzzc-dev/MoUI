@@ -584,3 +584,66 @@ test "windows accessibility bridge dispatches semantics actions" {
     _ => fail("expected handled UIA accessibility action")
   }
 }
+
+///|
+test "windows global shortcut channel fails closed on malformed payloads" {
+  let cases = [
+    ("global-shortcut.register", "not-json"),
+    ("global-shortcut.register", "{}"),
+    (
+      "global-shortcut.register", "{\"id\":\"\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":true,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":{\"key\":\"\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":false,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":\"not-an-object\"}",
+    ),
+    (
+      "global-shortcut.register", "{\"id\":\"toggle\",\"shortcut\":{\"key\":\"not-a-key\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":false,\"meta\":false}}}",
+    ),
+    ("global-shortcut.unregister", ""),
+    ("global-shortcut.unregister", "\"\""),
+    ("global-shortcut.unregister", "42"),
+  ]
+  for pair in cases {
+    let (operation, payload) = pair
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation~,
+      payload~,
+    )
+    match @windows.dispatch_windows_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a global shortcut payload error")
+    }
+  }
+}
+
+///|
+test "windows global shortcut channel accepts valid payloads or reports unavailable" {
+  let request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="global-shortcut.register",
+    payload="{\"id\":\"toggle\",\"shortcut\":{\"key\":\"9\",\"modifiers\":{\"shift\":true,\"control\":false,\"alt\":true,\"meta\":false}}}",
+  )
+  match @windows.dispatch_windows_platform_channel(request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) =>
+      fail("valid global shortcut payload was rejected: " + message)
+  }
+  let remove_request = @host.PlatformChannelRequest::new(
+    channel="moui.platform",
+    operation="global-shortcut.unregister",
+    payload="\"toggle\"",
+  )
+  match @windows.dispatch_windows_platform_channel(remove_request) {
+    Ok(_) => ()
+    Unavailable(message) => assert_true(message != "")
+    Error(message) => fail("valid global shortcut id was rejected: " + message)
+  }
+}

@@ -243,6 +243,7 @@ pub struct FakeAppServices {
   directory_value : @ref.Ref[String?]
   notifications : Map[String, NotificationRequest]
   tray_items : Map[String, TrayItem]
+  global_shortcuts : Map[String, GlobalShortcut]
   permission_values : Map[PermissionKind, PermissionStatus]
   share_requests : Array[ShareRequest]
   print_requests : Array[PrintRequest]
@@ -252,13 +253,16 @@ pub struct FakeAppServices {
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
+  global_shortcut_event_source : GlobalShortcutEventSource
   calls_value : Array[String]
 }
 pub fn FakeAppServices::calls(Self) -> Array[String]
 pub fn FakeAppServices::clipboard_text(Self) -> String
+pub fn FakeAppServices::global_shortcut(Self, String) -> GlobalShortcut?
 pub fn FakeAppServices::new() -> Self
 pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
+pub fn FakeAppServices::publish_global_shortcut_event(Self, GlobalShortcutEvent) -> Int32
 pub fn FakeAppServices::publish_lifecycle(Self, AppLifecycleEvent) -> Int32
 pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> Int32
 pub fn FakeAppServices::publish_tray_event(Self, TrayEvent) -> Int32
@@ -313,6 +317,44 @@ pub fn FileServices::save_file(Self, options? : FileDialogOptions) -> ServiceTas
 pub fn FileServices::unavailable() -> Self
 pub fn FileServices::write_bytes(Self, String, Bytes) -> ServiceTask[Unit]
 pub fn FileServices::write_text(Self, String, String) -> ServiceTask[Unit]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct GlobalShortcut {
+  id : String
+  shortcut : @core.KeyboardShortcut
+}
+pub fn GlobalShortcut::is_valid(Self) -> Bool
+pub fn GlobalShortcut::new(id~ : String, shortcut~ : @core.KeyboardShortcut) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct GlobalShortcutEvent {
+  id : String
+}
+pub fn GlobalShortcutEvent::is_valid(Self) -> Bool
+pub fn GlobalShortcutEvent::new(id~ : String) -> Self
+
+pub struct GlobalShortcutEventSource {
+  // private fields
+}
+pub fn GlobalShortcutEventSource::active_handler_count(Self) -> Int32
+pub fn GlobalShortcutEventSource::new() -> Self
+pub fn GlobalShortcutEventSource::publish(Self, GlobalShortcutEvent) -> Int32
+pub fn[Msg] GlobalShortcutEventSource::subscription(Self, map~ : (GlobalShortcutEvent) -> Msg, key? : String, label? : String) -> @core.Subscription[Msg]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum GlobalShortcutRegistrationOutcome {
+  Registered
+  Conflict
+  Rejected(String)
+}
+
+pub struct GlobalShortcutServices {
+  register_fn : (GlobalShortcut) -> ServiceTask[GlobalShortcutRegistrationOutcome]
+  unregister_fn : (String) -> ServiceTask[Unit]
+}
+pub fn GlobalShortcutServices::new(register? : (GlobalShortcut) -> ServiceTask[GlobalShortcutRegistrationOutcome], unregister? : (String) -> ServiceTask[Unit]) -> Self
+pub fn GlobalShortcutServices::register(Self, GlobalShortcut) -> ServiceTask[GlobalShortcutRegistrationOutcome]
+pub fn GlobalShortcutServices::unregister(Self, String) -> ServiceTask[Unit]
 
 pub struct MenuServices {
   show_context_fn : (Array[@core.ActionCommand]) -> ServiceTask[@core.ActionCommand]
@@ -422,6 +464,7 @@ pub fn PermissionStatus::to_repr(Self) -> @debug.Repr
 pub struct PlatformServices {
   notifications_value : NotificationServices
   tray_value : TrayServices
+  global_shortcuts_value : GlobalShortcutServices
   permissions_value : PermissionServices
   sharing_value : ShareServices
   printing_value : PrintServices
@@ -430,6 +473,7 @@ pub struct PlatformServices {
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
+  global_shortcut_events_value : GlobalShortcutEventSource?
   window_drag_value : WindowDragRegionSource
   window_controls_value : WindowControlSource
   desktop_capabilities_value : DesktopCapabilityMatrix
@@ -437,9 +481,11 @@ pub struct PlatformServices {
 }
 pub fn PlatformServices::associations(Self) -> AssociationServices
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
+pub fn PlatformServices::global_shortcut_events(Self) -> GlobalShortcutEventSource?
+pub fn PlatformServices::global_shortcuts(Self) -> GlobalShortcutServices
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices

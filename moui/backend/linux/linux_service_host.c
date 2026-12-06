@@ -1865,6 +1865,506 @@ int32_t moui_linux_tray_events_install(
   return 1;
 }
 
+// ---------------------------------------------------------------------------
+// org.freedesktop.portal.GlobalShortcuts backend.
+//
+// Registration creates one portal session per application-owned shortcut id
+// and binds exactly one shortcut into it. Re-registering an id closes the old
+// session before the new binding is attempted; if the new binding fails, the
+// id has no active binding and the old binding is not restored. The portal may
+// show a user-authorization dialog, so this synchronous path can block the
+// calling thread while waiting for Request.Response.
+
+typedef void (*moui_linux_global_shortcut_event_trampoline_t)(
+    void *closure, moonbit_bytes_t shortcut_id);
+
+typedef struct MouiLinuxGlobalShortcutBinding {
+  gchar *id;
+  gchar *trigger;
+  gchar *session_handle;
+} MouiLinuxGlobalShortcutBinding;
+
+typedef struct MouiLinuxGlobalShortcutEvent {
+  gchar *shortcut_id;
+} MouiLinuxGlobalShortcutEvent;
+
+typedef struct MouiLinuxPortalRequest {
+  GMainLoop *loop;
+  guint32 response;
+  GVariant *results;
+  gboolean replied;
+  guint timeout_source;
+} MouiLinuxPortalRequest;
+
+static GHashTable *g_moui_global_shortcuts = NULL;
+static GDBusConnection *g_moui_global_shortcut_connection = NULL;
+static guint g_moui_global_shortcut_activated_subscription = 0;
+static moui_linux_global_shortcut_event_trampoline_t
+    g_moui_global_shortcut_event_trampoline = NULL;
+static void *g_moui_global_shortcut_event_closure = NULL;
+static guint g_moui_global_shortcut_token = 0;
+
+static GDBusConnection *moui_linux_global_shortcut_bus(void) {
+  if (g_moui_global_shortcut_connection != NULL) {
+    return g_moui_global_shortcut_connection;
+  }
+  GError *error = NULL;
+  g_moui_global_shortcut_connection =
+      g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+  if (error != NULL) {
+    g_error_free(error);
+    g_moui_global_shortcut_connection = NULL;
+  }
+  return g_moui_global_shortcut_connection;
+}
+
+static gboolean moui_linux_global_shortcut_unavailable_error(GError *error) {
+  if (error == NULL) {
+    return FALSE;
+  }
+  return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) ||
+         g_error_matches(error, G_DBUS_ERROR,
+                         G_DBUS_ERROR_NAME_HAS_NO_OWNER) ||
+         g_error_matches(error, G_DBUS_ERROR,
+                         G_DBUS_ERROR_UNKNOWN_INTERFACE) ||
+         g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD) ||
+         g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_DISCONNECTED) ||
+         g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED);
+}
+
+static void moui_linux_global_shortcut_close_session_path(
+    GDBusConnection *connection, const gchar *session_handle) {
+  if (connection == NULL || session_handle == NULL || session_handle[0] == '\0') {
+    return;
+  }
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection, "org.freedesktop.portal.Desktop", session_handle,
+      "org.freedesktop.portal.Session", "Close", NULL, NULL,
+      G_DBUS_CALL_FLAGS_NONE, 5000, NULL, &error);
+  if (reply != NULL) {
+    g_variant_unref(reply);
+  }
+  if (error != NULL) {
+    g_error_free(error);
+  }
+}
+
+static void moui_linux_global_shortcut_binding_free(gpointer data) {
+  MouiLinuxGlobalShortcutBinding *binding =
+      (MouiLinuxGlobalShortcutBinding *)data;
+  if (binding == NULL) {
+    return;
+  }
+  moui_linux_global_shortcut_close_session_path(
+      moui_linux_global_shortcut_bus(), binding->session_handle);
+  g_free(binding->id);
+  g_free(binding->trigger);
+  g_free(binding->session_handle);
+  g_free(binding);
+}
+
+static void moui_linux_global_shortcut_ensure_table(void) {
+  if (g_moui_global_shortcuts == NULL) {
+    g_moui_global_shortcuts = g_hash_table_new_full(
+        g_str_hash, g_str_equal, g_free,
+        moui_linux_global_shortcut_binding_free);
+  }
+}
+
+static void moui_linux_portal_on_response(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *signal_name, GVariant *parameters, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)signal_name;
+  MouiLinuxPortalRequest *request = (MouiLinuxPortalRequest *)user_data;
+  if (request == NULL || request->replied) {
+    return;
+  }
+  guint32 response = 2;
+  GVariant *results = NULL;
+  g_variant_get(parameters, "(u@a{sv})", &response, &results);
+  request->response = response;
+  request->results = results;
+  request->replied = TRUE;
+  if (request->timeout_source != 0) {
+    g_source_remove(request->timeout_source);
+    request->timeout_source = 0;
+  }
+  g_main_loop_quit(request->loop);
+}
+
+static gboolean moui_linux_portal_on_timeout(gpointer data) {
+  MouiLinuxPortalRequest *request = (MouiLinuxPortalRequest *)data;
+  if (request != NULL) {
+    request->timeout_source = 0;
+    g_main_loop_quit(request->loop);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+// Calls a GlobalShortcuts method that returns a portal Request handle and
+// waits for the Request.Response signal. The response code is returned via
+// out_response so callers can distinguish success, cancellation, and other
+// errors.
+static int32_t moui_linux_portal_call_and_wait(
+    GDBusConnection *connection, const gchar *method, GVariant *parameters,
+    guint32 *out_response, GVariant **out_results) {
+  if (connection == NULL || method == NULL || out_response == NULL ||
+      out_results == NULL) {
+    return -1;
+  }
+  *out_response = 2;
+  *out_results = NULL;
+  GError *error = NULL;
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection, "org.freedesktop.portal.Desktop",
+      "/org/freedesktop/portal/desktop",
+      "org.freedesktop.portal.GlobalShortcuts", method, parameters,
+      G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL, &error);
+  if (reply == NULL) {
+    int32_t result =
+        moui_linux_global_shortcut_unavailable_error(error) ? -1 : 0;
+    if (error != NULL) {
+      g_error_free(error);
+    }
+    return result;
+  }
+  const gchar *request_path = NULL;
+  g_variant_get(reply, "(&o)", &request_path);
+  gchar *request_path_copy =
+      request_path != NULL ? g_strdup(request_path) : NULL;
+  g_variant_unref(reply);
+  if (request_path_copy == NULL || request_path_copy[0] == '\0') {
+    g_free(request_path_copy);
+    return 0;
+  }
+  MouiLinuxPortalRequest request = {
+      .loop = g_main_loop_new(NULL, FALSE),
+      .response = 2,
+      .results = NULL,
+      .replied = FALSE,
+      .timeout_source = 0,
+  };
+  if (request.loop == NULL) {
+    g_free(request_path_copy);
+    return 0;
+  }
+  guint subscription = g_dbus_connection_signal_subscribe(
+      connection, "org.freedesktop.portal.Desktop",
+      "org.freedesktop.portal.Request", "Response", request_path_copy, NULL,
+      G_DBUS_SIGNAL_FLAGS_NONE, moui_linux_portal_on_response, &request,
+      NULL);
+  if (subscription == 0) {
+    g_main_loop_unref(request.loop);
+    g_free(request_path_copy);
+    return 0;
+  }
+  request.timeout_source = g_timeout_add(12000, moui_linux_portal_on_timeout,
+                                         &request);
+  g_main_loop_run(request.loop);
+  if (request.timeout_source != 0) {
+    g_source_remove(request.timeout_source);
+    request.timeout_source = 0;
+  }
+  g_dbus_connection_signal_unsubscribe(connection, subscription);
+  g_main_loop_unref(request.loop);
+  g_free(request_path_copy);
+  if (!request.replied) {
+    return 0;
+  }
+  *out_response = request.response;
+  *out_results = request.results;
+  return 1;
+}
+
+static gchar *moui_linux_global_shortcut_new_token(void) {
+  g_moui_global_shortcut_token++;
+  return g_strdup_printf("moui_shortcut_%u", g_moui_global_shortcut_token);
+}
+
+static int32_t moui_linux_global_shortcut_create_session(
+    GDBusConnection *connection, gchar **out_session_handle) {
+  *out_session_handle = NULL;
+  GVariantBuilder options;
+  g_variant_builder_init(&options, G_VARIANT_TYPE("a{sv}"));
+  gchar *token = moui_linux_global_shortcut_new_token();
+  g_variant_builder_add(&options, "{sv}", "handle_token",
+                        g_variant_new_string(token));
+  g_free(token);
+  guint32 response = 2;
+  GVariant *results = NULL;
+  int32_t status = moui_linux_portal_call_and_wait(
+      connection, "CreateSession",
+      g_variant_new("(@a{sv})", g_variant_builder_end(&options)), &response,
+      &results);
+  if (status != 1) {
+    if (results != NULL) {
+      g_variant_unref(results);
+    }
+    return status;
+  }
+  if (response != 0) {
+    if (results != NULL) {
+      g_variant_unref(results);
+    }
+    return response == 1 ? -2 : 0;
+  }
+  const gchar *session_handle = NULL;
+  gboolean found = FALSE;
+  if (results != NULL) {
+    found = g_variant_lookup(results, "session_handle", "&s",
+                             &session_handle);
+    if (!found) {
+      found = g_variant_lookup(results, "session_handle", "&o",
+                               &session_handle);
+    }
+  }
+  if (!found || session_handle == NULL || session_handle[0] == '\0') {
+    if (results != NULL) {
+      g_variant_unref(results);
+    }
+    return 0;
+  }
+  *out_session_handle = g_strdup(session_handle);
+  g_variant_unref(results);
+  return 1;
+}
+
+static int32_t moui_linux_global_shortcut_bind(
+    GDBusConnection *connection, const gchar *session_handle,
+    const gchar *shortcut_id, const gchar *trigger) {
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
+  g_variant_builder_add(&properties, "{sv}", "description",
+                        g_variant_new_string(shortcut_id));
+  g_variant_builder_add(&properties, "{sv}", "preferred_trigger",
+                        g_variant_new_string(trigger));
+  GVariantBuilder shortcuts;
+  g_variant_builder_init(&shortcuts, G_VARIANT_TYPE("a(sa{sv})"));
+  g_variant_builder_add(&shortcuts, "(s@a{sv})", shortcut_id,
+                        g_variant_builder_end(&properties));
+  GVariantBuilder options;
+  g_variant_builder_init(&options, G_VARIANT_TYPE("a{sv}"));
+  guint32 response = 2;
+  GVariant *results = NULL;
+  int32_t status = moui_linux_portal_call_and_wait(
+      connection, "BindShortcuts",
+      g_variant_new("(o@a(sa{sv})s@a{sv})", session_handle,
+                    g_variant_builder_end(&shortcuts), "",
+                    g_variant_builder_end(&options)),
+      &response, &results);
+  if (results != NULL) {
+    g_variant_unref(results);
+  }
+  if (status != 1) {
+    return status;
+  }
+  if (response == 0) {
+    return 1;
+  }
+  if (response == 1) {
+    return -2;
+  }
+  return 0;
+}
+
+static int32_t moui_linux_global_shortcut_register_bytes(
+    moonbit_bytes_t shortcut_id, moonbit_bytes_t trigger) {
+  gchar *id = moui_linux_tray_dup_bytes(shortcut_id);
+  gchar *preferred_trigger = moui_linux_tray_dup_bytes(trigger);
+  if (id[0] == '\0' || preferred_trigger[0] == '\0') {
+    g_free(id);
+    g_free(preferred_trigger);
+    return -2;
+  }
+  GDBusConnection *connection = moui_linux_global_shortcut_bus();
+  if (connection == NULL) {
+    g_free(id);
+    g_free(preferred_trigger);
+    return -1;
+  }
+  moui_linux_global_shortcut_ensure_table();
+  // Replace semantics: release the old binding for this id first. A failed
+  // update leaves the id without an active binding.
+  g_hash_table_remove(g_moui_global_shortcuts, id);
+  GHashTableIter iter;
+  gpointer key = NULL;
+  gpointer value = NULL;
+  g_hash_table_iter_init(&iter, g_moui_global_shortcuts);
+  while (g_hash_table_iter_next(&iter, &key, &value)) {
+    (void)key;
+    MouiLinuxGlobalShortcutBinding *active =
+        (MouiLinuxGlobalShortcutBinding *)value;
+    if (active != NULL && g_strcmp0(active->trigger, preferred_trigger) == 0) {
+      g_free(id);
+      g_free(preferred_trigger);
+      return 2;
+    }
+  }
+  gchar *session_handle = NULL;
+  int32_t status = moui_linux_global_shortcut_create_session(
+      connection, &session_handle);
+  if (status != 1) {
+    g_free(id);
+    g_free(preferred_trigger);
+    return status;
+  }
+  status = moui_linux_global_shortcut_bind(connection, session_handle, id,
+                                           preferred_trigger);
+  if (status != 1) {
+    moui_linux_global_shortcut_close_session_path(connection, session_handle);
+    g_free(session_handle);
+    g_free(id);
+    g_free(preferred_trigger);
+    return status;
+  }
+  MouiLinuxGlobalShortcutBinding *binding =
+      g_new0(MouiLinuxGlobalShortcutBinding, 1);
+  binding->id = g_strdup(id);
+  binding->trigger = g_strdup(preferred_trigger);
+  binding->session_handle = g_strdup(session_handle);
+  g_hash_table_insert(g_moui_global_shortcuts, g_strdup(id), binding);
+  g_free(session_handle);
+  g_free(id);
+  g_free(preferred_trigger);
+  return 1;
+}
+
+static gboolean moui_linux_global_shortcut_fire_event(gpointer data) {
+  MouiLinuxGlobalShortcutEvent *event = (MouiLinuxGlobalShortcutEvent *)data;
+  if (event == NULL) {
+    return G_SOURCE_REMOVE;
+  }
+  if (g_moui_global_shortcut_event_trampoline != NULL &&
+      g_moui_global_shortcut_event_closure != NULL &&
+      event->shortcut_id != NULL) {
+    size_t len = strlen(event->shortcut_id);
+    moonbit_bytes_t id_bytes = moonbit_make_bytes((int32_t)len, 0);
+    if (len > 0) {
+      memcpy(id_bytes, event->shortcut_id, len);
+    }
+    g_moui_global_shortcut_event_trampoline(
+        g_moui_global_shortcut_event_closure, id_bytes);
+    moonbit_decref(id_bytes);
+  }
+  g_free(event->shortcut_id);
+  g_free(event);
+  return G_SOURCE_REMOVE;
+}
+
+static void moui_linux_global_shortcut_queue_event(const gchar *shortcut_id) {
+  if (g_moui_global_shortcut_event_trampoline == NULL ||
+      g_moui_global_shortcut_event_closure == NULL || shortcut_id == NULL ||
+      shortcut_id[0] == '\0') {
+    return;
+  }
+  MouiLinuxGlobalShortcutEvent *event =
+      g_new0(MouiLinuxGlobalShortcutEvent, 1);
+  event->shortcut_id = g_strdup(shortcut_id);
+  g_idle_add(moui_linux_global_shortcut_fire_event, event);
+}
+
+static void moui_linux_global_shortcut_on_activated(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *signal_name, GVariant *parameters, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)signal_name;
+  (void)user_data;
+  const gchar *session_handle = NULL;
+  const gchar *shortcut_id = NULL;
+  guint64 timestamp = 0;
+  GVariant *options = NULL;
+  g_variant_get(parameters, "(&o&st@a{sv})", &session_handle, &shortcut_id,
+                &timestamp, &options);
+  (void)timestamp;
+  if (options != NULL) {
+    g_variant_unref(options);
+  }
+  if (session_handle == NULL || shortcut_id == NULL ||
+      g_moui_global_shortcuts == NULL) {
+    return;
+  }
+  GHashTableIter iter;
+  gpointer key = NULL;
+  gpointer value = NULL;
+  g_hash_table_iter_init(&iter, g_moui_global_shortcuts);
+  while (g_hash_table_iter_next(&iter, &key, &value)) {
+    (void)key;
+    MouiLinuxGlobalShortcutBinding *binding =
+        (MouiLinuxGlobalShortcutBinding *)value;
+    if (binding != NULL &&
+        g_strcmp0(binding->session_handle, session_handle) == 0 &&
+        g_strcmp0(binding->id, shortcut_id) == 0) {
+      moui_linux_global_shortcut_queue_event(binding->id);
+      return;
+    }
+  }
+}
+
+static gboolean moui_linux_global_shortcut_subscribe_activated(
+    GDBusConnection *connection) {
+  if (connection == NULL) {
+    return FALSE;
+  }
+  if (g_moui_global_shortcut_activated_subscription == 0) {
+    g_moui_global_shortcut_activated_subscription =
+        g_dbus_connection_signal_subscribe(
+            connection, "org.freedesktop.portal.Desktop",
+            "org.freedesktop.portal.GlobalShortcuts", "Activated", NULL,
+            NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+            moui_linux_global_shortcut_on_activated, NULL, NULL);
+  }
+  return g_moui_global_shortcut_activated_subscription != 0;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_register(moonbit_bytes_t shortcut_id,
+                                            moonbit_bytes_t trigger) {
+  return moui_linux_global_shortcut_register_bytes(shortcut_id, trigger);
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_unregister(moonbit_bytes_t shortcut_id) {
+  gchar *id = moui_linux_tray_dup_bytes(shortcut_id);
+  if (id[0] == '\0') {
+    g_free(id);
+    return -2;
+  }
+  if (g_moui_global_shortcuts != NULL) {
+    g_hash_table_remove(g_moui_global_shortcuts, id);
+  }
+  g_free(id);
+  return 1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_events_install(
+    moui_linux_global_shortcut_event_trampoline_t trampoline, void *closure) {
+  if (trampoline == NULL || closure == NULL) {
+    return -1;
+  }
+  if (g_moui_global_shortcut_event_closure != NULL) {
+    moonbit_decref(g_moui_global_shortcut_event_closure);
+  }
+  g_moui_global_shortcut_event_trampoline = trampoline;
+  g_moui_global_shortcut_event_closure = closure;
+  moonbit_incref(closure);
+  GDBusConnection *connection = moui_linux_global_shortcut_bus();
+  if (connection == NULL) {
+    return -1;
+  }
+  return moui_linux_global_shortcut_subscribe_activated(connection) ? 1 : -1;
+}
+
 #else
 
 #include <stdint.h>
@@ -2009,6 +2509,31 @@ int32_t moui_linux_tray_remove(moonbit_bytes_t tray_id) {
 MOONBIT_FFI_EXPORT
 int32_t moui_linux_tray_events_install(
     moui_linux_tray_event_trampoline_t trampoline, void *closure) {
+  (void)trampoline;
+  (void)closure;
+  return -1;
+}
+
+typedef void (*moui_linux_global_shortcut_event_trampoline_t)(
+    void *closure, moonbit_bytes_t shortcut_id);
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_register(moonbit_bytes_t shortcut_id,
+                                           moonbit_bytes_t trigger) {
+  (void)shortcut_id;
+  (void)trigger;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_unregister(moonbit_bytes_t shortcut_id) {
+  (void)shortcut_id;
+  return -1;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_events_install(
+    moui_linux_global_shortcut_event_trampoline_t trampoline, void *closure) {
   (void)trampoline;
   (void)closure;
   return -1;

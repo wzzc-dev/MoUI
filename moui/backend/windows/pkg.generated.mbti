@@ -12,11 +12,13 @@ import {
 }
 
 // Values
-pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn dispatch_windows_platform_channel(@backend.PlatformChannelRequest, identity? : @services.AppIdentity?) -> @backend.PlatformChannelResponse
 
 pub fn entry(options? : WindowsHostAppOptions, smoke_options? : WindowsHostSmokeOptions) -> @apphost.PlatformEntry
+
+pub fn install_windows_global_shortcut_events(@services.GlobalShortcutEventSource) -> Bool
 
 pub fn install_windows_tray_events(@services.TrayEventSource) -> Bool
 

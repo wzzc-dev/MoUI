@@ -11,6 +11,7 @@ pub struct FakeAppServices {
   directory_value : Ref[String?]
   notifications : Map[String, NotificationRequest]
   tray_items : Map[String, TrayItem]
+  global_shortcuts : Map[String, GlobalShortcut]
   permission_values : Map[PermissionKind, PermissionStatus]
   share_requests : Array[ShareRequest]
   print_requests : Array[PrintRequest]
@@ -20,6 +21,7 @@ pub struct FakeAppServices {
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
+  global_shortcut_event_source : GlobalShortcutEventSource
   calls_value : Array[String]
 }
 
@@ -34,6 +36,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let directory_value : Ref[String?] = Ref(None)
   let notifications : Map[String, NotificationRequest] = Map([])
   let tray_items : Map[String, TrayItem] = Map([])
+  let global_shortcuts : Map[String, GlobalShortcut] = Map([])
   let permission_values : Map[PermissionKind, PermissionStatus] = Map([])
   let share_requests : Array[ShareRequest] = []
   let print_requests : Array[PrintRequest] = []
@@ -43,6 +46,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let lifecycle_source = AppLifecycleSource::new()
   let notification_event_source = NotificationEventSource::new()
   let tray_event_source = TrayEventSource::new()
+  let global_shortcut_event_source = GlobalShortcutEventSource::new()
   let calls_value : Array[String] = []
   let files = FileServices::new(
     open_file=_options => {
@@ -177,6 +181,42 @@ pub fn FakeAppServices::new() -> FakeAppServices {
         ServiceTask::succeed(key="fake:tray:remove", value=())
       },
     ),
+    global_shortcuts=GlobalShortcutServices::new(
+      register=shortcut => {
+        calls_value.push("global-shortcut:register:" + shortcut.id)
+        if !shortcut.is_valid() {
+          ServiceTask::succeed(
+            key="fake:global-shortcut:register",
+            value=Rejected("global shortcut is invalid"),
+          )
+        } else {
+          ignore(global_shortcuts.remove(shortcut.id))
+          let mut conflict = false
+          for _id, active in global_shortcuts {
+            if active.shortcut == shortcut.shortcut {
+              conflict = true
+            }
+          }
+          if conflict {
+            ServiceTask::succeed(
+              key="fake:global-shortcut:register",
+              value=Conflict,
+            )
+          } else {
+            global_shortcuts[shortcut.id] = shortcut
+            ServiceTask::succeed(
+              key="fake:global-shortcut:register",
+              value=Registered,
+            )
+          }
+        }
+      },
+      unregister=id => {
+        calls_value.push("global-shortcut:unregister:" + id)
+        ignore(global_shortcuts.remove(id))
+        ServiceTask::succeed(key="fake:global-shortcut:unregister", value=())
+      },
+    ),
     permissions=PermissionServices::new(request=kind => {
       calls_value.push("permission:request")
       ServiceTask::succeed(
@@ -234,6 +274,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     lifecycle=Some(lifecycle_source),
     notification_events=Some(notification_event_source),
     tray_events=Some(tray_event_source),
+    global_shortcut_events=Some(global_shortcut_event_source),
   )
   {
     services_value: AppServices::new(
@@ -254,6 +295,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     directory_value,
     notifications,
     tray_items,
+    global_shortcuts,
     permission_values,
     share_requests,
     print_requests,
@@ -263,6 +305,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     lifecycle_source,
     notification_event_source,
     tray_event_source,
+    global_shortcut_event_source,
     calls_value,
   }
 }
@@ -304,6 +347,15 @@ pub fn FakeAppServices::publish_tray_event(
 }
 
 ///|
+pub fn FakeAppServices::publish_global_shortcut_event(
+  self : FakeAppServices,
+  event : GlobalShortcutEvent,
+) -> Int32 {
+  self.calls_value.push("global-shortcut-event:publish")
+  self.global_shortcut_event_source.publish(event)
+}
+
+///|
 pub fn FakeAppServices::notification(
   self : FakeAppServices,
   id : String,
@@ -317,6 +369,14 @@ pub fn FakeAppServices::tray_item(
   id : String,
 ) -> TrayItem? {
   self.tray_items.get(id)
+}
+
+///|
+pub fn FakeAppServices::global_shortcut(
+  self : FakeAppServices,
+  id : String,
+) -> GlobalShortcut? {
+  self.global_shortcuts.get(id)
 }
 
 ///|

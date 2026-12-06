@@ -260,6 +260,7 @@ string id. Backends fail closed on malformed payloads; native results map to
 success `1`, general error `0`, host unavailable `-1`, and unsupported requested
 capability `-2`. Tray events use `0 Activated`, `1 SecondaryActivated`,
 `2 MenuOpened`, and `3 Action`; Action events carry the original action id.
+`global-shortcut.register` takes a JSON `GlobalShortcut` (`id` plus `shortcut.key`/`modifiers`) and `global-shortcut.unregister` takes a JSON string id. Missing/empty fields, all-false modifiers, and wrong shapes fail closed. Native `1` maps to `Ok("registered")`, `2` to `Ok("conflict")`, `-2` to `Error("global shortcut registration rejected: ...")`, `-1` to `Unavailable`, and `0` to `Error("global shortcut registration failed")`; unregister success is `Ok("")`, unknown ids are idempotent, and event bridges publish stable ids through `GlobalShortcutEventSource`.
 `AppLifecycleSource` follows route-source ownership, and Program closures
 capture the environment without storing it in business `Model` data.
 Services that cannot finish synchronously, especially browser clipboard reads

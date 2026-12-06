@@ -165,3 +165,45 @@ test "linux native at-spi action decoder rejects stale wire shapes" {
     None,
   )
 }
+
+///|
+test "linux global shortcut trigger maps keys and every modifier combination" {
+  assert_eq(linux_global_shortcut_trigger_key("a"), Some("A"))
+  assert_eq(linux_global_shortcut_trigger_key("7"), Some("7"))
+  assert_eq(linux_global_shortcut_trigger_key("f12"), Some("F12"))
+  assert_eq(linux_global_shortcut_trigger_key("left"), Some("LEFT"))
+  assert_eq(linux_global_shortcut_trigger_key("pagedown"), Some("PAGEDOWN"))
+  assert_eq(linux_global_shortcut_trigger_key("unsupported-key"), None)
+  let cases : Array[(Bool, Bool, Bool, Bool, Int32, String)] = [
+    (false, false, false, false, 0, ""),
+    (true, false, false, false, 1, "SHIFT+A"),
+    (false, true, false, false, 2, "CTRL+A"),
+    (false, false, true, false, 4, "ALT+A"),
+    (false, false, false, true, 8, "SUPER+A"),
+    (true, true, false, false, 3, "CTRL+SHIFT+A"),
+    (true, false, true, false, 5, "ALT+SHIFT+A"),
+    (true, false, false, true, 9, "SHIFT+SUPER+A"),
+    (false, true, true, false, 6, "CTRL+ALT+A"),
+    (false, true, false, true, 10, "CTRL+SUPER+A"),
+    (false, false, true, true, 12, "ALT+SUPER+A"),
+    (true, true, true, false, 7, "CTRL+ALT+SHIFT+A"),
+    (true, true, false, true, 11, "CTRL+SHIFT+SUPER+A"),
+    (true, false, true, true, 13, "ALT+SHIFT+SUPER+A"),
+    (false, true, true, true, 14, "CTRL+ALT+SUPER+A"),
+    (true, true, true, true, 15, "CTRL+ALT+SHIFT+SUPER+A"),
+  ]
+  for pair in cases {
+    let (shift, control, alt, meta, expected_mask, expected_trigger) = pair
+    let modifiers = @core.KeyModifiers::new(shift~, control~, alt~, meta~)
+    assert_eq(linux_global_shortcut_modifier_mask(modifiers), expected_mask)
+    let shortcut = @services.GlobalShortcut::new(
+      id="toggle",
+      shortcut=@core.KeyboardShortcut::new(key="a", modifiers~),
+    )
+    if expected_mask == 0 {
+      assert_eq(linux_global_shortcut_trigger(shortcut), None)
+    } else {
+      assert_eq(linux_global_shortcut_trigger(shortcut), Some(expected_trigger))
+    }
+  }
+}

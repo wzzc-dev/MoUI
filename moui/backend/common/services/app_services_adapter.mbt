@@ -128,11 +128,34 @@ fn platform_permission_result(
 }
 
 ///|
+fn platform_global_shortcut_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[
+  @app_services.GlobalShortcutRegistrationOutcome,
+] {
+  match response {
+    Ok("registered") => Success(Registered)
+    Ok("conflict") => Success(Conflict)
+    Ok(_) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message="global shortcut registration returned an unknown result",
+        ),
+      )
+    Error(message) => Success(Rejected(message))
+    Unavailable(message) =>
+      Failure(@app_services.ServiceError::unavailable(message))
+  }
+}
+
+///|
 fn HostServicesAdapter::app_platform_services(
   self : HostServicesAdapter,
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
+  global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
 ) -> @app_services.PlatformServices {
@@ -164,6 +187,22 @@ fn HostServicesAdapter::app_platform_services(
       remove=id => {
         self.platform_task(
           operation="tray.remove",
+          payload=@json.to_json(id).stringify(),
+          decode=platform_unit_result,
+        )
+      },
+    ),
+    global_shortcuts=@app_services.GlobalShortcutServices::new(
+      register=shortcut => {
+        self.platform_task(
+          operation="global-shortcut.register",
+          payload=@json.to_json(shortcut).stringify(),
+          decode=platform_global_shortcut_result,
+        )
+      },
+      unregister=id => {
+        self.platform_task(
+          operation="global-shortcut.unregister",
           payload=@json.to_json(id).stringify(),
           decode=platform_unit_result,
         )
@@ -252,6 +291,7 @@ fn HostServicesAdapter::app_platform_services(
     lifecycle~,
     notification_events~,
     tray_events~,
+    global_shortcut_events~,
     window_drag=self.window_drag.unwrap_or(
       @app_services.WindowDragRegionSource::new(),
     ),
@@ -553,6 +593,7 @@ fn HostServicesAdapter::as_app_services(
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
+  global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
@@ -632,6 +673,7 @@ fn HostServicesAdapter::as_app_services(
       lifecycle~,
       notification_events~,
       tray_events~,
+      global_shortcut_events~,
       desktop_capabilities~,
       identity~,
     ),
@@ -647,6 +689,7 @@ fn HostServicesAdapter::app_environment(
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
+  global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
   clock~ : (() -> Double)? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -657,6 +700,7 @@ fn HostServicesAdapter::app_environment(
       lifecycle~,
       notification_events~,
       tray_events~,
+      global_shortcut_events~,
       remote_image~,
       desktop_capabilities~,
       identity~,
@@ -676,6 +720,7 @@ pub fn app_services(
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
+  global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
@@ -685,6 +730,7 @@ pub fn app_services(
     lifecycle~,
     notification_events~,
     tray_events~,
+    global_shortcut_events~,
     remote_image~,
     desktop_capabilities~,
     identity~,
@@ -701,6 +747,7 @@ pub fn app_environment(
   lifecycle~ : @app_services.AppLifecycleSource? = None,
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
+  global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
   clock~ : (() -> Double)? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   remote_image~ : @app_services.RemoteImageService = @app_services.RemoteImageService::unavailable(),
@@ -713,6 +760,7 @@ pub fn app_environment(
     lifecycle~,
     notification_events~,
     tray_events~,
+    global_shortcut_events~,
     clock~,
     remote_image~,
     desktop_capabilities~,

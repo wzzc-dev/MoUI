@@ -354,6 +354,155 @@ pub fn[Msg] TrayEventSource::subscription(
 }
 
 ///|
+/// A global shortcut binding. The id is the stable application-owned token
+/// delivered back through `GlobalShortcutEvent`; the shortcut uses the same
+/// neutral keyboard shape as in-window keyboard shortcuts.
+#derive(Eq, Debug, ToJson)
+pub(all) struct GlobalShortcut {
+  id : String
+  shortcut : @core.KeyboardShortcut
+}
+
+///|
+pub fn GlobalShortcut::new(
+  id~ : String,
+  shortcut~ : @core.KeyboardShortcut,
+) -> GlobalShortcut {
+  { id, shortcut, }
+}
+
+///|
+/// Reject bindings that cannot be represented by every native backend and
+/// reserve modifier-free shortcuts for the focused application only.
+pub fn GlobalShortcut::is_valid(self : GlobalShortcut) -> Bool {
+  let modifiers = self.shortcut.modifiers
+  self.id.trim().to_owned() != "" &&
+  self.shortcut.key.trim().to_owned() != "" &&
+  (modifiers.shift || modifiers.control || modifiers.alt || modifiers.meta)
+}
+
+///|
+/// Result of one global-shortcut registration. `Conflict` means another
+/// application or binding already owns the requested chord.
+#derive(Eq, Debug, ToJson)
+pub(all) enum GlobalShortcutRegistrationOutcome {
+  Registered
+  Conflict
+  Rejected(String)
+}
+
+///|
+pub struct GlobalShortcutServices {
+  register_fn : (GlobalShortcut) -> ServiceTask[
+    GlobalShortcutRegistrationOutcome,
+  ]
+  unregister_fn : (String) -> ServiceTask[Unit]
+}
+
+///|
+pub fn GlobalShortcutServices::new(
+  register~ : (GlobalShortcut) -> ServiceTask[GlobalShortcutRegistrationOutcome] = _shortcut => {
+    unavailable_task("global-shortcut:register", "global shortcuts")
+  },
+  unregister~ : (String) -> ServiceTask[Unit] = _id => {
+    unavailable_task("global-shortcut:unregister", "global shortcuts")
+  },
+) -> GlobalShortcutServices {
+  { register_fn: register, unregister_fn: unregister, }
+}
+
+///|
+pub fn GlobalShortcutServices::register(
+  self : GlobalShortcutServices,
+  shortcut : GlobalShortcut,
+) -> ServiceTask[GlobalShortcutRegistrationOutcome] {
+  (self.register_fn)(shortcut)
+}
+
+///|
+pub fn GlobalShortcutServices::unregister(
+  self : GlobalShortcutServices,
+  id : String,
+) -> ServiceTask[Unit] {
+  (self.unregister_fn)(id)
+}
+
+///|
+#derive(Eq, Debug, ToJson)
+pub(all) struct GlobalShortcutEvent {
+  id : String
+}
+
+///|
+pub fn GlobalShortcutEvent::new(id~ : String) -> GlobalShortcutEvent {
+  { id, }
+}
+
+///|
+pub fn GlobalShortcutEvent::is_valid(self : GlobalShortcutEvent) -> Bool {
+  self.id.trim().to_owned() != ""
+}
+
+///|
+priv struct GlobalShortcutEventHandler {
+  token : Int32
+  handle : (GlobalShortcutEvent) -> Unit
+}
+
+///|
+/// Push source populated by a platform composition root after a native global
+/// shortcut fires. An absent source on `PlatformServices` means the host does
+/// not expose global-shortcut events.
+pub struct GlobalShortcutEventSource {
+  priv mut next_token : Int32
+  priv mut handlers : Array[GlobalShortcutEventHandler]
+}
+
+///|
+pub fn GlobalShortcutEventSource::new() -> GlobalShortcutEventSource {
+  { next_token: 1, handlers: [], }
+}
+
+///|
+pub fn GlobalShortcutEventSource::publish(
+  self : GlobalShortcutEventSource,
+  event : GlobalShortcutEvent,
+) -> Int32 {
+  if !event.is_valid() {
+    return 0
+  }
+  let handlers = self.handlers.copy()
+  for handler in handlers {
+    (handler.handle)(event)
+  }
+  handlers.length()
+}
+
+///|
+pub fn GlobalShortcutEventSource::active_handler_count(
+  self : GlobalShortcutEventSource,
+) -> Int32 {
+  self.handlers.length()
+}
+
+///|
+pub fn[Msg] GlobalShortcutEventSource::subscription(
+  self : GlobalShortcutEventSource,
+  map~ : (GlobalShortcutEvent) -> Msg,
+  key~ : String = "app:global-shortcut-events",
+  label~ : String = "Global shortcut events",
+) -> @core.Subscription[Msg] {
+  @core.Subscription::listen(key~, label~, kind="global-shortcut-event", start=dispatch => {
+    let token = self.next_token
+    self.next_token = self.next_token + 1
+    self.handlers.push({ token, handle: event => dispatch(map(event)), })
+    Some(() => {
+      self.handlers = self.handlers.filter(handler => handler.token != token)
+    })
+  })
+}
+
+///|
 pub fn NotificationAction::new(
   id~ : String,
   label~ : String,
@@ -819,6 +968,7 @@ pub fn WindowStateServices::remove(
 pub struct PlatformServices {
   notifications_value : NotificationServices
   tray_value : TrayServices
+  global_shortcuts_value : GlobalShortcutServices
   permissions_value : PermissionServices
   sharing_value : ShareServices
   printing_value : PrintServices
@@ -827,6 +977,7 @@ pub struct PlatformServices {
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
+  global_shortcut_events_value : GlobalShortcutEventSource?
   /// Non-optional so app code stays unconditional: hosts without native
   /// window dragging keep the unwired default, whose declarations are simply
   /// never applied.
@@ -847,6 +998,7 @@ pub struct PlatformServices {
 pub fn PlatformServices::new(
   notifications~ : NotificationServices = NotificationServices::new(),
   tray~ : TrayServices = TrayServices::new(),
+  global_shortcuts~ : GlobalShortcutServices = GlobalShortcutServices::new(),
   permissions~ : PermissionServices = PermissionServices::new(),
   sharing~ : ShareServices = ShareServices::new(),
   printing~ : PrintServices = PrintServices::new(),
@@ -855,6 +1007,7 @@ pub fn PlatformServices::new(
   lifecycle~ : AppLifecycleSource? = None,
   notification_events~ : NotificationEventSource? = None,
   tray_events~ : TrayEventSource? = None,
+  global_shortcut_events~ : GlobalShortcutEventSource? = None,
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
   desktop_capabilities~ : DesktopCapabilityMatrix = DesktopCapabilityMatrix::unavailable(),
@@ -863,6 +1016,7 @@ pub fn PlatformServices::new(
   {
     notifications_value: notifications,
     tray_value: tray,
+    global_shortcuts_value: global_shortcuts,
     permissions_value: permissions,
     sharing_value: sharing,
     printing_value: printing,
@@ -871,6 +1025,7 @@ pub fn PlatformServices::new(
     lifecycle_value: lifecycle,
     notification_events_value: notification_events,
     tray_events_value: tray_events,
+    global_shortcut_events_value: global_shortcut_events,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
     desktop_capabilities_value: desktop_capabilities,
@@ -893,6 +1048,13 @@ pub fn PlatformServices::notifications(
 ///|
 pub fn PlatformServices::tray(self : PlatformServices) -> TrayServices {
   self.tray_value
+}
+
+///|
+pub fn PlatformServices::global_shortcuts(
+  self : PlatformServices,
+) -> GlobalShortcutServices {
+  self.global_shortcuts_value
 }
 
 ///|
@@ -961,6 +1123,13 @@ pub fn PlatformServices::tray_events(
   self : PlatformServices,
 ) -> TrayEventSource? {
   self.tray_events_value
+}
+
+///|
+pub fn PlatformServices::global_shortcut_events(
+  self : PlatformServices,
+) -> GlobalShortcutEventSource? {
+  self.global_shortcut_events_value
 }
 
 ///|

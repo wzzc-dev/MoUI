@@ -204,9 +204,9 @@ pub fn macos_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Notifications,
       reason="UNUserNotificationCenter send/cancel, default click, actions, and dismiss delegate delivery are wired; matching-host L3 evidence for click/action remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="No global shortcut registration backend yet.",
+      reason="Carbon RegisterEventHotKey/UnregisterEventHotKey registration, conflict reporting, and kEventHotKeyPressed delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource; matching-host L3 trigger evidence remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Autostart,
@@ -345,6 +345,7 @@ pub fn app_environment(
   remote_image~ : @services.RemoteImageService = @services.RemoteImageService::unavailable(),
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
+  global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = macos_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
 ) -> @services.AppEnvironment {
@@ -358,6 +359,11 @@ pub fn app_environment(
     None => @services.TrayEventSource::new()
   }
   ignore(install_macos_tray_events(tray_events))
+  let global_shortcut_events = match global_shortcut_events {
+    Some(source) => source
+    None => @services.GlobalShortcutEventSource::new()
+  }
+  ignore(install_macos_global_shortcut_events(global_shortcut_events))
   @window_services.app_environment(
     bridge=macos_service_bridge(),
     timer=Some(macos_timer_source()),
@@ -366,6 +372,7 @@ pub fn app_environment(
     remote_image~,
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
+    global_shortcut_events=Some(global_shortcut_events),
     desktop_capabilities~,
     identity~,
   )
