@@ -38,7 +38,6 @@ fn ShowcaseModel::tooltip_demo_card(
   theme : @moui.Theme,
   width : Double,
 ) -> @moui.View[ShowcaseMsg] {
-  ignore(self)
   showcase_soft_card(
     theme,
     column(
@@ -47,17 +46,19 @@ fn ShowcaseModel::tooltip_demo_card(
         .font(theme.typography.caption)
         .foreground(theme.palette.foreground),
         tooltip(
-          button("Hover target", variant=Tonal, width=140.0),
+          button("Hover target", variant=Tonal, width=140.0).on_hover(hovered => {
+            TooltipHovered(hovered)
+          }),
           "Tooltip: Meta+K",
-          visible=true,
+          visible=self.tooltip_hovered,
         ),
       ],
       spacing=theme.spacing_scale.sm,
       align=Start,
     ),
     width~,
-    height=136.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.tooltip",
   )
 }
 
@@ -81,8 +82,8 @@ fn ShowcaseModel::file_drop_card(
       width=width - 32.0,
     ),
     width~,
-    height=288.0,
     padding=theme.spacing_scale.sm,
+    key="showcase.interaction-lab.file-drop",
   )
 }
 
@@ -122,8 +123,8 @@ fn ShowcaseModel::gesture_card(
       align=Start,
     ),
     width~,
-    height=146.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.gestures",
   )
 }
 
@@ -215,8 +216,8 @@ fn ShowcaseModel::trackpad_gesture_card(
       align=Start,
     ),
     width~,
-    height=218.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.trackpad-gestures",
   )
 }
 
@@ -287,8 +288,8 @@ fn ShowcaseModel::text_selection_card(
       align=Start,
     ),
     width~,
-    height=224.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.text-selection",
   )
 }
 
@@ -428,8 +429,8 @@ fn ShowcaseModel::focus_shortcut_card(
       align=Start,
     ),
     width~,
-    height=412.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.focus-shortcut",
   )
   .semantics_role(Group)
   .accessibility_label("Focus scope keyboard rules")
@@ -469,10 +470,10 @@ fn ShowcaseModel::popover_dropdown_card(
           "Renderer",
           items,
           state=@views.DropdownState::new(
-            expanded=true,
+            expanded=self.picker_expanded_id == "renderer",
             selected=self.picker_value,
           ),
-          on_toggle=ToggleActive,
+          on_toggle=PickerToggled("renderer"),
           width=width - 32.0,
           max_height=92.0,
         ),
@@ -480,8 +481,8 @@ fn ShowcaseModel::popover_dropdown_card(
           self.draft,
           on_input=value => DraftChanged(value),
           items,
-          expanded=self.active,
-          on_toggle=ToggleActive,
+          expanded=self.picker_expanded_id == "combobox",
+          on_toggle=PickerToggled("combobox"),
           placeholder="Combobox",
           width=width - 32.0,
           max_height=82.0,
@@ -490,12 +491,12 @@ fn ShowcaseModel::popover_dropdown_card(
           self.filter,
           on_input=value => FilterChanged(value),
           items,
-          expanded=true,
+          expanded=self.filter != "",
           placeholder="Autocomplete",
           width=width - 32.0,
           max_height=82.0,
         ),
-        overlay_host(
+        popup_host(
           button(
             "Inline popover",
             on_click=ToggleActive,
@@ -507,9 +508,8 @@ fn ShowcaseModel::popover_dropdown_card(
               id="interaction-popover",
               kind=Popover,
               content=text("Popover content", width=160.0, height=24.0),
-              anchor=Viewport(@core.Point::new(x=0.0, y=0.0)),
-              placement=Some(PresentationPlacement::viewport()),
-              presented=true,
+              anchor=HostBase,
+              presented=self.active,
             ),
           ],
         ),
@@ -518,8 +518,8 @@ fn ShowcaseModel::popover_dropdown_card(
       align=Start,
     ),
     width~,
-    height=334.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.popover-dropdown",
   )
 }
 
@@ -580,8 +580,8 @@ fn ShowcaseModel::variant_gallery_card(
       align=Start,
     ),
     width~,
-    height=228.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.variants",
   )
 }
 
@@ -630,8 +630,8 @@ fn ShowcaseModel::image_lifecycle_card(
       align=Start,
     ),
     width~,
-    height=142.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.image-lifecycle",
   )
 }
 
@@ -690,8 +690,8 @@ fn ShowcaseModel::dialog_demo_card(
       align=Start,
     ),
     width~,
-    height=220.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.dialog",
   )
 }
 
@@ -721,7 +721,7 @@ fn ShowcaseModel::sheet_demo_card(
       align=Start,
     ),
     width~,
-    height=180.0,
     padding=theme.spacing_scale.md,
+    key="showcase.interaction-lab.sheet",
   )
 }

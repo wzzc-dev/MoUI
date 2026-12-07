@@ -7,6 +7,7 @@ pub struct ShowcaseApp {
 pub(all) struct ShowcaseModel {
   scheme : @state.ColorScheme
   active : Bool
+  tooltip_hovered : Bool
   dialog_visible : Bool
   sheet_visible : Bool
   feature_enabled : Bool
@@ -26,6 +27,7 @@ pub(all) struct ShowcaseModel {
   feedback_dismissed_toasts : Array[String]
   slider_value : Double
   picker_value : String
+  picker_expanded_id : String
   date_value : @views.DateValue
   counter_count : Int32
   todo_items : Array[ShowcaseTodoItem]
@@ -64,6 +66,7 @@ pub extend ShowcaseTodoItem with ToJson::{to_json}
 pub(all) enum ShowcaseMsg {
   ToggleScheme
   ToggleActive
+  TooltipHovered(Bool)
   ShowDialog
   HideDialog
   ShowSheet
@@ -88,6 +91,7 @@ pub(all) enum ShowcaseMsg {
   DraftChanged(String)
   SliderChanged(Double)
   PickerSelected(String)
+  PickerToggled(String)
   DateSelected(@views.DateValue)
   FeatureEnabledChanged(Bool)
   SecondaryEnabledChanged(Bool)
@@ -133,7 +137,6 @@ priv struct ShowcaseMetrics {
   panel_width : Double
   panel_height : Double
   body_width : Double
-  body_height : Double
   compact : Bool
 }
 
@@ -147,6 +150,7 @@ pub fn ShowcaseModel::new() -> ShowcaseModel {
   {
     scheme: Light,
     active: false,
+    tooltip_hovered: false,
     dialog_visible: false,
     sheet_visible: false,
     feature_enabled: true,
@@ -170,6 +174,7 @@ pub fn ShowcaseModel::new() -> ShowcaseModel {
     feedback_dismissed_toasts: [],
     slider_value: 0.64,
     picker_value: "native",
+    picker_expanded_id: "",
     date_value: @views.DateValue::new(year=2026, month=5, day=21),
     counter_count: 0,
     todo_items: [
@@ -279,6 +284,7 @@ pub fn ShowcaseModel::update(
   match message {
     ToggleScheme => { ..self, scheme: toggle_color_scheme(self.scheme), }
     ToggleActive => { ..self, active: !self.active, }
+    TooltipHovered(hovered) => { ..self, tooltip_hovered: hovered, }
     ShowDialog => { ..self, dialog_visible: true, }
     HideDialog => { ..self, dialog_visible: false, }
     ShowSheet => { ..self, dialog_visible: false, sheet_visible: true, }
@@ -367,7 +373,17 @@ pub fn ShowcaseModel::update(
       }
     DraftChanged(value) => { ..self, draft: value, }
     SliderChanged(value) => { ..self, slider_value: value, }
-    PickerSelected(value) => { ..self, picker_value: value, }
+    PickerSelected(value) =>
+      { ..self, picker_value: value, picker_expanded_id: "", }
+    PickerToggled(id) =>
+      {
+        ..self,
+        picker_expanded_id: if self.picker_expanded_id == id {
+          ""
+        } else {
+          id
+        },
+      }
     DateSelected(value) => { ..self, date_value: value, }
     FeatureEnabledChanged(value) => { ..self, feature_enabled: value, }
     SecondaryEnabledChanged(value) => { ..self, secondary_enabled: value, }
@@ -610,28 +626,7 @@ pub fn ShowcaseModel::view_body(
     Light => @views.light_theme()
     Dark => @views.dark_theme()
   }
-  let metrics = if width > 0.0 {
-    let panel_width = width.max(320.0)
-    let panel_height = max_showcase_double(
-      280.0,
-      env.viewport_size().height.max(320.0) - 108.0,
-    )
-    let body_width = max_showcase_double(
-      220.0,
-      panel_width - theme.spacing_scale.md * 2.0,
-    )
-    let body_height = max_showcase_double(120.0, panel_height - 96.0)
-    {
-      panel_width,
-      panel_height,
-      body_width,
-      body_height,
-      compact: body_width < 620.0,
-    }
-  } else {
-    let viewport = env.viewport_size()
-    showcase_metrics(viewport, theme)
-  }
+  let metrics = showcase_metrics_for_width(width, env.viewport_size(), theme)
   let offset = if self.active { 18.0 } else { 0.0 }
   let opacity = if self.active { 1.0 } else { 0.68 }
   let content = self.current_destination(theme, metrics, offset, opacity)

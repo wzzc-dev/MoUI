@@ -115,13 +115,33 @@ fn showcase_metrics(
   let panel_height = max_showcase_double(280.0, viewport.height - 108.0)
   let panel_padding = theme.spacing_scale.md * 2.0
   let body_width = max_showcase_double(220.0, detail_width - panel_padding)
-  let body_height = max_showcase_double(120.0, panel_height - 96.0)
   {
     panel_width: detail_width,
     panel_height,
     body_width,
-    body_height,
     compact: body_width < 620.0,
+  }
+}
+
+///|
+fn showcase_metrics_for_width(
+  width : Double,
+  viewport : @geometry.Size,
+  theme : @moui.Theme,
+) -> ShowcaseMetrics {
+  if width > 0.0 {
+    let panel_width = width.max(320.0)
+    let panel_height = max_showcase_double(
+      280.0,
+      viewport.height.max(320.0) - 108.0,
+    )
+    let body_width = max_showcase_double(
+      220.0,
+      panel_width - theme.spacing_scale.md * 2.0,
+    )
+    { panel_width, panel_height, body_width, compact: body_width < 620.0, }
+  } else {
+    showcase_metrics(viewport, theme)
   }
 }
 

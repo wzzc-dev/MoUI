@@ -175,3 +175,36 @@ test "grid swaps its columns and keeps its rows" {
   assert_eq(ltr.child_frames[0].origin.x, 0.0)
   assert_eq(rtl.child_frames[0].origin.x, 14.0)
 }
+
+///|
+test "grid sizes each row from its own tallest cell" {
+  let node = GridLayout::{
+    columns: 2,
+    row_spacing: 6.0,
+    column_spacing: 4.0,
+    kind: "Grid",
+    key: None,
+  }
+  let sizes = [
+    size_of(10.0, 10.0),
+    size_of(10.0, 40.0),
+    size_of(10.0, 20.0),
+    size_of(10.0, 10.0),
+  ]
+  let result = @core.ViewNode::layout(
+    node,
+    direction_test_context(
+      child_sizes=sizes,
+      constraints=@core.Constraints::loose(size_of(200.0, 200.0)),
+      direction=LeftToRight,
+    ),
+  )
+  assert_eq(result.size.width, 24.0)
+  assert_eq(result.size.height, 66.0)
+  assert_eq(result.child_frames[0].size.height, 10.0)
+  assert_eq(result.child_frames[1].size.height, 40.0)
+  assert_eq(result.child_frames[2].origin.y, 46.0)
+  assert_eq(result.child_frames[2].size.height, 20.0)
+  assert_eq(result.child_frames[3].origin.y, 46.0)
+  assert_eq(result.child_frames[3].size.height, 10.0)
+}

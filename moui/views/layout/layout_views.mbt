@@ -292,17 +292,32 @@ impl @core.ViewNode for GridLayout with fn layout(self, ctx) {
   let count = ctx.child_sizes.length()
   let rows = grid_row_count(count, columns)
   let mut cell_width = 0.0
-  let mut cell_height = 0.0
   for size in ctx.child_sizes {
     cell_width = @common.view_max_double(cell_width, size.width)
-    cell_height = @common.view_max_double(cell_height, size.height)
+  }
+  let row_heights : Array[Double] = []
+  let mut measured_height = 0.0
+  for row_index in 0..<rows {
+    let start = row_index * columns
+    let end = if start + columns < count { start + columns } else { count }
+    let mut row_height = 0.0
+    for item_index in start..<end {
+      row_height = @common.view_max_double(
+        row_height,
+        ctx.child_sizes[item_index].height,
+      )
+    }
+    row_heights.push(row_height)
+    measured_height = measured_height + row_height
+    if row_index + 1 < rows {
+      measured_height = measured_height + self.row_spacing
+    }
   }
   let measured = ctx.constraints.constrain(
     @core.Size::new(
       width=cell_width * columns.to_double() +
         self.column_spacing * @common.view_max_int(0, columns - 1).to_double(),
-      height=cell_height * rows.to_double() +
-        self.row_spacing * @common.view_max_int(0, rows - 1).to_double(),
+      height=measured_height,
     ),
   )
   let container = @core.Rect::new(
@@ -313,21 +328,27 @@ impl @core.ViewNode for GridLayout with fn layout(self, ctx) {
   )
   let direction = ctx.environment.layout_direction
   let frames : Array[@core.Rect] = []
-  for index, _size in ctx.child_sizes {
-    let row = index / columns
-    let column = index % columns
-    frames.push(
-      @core.Rect::new(
-        x=container.mirrored_x(
-          x=column.to_double() * (cell_width + self.column_spacing),
+  let mut row_origin = 0.0
+  for row_index in 0..<rows {
+    let start = row_index * columns
+    let end = if start + columns < count { start + columns } else { count }
+    for item_index in start..<end {
+      let column = item_index - start
+      let child_size = ctx.child_sizes[item_index]
+      frames.push(
+        @core.Rect::new(
+          x=container.mirrored_x(
+            x=column.to_double() * (cell_width + self.column_spacing),
+            width=cell_width,
+            direction~,
+          ),
+          y=row_origin,
           width=cell_width,
-          direction~,
+          height=child_size.height,
         ),
-        y=row.to_double() * (cell_height + self.row_spacing),
-        width=cell_width,
-        height=cell_height,
-      ),
-    )
+      )
+    }
+    row_origin = row_origin + row_heights[row_index] + self.row_spacing
   }
   @core.ViewLayoutResult::new(size=measured, child_frames=frames)
 }
