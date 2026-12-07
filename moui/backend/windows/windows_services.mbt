@@ -79,9 +79,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Print,
       reason="PrintDlgExW with GDI text drawing is wired through print.document on the host message-pump/UI thread, with deterministic wrapping and pagination plus explicit cancel/unavailable results; matching-host L3 observing the real Windows print dialog remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::WindowState,
-      reason="Only the unavailable in-memory contract exists; P2 wires host-backed persistence.",
+      reason="The native HKCU Software\\MoUI REG_SZ path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys; missing keys return JSON null and existing empty snapshots remain distinguishable, while remove is idempotent. Matching-host Windows L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::SystemInfo,
