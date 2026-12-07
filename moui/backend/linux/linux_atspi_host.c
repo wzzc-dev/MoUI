@@ -2,6 +2,7 @@
 
 #include <gio/gio.h>
 #include <glib.h>
+#include <X11/Xlib.h>
 #include <moonbit.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -74,6 +75,9 @@ typedef struct {
   guint64 focused;
   guint64 semantic_focused;
   guint64 previous_focused;
+  gboolean active;
+  gboolean previous_active;
+  gboolean active_changed;
   gboolean structure_changed;
   gboolean full_commit;
   guint64 removed_count;
@@ -132,9 +136,8 @@ static const gchar *k_xml =
     "</interface>"
     "<interface name='org.a11y.atspi.Event.Object'>"
     "<signal name='PropertyChange'><arg type='s'/><arg type='v'/></signal>"
-    "<signal name='StateChanged'><arg type='s'/><arg type='b'/></signal>"
+    "<signal name='StateChanged'><arg type='s'/><arg type='i'/><arg type='i'/><arg type='v'/><arg type='a{sv}'/></signal>"
     "<signal name='ChildrenChanged'><arg type='s'/><arg type='(so)'/></signal>"
-    "<signal name='Focus'><arg type='b'/></signal>"
     "<signal name='TextChanged'><arg type='s'/><arg type='i'/></signal>"
     "</interface>"
     "<interface name='org.a11y.atspi.Component'>"
@@ -147,8 +150,12 @@ static const gchar *k_xml =
     "<method name='GetAlpha'><arg type='d' direction='out'/></method>"
     "</interface>"
     "<interface name='org.a11y.atspi.Action'>"
-    "<method name='GetActions'><arg type='a(ssss)' direction='out'/></method>"
+    "<property name='NActions' type='i' access='read'/>"
+    "<method name='GetActions'><arg type='a(sss)' direction='out'/></method>"
     "<method name='DoAction'><arg type='i' direction='in'/><arg type='b' direction='out'/></method>"
+    "<method name='GetDescription'><arg type='i' direction='in'/><arg type='s' direction='out'/></method>"
+    "<method name='GetName'><arg type='i' direction='in'/><arg type='s' direction='out'/></method>"
+    "<method name='GetLocalizedName'><arg type='i' direction='in'/><arg type='s' direction='out'/></method>"
     "<method name='GetKeyBinding'><arg type='i' direction='in'/><arg type='s' direction='out'/></method>"
     "</interface>"
     "<interface name='org.a11y.atspi.Value'>"
@@ -265,6 +272,25 @@ static void record_evidence(const gchar *message) {
   fflush(stderr);
 }
 
+static void emit_state_changed(const gchar *path, const gchar *state,
+                               gboolean value) {
+  if (!g_connection || !path || !state) return;
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
+  GError *error = NULL;
+  gboolean sent = g_dbus_connection_emit_signal(
+      g_connection, NULL, path, "org.a11y.atspi.Event.Object",
+      "StateChanged",
+      g_variant_new("(siiva{sv})", state, value ? 1 : 0, 0,
+                    g_variant_new_string("0"), &properties),
+      &error);
+  if (!sent) {
+    g_warning("failed to emit AT-SPI state change %s at %s: %s", state, path,
+              error ? error->message : "unknown error");
+    g_clear_error(&error);
+  }
+}
+
 MOONBIT_FFI_EXPORT void moui_linux_atspi_record_evidence(
     moonbit_bytes_t message) {
   if (!evidence_enabled()) return;
@@ -343,7 +369,10 @@ static void return_children(GDBusMethodInvocation *invocation,
 static guint64 state_mask(MouiAtspiNode *node) {
   guint64 state = 0;
   if (!node) return state;
+  MouiAtspiWindow *window = window_for(node->window_id, FALSE);
   /* Bits are the AtspiStateType enumeration values, not MoUI request flags. */
+  if (window && window->active && node->id == window->root)
+    state |= (guint64)1 << 1; /* ACTIVE */
   if (!node->disabled) {
     state |= (guint64)1 << 8;  /* ENABLED */
     state |= (guint64)1 << 24; /* SENSITIVE */
@@ -388,6 +417,26 @@ static const gchar *action_name(guint bit) {
   case 13: return "show_menu";
   default: return "";
   }
+}
+
+static guint action_count(const MouiAtspiNode *node) {
+  if (!node) return 0;
+  guint count = 0;
+  for (guint bit = 0; bit < 14; ++bit) {
+    if (node->actions & (1u << bit)) ++count;
+  }
+  return count;
+}
+
+static guint action_bit_at(const MouiAtspiNode *node, gint requested) {
+  if (!node || requested < 0) return G_MAXUINT;
+  guint advertised = 0;
+  for (guint bit = 0; bit < 14; ++bit) {
+    if (!(node->actions & (1u << bit))) continue;
+    if ((gint)advertised == requested) return bit;
+    ++advertised;
+  }
+  return G_MAXUINT;
 }
 
 /* Values from the AT-SPI relation enum. Keep this table local to the native
@@ -705,21 +754,24 @@ static void method_call(GDBusConnection *connection, const gchar *sender,
     else if (g_strcmp0(method_name, "GetAlpha") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(d)", 1.0));
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Action") == 0) {
     if (g_strcmp0(method_name, "GetActions") == 0) {
-      GVariantBuilder actions; g_variant_builder_init(&actions, G_VARIANT_TYPE("a(ssss)"));
-      for (guint i = 0; i < 14; ++i) if (node->actions & (1u << i)) g_variant_builder_add(&actions, "(ssss)", action_name(i), action_name(i), "", "");
-      g_dbus_method_invocation_return_value(invocation, g_variant_new("(a(ssss))", &actions));
+      GVariantBuilder actions; g_variant_builder_init(&actions, G_VARIANT_TYPE("a(sss)"));
+      for (guint i = 0; i < 14; ++i) if (node->actions & (1u << i)) g_variant_builder_add(&actions, "(sss)", action_name(i), action_name(i), "");
+      g_dbus_method_invocation_return_value(invocation, g_variant_new("(a(sss))", &actions));
     } else if (g_strcmp0(method_name, "DoAction") == 0) {
       gint requested = -1;
-      gint advertised = 0;
-      const gchar *kind = NULL;
       g_variant_get(parameters, "(i)", &requested);
-      for (guint bit = 0; bit < 14; ++bit) {
-        if (!(node->actions & (1u << bit))) continue;
-        if (advertised == requested) { kind = action_name(bit); break; }
-        advertised += 1;
-      }
+      guint bit = action_bit_at(node, requested);
+      const gchar *kind = bit == G_MAXUINT ? NULL : action_name(bit);
       g_dbus_method_invocation_return_value(
           invocation, g_variant_new("(b)", enqueue_action_locked(node, kind, "")));
+    } else if (g_strcmp0(method_name, "GetDescription") == 0 ||
+               g_strcmp0(method_name, "GetName") == 0 ||
+               g_strcmp0(method_name, "GetLocalizedName") == 0) {
+      gint requested = -1;
+      g_variant_get(parameters, "(i)", &requested);
+      guint bit = action_bit_at(node, requested);
+      g_dbus_method_invocation_return_value(
+          invocation, g_variant_new("(s)", bit == G_MAXUINT ? "" : action_name(bit)));
     } else if (g_strcmp0(method_name, "GetKeyBinding") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(s)", ""));
   } else if (g_strcmp0(interface_name, "org.a11y.atspi.Value") == 0) {
     if (g_strcmp0(method_name, "GetCurrentValue") == 0) g_dbus_method_invocation_return_value(invocation, g_variant_new("(d)", node->current));
@@ -827,6 +879,9 @@ static GVariant *node_get_property(GDBusConnection *connection,
           node->semantic_id && *node->semantic_id ? node->semantic_id : object_path);
     else if (g_strcmp0(property_name, "HelpText") == 0)
       result = g_variant_new_string("");
+  } else if (g_strcmp0(interface_name, "org.a11y.atspi.Action") == 0) {
+    if (g_strcmp0(property_name, "NActions") == 0)
+      result = g_variant_new_int32((gint)action_count(node));
   }
   g_mutex_unlock(&g_lock);
   if (!result)
@@ -1125,6 +1180,58 @@ MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_attach(void) {
   return ensure_bus() ? 1 : 0;
 }
 
+MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_set_active(uint64_t window_id,
+                                                       int32_t active) {
+  if (!g_ready) return 0;
+  g_mutex_lock(&g_lock);
+  MouiAtspiWindow *window = window_for(window_id, TRUE);
+  int32_t changed = 0;
+  if (window) {
+    gboolean next = active != 0;
+    if (window->active != next) {
+      window->previous_active = window->active;
+      window->active = next;
+      window->active_changed = TRUE;
+      changed = 1;
+    }
+  }
+  g_mutex_unlock(&g_lock);
+  return changed;
+}
+
+MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(
+    uint64_t raw_display, uint64_t raw_window) {
+  if (!raw_display || !raw_window) return 0;
+  Display *display = (Display *)(uintptr_t)raw_display;
+  Window target = (Window)raw_window;
+  Window focused = None;
+  int revert_to = RevertToNone;
+  XGetInputFocus(display, &focused, &revert_to);
+  if (focused == None || focused == PointerRoot) return 0;
+  Window root = DefaultRootWindow(display);
+  /* Accept the target window itself, focus on a child, or focus on the
+     window-manager frame that owns this client window. Mutter can focus the
+     frame or the client window depending on the activation path. */
+  Window current = focused;
+  for (int depth = 0; depth < 32 && current != root; ++depth) {
+    if (current == target) return 1;
+    Window root_return = None;
+    Window parent = None;
+    Window *children = NULL;
+    unsigned int child_count = 0;
+    if (!XQueryTree(display, current, &root_return, &parent, &children,
+                    &child_count)) {
+      if (children) XFree(children);
+      return 0;
+    }
+    if (children) XFree(children);
+    if (parent == None) return 0;
+    if (parent == target) return 1;
+    current = parent;
+  }
+  return 0;
+}
+
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(
     uint64_t window_id, int32_t full, uint64_t generation, uint64_t root,
     uint64_t focused, uint64_t semantic_focused) {
@@ -1300,19 +1407,29 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t window_id) {
       }
       g_free(root_path);
     }
+    if (window->active_changed && window->root) {
+      gchar *root_path = path_for(window_id, window->root);
+      emit_state_changed(root_path, "active", window->active);
+      if (evidence_enabled()) {
+        gchar line[256];
+        g_snprintf(line, sizeof(line),
+                   "state-change name=active previous=%d current=%d root=%llu",
+                   window->previous_active ? 1 : 0, window->active ? 1 : 0,
+                   (unsigned long long)window->root);
+        record_evidence(line);
+      }
+      g_free(root_path);
+      window->active_changed = FALSE;
+    }
     if (window->focused != window->previous_focused) {
       if (window->previous_focused) {
         gchar *old_path = path_for(window_id, window->previous_focused);
-        g_dbus_connection_emit_signal(g_connection, NULL, old_path,
-                                      "org.a11y.atspi.Event.Object", "Focus",
-                                      g_variant_new("(b)", FALSE), NULL);
+        emit_state_changed(old_path, "focused", FALSE);
         g_free(old_path);
       }
       if (window->focused) {
         gchar *new_path = path_for(window_id, window->focused);
-        g_dbus_connection_emit_signal(g_connection, NULL, new_path,
-                                      "org.a11y.atspi.Event.Object", "Focus",
-                                      g_variant_new("(b)", TRUE), NULL);
+        emit_state_changed(new_path, "focused", TRUE);
         g_free(new_path);
       }
       gchar line[256];
@@ -1417,6 +1534,8 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_dispose(uint64_t window_id) {
 #pragma clang diagnostic ignored "-Wc23-extensions"
 #endif
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_attach(void) { return 0; }
+MOONBIT_FFI_EXPORT void moui_linux_atspi_set_active(uint64_t,int32_t) {}
+MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(uint64_t,int32_t,uint64_t,uint64_t,uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_upsert(uint64_t,uint64_t,uint64_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,uint32_t,int32_t,int32_t,double,double,double,double,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint32_t,int32_t,int32_t,double,double,double,double,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_remove(uint64_t,uint64_t) {}

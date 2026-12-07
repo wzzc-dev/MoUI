@@ -552,7 +552,7 @@ class ShowcaseProbe:
                     "org.a11y.atspi.Action",
                     "GetActions",
                     None,
-                    "(a(ssss))",
+                    "(a(sss))",
                     1500,
                 )[0]
                 node["actions"] = [
@@ -1408,7 +1408,11 @@ class ShowcaseProbe:
             if signal["name"] == "TextChanged"
         ]
         focus_signals = [
-            signal for signal in self.client.signals if signal["name"] == "Focus"
+            signal
+            for signal in self.client.signals
+            if signal["name"] == "StateChanged"
+            and signal["arguments"]
+            and signal["arguments"][0] == "focused"
         ]
         result["signalSummary"] = {
             "textChanged": len(text_changed),

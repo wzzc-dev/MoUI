@@ -55,9 +55,15 @@ run:
 node scripts/record-linux-orca-evidence.mjs --begin-session \
   --session artifacts/accessibility/linux/orca-full/session.json \
   --authorized-by "<owner name>" \
+  --session-mode owner-authorized-assisted \
   --l2-manifest artifacts/accessibility/linux/manifest.json \
   --l2-probe artifacts/accessibility/linux/probe.json
 ```
+
+Owner-authorized assisted mode permits ordinary keyboard chords and an operator
+driving the live session; it does not permit automating Orca controls. The
+record must therefore keep `automationUsed=true`, `keyboardShortcutsSent=true`,
+and `screenReaderControlAutomationUsed=false`.
 
 With Orca speaking in the live session, navigate the Probe with ordinary Orca
 keyboard commands. For every one of the 11 navigable Probe controls, record:
@@ -104,6 +110,26 @@ observed. Provide a hash-checked audio recording for
 speech-dispatcher/Orca speech log for the log methods. `a11y.separator` is
 structural evidence copied from the L2 probe tree; it is not a navigation
 event.
+
+For a VM-backed matching host, launch the producer from a terminal inside the
+GNOME user session, not from SSH. A VNC display exported from QEMU is an
+acceptable operator display when GNOME Shell is running, but record
+`physicalDisplay=false` and keep `ssh=false`, `interactive=true`, and
+`headless=false`. A headless Weston/Xvfb session never satisfies this lane.
+
+Orca may buffer its debug speech output until another keyboard event arrives.
+A capture helper may send a standalone neutral `Shift` every few seconds to
+flush the log without moving focus; this is not a navigation command and must
+not be recorded as one. Match live status text such as `Actions: \d+` rather
+than reusing the L2 post-action count. Every recorded command, focus path,
+timestamp, and spoken string must come from the observed session; never
+synthesize or infer any of them.
+
+When the Showcase binary is built on the host and copied into the guest with
+`--skip-build`, the L2 manifest records `build.log=skipped`. Keep the real build
+log beside the artifacts and record its commit, exact build command, binary
+sha256, and log sha256 in the evidence summary before claiming provenance; do
+not present the skipped placeholder as build evidence.
 
 Then finalize and validate:
 
