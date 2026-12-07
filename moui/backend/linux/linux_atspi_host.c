@@ -2,6 +2,7 @@
 
 #include <gio/gio.h>
 #include <glib.h>
+#include <X11/Xlib.h>
 #include <moonbit.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1179,20 +1180,56 @@ MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_attach(void) {
   return ensure_bus() ? 1 : 0;
 }
 
-MOONBIT_FFI_EXPORT void moui_linux_atspi_set_active(uint64_t window_id,
-                                                    int32_t active) {
-  if (!g_ready) return;
+MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_set_active(uint64_t window_id,
+                                                       int32_t active) {
+  if (!g_ready) return 0;
   g_mutex_lock(&g_lock);
   MouiAtspiWindow *window = window_for(window_id, TRUE);
+  int32_t changed = 0;
   if (window) {
     gboolean next = active != 0;
     if (window->active != next) {
       window->previous_active = window->active;
       window->active = next;
       window->active_changed = TRUE;
+      changed = 1;
     }
   }
   g_mutex_unlock(&g_lock);
+  return changed;
+}
+
+MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(
+    uint64_t raw_display, uint64_t raw_window) {
+  if (!raw_display || !raw_window) return 0;
+  Display *display = (Display *)(uintptr_t)raw_display;
+  Window target = (Window)raw_window;
+  Window focused = None;
+  int revert_to = RevertToNone;
+  XGetInputFocus(display, &focused, &revert_to);
+  if (focused == None || focused == PointerRoot) return 0;
+  Window root = DefaultRootWindow(display);
+  /* Accept the target window itself, focus on a child, or focus on the
+     window-manager frame that owns this client window. Mutter can focus the
+     frame or the client window depending on the activation path. */
+  Window current = focused;
+  for (int depth = 0; depth < 32 && current != root; ++depth) {
+    if (current == target) return 1;
+    Window root_return = None;
+    Window parent = None;
+    Window *children = NULL;
+    unsigned int child_count = 0;
+    if (!XQueryTree(display, current, &root_return, &parent, &children,
+                    &child_count)) {
+      if (children) XFree(children);
+      return 0;
+    }
+    if (children) XFree(children);
+    if (parent == None) return 0;
+    if (parent == target) return 1;
+    current = parent;
+  }
+  return 0;
 }
 
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(

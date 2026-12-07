@@ -46,7 +46,13 @@ extern "C" fn linux_atspi_attach_native() -> Int32 = "moui_linux_atspi_attach"
 extern "C" fn linux_atspi_set_active_native(
   window_id : UInt64,
   active : Int32,
-) -> Unit = "moui_linux_atspi_set_active"
+) -> Int32 = "moui_linux_atspi_set_active"
+
+///|
+extern "C" fn linux_x11_window_active_native(
+  display : UInt64,
+  window : UInt64,
+) -> Int32 = "moui_linux_x11_window_active"
 
 ///|
 extern "C" fn linux_atspi_begin_native(
@@ -552,10 +558,19 @@ fn LinuxNativeHostBackend::sync_atspi_window(
     return
   }
   let active = match self.core.platform_slots.lookup_host(window_id) {
-    Some(slot) => slot.window.has_focus()
+    Some(slot) =>
+      linux_atspi_window_active(
+        linux_atspi_is_x11(slot.window.windowing_backend()),
+        linux_atspi_native_focus(
+          slot.window.windowing_backend(),
+          slot.window.native_display_handle(),
+          slot.window.native_window_handle(),
+        ),
+        slot.window.has_focus(),
+      )
     None => false
   }
-  linux_atspi_set_active_native(
+  let active_changed = linux_atspi_set_active_native(
     window_id.value.to_uint64(),
     if active {
       1
@@ -563,6 +578,11 @@ fn LinuxNativeHostBackend::sync_atspi_window(
       0
     },
   )
+  if active_changed != 0 {
+    // Focus can change without a semantics commit. Flush the active-state
+    // signal so AT-SPI clients such as Orca observe the transition.
+    linux_atspi_end_native(window_id.value.to_uint64())
+  }
   self.dispatch_atspi_actions(window_id, runtime_slot.driver)
   let read = match binding.cursor {
     Some(generation) => runtime_slot.driver.read_semantics(since=generation)
@@ -648,6 +668,40 @@ fn LinuxNativeHostBackend::sync_atspi_window(
     }
     Ok(Unchanged(generation)) => binding.cursor = Some(generation)
     Err(_) => ()
+  }
+}
+
+///|
+fn linux_atspi_native_focus(
+  backend : @window_linux.WindowingBackend,
+  display : UInt64,
+  window : UInt64,
+) -> Int32 {
+  match backend {
+    @window_linux.WindowingBackend::X11 =>
+      linux_x11_window_active_native(display, window)
+    @window_linux.WindowingBackend::Wayland => 0
+  }
+}
+
+///|
+fn linux_atspi_is_x11(backend : @window_linux.WindowingBackend) -> Bool {
+  match backend {
+    @window_linux.WindowingBackend::X11 => true
+    @window_linux.WindowingBackend::Wayland => false
+  }
+}
+
+///|
+fn linux_atspi_window_active(
+  is_x11 : Bool,
+  native_focus : Int32,
+  cached_focus : Bool,
+) -> Bool {
+  if is_x11 {
+    native_focus != 0
+  } else {
+    cached_focus
   }
 }
 
