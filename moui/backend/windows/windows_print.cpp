@@ -281,7 +281,7 @@ int32_t moui_windows_print_text(moonbit_bytes_t title_bytes,
   dialog.hwndOwner = window;
   dialog.Flags = PD_RETURNDC | PD_NOPAGENUMS | PD_NOSELECTION |
                  PD_USEDEVMODECOPIESANDCOLLATE;
-  dialog.NumCopies = 1;
+  dialog.nCopies = 1;
   dialog.nPageRanges = 0;
   dialog.nMaxPageRanges = 1;
   dialog.nMinPage = 1;
