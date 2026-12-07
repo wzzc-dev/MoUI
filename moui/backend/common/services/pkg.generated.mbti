@@ -33,6 +33,12 @@ pub fn decode_tray_item_payload(String) -> Result[@wzzc-dev/moui/services.TrayIt
 
 pub fn decode_tray_remove_payload(String) -> Result[String, String]
 
+pub fn decode_window_state_read_payload(String) -> Result[String, String]
+
+pub fn decode_window_state_remove_payload(String) -> Result[String, String]
+
+pub fn decode_window_state_write_payload(String) -> Result[(String, String), String]
+
 pub fn desktop_process_launch_args(Array[String]) -> Array[String]
 
 pub let desktop_route_initial_source : String
@@ -41,9 +47,15 @@ pub let desktop_route_open_file_source : String
 
 pub let desktop_route_open_url_source : String
 
+pub fn dispatch_window_state_operation(String, String, String, (String) -> Result[String?, String], (String, String) -> Result[Unit, String], (String) -> Result[Unit, String]) -> @backend.PlatformChannelResponse
+
 pub fn encode_desktop_initial_targets(Array[String]) -> Bytes
 
 pub fn encode_tray_actions_blob(Array[@wzzc-dev/moui/services.TrayAction]) -> Bytes
+
+pub fn window_state_identity_stable_id(@wzzc-dev/moui/services.AppIdentity?, @wzzc-dev/moui/services.DesktopHostPlatform) -> String
+
+pub fn window_state_storage_key(String, String) -> Result[String, String]
 
 // Errors
 

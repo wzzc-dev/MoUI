@@ -106,6 +106,41 @@ fn platform_unit_result(
 }
 
 ///|
+fn platform_window_state_read_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[String?] {
+  let value = match response {
+    Ok(value) => value
+    Unavailable(message) =>
+      return Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      return Failure(
+        @app_services.ServiceError::new(code="platform-error", message~),
+      )
+  }
+  let parsed = @json.parse(value) catch {
+    _ =>
+      return Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message="window state service returned invalid JSON",
+        ),
+      )
+  }
+  match parsed {
+    Null => Success(None)
+    String(snapshot) => Success(Some(snapshot))
+    _ =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message="window state service must return null or a JSON string",
+        ),
+      )
+  }
+}
+
+///|
 fn platform_permission_result(
   response : @backend_host.PlatformChannelResponse,
 ) -> @app_services.ServiceTaskResult[@app_services.PermissionStatus] {
@@ -317,20 +352,7 @@ fn HostServicesAdapter::app_platform_services(
         self.platform_task(
           operation="window-state.read",
           payload=@json.to_json(window_id).stringify(),
-          decode=response => {
-            match response {
-              Ok(snapshot) => Success(Some(snapshot))
-              Unavailable(message) =>
-                Failure(@app_services.ServiceError::unavailable(message))
-              Error(message) =>
-                Failure(
-                  @app_services.ServiceError::new(
-                    code="platform-error",
-                    message~,
-                  ),
-                )
-            }
-          },
+          decode=platform_window_state_read_result,
         )
       },
       write=(window_id, snapshot) => {

@@ -246,9 +246,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Print,
       reason="The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available, and matching-host portal L3 remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::WindowState,
-      reason="Only the unavailable in-memory contract exists.",
+      reason="The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host Linux L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::SystemInfo,

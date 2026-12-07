@@ -186,23 +186,23 @@
     {
       "platform": "macos",
       "capability": "window_state",
-      "status": "planned",
+      "status": "available",
       "phase": "P2",
-      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+      "note": "NSUserDefaults-backed window-state.read/write/remove is wired through the existing PlatformServices::window_state() path with shared fail-closed decoders and AppIdentity-namespaced keys. Missing keys return JSON null while existing empty snapshots remain distinguishable. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit 0e0115341: a real moui run macos dev .app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, a fresh process read the same snapshot, a missing key read as absent, remove succeeded twice idempotently, and read-after-remove was absent; defaults read confirmed the exact key value and its removal. Evidence: artifacts/platform-evidence/macos/p2e-l3/l3-evidence.txt."
     },
     {
       "platform": "windows",
       "capability": "window_state",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P2",
-      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+      "note": "The native HKCU Software\\MoUI REG_SZ path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys; missing keys return JSON null and existing empty snapshots remain distinguishable, while remove is idempotent. Matching-host Windows L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only."
     },
     {
       "platform": "linux",
       "capability": "window_state",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P2",
-      "note": "Only the unavailable in-memory contract exists; P2 wires host-backed persistence."
+      "note": "The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host Linux L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only."
     },
     {
       "platform": "macos",

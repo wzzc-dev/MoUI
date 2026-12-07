@@ -18,6 +18,50 @@ extern "C" fn linux_notification_cancel(identifier : Bytes) -> Int32 = "moui_lin
 extern "C" fn linux_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_linux_print_text"
 
 ///|
+fn linux_window_state_read(key : String) -> Result[String?, String] {
+  let key_bytes = @utf8.encode(key[:], bom=false)
+  if linux_settings_has_value(key_bytes) == 0 {
+    Ok(None)
+  } else {
+    Ok(
+      Some(
+        @utf8.decode_lossy(
+          linux_settings_read_bytes(key_bytes)[:],
+          ignore_bom=false,
+        ),
+      ),
+    )
+  }
+}
+
+///|
+fn linux_window_state_write(
+  key : String,
+  value : String,
+) -> Result[Unit, String] {
+  if linux_settings_write_bytes(
+      @utf8.encode(key[:], bom=false),
+      @utf8.encode(value[:], bom=false),
+    ) !=
+    0 {
+    Ok(())
+  } else {
+    Err(
+      "window-state.write could not atomically persist the snapshot to XDG config",
+    )
+  }
+}
+
+///|
+fn linux_window_state_remove(key : String) -> Result[Unit, String] {
+  if linux_settings_remove_bytes(@utf8.encode(key[:], bom=false)) != 0 {
+    Ok(())
+  } else {
+    Err("window-state.remove could not remove the snapshot from XDG config")
+  }
+}
+
+///|
 fn linux_notification_variant_quote(value : String) -> String {
   "'" + value.replace(old="\\", new="\\\\").replace(old="'", new="\\'") + "'"
 }
@@ -128,6 +172,20 @@ pub fn dispatch_linux_platform_channel(
           )
         _ => Error("Linux notification cancel failed")
       }
+    }
+    "window-state.read" | "window-state.write" | "window-state.remove" => {
+      let stable_id = @window_services.window_state_identity_stable_id(
+        identity,
+        @services.DesktopHostPlatform::Linux,
+      )
+      @window_services.dispatch_window_state_operation(
+        request.operation,
+        request.payload,
+        stable_id,
+        key => linux_window_state_read(key),
+        (key, value) => linux_window_state_write(key, value),
+        key => linux_window_state_remove(key),
+      )
     }
     "share.open" => {
       match @window_services.decode_share_request_payload(request.payload) {
