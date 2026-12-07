@@ -292,10 +292,23 @@ assert.deepEqual(validateWindowsNarratorEvidence(passed, probe), []);
 
 const partial = partialManifest();
 assert.deepEqual(validateWindowsNarratorEvidence(partial, probe), []);
+assert.deepEqual(
+  validateWindowsNarratorEvidence(partial, probe, { requireObserved: true }),
+  [],
+  "partial evidence with one blocked identifier is valid observed coverage",
+);
 assert.ok(
   validateWindowsNarratorEvidence(partial, probe, { requirePassed: true })
     .some(failure => failure.includes("evidence.result")),
   "partial evidence must fail --require-passed",
+);
+
+const globallyBlocked = partialManifest();
+globallyBlocked.result = "blocked";
+assert.ok(
+  validateWindowsNarratorEvidence(globallyBlocked, probe, { requireObserved: true })
+    .some(failure => failure.includes("must be observed")),
+  "globally blocked evidence must fail --require-observed",
 );
 
 const falselyBlocked = partialManifest();

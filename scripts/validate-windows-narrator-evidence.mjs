@@ -626,7 +626,7 @@ const validateArtifactCrossChecks = (manifest, probe, failures, repoRoot) => {
 export const validateWindowsNarratorEvidence = (
   manifest,
   probe,
-  { repoRoot = null, requirePassed = false } = {},
+  { repoRoot = null, requirePassed = false, requireObserved = false } = {},
 ) => {
   const failures = [];
   if (!isObject(manifest)) return ["evidence: must be a JSON object"];
@@ -691,6 +691,9 @@ export const validateWindowsNarratorEvidence = (
     if (requirePassed) {
       push(failures, "evidence.result", "must be passed when Narrator evidence is required");
     }
+    if (requireObserved) {
+      push(failures, "evidence.result", "must be observed (passed or partial) for Narrator coverage");
+    }
     return failures;
   }
 
@@ -743,6 +746,14 @@ export const validateWindowsNarratorEvidence = (
     : [];
   const spokenOutput = Array.isArray(manifest.spokenOutput) ? manifest.spokenOutput : [];
   const blocked = Array.isArray(manifest.blockedIdentifiers) ? manifest.blockedIdentifiers : [];
+  if (requireObserved && manifest.result !== "blocked" &&
+      navigation.length < navigable.length - 1) {
+    push(
+      failures,
+      "evidence.navigation",
+      `must observe at least ${navigable.length - 1} navigable controls for Narrator coverage`,
+    );
+  }
   if (!Array.isArray(manifest.navigation)) push(failures, "evidence.navigation", "must be an array");
   if (!Array.isArray(manifest.spokenOutputObservations)) {
     push(failures, "evidence.spokenOutputObservations", "must be an array");
@@ -807,6 +818,9 @@ export const validateWindowsNarratorEvidence = (
   if (manifest.result === "failed" && requirePassed) {
     push(failures, "evidence.result", "must be passed when Narrator evidence is required");
   }
+  if (manifest.result === "failed" && requireObserved) {
+    push(failures, "evidence.result", "must be observed (passed or partial) for Narrator coverage");
+  }
   if (manifest.result === "partial" && requirePassed) {
     push(failures, "evidence.result", "must be passed when Narrator evidence is required");
   }
@@ -838,7 +852,7 @@ export const validateWindowsNarratorEvidence = (
 const usage = () => {
   console.error(
     "Usage: node scripts/validate-windows-narrator-evidence.mjs " +
-    "--manifest PATH [--probe PATH] [--require-passed] [--check-artifacts]",
+    "--manifest PATH [--probe PATH] [--require-passed] [--require-observed] [--check-artifacts]",
   );
 };
 
@@ -846,6 +860,7 @@ const main = () => {
   let manifestPath = "";
   let probePath = "checks/accessibility-probe.json";
   let requirePassed = false;
+  let requireObserved = false;
   let checkArtifacts = false;
   const args = process.argv.slice(2);
   for (let index = 0; index < args.length; index += 1) {
@@ -858,6 +873,8 @@ const main = () => {
       index += 1;
     } else if (arg === "--require-passed") {
       requirePassed = true;
+    } else if (arg === "--require-observed") {
+      requireObserved = true;
     } else if (arg === "--check-artifacts") {
       checkArtifacts = true;
     } else if (arg === "--help" || arg === "-h") {
@@ -877,6 +894,7 @@ const main = () => {
   const failures = validateWindowsNarratorEvidence(manifest, probe, {
     repoRoot: checkArtifacts ? repoRoot : null,
     requirePassed,
+    requireObserved,
   });
   if (failures.length > 0) {
     console.error("Windows Narrator L3 evidence validation failed:");
