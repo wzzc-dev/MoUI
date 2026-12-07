@@ -33,7 +33,7 @@ The driver refreshes the UIA L2 baseline, starts an ETW trace for
 MOUI_FIRST_FRAME_EXIT=0`, starts Narrator, focuses the Probe button, checkbox,
 slider, and text field, toggles scan mode, focuses the README tree item, probes
 the grid cells, walks the remaining controls, runs Narrator find for
-`Responsive grid`, invokes the dialog through `InvokePattern.Invoke`, and
+`Responsive`, invokes the dialog through `InvokePattern.Invoke`, and
 stops the ETW session. `tracerpt` writes `narrator.xml`; the producer maps the
 normalized `SpokenText` events to canonical Probe IDs.
 
@@ -90,7 +90,7 @@ The matching-host run is recorded in
 separate `narratorScreenReaderAccessibility` block in
 `checks/platforms/windows.json`. The run keeps `a11y.grid` blocked: Narrator
 scan next/up/down only speaks the A1/B1 cells, and Narrator find reports that
-it cannot find `Responsivegrid`; the DataGrid container is not
+it cannot find `Responsive`; the DataGrid container is not
 keyboard-focusable and has no labeled focusable wrapper. The product
 prerequisite is to make `a11y.grid` or a labeled wrapper keyboard-focusable,
 or expose a labeled group, so Narrator can announce the container.

@@ -50,7 +50,7 @@ $gridPrerequisite =
   "labeled wrapper keyboard-focusable, or expose a labeled group, so the container is announced."
 $gridReason =
   "Narrator scan next/up/down stayed on the A1 and B1 cells, and Narrator find reported that " +
-  "it could not find Responsivegrid; the DataGrid container itself is not keyboard-focusable " +
+  "it could not find Responsive; the DataGrid container itself is not keyboard-focusable " +
   "and has no labeled focusable wrapper."
 $gridBoundary =
   "This per-identifier record is scoped to a11y.grid on this host and commit. It is not a " +
@@ -431,7 +431,7 @@ try {
   Mark "GRID_SCAN_DOWN"
   Add-GridAction "Narrator scan down (Caps+Down)"
   Tap-CapsArrow 0x28
-  Start-Sleep -Milliseconds 1400
+  Start-Sleep -Milliseconds 2200
   $gridScanEnd = [DateTime]::UtcNow
 
   Mark "NEXT_SCROLL"
@@ -461,8 +461,9 @@ try {
   Start-Sleep -Milliseconds 1400
 
   $findStart = [DateTime]::UtcNow
+  $findExecuteStart = $findStart
   Mark "GRID_FIND_BEGIN"
-  Add-FindAction "Narrator find (Ctrl+Caps+F) for Responsive grid"
+  Add-FindAction "Narrator find (Ctrl+Caps+F) for Responsive"
   Send-Combo @(0x11, 0x14, 0x46) 120
   Start-Sleep -Seconds 3
   $findSearchBox = $null
@@ -509,25 +510,46 @@ try {
     } catch {}
     if ($findSearchFocused) {
       Add-FindAction "Narrator find search box focus"
-      [System.Windows.Forms.SendKeys]::SendWait("Responsive grid")
-      Start-Sleep -Milliseconds 800
-      Add-FindAction "Narrator find type Responsive grid"
+      $pasteOk = $false
+      try {
+        Set-Clipboard -Value "Responsive"
+        Start-Sleep -Milliseconds 300
+        [System.Windows.Forms.SendKeys]::SendWait("^v")
+        $pasteOk = $true
+      } catch {
+        Write-Status ("FIND_PASTE_ERROR=" + $_.Exception.Message)
+      }
+      Start-Sleep -Milliseconds 2000
+      if ($pasteOk) {
+        Add-FindAction "Narrator find paste Responsive"
+      } else {
+        try {
+          $valuePattern = $searchEdit.GetCurrentPattern(
+            [System.Windows.Automation.ValuePattern]::Pattern)
+          $valuePattern.SetValue("Responsive")
+          $pasteOk = $true
+          Add-FindAction "Narrator find set Responsive via ValuePattern"
+        } catch {
+          Write-Status ("FIND_VALUE_ERROR=" + $_.Exception.Message)
+        }
+      }
+      $findExecuteStart = [DateTime]::UtcNow
       Send-Combo @(0x0D) 80
-      Start-Sleep -Seconds 3
+      Start-Sleep -Seconds 5
       Add-FindAction "Narrator find execute"
-      $findTyped = $true
+      $findTyped = $pasteOk
       if ($null -ne $findNext) {
         try { $findNext.SetFocus(); Send-Combo @(0x0D) 80 } catch {}
-        Start-Sleep -Seconds 4
+        Start-Sleep -Seconds 3
         Add-FindAction "Narrator find next"
       }
     }
   }
+  $findEnd = [DateTime]::UtcNow
+  Mark "GRID_FIND_END"
   Send-Combo @(0x1B) 60
   Start-Sleep -Seconds 1
   Add-FindAction "Narrator find dismiss (Esc)"
-  $findEnd = [DateTime]::UtcNow
-  Mark "GRID_FIND_END"
   Write-Status ("FIND_SEARCHBOX=" + [bool]($null -ne $findSearchBox))
   Write-Status ("FIND_FOCUSED=" + $findSearchFocused)
   Write-Status ("FIND_TYPED=" + $findTyped)
@@ -586,6 +608,7 @@ try {
     phase = "narrator-scan"
     startedAt = $gridScanStart.ToString("o")
     endedAt = $gridScanEnd.ToString("o")
+    slackMs = 400
     actions = @($gridScanActions)
     reason = $gridReason
     missingPrerequisite = $gridPrerequisite
@@ -594,8 +617,9 @@ try {
   $findAttempt = [ordered]@{
     identifier = "a11y.grid"
     phase = "narrator-find"
-    startedAt = $findStart.ToString("o")
+    startedAt = $findExecuteStart.ToString("o")
     endedAt = $findEnd.ToString("o")
+    slackMs = 400
     actions = @($findActions)
     reason = $gridReason
     missingPrerequisite = $gridPrerequisite

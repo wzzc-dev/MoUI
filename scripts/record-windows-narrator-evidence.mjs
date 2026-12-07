@@ -229,10 +229,14 @@ const l2Nodes = l2 => {
     }));
 };
 
-const speechEventsInWindow = (events, attempt, localUtcOffsetMinutes, slackMs = 2500) => {
+const speechEventsInWindow = (events, attempt, localUtcOffsetMinutes) => {
   const start = Date.parse(attempt.startedAt);
   const end = Date.parse(attempt.endedAt);
   if (Number.isNaN(start) || Number.isNaN(end) || end < start) return [];
+  const configuredSlack = Number(attempt.slackMs);
+  const slackMs = Number.isFinite(configuredSlack) && configuredSlack >= 0
+    ? configuredSlack
+    : 2500;
   return events
     .map(event => ({
       ...event,
