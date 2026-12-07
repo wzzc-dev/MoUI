@@ -510,36 +510,47 @@ try {
     } catch {}
     if ($findSearchFocused) {
       Add-FindAction "Narrator find search box focus"
-      $pasteOk = $false
       try {
-        Set-Clipboard -Value "Responsive"
-        Start-Sleep -Milliseconds 300
-        [System.Windows.Forms.SendKeys]::SendWait("^v")
-        $pasteOk = $true
+        $valuePattern = $searchEdit.GetCurrentPattern(
+          [System.Windows.Automation.ValuePattern]::Pattern)
+        $valuePattern.SetValue("Responsive")
+        Start-Sleep -Milliseconds 500
+        $findTyped = $valuePattern.Current.Value -match "Responsive"
+        Add-FindAction "Narrator find set Responsive via UIA ValuePattern"
       } catch {
-        Write-Status ("FIND_PASTE_ERROR=" + $_.Exception.Message)
+        Write-Status ("FIND_VALUE_ERROR=" + $_.Exception.Message)
       }
-      Start-Sleep -Milliseconds 2000
-      if ($pasteOk) {
-        Add-FindAction "Narrator find paste Responsive"
-      } else {
+      if (-not $findTyped) {
         try {
-          $valuePattern = $searchEdit.GetCurrentPattern(
-            [System.Windows.Automation.ValuePattern]::Pattern)
-          $valuePattern.SetValue("Responsive")
-          $pasteOk = $true
-          Add-FindAction "Narrator find set Responsive via ValuePattern"
+          $searchEdit.SetFocus()
+          [System.Windows.Forms.SendKeys]::SendWait("Responsive")
+          Start-Sleep -Milliseconds 800
+          $findTyped = $true
+          Add-FindAction "Narrator find type Responsive"
         } catch {
-          Write-Status ("FIND_VALUE_ERROR=" + $_.Exception.Message)
+          Write-Status ("FIND_TYPE_ERROR=" + $_.Exception.Message)
         }
       }
       $findExecuteStart = [DateTime]::UtcNow
-      Send-Combo @(0x0D) 80
-      Start-Sleep -Seconds 5
-      Add-FindAction "Narrator find execute"
-      $findTyped = $pasteOk
+      $findInvoked = $false
       if ($null -ne $findNext) {
-        try { $findNext.SetFocus(); Send-Combo @(0x0D) 80 } catch {}
+        try {
+          $invokePattern = $findNext.GetCurrentPattern(
+            [System.Windows.Automation.InvokePattern]::Pattern)
+          $invokePattern.Invoke()
+          $findInvoked = $true
+          Add-FindAction "Narrator find invoke Find Next"
+        } catch {
+          Write-Status ("FIND_INVOKE_ERROR=" + $_.Exception.Message)
+        }
+      }
+      if (-not $findInvoked) {
+        Send-Combo @(0x0D) 80
+        Add-FindAction "Narrator find execute (Enter)"
+      }
+      Start-Sleep -Seconds 5
+      if ($null -ne $findNext) {
+        try { $invokePattern.Invoke() } catch {}
         Start-Sleep -Seconds 3
         Add-FindAction "Narrator find next"
       }
