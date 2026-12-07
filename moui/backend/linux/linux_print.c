@@ -369,7 +369,7 @@ int32_t moui_linux_print_text(moonbit_bytes_t title_bytes,
     if (error != NULL) {
       g_error_free(error);
     }
-    g_unix_fd_list_unref(fd_list);
+    g_object_unref(fd_list);
     g_free(title);
     return MOUI_LINUX_PRINT_UNAVAILABLE;
   }
@@ -386,7 +386,7 @@ int32_t moui_linux_print_text(moonbit_bytes_t title_bytes,
                              &options),
       G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, 5000, fd_list, NULL, NULL,
       &error);
-  g_unix_fd_list_unref(fd_list);
+  g_object_unref(fd_list);
   g_free(title);
   if (reply == NULL) {
     int32_t result =
