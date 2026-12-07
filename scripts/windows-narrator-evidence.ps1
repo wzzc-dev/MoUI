@@ -50,7 +50,7 @@ $gridPrerequisite =
   "labeled wrapper keyboard-focusable, or expose a labeled group, so the container is announced."
 $gridReason =
   "Narrator scan next/up/down stayed on the A1 and B1 cells, and Narrator find reported that " +
-  "it could not find Responsive; the DataGrid container itself is not keyboard-focusable " +
+  "it could not find Responsivegrid; the DataGrid container itself is not keyboard-focusable " +
   "and has no labeled focusable wrapper."
 $gridBoundary =
   "This per-identifier record is scoped to a11y.grid on this host and commit. It is not a " +
@@ -463,7 +463,7 @@ try {
   $findStart = [DateTime]::UtcNow
   $findExecuteStart = $findStart
   Mark "GRID_FIND_BEGIN"
-  Add-FindAction "Narrator find (Ctrl+Caps+F) for Responsive"
+  Add-FindAction "Narrator find (Ctrl+Caps+F) for Responsive grid"
   Send-Combo @(0x11, 0x14, 0x46) 120
   Start-Sleep -Seconds 3
   $findSearchBox = $null
@@ -513,20 +513,20 @@ try {
       try {
         $valuePattern = $searchEdit.GetCurrentPattern(
           [System.Windows.Automation.ValuePattern]::Pattern)
-        $valuePattern.SetValue("Responsive")
+        $valuePattern.SetValue("Responsive grid")
         Start-Sleep -Milliseconds 500
         $findTyped = $valuePattern.Current.Value -match "Responsive"
-        Add-FindAction "Narrator find set Responsive via UIA ValuePattern"
+        Add-FindAction "Narrator find set Responsive grid via UIA ValuePattern"
       } catch {
         Write-Status ("FIND_VALUE_ERROR=" + $_.Exception.Message)
       }
       if (-not $findTyped) {
         try {
           $searchEdit.SetFocus()
-          [System.Windows.Forms.SendKeys]::SendWait("Responsive")
+          [System.Windows.Forms.SendKeys]::SendWait("Responsive grid")
           Start-Sleep -Milliseconds 800
           $findTyped = $true
-          Add-FindAction "Narrator find type Responsive"
+          Add-FindAction "Narrator find type Responsive grid"
         } catch {
           Write-Status ("FIND_TYPE_ERROR=" + $_.Exception.Message)
         }
