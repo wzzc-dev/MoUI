@@ -97,6 +97,7 @@ if "$VERIFY"; then
     test -f "$OUT_DIR/playground/assets/manifest.json"
     test -f "$OUT_DIR/playground/lessons/catalog.json"
     run node scripts/test-playground-assets.mjs --root "$OUT_DIR/playground"
+    run node scripts/test-playground-compile.mjs --root "$OUT_DIR/playground"
   fi
 fi
 

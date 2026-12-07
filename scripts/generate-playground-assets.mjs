@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   buildWebPackage,
@@ -19,6 +19,12 @@ if (!pinnedToolchain.mooncWorker || !pinnedToolchain.mooncWorkerIntegrity) {
 }
 const COMPILER_VERSION = pinnedToolchain.mooncWorker;
 const COMPILER_INTEGRITY = pinnedToolchain.mooncWorkerIntegrity;
+const PLAYGROUND_MOONC = pinnedToolchain.playgroundMoonc;
+if (!PLAYGROUND_MOONC) {
+  throw new Error(
+    ".moonbit-toolchain must define playground-moonc for the compiler embedded in the npm moonc-worker asset",
+  );
+}
 const ALLOWED_IMPORTS = [
   "wzzc-dev/moui",
   "wzzc-dev/moui/views",
@@ -56,11 +62,38 @@ function parseOut(argv) {
   return resolve(repoRoot, argv[index + 1]);
 }
 
+const defaultPlaygroundMoonHome = join(homedir(), ".moon-playground");
+const playgroundMoonHome = process.env.MOONBIT_PLAYGROUND_MOON_HOME
+  ? resolve(process.env.MOONBIT_PLAYGROUND_MOON_HOME)
+  : existsSync(join(defaultPlaygroundMoonHome, "lib/core/moon.mod"))
+    ? defaultPlaygroundMoonHome
+    : null;
+const coreModuleRoot = process.env.MOONBIT_PLAYGROUND_CORE_ROOT
+  ? resolve(process.env.MOONBIT_PLAYGROUND_CORE_ROOT)
+  : join(playgroundMoonHome ?? join(homedir(), ".moon"), "lib/core");
+const coreVersionMatch = existsSync(join(coreModuleRoot, "moon.mod"))
+  ? readFileSync(join(coreModuleRoot, "moon.mod"), "utf8").match(/^version\s*=\s*"([^"]+)"/m)
+  : null;
+const coreVersion = coreVersionMatch?.[1] ?? null;
+if (coreVersion !== PLAYGROUND_MOONC) {
+  throw new Error(
+    `Playground core at ${coreModuleRoot} is ${coreVersion ?? "missing a versioned moon.mod"}; ` +
+    `@moonbit/moonc-worker@${COMPILER_VERSION} embeds moonc ${PLAYGROUND_MOONC}. ` +
+    "Install the matching compiler in a separate Moon home and set MOONBIT_PLAYGROUND_MOON_HOME, for example:\n" +
+    `  curl -fsSL https://cli.moonbitlang.com/install/unix.sh | MOON_HOME="$HOME/.moon-playground" bash -s '${PLAYGROUND_MOONC}'\n` +
+    '  MOONBIT_PLAYGROUND_MOON_HOME="$HOME/.moon-playground" node scripts/package-website-playground.mjs --out dist/playground',
+  );
+}
+
 function hashFile(filePath) {
   return `sha256-${createHash("sha256").update(readFileSync(filePath)).digest("hex")}`;
 }
 
 function copy(source, destination) {
+  if (existsSync(source) && existsSync(destination) &&
+      realpathSync.native(source) === realpathSync.native(destination)) {
+    throw new Error(`refusing to copy ${source} onto itself`);
+  }
   mkdirSync(dirname(destination), { recursive: true });
   cpSync(source, destination);
 }
@@ -315,14 +348,31 @@ const packages = Object.fromEntries([...packageIds].sort().map(id => [id, {
 // Current toolchains bundle the standard library as one artifact per package
 // plus `all_pkgs.json`; older ones emitted a single monolithic `core.core`.
 // Support both so local checkouts on an older pinned toolchain still package.
-const coreModuleRoot = process.env.MOONBIT_PLAYGROUND_CORE_ROOT || join(homedir(), ".moon/lib/core");
-const coreBundleRoot = join(coreModuleRoot, "_build/wasm-gc/release/bundle");
+const rawCoreBundleRoot = join(coreModuleRoot, "_build/wasm-gc/release/bundle");
+const coreBundleRoot = existsSync(rawCoreBundleRoot)
+  ? realpathSync.native(rawCoreBundleRoot)
+  : rawCoreBundleRoot;
 const coreBundleIndex = join(coreBundleRoot, "all_pkgs.json");
 const monolithicCore = join(coreBundleRoot, "core.core");
 if (!existsSync(monolithicCore) && !existsSync(coreBundleIndex)) {
-  execFileSync("moon", ["bundle", "--target", "wasm-gc", "--release", "--strip"], {
+  const coreMoonHome = playgroundMoonHome ?? resolve(coreModuleRoot, "../..");
+  const coreMoon = process.env.MOONBIT_PLAYGROUND_MOON_BIN
+    ? resolve(process.env.MOONBIT_PLAYGROUND_MOON_BIN)
+    : join(coreMoonHome, "bin", "moon");
+  if (!existsSync(coreMoon)) {
+    throw new Error(
+      `The matching Playground compiler is missing at ${coreMoon}; install moonc ${PLAYGROUND_MOONC} ` +
+      "under MOONBIT_PLAYGROUND_MOON_HOME before generating assets",
+    );
+  }
+  execFileSync(coreMoon, ["bundle", "--target", "wasm-gc", "--release", "--strip"], {
     cwd: coreModuleRoot,
     stdio: "inherit",
+    env: {
+      ...process.env,
+      MOON_HOME: coreMoonHome,
+      PATH: `${dirname(coreMoon)}:${process.env.PATH ?? ""}`,
+    },
   });
 }
 const coreInterfaces = [];
@@ -335,7 +385,15 @@ if (existsSync(coreBundleIndex)) {
   const entries = bundle.packages
     .map(entry => {
       const packagePath = String(entry.rel || "").replaceAll("\\", "/");
-      const miPath = String(entry.artifact || "").replaceAll("\\", "/");
+      const artifact = String(entry.artifact || "").replaceAll("\\", "/");
+      const resolvedMiPath = artifact
+        ? isAbsolute(artifact)
+          ? artifact
+          : resolve(coreBundleRoot, artifact)
+        : "";
+      const miPath = resolvedMiPath && existsSync(resolvedMiPath)
+        ? realpathSync.native(resolvedMiPath)
+        : resolvedMiPath;
       return { packagePath, miPath };
     })
     .filter(entry => entry.packagePath && entry.miPath.endsWith(".mi"))
@@ -392,7 +450,12 @@ const trackedAssets = collectFiles(outDir)
 const manifest = {
   schemaVersion: 3,
   target: "wasm-gc",
-  compiler: { package: "@moonbit/moonc-worker", version: COMPILER_VERSION, integrity: COMPILER_INTEGRITY },
+  compiler: {
+    package: "@moonbit/moonc-worker",
+    version: COMPILER_VERSION,
+    integrity: COMPILER_INTEGRITY,
+    moonc: PLAYGROUND_MOONC,
+  },
   userPackage: "wzzc-dev/moui_playground/user",
   runnerPackage: "wzzc-dev/moui_playground/runner",
   pkgSources,

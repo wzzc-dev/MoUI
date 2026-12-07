@@ -14,6 +14,7 @@ export const readPinnedToolchain = (toolchainFile = ".moonbit-toolchain") => {
     moonc: data.moonc ?? null,
     mooncWorker: data["moonc-worker"] ?? null,
     mooncWorkerIntegrity: data["moonc-worker-integrity"] ?? null,
+    playgroundMoonc: data["playground-moonc"] ?? null,
   };
 };
 
