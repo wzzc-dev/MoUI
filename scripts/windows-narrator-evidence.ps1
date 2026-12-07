@@ -550,8 +550,15 @@ try {
       }
       Start-Sleep -Seconds 5
       if ($null -ne $findNext) {
-        try { $invokePattern.Invoke() } catch {}
-        Start-Sleep -Seconds 3
+        try {
+          if ($findInvoked -and $null -ne $invokePattern) {
+            $invokePattern.Invoke()
+          } else {
+            $findNext.SetFocus()
+            Send-Combo @(0x0D) 80
+          }
+        } catch {}
+        Start-Sleep -Seconds 4
         Add-FindAction "Narrator find next"
       }
     }
