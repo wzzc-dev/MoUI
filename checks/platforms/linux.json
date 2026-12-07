@@ -30,8 +30,8 @@
     "command": "dbus-run-session -- node scripts/record-linux-accessibility-evidence.mjs --require-passed --skip-build",
     "recordedOn": "2026-12-07",
     "manifest": "artifacts/accessibility/linux/manifest.json",
-    "manifestSha256": "a1e41c953f02659cca7a047bc272ab38c144949ba3fc3d510336705e3abb7fa7",
-    "commit": "7c98a524f17f28ed723fd69bf84368b53a57e561",
+    "manifestSha256": "ef3086d21ca1fc052398b8be1673fa75753d2c6c006b601249043be5063f25c9",
+    "commit": "0dd78b0f4368f8ac64e68938fac866af20a555e5",
     "artifacts": [
       "artifacts/accessibility/linux/manifest.json",
       "artifacts/accessibility/linux/probe.json",
@@ -52,7 +52,7 @@
       "desktop": "No physical desktop session required; host has no /dev/dri/renderD* node and the run stays on the raster route",
       "gpu": "Not required or claimed for accessibility; Vulkan/GPU remains unverified"
     },
-    "observed": "Manifest result=passed at L2 at commit 7c98a524f17f28ed723fd69bf84368b53a57e561 with all 12 canonical Probe IDs observed, all 14 required AT-SPI actions passing, a11y.dialog opened by the button action and dismissed, runtime generation receipts matched to each request, accessibility focus and polite/assertive live signals observed, clean window disposal, and probe/cleanup/app exit codes 0.",
+    "observed": "Manifest result=passed at L2 at commit 0dd78b0f4368f8ac64e68938fac866af20a555e5 with all 12 canonical Probe IDs observed, all 14 required AT-SPI actions passing, a11y.dialog opened by the button action and dismissed, runtime generation receipts matched to each request, accessibility focus and polite/assertive live signals observed, clean window disposal, and probe/cleanup/app exit codes 0.",
     "provenance": "The generated manifest records kind=matching-host, the tested commit, host/OS/architecture, the exact command, exit codes, and sha256 plus byte counts for the probe, cleanup, app-log, build, probe-run, and compositor artifacts; the validator re-hashes those artifacts and fails on host, commit, tree, action, focus, dialog, lifecycle, or provenance drift.",
     "unverified": [
       "physical-desktop-session",
@@ -89,17 +89,17 @@
       "remote": false,
       "physicalDisplay": false
     },
-    "readerPid": 2581779,
-    "speechPid": 2581752,
+    "readerPid": 3240543,
+    "speechPid": 3240513,
     "speechSocket": "/run/user/1000/speech-dispatcher/speechd.sock",
     "audio": {
       "server": "PulseAudio (on PipeWire 1.0.5)",
       "sink": "alsa_output.pci-0000_00_03.0.analog-stereo",
       "pcm": "/dev/snd/pcmC0D0p"
     },
-    "commit": "7c98a524f17f28ed723fd69bf84368b53a57e561",
+    "commit": "0dd78b0f4368f8ac64e68938fac866af20a555e5",
     "verifiedOn": "2026-12-07",
-    "observedAt": "2026-12-07T06:17:40.434Z",
+    "observedAt": "2026-12-07T06:50:12.514916Z",
     "sessionMode": "owner-authorized-assisted",
     "authorizedBy": "wzzc-dev",
     "transcriptionMethod": "orca-speech-log",
@@ -113,48 +113,56 @@
     },
     "command": "node scripts/record-linux-orca-evidence.mjs --begin-session --session artifacts/accessibility/linux/orca-full/session.json --authorized-by wzzc-dev --session-mode owner-authorized-assisted --l2-manifest artifacts/accessibility/linux/manifest.json --l2-probe artifacts/accessibility/linux/probe.json --force",
     "validationCommand": "node scripts/validate-linux-orca-evidence.mjs --manifest artifacts/accessibility/linux/orca-full/manifest.json --require-passed",
-    "evidence": "A real matching-host GNOME X11 session at commit 7c98a524f17f28ed723fd69bf84368b53a57e561 navigated all 11 navigable canonical Probe controls with system Orca 46.1 and recorded the actual Orca speech-log utterances from speech-dispatcher 0.12.0~rc2 on a live PulseAudio/PipeWire sink. a11y.separator remained structural native evidence and was not treated as a navigation or speech event. The separate L2 AT-SPI record at the same commit/host/OS/architecture remains level=L2 and is not promoted.",
+    "build": {
+      "commit": "0dd78b0f4368f8ac64e68938fac866af20a555e5",
+      "command": "LIBRARY_PATH=/tmp/moui-lib MOUI_LINUX_GLIB_STUB_CC_FLAGS=$(pkg-config --cflags gio-2.0 gio-unix-2.0) MOUI_LINUX_GLIB_CC_LINK_FLAGS=$(pkg-config --libs gio-2.0 gio-unix-2.0) /home/chuang/.moon/bin/moon build examples/showcase/linux_skia --target native",
+      "binaryPath": "_build/native/debug/build/examples/showcase/linux_skia/linux_skia.exe",
+      "binarySha256": "43b36f168a39a6d77cfcc469e98e757acf0c769b3d7866efc9512a5d757096e7",
+      "logPath": "artifacts/accessibility/linux/build-host-0dd78.log",
+      "logSha256": "e02e547df3409ed53a3a0ff297a572047ed744022e1182627d2124917a1e5053"
+    },
+    "evidence": "A real matching-host GNOME X11 session at commit 0dd78b0f4368f8ac64e68938fac866af20a555e5 navigated all 11 navigable canonical Probe controls with system Orca 46.1 and recorded the actual Orca speech-log utterances from speech-dispatcher 0.12.0~rc2 on a live PulseAudio/PipeWire sink. a11y.separator remained structural native evidence and was not treated as a navigation or speech event. The separate L2 AT-SPI record at the same commit/host/OS/architecture remains level=L2 and is not promoted.",
     "manifest": {
       "path": "artifacts/accessibility/linux/orca-full/manifest.json",
-      "sha256": "53ca00de31e5f966ebb5c47cb97d000acac1913912427e589ca99268726f7b84"
+      "sha256": "944214b1891b8837973185e2944b50d3d1c4abb288752258c3c71b5ccc6fd61c"
     },
     "artifacts": [
       {
         "kind": "orca-session-transcript",
         "path": "artifacts/accessibility/linux/orca-full/session.json",
-        "sha256": "465ca66106206cbcf46567ce96fece556da82015be79b47f70647fe437836b80"
+        "sha256": "91fc54e5b21e738017aa1d99847d67102d3fbf88e24ccb2b0d05c155fd73fbca"
       },
       {
         "kind": "orca-status-start",
         "path": "artifacts/accessibility/linux/orca-full/status-start.json",
-        "sha256": "12c92f8c1ec759e578e6cb3a82c7f7ffe7217b5487a61bb484ae191e69b32c59"
+        "sha256": "4dc47232eb1eddd4c264e76786abd27557e0c93cfeac22ec41714acb8687092c"
       },
       {
         "kind": "orca-status-end",
         "path": "artifacts/accessibility/linux/orca-full/status-end.json",
-        "sha256": "adfca33f7e5e556efe79c3b7fe8be2ba643881923a8fad1cbc78562ff86d789e"
+        "sha256": "6aa39de7f9eb9d79140f3edc892bd49dec8c1d7115c71dabeaf2924c75b882eb"
       },
       {
         "kind": "orca-speech-log",
         "path": "artifacts/accessibility/linux/orca-full/orca-speech.log",
-        "sha256": "96b64cb66aca4f2e3105f88b900a0533b698c1ad93c2f887fd5a5859e4c7f43c"
+        "sha256": "8848647d9f0e68ccbff970c497789b277261c7e9fe9a1c4c3631ca5eb86ddb33"
       },
       {
         "kind": "linux-l2-manifest",
         "path": "artifacts/accessibility/linux/manifest.json",
-        "sha256": "a1e41c953f02659cca7a047bc272ab38c144949ba3fc3d510336705e3abb7fa7"
+        "sha256": "ef3086d21ca1fc052398b8be1673fa75753d2c6c006b601249043be5063f25c9"
       },
       {
         "kind": "linux-l2-probe",
         "path": "artifacts/accessibility/linux/probe.json",
-        "sha256": "b16838bfba6981c80e0ab83cab29929b589c7f41f0eaedf3ee1a408b64847443"
+        "sha256": "7cf2a91ed11c9655b67647db14b55203310f62434a5e1df84912c45342aaa4bd"
       }
     ],
     "l2Reference": {
       "level": "L2",
       "path": "artifacts/accessibility/linux/manifest.json",
-      "sha256": "a1e41c953f02659cca7a047bc272ab38c144949ba3fc3d510336705e3abb7fa7",
-      "commit": "7c98a524f17f28ed723fd69bf84368b53a57e561",
+      "sha256": "ef3086d21ca1fc052398b8be1673fa75753d2c6c006b601249043be5063f25c9",
+      "commit": "0dd78b0f4368f8ac64e68938fac866af20a555e5",
       "host": "ubunutu2404",
       "os": "Ubuntu 24.04.5 LTS",
       "architecture": "x86_64",
@@ -216,7 +224,7 @@
         "screenReaderCommand": "Shift+Tab",
         "nativeRole": "slider",
         "name": "Coverage",
-        "spokenText": "Coverage slider 0.000000000000000000."
+        "spokenText": "Coverage slider 0.0000000000000000000."
       },
       {
         "identifier": "a11y.checkbox",
@@ -252,7 +260,7 @@
       "exhaustive-control-parity",
       "future-desktop-versions"
     ],
-    "boundary": "This L3 record is scoped to the observed Showcase Probe session on ubunutu2404, Ubuntu 24.04.5 LTS, GNOME X11, system Orca 46.1, speech-dispatcher 0.12.0~rc2, and commit 7c98a524f17f28ed723fd69bf84368b53a57e561 only. The operator display was VNC, not a physical panel. The L2 AT-SPI record remains separate and was not promoted; exhaustive controls/states and future desktop versions remain unverified."
+    "boundary": "This L3 record is scoped to the observed Showcase Probe session on ubunutu2404, Ubuntu 24.04.5 LTS, GNOME X11, system Orca 46.1, speech-dispatcher 0.12.0~rc2, and commit 0dd78b0f4368f8ac64e68938fac866af20a555e5 only. The operator display was VNC, not a physical panel. The L2 AT-SPI record remains separate and was not promoted; exhaustive controls/states and future desktop versions remain unverified."
   },
   "evidenceProvenance": {
     "kind": "github-actions",

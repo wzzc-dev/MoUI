@@ -125,6 +125,12 @@ than reusing the L2 post-action count. Every recorded command, focus path,
 timestamp, and spoken string must come from the observed session; never
 synthesize or infer any of them.
 
+When the Showcase binary is built on the host and copied into the guest with
+`--skip-build`, the L2 manifest records `build.log=skipped`. Keep the real build
+log beside the artifacts and record its commit, exact build command, binary
+sha256, and log sha256 in the evidence summary before claiming provenance; do
+not present the skipped placeholder as build evidence.
+
 Then finalize and validate:
 
 ```sh
