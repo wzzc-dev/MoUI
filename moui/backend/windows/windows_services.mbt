@@ -49,47 +49,61 @@ pub fn windows_desktop_capability_matrix(
   @services.DesktopCapabilityMatrix::new(entries=[
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Tray,
-      reason="Shell_NotifyIconW + hidden message window set/remove, Activated/SecondaryActivated/MenuOpened/Action events, and TrackPopupMenu actions are wired; matching-host L3 click/menu evidence remains pending.",
+      reason="Shell_NotifyIconW + hidden message window set/remove, Activated/SecondaryActivated/MenuOpened/Action events, and TrackPopupMenu actions are wired. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 returned TRAY_SET_OK and TRAY_REMOVE_OK, but UI Automation found no notification-area icon or menu, so click/menu/action was not observed; the row remains degraded until the icon and menu can be exercised with real UIA.",
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,
-      reason="WinRT ToastNotificationManager send/cancel is wired through notification.send/cancel with an AppIdentity AUMID; default click and action activation remain unsupported until a matching Windows activation-path L3 run.",
+      reason="WinRT ToastNotificationManager send/cancel is wired through notification.send/cancel with an AppIdentity AUMID. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 sent and cancelled a real toast with AUMID dev.wzzc.moui.p4b, but click/action activation was not observed; the row remains degraded pending a packaged COM activator and an observed real toast click/action.",
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="RegisterHotKey/UnregisterHotKey registration and WM_HOTKEY delivery are wired through a hidden message window on the host pump thread with MOD_NOREPEAT and explicit conflict reporting; matching-host L3 trigger evidence remains pending.",
+      reason="RegisterHotKey/UnregisterHotKey registration and WM_HOTKEY delivery are wired through a hidden message window on the host pump thread with MOD_NOREPEAT and explicit conflict reporting. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 registered p4b-toggle, reported a same-chord conflict, and received two GlobalShortcutEvent id=p4b-toggle after a SendInput-injected Ctrl+Shift+9; because that trigger used simulated input it is not L3 trigger evidence, so the row remains degraded pending a real physical key chord.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Autostart,
-      reason="HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run REG_SZ registration and removal are wired through autostart.status/set, using the current executable path with AppIdentity.windows_aumid or logical_id. Matching-host Run-key L3 verification remains pending; only the current-user Run key is modified and no administrator rights are required.",
+      reason=Some(
+        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run REG_SZ registration and removal are wired through autostart.status/set, using the current executable path with AppIdentity.windows_aumid or logical_id. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: status disabled -> set(true) enabled -> query enabled -> set(true) again enabled -> set(false) disabled, with reg query showing the exact quoted current executable in the Run key and no value after disable. Only the current-user Run key is modified and no administrator rights are required.",
+      ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason="HKCU\\Software\\Classes ProgID registration is wired through association.file.register/association.file.unregister with shell\\open\\command and read-back verification. It registers an available handler but does not write UserChoice or force a default; unregistration removes only the MoUI ProgID and its extension indirection. Matching-host L3 evidence remains pending.",
+      reason=Some(
+        "HKCU\\Software\\Classes ProgID registration is wired through association.file.register/association.file.unregister with shell\\open\\command and read-back verification. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: the .mouip4b extension and dev.wzzc.moui.p4b.mouip4b ProgID were registered, reg query confirmed the exact command, launching a real .mouip4b file delivered a desktop-initial route event, and unregistration removed both keys. It registers an available handler but does not write UserChoice or force a default.",
+      ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason="HKCU\\Software\\Classes\\<scheme> URL-protocol registration is wired through association.protocol.register/association.protocol.unregister with URL Protocol, shell\\open\\command, and read-back verification. It registers an available handler without claiming to force the system default; matching-host L3 evidence remains pending.",
+      reason=Some(
+        "HKCU\\Software\\Classes\\<scheme> URL-protocol registration is wired through association.protocol.register/association.protocol.unregister with URL Protocol, shell\\open\\command, and read-back verification. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: the mouip4b scheme registered with URL Protocol and the exact command, reg query read it back, launching mouip4b://open?from=p4b delivered a desktop-initial route event, and unregistration removed the scheme. It registers an available handler without claiming to force the system default.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Share,
-      reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment; matching-host L3 observing the real Windows share UI remains pending.",
+      reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 returned SHARE_OPEN_OK, but UI Automation found no DataTransferManager share flyout or picker, so the row remains degraded pending an observable real share UI.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Print,
-      reason="PrintDlgExW with GDI text drawing is wired through print.document on the host message-pump/UI thread, with deterministic wrapping and pagination plus explicit cancel/unavailable results; matching-host L3 observing the real Windows print dialog remains pending.",
+      reason=Some(
+        "PrintDlgExW with GDI text drawing is wired through print.document on the host message-pump/UI thread, with deterministic wrapping and pagination plus explicit cancel/unavailable results. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: the real Windows print dialog appeared with Microsoft Print to PDF, UI Automation found the enabled PrintButton, and invoking it entered the blocking print path. Success means the dialog/print operation was accepted, not that a physical or PDF job completed; no physical completion is claimed.",
+      ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowState,
-      reason="The native HKCU Software\\MoUI REG_SZ path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys; missing keys return JSON null and existing empty snapshots remain distinguishable, while remove is idempotent. Matching-host Windows L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
+      reason=Some(
+        "The native HKCU Software\\MoUI REG_SZ path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys; missing keys return JSON null and existing empty snapshots remain distinguishable, while remove is idempotent. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: a real app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, a fresh process read the same snapshot, remove succeeded twice idempotently, and read-after-remove was absent.",
+      ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason="system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding; matching-host Windows L3 is pending, so this capability stays degraded.",
+      reason=Some(
+        "system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: a real MoUI Skia app returned platform=windows, os_name=Windows, os_version=10.0.26300, architecture=x86_64, locale=zh-CN, and host facts independently reported RtlGetVersion 10.0.26300, GetNativeSystemInfo x86_64, and GetUserDefaultLocaleName zh-CN.",
+      ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason="WindowControlSource intents are wired through sync_window_controls and WindowRequest into Win32 ShowWindow(SW_MINIMIZE/SW_MAXIMIZE/SW_RESTORE), SetWindowLong style changes, and the fullscreen path. Native IsZoomed observation mirrors user/system maximize and restore; fullscreen remains app-tracked because the window wrapper exposes no native transition query. Matching-host Windows L3 is pending, so the capability row stays degraded.",
+      reason=Some(
+        "WindowControlSource intents are wired through sync_window_controls and WindowRequest into Win32 ShowWindow(SW_MINIMIZE/SW_MAXIMIZE/SW_RESTORE), SetWindowLong style changes, and the fullscreen path. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: IsIconic=True after minimize, IsZoomed=True after maximize and after an external ShowWindow(SW_MAXIMIZE), restore returned IsZoomed=False, fullscreen enter/exit reached 0,0,2560,1440 and restored, and decoration styles changed 0x14CF0000 -> 0x04CF0000 -> 0x14CF0000. Fullscreen remains app-tracked because the window wrapper exposes no native transition query.",
+      ),
     ),
   ])
 }

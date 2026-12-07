@@ -367,7 +367,7 @@ MOONBIT_FFI_EXPORT int32_t moui_cli_process_exec(
       NULL,
       NULL,
       TRUE,
-      CREATE_NO_WINDOW,
+      CREATE_NO_WINDOW | (env_block != NULL ? CREATE_UNICODE_ENVIRONMENT : 0),
       env_block,
       cwd_wide,
       &startup,
@@ -380,6 +380,11 @@ MOONBIT_FFI_EXPORT int32_t moui_cli_process_exec(
   CloseHandle(stdin_handle);
 
   if (!created) {
+    DWORD error = GetLastError();
+    fprintf(
+        stderr,
+        "process spawn error: CreateProcessW failed with %lu\n",
+        (unsigned long)error);
     if (own_stdout) {
       CloseHandle(stdout_handle);
     }

@@ -42,6 +42,26 @@ pub fn strip_trailing_cr(line : String) -> String {
 }
 
 ///|
+/// Windows environment variable names are case-insensitive. Comparing the
+/// captured `vcvarsall` environment byte-for-byte would miss `Path` when an
+/// override asks for `PATH`, then append a duplicate key that
+/// `CreateProcessW` rejects.
+fn env_key_equals(left : String, right : String) -> Bool {
+  let left_chars = left.to_array()
+  let right_chars = right.to_array()
+  if left_chars.length() != right_chars.length() {
+    return false
+  }
+  for index in 0..<left_chars.length() {
+    if left_chars[index].to_ascii_lowercase() !=
+      right_chars[index].to_ascii_lowercase() {
+      return false
+    }
+  }
+  true
+}
+
+///|
 pub fn apply_env_overrides(
   base : Array[(String, String)],
   overrides : Array[EnvOverride],
@@ -52,7 +72,7 @@ pub fn apply_env_overrides(
       SetEnv(key, value) => {
         let mut found = false
         for index, entry in result {
-          if entry.0 == key {
+          if env_key_equals(entry.0, key) {
             result[index] = (key, value)
             found = true
             break
@@ -68,7 +88,7 @@ pub fn apply_env_overrides(
         }
         let mut found = false
         for index, entry in result {
-          if entry.0 == key {
+          if env_key_equals(entry.0, key) {
             let current = entry.1
             if current == "" {
               result[index] = (key, value)
