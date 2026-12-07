@@ -124,6 +124,7 @@ test "unavailable desktop service wrappers fail with typed errors" {
     services.window_state().remove("main"),
     "window state persistence",
   )
+  assert_unavailable_task(services.system_info().read(), "system information")
 }
 
 ///|

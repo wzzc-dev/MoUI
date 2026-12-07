@@ -250,9 +250,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::WindowState,
       reason="The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host Linux L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason="No bound system-info backend yet.",
+      reason="system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding; matching-host Linux L3 is pending, so this capability stays degraded.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowManagement,

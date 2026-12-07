@@ -1,10 +1,7 @@
 import {
   "wzzc-dev/moui/core",
-}
-
-import {
   "moonbitlang/core/json",
-} for "test"
+}
 
 supported_targets = "+native+wasm-gc+wasm"
 

@@ -246,9 +246,11 @@ pub fn macos_desktop_capability_matrix(
         "NSUserDefaults-backed window-state.read/write/remove is wired through the existing PlatformServices::window_state() path with shared fail-closed payload decoders and AppIdentity-namespaced keys. Missing keys return JSON null while existing empty snapshots remain distinguishable. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit 0e0115341: a real moui run macos dev .app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, a fresh process read the same snapshot, a missing key read as absent, remove succeeded twice idempotently, and read-after-remove was absent; defaults read confirmed the exact key value and its removal. Evidence: artifacts/platform-evidence/macos/p2e-l3/l3-evidence.txt.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason="No bound system-info backend yet.",
+      reason=Some(
+        "system-info.read is wired through SystemInfoServices with exactly platform/os_name/os_version/architecture/locale, using NSProcessInfo, NSLocale, and uname plus shared fail-closed decoding; a missing or empty native field fails the whole read. Matching-host macOS L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit ac3d419cc: a real moui run macos dev .app returned platform=macos, os_name=macOS, os_version=Version 26.3 (Build 25D125), architecture=arm64, locale=zh_CN, and sw_vers, uname -m, and defaults read -g AppleLocale matched. Evidence: artifacts/platform-evidence/macos/p3a-l3/l3-evidence.txt.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowManagement,

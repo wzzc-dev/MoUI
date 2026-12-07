@@ -19,6 +19,7 @@ pub struct FakeAppServices {
   protocol_associations : Map[String, ProtocolRegistration]
   file_associations : Map[String, FileAssociation]
   window_states : Map[String, String]
+  system_info_value : Ref[SystemInfo?]
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
@@ -45,6 +46,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let protocol_associations : Map[String, ProtocolRegistration] = Map([])
   let file_associations : Map[String, FileAssociation] = Map([])
   let window_states : Map[String, String] = Map([])
+  let system_info_value : Ref[SystemInfo?] = Ref(None)
   let lifecycle_source = AppLifecycleSource::new()
   let notification_event_source = NotificationEventSource::new()
   let tray_event_source = TrayEventSource::new()
@@ -337,6 +339,18 @@ pub fn FakeAppServices::new() -> FakeAppServices {
         ServiceTask::succeed(key="fake:window-state:remove", value=())
       },
     ),
+    system_info=SystemInfoServices::new(read=() => {
+      calls_value.push("system-info:read")
+      match system_info_value.val {
+        Some(info) =>
+          ServiceTask::succeed(key="fake:system-info:read", value=info)
+        None =>
+          ServiceTask::fail(
+            key="fake:system-info:read",
+            error=ServiceError::unavailable("system information is unavailable"),
+          )
+      }
+    }),
     lifecycle=Some(lifecycle_source),
     notification_events=Some(notification_event_source),
     tray_events=Some(tray_event_source),
@@ -369,6 +383,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     protocol_associations,
     file_associations,
     window_states,
+    system_info_value,
     lifecycle_source,
     notification_event_source,
     tray_event_source,
@@ -465,6 +480,19 @@ pub fn FakeAppServices::global_shortcut(
 ///|
 pub fn FakeAppServices::autostart_enabled(self : FakeAppServices) -> Bool {
   self.autostart_enabled_value.val
+}
+
+///|
+pub fn FakeAppServices::system_info(self : FakeAppServices) -> SystemInfo? {
+  self.system_info_value.val
+}
+
+///|
+pub fn FakeAppServices::set_system_info(
+  self : FakeAppServices,
+  info : SystemInfo,
+) -> Unit {
+  self.system_info_value.val = Some(info)
 }
 
 ///|

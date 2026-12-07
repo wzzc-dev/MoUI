@@ -83,9 +83,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::WindowState,
       reason="The native HKCU Software\\MoUI REG_SZ path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys; missing keys return JSON null and existing empty snapshots remain distinguishable, while remove is idempotent. Matching-host Windows L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason="No system query backend yet; P3 owns the bounded system-info surface.",
+      reason="system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding; matching-host Windows L3 is pending, so this capability stays degraded.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowManagement,

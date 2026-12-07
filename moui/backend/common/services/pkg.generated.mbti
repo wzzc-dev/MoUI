@@ -29,6 +29,12 @@ pub fn decode_protocol_registration_payload(String) -> Result[@wzzc-dev/moui/ser
 
 pub fn decode_share_request_payload(String) -> Result[@wzzc-dev/moui/services.ShareRequest, String]
 
+pub fn decode_system_info_native_bytes(Bytes) -> Result[String, String]
+
+pub fn decode_system_info_read_payload(String) -> Result[Unit, String]
+
+pub fn decode_system_info_response(String) -> Result[@wzzc-dev/moui/services.SystemInfo, String]
+
 pub fn decode_tray_item_payload(String) -> Result[@wzzc-dev/moui/services.TrayItem, String]
 
 pub fn decode_tray_remove_payload(String) -> Result[String, String]
@@ -46,6 +52,8 @@ pub let desktop_route_initial_source : String
 pub let desktop_route_open_file_source : String
 
 pub let desktop_route_open_url_source : String
+
+pub fn dispatch_system_info_operation(String, String, () -> Result[String, String]) -> @backend.PlatformChannelResponse
 
 pub fn dispatch_window_state_operation(String, String, String, (String) -> Result[String?, String], (String, String) -> Result[Unit, String], (String) -> Result[Unit, String]) -> @backend.PlatformChannelResponse
 

@@ -30,6 +30,31 @@ extern "C" fn windows_share_teardown(hwnd : UInt64) -> Unit = "moui_windows_shar
 extern "C" fn windows_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_windows_print_text"
 
 ///|
+extern "C" fn windows_system_info_read_bytes() -> Bytes = "moui_windows_system_info_read"
+
+///|
+fn windows_system_info_read() -> Result[String, String] {
+  @window_services.decode_system_info_native_bytes(
+    windows_system_info_read_bytes(),
+  )
+}
+
+///|
+fn dispatch_windows_system_info_operation(
+  request : @host.PlatformChannelRequest,
+  read : () -> Result[String, String],
+) -> @host.PlatformChannelResponse {
+  if request.channel != "moui.platform" {
+    return Unavailable("platform channel is unavailable: " + request.channel)
+  }
+  @window_services.dispatch_system_info_operation(
+    request.operation,
+    request.payload,
+    read,
+  )
+}
+
+///|
 fn windows_window_state_read(key : String) -> Result[String?, String] {
   let key_bytes = @utf8.encode(key[:], bom=false)
   if windows_settings_has_value(key_bytes) == 0 {
@@ -222,6 +247,8 @@ pub fn dispatch_windows_platform_channel(
         key => windows_window_state_remove(key),
       )
     }
+    "system-info.read" =>
+      dispatch_windows_system_info_operation(request, windows_system_info_read)
     "share.open" => {
       let request = match
         @window_services.decode_share_request_payload(request.payload) {

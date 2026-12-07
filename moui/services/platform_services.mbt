@@ -945,6 +945,7 @@ pub struct PlatformServices {
   printing_value : PrintServices
   associations_value : AssociationServices
   window_state_value : WindowStateServices
+  system_info_value : SystemInfoServices
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
@@ -976,6 +977,7 @@ pub fn PlatformServices::new(
   printing~ : PrintServices = PrintServices::new(),
   associations~ : AssociationServices = AssociationServices::new(),
   window_state~ : WindowStateServices = WindowStateServices::new(),
+  system_info~ : SystemInfoServices = SystemInfoServices::new(),
   lifecycle~ : AppLifecycleSource? = None,
   notification_events~ : NotificationEventSource? = None,
   tray_events~ : TrayEventSource? = None,
@@ -995,6 +997,7 @@ pub fn PlatformServices::new(
     printing_value: printing,
     associations_value: associations,
     window_state_value: window_state,
+    system_info_value: system_info,
     lifecycle_value: lifecycle,
     notification_events_value: notification_events,
     tray_events_value: tray_events,
@@ -1066,6 +1069,15 @@ pub fn PlatformServices::window_state(
   self : PlatformServices,
 ) -> WindowStateServices {
   self.window_state_value
+}
+
+///|
+/// Bounded, app-facing OS identity query. Hosts without a native backend keep
+/// the explicit unavailable default rather than fabricated fields.
+pub fn PlatformServices::system_info(
+  self : PlatformServices,
+) -> SystemInfoServices {
+  self.system_info_value
 }
 
 ///|

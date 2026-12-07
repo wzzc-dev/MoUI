@@ -54,7 +54,7 @@ Chosen routes:
 - **W11 Performance visibility**: dedicated benchmark runner, per-release
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
-  notifications/associations, P2b single instance/deep links, P2c native share, P2d native print, window state. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending; P2c macOS L3 `e0e733d1d`, Windows pending, Linux unsupported; P2d macOS L3 `d12790f5f` (observed pre-rebase at `c205da1d2`), Windows/Linux pending.
+  notifications/associations, P2b single instance/deep links, P2c native share, P2d native print, P2e window state, P3a bounded system info. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending; P2c macOS L3 `e0e733d1d`, Windows pending, Linux unsupported; P2d macOS L3 `d12790f5f` (observed pre-rebase at `c205da1d2`), Windows/Linux pending; P3a uses one fail-closed `system-info.read` contract and native APIs, macOS L3 `ac3d419cc`, Windows/Linux remaining `degraded` until matching-host evidence.
 - **W13 Security/supply chain**: signing, notarization, SBOM, dependency
   update policy, WebView bridge review.
 - **W14 Ecosystem scale**: typed service registry, camera/share/print/
