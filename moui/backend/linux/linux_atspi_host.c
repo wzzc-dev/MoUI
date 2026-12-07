@@ -1535,6 +1535,7 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_dispose(uint64_t window_id) {
 #endif
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_attach(void) { return 0; }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_set_active(uint64_t,int32_t) {}
+MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(uint64_t,int32_t,uint64_t,uint64_t,uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_upsert(uint64_t,uint64_t,uint64_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,uint32_t,int32_t,int32_t,double,double,double,double,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint32_t,int32_t,int32_t,double,double,double,double,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_remove(uint64_t,uint64_t) {}
