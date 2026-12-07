@@ -242,9 +242,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Share,
       reason="Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. Matching-host share UI L3 is therefore not applicable.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Print,
-      reason="No Linux print backend yet.",
+      reason="The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available, and matching-host portal L3 remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowState,

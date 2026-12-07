@@ -63,17 +63,7 @@ events before the guest sees them.
 
 ## Notifications
 
-`notification.send` and `notification.cancel` call
-`org.freedesktop.Notifications` over the session GDBus connection
-(`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app
-name and desktop-entry hint come from `AppIdentity`; no session bus or missing
-notification service returns `Unavailable`, and malformed payloads fail closed.
-`ActionInvoked` maps `default` to `Opened` and other ids to `Action`;
-`NotificationClosed` maps to `Dismissed`, and both are queued through
-`g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus
-callbacks never block the runtime. Linux has no notification permission prompt;
-the matrix stays `degraded` until matching-host L3 evidence covers send/click/
-action.
+`notification.send` and `notification.cancel` call `org.freedesktop.Notifications` over the session GDBus connection (`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app name and desktop-entry hint come from `AppIdentity`; no session bus or missing notification service returns `Unavailable`, and malformed payloads fail closed. `ActionInvoked` maps `default` to `Opened` and other ids to `Action`; `NotificationClosed` maps to `Dismissed`, and both are queued through `g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus callbacks never block the runtime. Linux has no notification permission prompt; the matrix stays `degraded` until matching-host L3 evidence covers send/click/action.
 
 ## Tray
 `tray.set` and `tray.remove` register/unregister GDBus `org.kde.StatusNotifierItem` objects and call `org.kde.StatusNotifierWatcher.RegisterStatusNotifierItem` on the session bus. Properties include `Category`, `Id`, `Title`, `Status`, `IconName`, `IconPixmap`, `ToolTip`, and `Menu`; `Id` prefers `AppIdentity::stable_id(Linux)` and falls back to the tray id. `Activate`, `SecondaryActivate`, and `ContextMenu` are queued through `g_idle_add` before entering `TrayEventSource`, while same-id sets update the existing item. Icons accept a freedesktop `IconName`; an absolute path is explicitly `Unavailable`, and an empty icon falls back to `application-x-executable`. `com.canonical.dbusmenu` is not implemented in this batch, so `tray.set` with actions fails explicitly instead of dropping menu actions. Matching-host L3 evidence is pending; CI or simulated tray clicks do not count.
@@ -87,6 +77,8 @@ action.
 ## File Associations And URL Schemes
 `association.file.register`/`association.protocol.register` write or merge `~/.local/share/applications/<stable-id>.desktop` through GLib (`g_get_user_data_dir()`), with `Type=Application`, `Name`, quoted `Exec=<quoted exe> %U`, `Terminal=false`, and a merged `MimeType` list containing `type/subtype` or `x-scheme-handler/<scheme>`. They call `g_desktop_app_info_new_from_filename` and `g_app_info_set_as_default_for_type` to set the default. Writes are atomic with `0600`, ids are validated against traversal, and `Exec` follows desktop-entry quoting rules. Unregistration removes the MIME/scheme from the desktop entry and from `~/.config/mimeapps.list`, deleting the desktop file when empty; missing bindings are idempotent success. Without an XDG/desktop session or resolvable `/proc/self/exe`, registration returns `Unavailable`; matching-host L3 is pending, so the matrix stays `degraded`.
 `share.open` validates the payload then returns `Unavailable`: xdg-desktop-portal has no standard general-purpose `org.freedesktop.portal.Share` share-sheet interface, so MoUI does not invent a D-Bus name or substitute `OpenURI`, `Email`, `mailto:`, or clipboard. Matching-host Linux share L3 is therefore not applicable; the matrix is `unsupported`.
+## Native Print
+`print.document` calls `org.freedesktop.portal.Print` through the session GLib/GDBus connection with a self-generated `%PDF-1.4` file descriptor, `modal=true`, and an empty parent string because no usable `parent_window` identifier is available; missing portal, locked-down portal, or document-generation failure returns `Unavailable`/explicit failure instead of `xdg-open` or a file-write fallback. The PDF text path accepts only WinAnsi-compatible text because no Unicode font embedding path is available; unsupported Unicode fails explicitly rather than emitting mojibake. The portal request is asynchronous: a successful `ServiceTask` means the request was accepted, not that a physical print job completed. Matching-host Linux portal L3 is pending, so the matrix stays `degraded`.
 ## Single Instance And Deep Links
 `SingleInstanceOptions` claims the session-bus name `dev.moui.SingleInstance.<hash>` through GLib/GDBus and exports `dev.moui.SingleInstance.Activate((ay))`; the primary publishes accepted URL/file/argv frames in order on the GLib main loop through the supplied `RouteSource`. A secondary calls `Activate` with a bounded frame and exits without creating a window. Missing session bus, registration failure, or a held name that cannot be activated returns an explicit unavailable/failed result and falls back to normal multi-instance startup; no single-instance guarantee is claimed there. Matching-host Linux L3 remains explicitly pending; CI only proves compile/contract behavior.
 ## Runtime Requirements

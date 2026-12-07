@@ -75,9 +75,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::Share,
       reason="WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment; matching-host L3 observing the real Windows share UI remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Print,
-      reason="No print backend yet; P2 owns the Windows print adapter.",
+      reason="PrintDlgExW with GDI text drawing is wired through print.document on the host message-pump/UI thread, with deterministic wrapping and pagination plus explicit cancel/unavailable results; matching-host L3 observing the real Windows print dialog remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowState,

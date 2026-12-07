@@ -121,8 +121,11 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // 39 -> 58 pub.
       // P2c native sharing adds the fail-closed share.open payload decoder
       // shared by all three native backends: 113 -> 115 lines / 58 -> 59 pub.
-      max_lines: 115,
-      max_pub_lines: 59,
+      // P2d native printing adds the fail-closed print.document payload
+      // decoder shared by all three native backends: 115 -> 117 lines /
+      // 59 -> 60 pub.
+      max_lines: 117,
+      max_pub_lines: 60,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",
