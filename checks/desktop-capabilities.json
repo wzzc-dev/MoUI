@@ -167,7 +167,7 @@
       "capability": "print",
       "status": "available",
       "phase": "P2",
-      "note": "AppKit NSTextView + NSPrintOperation is wired through print.document with showsPrintPanel/showsProgressPanel and a document-modal sheet on the key/main window; no window returns Unavailable. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit c205da1d2: AXSheet count 1 with Page 1 of 2 and Page 2 of 2 plus Cancel/Print, Escape dismissed the sheet and left PID 65371 alive with sheet count 0, and the user confirmed a virtual-printer PDF. Success means the print operation was presented/accepted, not that a physical page was produced. Evidence: artifacts/platform-evidence/macos/p2d-l3/l3-evidence.txt."
+      "note": "AppKit NSTextView + NSPrintOperation is wired through print.document with showsPrintPanel/showsProgressPanel and a document-modal sheet on the key/main window; no window returns Unavailable. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit d12790f5f (pre-rebase observation c205da1d2; print files byte-identical): AXSheet count 1 with Page 1 of 2 and Page 2 of 2 plus Cancel/Print, Escape dismissed the sheet and left PID 65371 alive with sheet count 0, and the user confirmed a virtual-printer PDF. Success means the print operation was presented/accepted, not that a physical page was produced. Evidence: artifacts/platform-evidence/macos/p2d-l3/l3-evidence.txt."
     },
     {
       "platform": "windows",
