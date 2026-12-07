@@ -116,6 +116,13 @@
           ]
         },
         {
+          "name": "Windows Narrator L3 evidence tests",
+          "argv": [
+            "node",
+            "scripts/test-windows-narrator-evidence.mjs"
+          ]
+        },
+        {
           "name": "Linux AT-SPI evidence validator tests",
           "argv": [
             "node",
