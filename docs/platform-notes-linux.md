@@ -39,7 +39,7 @@ The window package selects its backend at startup before the MoUI host runs:
    `XDG_SESSION_TYPE=wayland` is set, uses X11 when only `DISPLAY` exists, and
    falls back to the other backend if the preferred one fails to connect.
 
-The selection is logged to stderr as `moui windowing backend: <backend>`.
+The selection is logged to stderr as `moui windowing backend: <backend>`. On 2026-12-07 the packaged `Showcase` launched from an SSH tty printed `moui windowing backend: no display server available (tried wayland and x11)` and exited 134; no Wayland or X11 session existed, so no first frame or desktop-service L3 is claimed.
 `@window_linux.EventLoop::windowing_backend()` and
 `Window::windowing_backend()` expose the active backend to the host:
 `moui/backend/linux` uses it to skip client-side decorations (X11 uses
@@ -63,7 +63,7 @@ events before the guest sees them.
 
 ## Notifications
 
-`notification.send` and `notification.cancel` call `org.freedesktop.Notifications` over the session GDBus connection (`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app name and desktop-entry hint come from `AppIdentity`; no session bus or missing notification service returns `Unavailable`, and malformed payloads fail closed. `ActionInvoked` maps `default` to `Opened` and other ids to `Action`; `NotificationClosed` maps to `Dismissed`, and both are queued through `g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus callbacks never block the runtime. Linux has no notification permission prompt; the matrix stays `degraded` until matching-host L3 evidence covers send/click/action.
+`notification.send` and `notification.cancel` call `org.freedesktop.Notifications` over the session GDBus connection (`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app name and desktop-entry hint come from `AppIdentity`; no session bus or missing notification service returns `Unavailable`, and malformed payloads fail closed. `ActionInvoked` maps `default` to `Opened` and other ids to `Action`; `NotificationClosed` maps to `Dismissed`, and both are queued through `g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus callbacks never block the runtime. Linux has no notification permission prompt; the matrix stays `degraded` until matching-host L3 evidence covers send/click/action. P4a on 2026-12-07 found `org.freedesktop.Notifications` absent on `ubunutu2404`, so send/click/action L3 remains pending.
 
 ## Tray
 `tray.set` and `tray.remove` register/unregister GDBus `org.kde.StatusNotifierItem` objects and call `org.kde.StatusNotifierWatcher.RegisterStatusNotifierItem` on the session bus. Properties include `Category`, `Id`, `Title`, `Status`, `IconName`, `IconPixmap`, `ToolTip`, and `Menu`; `Id` prefers `AppIdentity::stable_id(Linux)` and falls back to the tray id. `Activate`, `SecondaryActivate`, and `ContextMenu` are queued through `g_idle_add` before entering `TrayEventSource`, while same-id sets update the existing item. Icons accept a freedesktop `IconName`; an absolute path is explicitly `Unavailable`, and an empty icon falls back to `application-x-executable`. `com.canonical.dbusmenu` is not implemented in this batch, so `tray.set` with actions fails explicitly instead of dropping menu actions. Matching-host L3 evidence is pending; CI or simulated tray clicks do not count.
