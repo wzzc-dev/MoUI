@@ -52,6 +52,17 @@ write `CFBundleIconFile` + `PkgInfo`. Windows copies `icudtl.dat` from the Skia
 release cache when it is available. Web writes `moui-package.json` beside the
 bundle metadata; when the repo-local `package-web-app.mjs` is absent (a
 generated project), the CLI falls back to its built-in flat bundle packager.
+macOS signing is explicit: `--signing-identity ID` first checks the identity
+with `security find-identity -v -p codesigning`, then runs `codesign --force
+--options runtime --timestamp --sign ID`, verifies with `codesign --verify
+--deep --strict`, and requires display evidence for hardened runtime, a trusted
+timestamp, and a non-ad-hoc signature. `--notarize` requires both
+`--signing-identity` and `--notary-profile NAME`; it runs `xcrun notarytool
+submit --wait --output-format json`, accepts only `Accepted`, then staples and
+validates with `stapler`. Missing tools, credentials, identities, or any
+signing/notarization failure remove the generated `.app` and return failure;
+an unsigned or queued result is never reported as success. `--dry-run` prints
+the plan without writing a bundle.
 Linux run/build also work directly (`moui run linux .`). Windows builds resolve
 the MSVC toolchain through vswhere and vcvarsall in-process, so sourcing
 `scripts/windows/msvc_env.ps1` first is no longer required (a preset `CC`

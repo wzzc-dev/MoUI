@@ -39,6 +39,44 @@ fn windows_manifest_text() -> String {
 }
 
 ///|
+fn macos_manifest_with_states(
+  signing : String,
+  notarization : String,
+) -> String {
+  macos_manifest_text().replace(
+    old="\"runtimeFiles\": []",
+    new="\"runtimeFiles\": [],\n  \"signing\": " +
+      signing +
+      ",\n  \"notarization\": " +
+      notarization,
+  )
+}
+
+///|
+fn macos_unsigned_manifest_text() -> String {
+  macos_manifest_with_states(
+    "{\"status\":\"unsigned\",\"hardenedRuntime\":false,\"timestamp\":false,\"verified\":false}",
+    "{\"status\":\"not-requested\",\"accepted\":false,\"wait\":false,\"stapled\":false}",
+  )
+}
+
+///|
+fn macos_signed_manifest_text() -> String {
+  macos_manifest_with_states(
+    "{\"status\":\"signed\",\"identity\":\"Developer ID Application: Example (TEAM123)\",\"hardenedRuntime\":true,\"timestamp\":true,\"verified\":true}",
+    "{\"status\":\"not-requested\",\"accepted\":false,\"wait\":false,\"stapled\":false}",
+  )
+}
+
+///|
+fn macos_notarized_manifest_text() -> String {
+  macos_manifest_with_states(
+    "{\"status\":\"signed\",\"identity\":\"Developer ID Application: Example (TEAM123)\",\"hardenedRuntime\":true,\"timestamp\":true,\"verified\":true}",
+    "{\"status\":\"notarized\",\"profile\":\"moui-notary\",\"tool\":\"notarytool\",\"wait\":true,\"accepted\":true,\"stapled\":true}",
+  )
+}
+
+///|
 fn parsed_cli(args : Array[String]) -> CliOptions {
   match parse_cli(args) {
     Ok(options) => options
@@ -76,6 +114,18 @@ fn manifest_error(text : String, platform : String) -> String {
   match validate_manifest_text(text, platform) {
     Err(failures) => if failures.is_empty() { "<empty>" } else { failures[0] }
     Ok(_) => "<ok>"
+  }
+}
+
+///|
+fn manifest_failure_contains(
+  text : String,
+  platform : String,
+  needle : String,
+) -> Bool {
+  match validate_manifest_text(text, platform) {
+    Err(failures) => failures.any(message => message.contains(needle))
+    Ok(_) => false
   }
 }
 
@@ -173,4 +223,116 @@ test "platform field rules and JSON shapes reject invalid manifests" {
   assert_eq(manifest_error("{", ""), "failed to read JSON: invalid JSON")
   assert_eq(manifest_error("[]", ""), "manifest root must be an object")
   assert_eq(manifest_error("{}", ""), "schemaVersion must be 1")
+}
+
+///|
+test "packaging signing states are backward compatible and valid" {
+  // Old schema-1 manifests omit the optional signing objects.
+  assert_eq(
+    manifest_outcome(validate_manifest_text(macos_manifest_text(), "macos")),
+    "macos/app-bundle",
+  )
+  assert_eq(
+    manifest_outcome(
+      validate_manifest_text(macos_unsigned_manifest_text(), "macos"),
+    ),
+    "macos/app-bundle",
+  )
+  assert_eq(
+    manifest_outcome(
+      validate_manifest_text(macos_signed_manifest_text(), "macos"),
+    ),
+    "macos/app-bundle",
+  )
+  assert_eq(
+    manifest_outcome(
+      validate_manifest_text(macos_notarized_manifest_text(), "macos"),
+    ),
+    "macos/app-bundle",
+  )
+}
+
+///|
+test "packaging signing and notarization contradictions fail closed" {
+  let missing_identity = macos_signed_manifest_text().replace(
+    old="\"identity\":\"Developer ID Application: Example (TEAM123)\"",
+    new="\"identity\":\"\"",
+  )
+  assert_eq(
+    manifest_error(missing_identity, "macos"),
+    "signing.identity must be a non-empty string",
+  )
+  let unverified = macos_signed_manifest_text().replace(
+    old="\"verified\":true",
+    new="\"verified\":false",
+  )
+  assert_eq(
+    manifest_error(unverified, "macos"),
+    "signing.verified must be true",
+  )
+  let unsigned_with_verification = macos_unsigned_manifest_text().replace(
+    old="\"verified\":false",
+    new="\"verified\":true",
+  )
+  assert_eq(
+    manifest_error(unsigned_with_verification, "macos"),
+    "signing.verified must be false",
+  )
+  let queued = macos_notarized_manifest_text().replace(
+    old="\"accepted\":true",
+    new="\"accepted\":false",
+  )
+  assert_eq(
+    manifest_error(queued, "macos"),
+    "notarization.accepted must be true",
+  )
+  let unstapled = macos_notarized_manifest_text().replace(
+    old="\"stapled\":true",
+    new="\"stapled\":false",
+  )
+  assert_eq(
+    manifest_error(unstapled, "macos"),
+    "notarization.stapled must be true",
+  )
+  let not_requested_accepted = macos_unsigned_manifest_text().replace(
+    old="\"accepted\":false",
+    new="\"accepted\":true",
+  )
+  assert_eq(
+    manifest_error(not_requested_accepted, "macos"),
+    "notarization.accepted must be false",
+  )
+  let notarized_without_signing = macos_notarized_manifest_text().replace(
+    old="\"status\":\"signed\"",
+    new="\"status\":\"unsigned\"",
+  )
+  assert_true(
+    manifest_failure_contains(
+      notarized_without_signing, "macos", "requires signing.status 'signed'",
+    ),
+  )
+  let bad_tool = macos_notarized_manifest_text().replace(
+    old="\"tool\":\"notarytool\"",
+    new="\"tool\":\"legacy-altool\"",
+  )
+  assert_eq(
+    manifest_error(bad_tool, "macos"),
+    "notarization.tool must be 'notarytool'",
+  )
+  let not_requested_with_profile = macos_unsigned_manifest_text().replace(
+    old="{\"status\":\"not-requested\"",
+    new="{\"status\":\"not-requested\",\"profile\":\"leftover\"",
+  )
+  assert_eq(
+    manifest_error(not_requested_with_profile, "macos"),
+    "notarization.profile must be absent in this state",
+  )
+  let non_macos_signing = windows_manifest_text().replace(
+    old="\"runtimeFiles\": [\"showcase.dll\"]",
+    new="\"runtimeFiles\": [\"showcase.dll\"],\n  \"signing\": {\"status\":\"unsigned\",\"hardenedRuntime\":false,\"timestamp\":false,\"verified\":false}",
+  )
+  assert_eq(
+    manifest_error(non_macos_signing, "windows"),
+    "signing state is supported only for macOS manifests",
+  )
 }

@@ -13,9 +13,7 @@
 1. `moui package` defaults to a release build; `--debug` keeps the old
    behavior. The release flag flows through `desktop_build_once` and
    `desktop_artifact_path`.
-2. macOS bundle reads `moui.project.json` `bundleId` (override with
-   `--bundle-id`), copies configured resources/icons, writes `PkgInfo`, and
-   optionally signs with `--sign-identity`.
+2. macOS bundle reads `moui.project.json` `bundleId` (override with `--bundle-id`), copies resources/icons, writes `PkgInfo`; `--signing-identity` checks `security find-identity`, runs `codesign --options runtime --timestamp`, verifies `--deep --strict` plus display signature, and `--notarize --notary-profile NAME` waits for `notarytool Accepted`, then staples/validates; any missing identity/profile/tool/rejection/verification failure removes the `.app`, while optional manifest states stay schema-1 compatible.
 3. Windows portable folder copies `icudtl.dat` and configured WGPU native
    libraries; records WebView2 as an external runtime dependency; output path
    matches the documented `dist/windows`.
@@ -78,3 +76,4 @@
 | 2026-11-10 | Web standalone packaging: when the repo-local `package-web-app.mjs` is absent, the CLI builds release wasm and writes its own flat bundle (index/runtime/wasm/module-path rewrite + `moui-package.json`). A whitebox test covers generated-project layout. |
 | 2026-11-10 | Android release signing: the staged Gradle file receives an env-driven `signingConfigs.release` block (`MOUI_ANDROID_KEYSTORE*`); without a keystore the unsigned fallback remains. iOS codesign/store packaging and physical-device evidence stay host-gated. |
 | 2026-11-10 | iOS signing plumbing: `--signing-identity`, `--provisioning-profile`, and `--entitlements` embed the profile and run `codesign`; `docs/mobile-device-evidence.md` records the Android/iOS install + evidence runbook. Later physical-device boundary work makes `moui verify ios` dispatch `simctl`/`devicectl` by observed inventory and fail closed on offline devices; no online physical device or signing identity exists on the current host, so Android/iOS remain `physicalDevice.status=blocked`. |
+| 2026-12-07 | P4c macOS packaging hardening: `moui package macos` now gates `--signing-identity` on `security find-identity`, signs with `codesign --options runtime --timestamp`, verifies `--deep --strict` plus the display signature, and gates `--notarize` on `--notary-profile` before `notarytool submit --wait` only accepts `Accepted` and `stapler staple`/`validate` succeed. Missing credentials/tools, queued submissions, or any failure removes the `.app`; the current host has `0 valid identities found`, so this is fail-closed evidence only. |

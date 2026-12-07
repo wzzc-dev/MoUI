@@ -91,6 +91,15 @@ fn json_string_field(fields : Map[String, Json], key : String) -> String? {
 }
 
 ///|
+fn json_bool_field(fields : Map[String, Json], key : String) -> Bool? {
+  match fields.get(key) {
+    Some(Json::True) => Some(true)
+    Some(Json::False) => Some(false)
+    _ => None
+  }
+}
+
+///|
 fn require_string(
   fields : Map[String, Json],
   field : String,
@@ -102,6 +111,57 @@ fn require_string(
       failures.push("missing non-empty string field '" + field + "'")
       ""
     }
+  }
+}
+
+///|
+fn require_nested_string(
+  fields : Map[String, Json],
+  field : String,
+  prefix : String,
+  failures : Array[String],
+) -> String {
+  match json_string_field(fields, field) {
+    Some(value) => value
+    None => {
+      failures.push(prefix + "." + field + " must be a non-empty string")
+      ""
+    }
+  }
+}
+
+///|
+fn require_nested_bool(
+  fields : Map[String, Json],
+  field : String,
+  expected : Bool,
+  prefix : String,
+  failures : Array[String],
+) -> Unit {
+  match json_bool_field(fields, field) {
+    Some(value) =>
+      if value != expected {
+        failures.push(
+          prefix +
+          "." +
+          field +
+          " must be " +
+          (if expected { "true" } else { "false" }),
+        )
+      }
+    None => failures.push(prefix + "." + field + " must be a boolean")
+  }
+}
+
+///|
+fn reject_nested_string(
+  fields : Map[String, Json],
+  field : String,
+  prefix : String,
+  failures : Array[String],
+) -> Unit {
+  if fields.get(field) is Some(_) {
+    failures.push(prefix + "." + field + " must be absent in this state")
   }
 }
 
@@ -148,6 +208,112 @@ fn ascii_lower(value : String) -> String {
 }
 
 ///|
+fn validate_signing_state(
+  manifest : Map[String, Json],
+  failures : Array[String],
+) -> String? {
+  match manifest.get("signing") {
+    None => None
+    Some(Json::Object(fields)) => {
+      let status = require_nested_string(fields, "status", "signing", failures)
+      match status {
+        "unsigned" => {
+          require_nested_bool(
+            fields, "hardenedRuntime", false, "signing", failures,
+          )
+          require_nested_bool(fields, "timestamp", false, "signing", failures)
+          require_nested_bool(fields, "verified", false, "signing", failures)
+          reject_nested_string(fields, "identity", "signing", failures)
+        }
+        "signed" => {
+          ignore(require_nested_string(fields, "identity", "signing", failures))
+          require_nested_bool(
+            fields, "hardenedRuntime", true, "signing", failures,
+          )
+          require_nested_bool(fields, "timestamp", true, "signing", failures)
+          require_nested_bool(fields, "verified", true, "signing", failures)
+        }
+        "" => ()
+        _ => failures.push("signing.status must be 'unsigned' or 'signed'")
+      }
+      if status == "" {
+        None
+      } else {
+        Some(status)
+      }
+    }
+    Some(_) => {
+      failures.push("signing must be an object")
+      None
+    }
+  }
+}
+
+///|
+fn validate_notarization_state(
+  manifest : Map[String, Json],
+  signing_status : String?,
+  failures : Array[String],
+) -> Unit {
+  match manifest.get("notarization") {
+    None => ()
+    Some(Json::Object(fields)) => {
+      let status = require_nested_string(
+        fields, "status", "notarization", failures,
+      )
+      match status {
+        "not-requested" => {
+          require_nested_bool(
+            fields, "accepted", false, "notarization", failures,
+          )
+          require_nested_bool(fields, "wait", false, "notarization", failures)
+          require_nested_bool(
+            fields, "stapled", false, "notarization", failures,
+          )
+          reject_nested_string(fields, "profile", "notarization", failures)
+          reject_nested_string(fields, "tool", "notarization", failures)
+        }
+        "notarized" => {
+          let signed = match signing_status {
+            Some("signed") => true
+            _ => {
+              failures.push(
+                "notarization.status 'notarized' requires signing.status 'signed'",
+              )
+              false
+            }
+          }
+          if signed {
+            ignore(
+              require_nested_string(fields, "profile", "notarization", failures),
+            )
+            let tool = require_nested_string(
+              fields, "tool", "notarization", failures,
+            )
+            if tool != "" && tool != "notarytool" {
+              failures.push("notarization.tool must be 'notarytool'")
+            }
+            require_nested_bool(fields, "wait", true, "notarization", failures)
+            require_nested_bool(
+              fields, "accepted", true, "notarization", failures,
+            )
+            require_nested_bool(
+              fields, "stapled", true, "notarization", failures,
+            )
+          }
+        }
+        "" => ()
+        _ =>
+          failures.push(
+            "notarization.status must be 'not-requested' or 'notarized'",
+          )
+      }
+    }
+    Some(_) => failures.push("notarization must be an object")
+  }
+}
+
+///|
 fn validate_manifest_fields(
   manifest : Map[String, Json],
   expected_platform : String,
@@ -183,6 +349,8 @@ fn validate_manifest_fields(
     if !bundle_name.has_suffix(".app") {
       failures.push("macOS bundleName must end with .app")
     }
+    let signing_status = validate_signing_state(manifest, failures)
+    validate_notarization_state(manifest, signing_status, failures)
   } else if platform == "windows" {
     if output_kind != "portable-folder" {
       failures.push("Windows outputKind must be 'portable-folder'")
@@ -190,12 +358,24 @@ fn validate_manifest_fields(
     if !ascii_lower(executable).has_suffix(".exe") {
       failures.push("Windows executable must end with .exe")
     }
+    if manifest.get("signing") is Some(_) {
+      failures.push("signing state is supported only for macOS manifests")
+    }
+    if manifest.get("notarization") is Some(_) {
+      failures.push("notarization state is supported only for macOS manifests")
+    }
   } else if platform == "linux" {
     if output_kind != "native-bundle" {
       failures.push("Linux outputKind must be 'native-bundle'")
     }
     if ascii_lower(executable).has_suffix(".exe") {
       failures.push("Linux executable must not end with .exe")
+    }
+    if manifest.get("signing") is Some(_) {
+      failures.push("signing state is supported only for macOS manifests")
+    }
+    if manifest.get("notarization") is Some(_) {
+      failures.push("notarization state is supported only for macOS manifests")
     }
   } else {
     failures.push("platform must be 'macos', 'windows', or 'linux'")
