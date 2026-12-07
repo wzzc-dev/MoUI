@@ -14,6 +14,10 @@ extern "C" fn linux_notification_send(
 extern "C" fn linux_notification_cancel(identifier : Bytes) -> Int32 = "moui_linux_notification_cancel"
 
 ///|
+#borrow(title, text)
+extern "C" fn linux_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_linux_print_text"
+
+///|
 fn linux_notification_variant_quote(value : String) -> String {
   "'" + value.replace(old="\\", new="\\\\").replace(old="'", new="\\'") + "'"
 }
@@ -133,6 +137,29 @@ pub fn dispatch_linux_platform_channel(
       Unavailable(
         "Linux xdg-desktop-portal has no standard org.freedesktop.portal.Share interface, so no native share sheet can be presented; OpenURI, Email, mailto:, and clipboard are not substitutes",
       )
+    }
+    "print.document" => {
+      let request = match
+        @window_services.decode_print_request_payload(request.payload) {
+        Ok(request) => request
+        Err(message) => return Error(message)
+      }
+      match
+        linux_print_text(
+          @utf8.encode(request.title[:], bom=false),
+          @utf8.encode(request.text[:], bom=false),
+        ) {
+        1 => Ok("")
+        -2 =>
+          Unavailable(
+            "Linux print PDF generation only supports WinAnsi text (ASCII, Latin-1, and common typographic punctuation); the document contains unrenderable Unicode",
+          )
+        -1 =>
+          Unavailable(
+            "Linux printing requires a session D-Bus connection, the org.freedesktop.portal.Print portal, and a printable document",
+          )
+        _ => Error("Linux print portal request failed")
+      }
     }
     "tray.set" => {
       let item = match

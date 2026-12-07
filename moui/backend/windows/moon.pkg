@@ -44,6 +44,7 @@ options(
     "windows_autostart.cpp",
     "windows_associations.cpp",
     "windows_share.cpp",
+    "windows_print.cpp",
     "windows_single_instance.cpp",
   ],
   targets: { },

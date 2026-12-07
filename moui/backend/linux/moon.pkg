@@ -42,6 +42,7 @@ options(
     "linux_atspi_host.c",
     "linux_autostart.c",
     "linux_associations.c",
+    "linux_print.c",
     "linux_single_instance.c",
   ],
   targets: { },

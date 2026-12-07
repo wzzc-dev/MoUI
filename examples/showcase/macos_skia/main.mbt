@@ -4,6 +4,7 @@ fn main {
   // probe env flag is set; the route log is the L3 observation surface.
   let single_instance_probe = @showcase.env_flag("MOUI_SINGLE_INSTANCE_PROBE")
   let share_probe = @showcase.env_flag("MOUI_SHARE_PROBE")
+  let print_probe = @showcase.env_flag("MOUI_PRINT_PROBE")
   let routes = @services.RouteSource::new()
   if single_instance_probe {
     let subscription = routes.subscription(
@@ -129,6 +130,58 @@ fn main {
                   None => ()
                 }
                 request_share()
+              }
+            })
+            cancel.val = handle
+          }
+          if print_probe {
+            // Match the share probe's delayed observation point so the sheet
+            // is requested only after AppKit makes the first window key.
+            let timer = @macos_backend.macos_timer_source()
+            let subscription = timer.subscription(
+              interval_ms=400.0,
+              key="p2d-print-probe",
+              label="P2d print probe",
+              map=_ => (),
+            )
+            let ticks = Ref(0)
+            let cancel : Ref[(() -> Unit)?] = Ref(None)
+            let request_print = () => {
+              println("MOUI_P2D_PRINT_REQUEST")
+              let task = environment
+                .services()
+                .platform()
+                .printing()
+                .print(
+                  @services.PrintRequest::new(
+                    title="MoUI P2d Print Probe",
+                    text="MoUI P2d native print probe\nLine 2: The print panel should be visible.\nLine 3: Escape cancels without terminating the app.",
+                  ),
+                )
+              ignore(
+                task.start(result => {
+                  match result {
+                    Success(_) => println("MOUI_P2D_PRINT_OK")
+                    Failure(error) =>
+                      println(
+                        "MOUI_P2D_PRINT_FAILURE " +
+                        error.code +
+                        ": " +
+                        error.message,
+                      )
+                    Cancelled => println("MOUI_P2D_PRINT_CANCELLED")
+                  }
+                }),
+              )
+            }
+            let handle = subscription.runtime_sources()[0].start(_ => {
+              ticks.val = ticks.val + 1
+              if ticks.val == 2 {
+                match cancel.val {
+                  Some(stop) => stop()
+                  None => ()
+                }
+                request_print()
               }
             })
             cancel.val = handle

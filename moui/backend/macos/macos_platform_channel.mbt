@@ -24,6 +24,10 @@ extern "C" fn macos_share_open(
 ) -> Int32 = "moui_macos_share_open"
 
 ///|
+#borrow(title, text)
+extern "C" fn macos_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_macos_print_text"
+
+///|
 /// macOS `PlatformChannel` dispatch for the platform services that have a
 /// native implementation. Other operations stay explicitly unavailable.
 pub fn dispatch_macos_platform_channel(
@@ -165,6 +169,25 @@ pub fn dispatch_macos_platform_channel(
             "macOS share UI requires a key or main window with a visible content view on the AppKit main thread",
           )
         _ => Error("macOS share UI could not be presented")
+      }
+    }
+    "print.document" => {
+      let request = match
+        @window_services.decode_print_request_payload(request.payload) {
+        Ok(request) => request
+        Err(message) => return Error(message)
+      }
+      match
+        macos_print_text(
+          @utf8.encode(request.title[:], bom=false),
+          @utf8.encode(request.text[:], bom=false),
+        ) {
+        1 => Ok("")
+        -2 =>
+          Unavailable(
+            "macOS printing requires a visible key or main window on the AppKit main thread",
+          )
+        _ => Error("macOS print operation could not be presented")
       }
     }
     "tray.set" => {

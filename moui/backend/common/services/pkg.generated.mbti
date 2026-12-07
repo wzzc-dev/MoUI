@@ -23,6 +23,8 @@ pub fn decode_global_shortcut_payload(String) -> Result[@wzzc-dev/moui/services.
 
 pub fn decode_global_shortcut_unregister_payload(String) -> Result[String, String]
 
+pub fn decode_print_request_payload(String) -> Result[@wzzc-dev/moui/services.PrintRequest, String]
+
 pub fn decode_protocol_registration_payload(String) -> Result[@wzzc-dev/moui/services.ProtocolRegistration, String]
 
 pub fn decode_share_request_payload(String) -> Result[@wzzc-dev/moui/services.ShareRequest, String]

@@ -26,6 +26,10 @@ extern "C" fn windows_share_open(
 extern "C" fn windows_share_teardown(hwnd : UInt64) -> Unit = "moui_windows_share_teardown"
 
 ///|
+#borrow(title, text)
+extern "C" fn windows_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_windows_print_text"
+
+///|
 fn windows_notification_aumid(identity : @services.AppIdentity?) -> String? {
   match identity {
     Some(value) =>
@@ -189,6 +193,30 @@ pub fn dispatch_windows_platform_channel(
             "Windows share UI requires a visible MoUI window on the host message-pump/UI thread with a WinRT apartment available",
           )
         _ => Error("Windows share UI could not be presented")
+      }
+    }
+    "print.document" => {
+      let request = match
+        @window_services.decode_print_request_payload(request.payload) {
+        Ok(request) => request
+        Err(message) => return Error(message)
+      }
+      match
+        windows_print_text(
+          @utf8.encode(request.title[:], bom=false),
+          @utf8.encode(request.text[:], bom=false),
+        ) {
+        1 => Ok("")
+        -2 =>
+          Error(
+            "Windows print dialog was cancelled; no print job was submitted",
+          )
+        -3 => Error("Windows print text is not valid UTF-8")
+        -1 =>
+          Unavailable(
+            "Windows printing requires a visible MoUI window on the host message-pump/UI thread and a printer device context",
+          )
+        _ => Error("Windows print job could not be submitted")
       }
     }
     "tray.set" => {

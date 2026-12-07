@@ -781,3 +781,45 @@ test "linux share channel reports the missing portal interface explicitly" {
     }
   }
 }
+
+///|
+test "linux print channel fails closed on malformed payloads" {
+  let cases = [
+    "{", "[]", "null", "{\"title\":42,\"text\":\"Hello\",\"mime_type\":\"text/plain\"}",
+    "{\"title\":\"MoUI\",\"text\":null,\"mime_type\":\"text/plain\"}", "{\"title\":\"MoUI\",\"text\":\"Hello\"}",
+    "{\"text\":\"Hello\",\"mime_type\":\"text/plain\"}", "{\"title\":\"MoUI\",\"text\":\"\",\"mime_type\":\"text/plain\"}",
+    "{\"title\":\"MoUI\",\"text\":\" \\t\\n\",\"mime_type\":\"text/plain\"}", "{\"title\":\"MoUI\",\"text\":\"Hello\",\"mime_type\":\"application/pdf\"}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"mime_type\":42}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="print.document",
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a print payload error: " + payload)
+    }
+  }
+}
+
+///|
+test "linux print channel accepts valid payloads or reports unavailable" {
+  let cases = [
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"mime_type\":\"text/plain\"}", "{\"title\":\"\",\"text\":\"Hello\\nWorld\",\"mime_type\":\"text/plain\"}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"mime_type\":\"\"}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="print.document",
+      payload~,
+    )
+    match @linux.dispatch_linux_platform_channel(request) {
+      Ok(_) => ()
+      Unavailable(message) => assert_true(!message.contains("not implemented"))
+      Error(message) => fail("valid print payload was rejected: " + message)
+    }
+  }
+}

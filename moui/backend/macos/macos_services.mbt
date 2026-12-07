@@ -234,9 +234,9 @@ pub fn macos_desktop_capability_matrix(
         "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at feature head e0e733d1d: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive. Evidence: artifacts/platform-evidence/macos/p2c-l3/l3-evidence.txt.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Print,
-      reason="No macOS print backend yet.",
+      reason="AppKit NSTextView + NSPrintOperation printing is wired through print.document with showsPrintPanel/showsProgressPanel and a document-modal sheet on the key/main window; matching-host L3 observing the real macOS print panel remains pending.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::WindowState,

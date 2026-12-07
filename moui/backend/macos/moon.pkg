@@ -44,6 +44,7 @@ options(
     "macos_autostart.m",
     "macos_associations.m",
     "macos_share.m",
+    "macos_print.m",
     "macos_service_host.m",
     "macos_timer_host.m",
     "macos_perf_clock.c",
