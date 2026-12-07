@@ -94,7 +94,7 @@ static NSMutableSet<MouiMacosShareSession *> *g_moui_share_sessions = nil;
 @end
 
 static NSWindow *moui_share_anchor_window(void) {
-  NSApplication *application = [NSApplication sharedApplication];
+  NSApplication *application = NSApp;
   if (application == nil) {
     return nil;
   }
