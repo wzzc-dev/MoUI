@@ -327,6 +327,14 @@ fn create_macos_app(
   window_requests~ : @host.WindowRequests,
   route_intake~ : @window_services.DesktopRouteIntake?,
 ) -> (@window_macos.EventLoop, MacosNativeHostBackend) {
+  // A composition root that did not wire `AppBuilder::window_requests` hands
+  // us the unavailable port, whose pushes vanish. Install a backend-owned
+  // queue so app-declared window-control intents still reach AppKit.
+  let fallback_requests = @window_lifecycle.WindowRequestQueue::new()
+  let window_requests = @window_lifecycle.effective_window_requests(
+    window_requests,
+    fallback_requests.requests(),
+  )
   let event_loop = @window_macos.EventLoop::EventLoop()
   let services = macos_service_bridge()
   let mut environment = services.environment_with_system_theme(

@@ -228,23 +228,23 @@
     {
       "platform": "macos",
       "capability": "window_management",
-      "status": "planned",
+      "status": "available",
       "phase": "P3",
-      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+      "note": "P3b wires WindowControlSource -> sync_window_controls -> WindowRequest -> native AppKit set_minimized/set_maximized/set_fullscreen actions, with native is_maximized/is_fullscreen queries mirrored back through WindowLifecycle. Matching-host L3 passed 2026-12-07 on macOS 26.3 build 25D125 arm64 for app minimize, maximize (1920x986), restore (960x652), fullscreen enter/exit (1920x1080, AX fullscreen=true/false), native green-button AXZoomWindow maximize/restore observed as revisions 6/7, native green-button fullscreen entry at revision 8, and app exit at revision 9. Decorations are not claimed: a direct native diagnostic observed is_decorated=false after set_decorations(false), but the titlebar and traffic lights remained visually present; the clean-build app therefore publishes decorations=false and drops that intent at the source. Evidence: artifacts/platform-evidence/macos/p3b-l3/l3-evidence.txt."
     },
     {
       "platform": "windows",
       "capability": "window_management",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P3",
-      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+      "note": "P3b wires WindowControlSource -> sync_window_controls -> WindowRequest -> Win32 ShowWindow(SW_MINIMIZE/SW_MAXIMIZE/SW_RESTORE), SetWindowLong decoration styles, and the fullscreen path. Native IsZoomed observation mirrors user/system maximize and restore, but the window wrapper exposes no native fullscreen transition query, so fullscreen remains app-tracked. Matching-host Windows L3 is pending; the row stays degraded."
     },
     {
       "platform": "linux",
       "capability": "window_management",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P3",
-      "note": "The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration."
+      "note": "P3b wires minimize/maximize/restore/fullscreen through WindowControlSource -> sync_window_controls -> WindowRequest -> xdg-shell/X11 native requests. Wayland exposes MaximizedChanged/is_maximized, but X11 has no matching native maximize event and fullscreen remains app-tracked, so observed state is bounded. Decorations are not claimed: xdg-decoration may be absent and X11 Motif hints may be ignored, so Linux publishes decorations=false and drops that intent. Matching-host Linux L3 is pending; the row stays degraded."
     }
   ]
 }

@@ -23,9 +23,11 @@ pub fn Model::new() -> Self
 
 pub(all) enum Msg {
   SplitDrag(@core.DragGestureEvent)
+  Minimize
   Maximize
   Restore
   ToggleFullscreen
+  ToggleDecorations
   Refresh
 }
 

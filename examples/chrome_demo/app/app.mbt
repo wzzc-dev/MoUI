@@ -13,9 +13,11 @@
 ///|
 pub(all) enum Msg {
   SplitDrag(@core.DragGestureEvent)
+  Minimize
   Maximize
   Restore
   ToggleFullscreen
+  ToggleDecorations
   Refresh
 }
 
@@ -23,11 +25,12 @@ pub(all) enum Msg {
 pub struct Model {
   priv panel_width : Double
   priv drag_base : Double?
+  priv decorated : Bool
 }
 
 ///|
 pub fn Model::new() -> Model {
-  { panel_width: 320.0, drag_base: None, }
+  { panel_width: 320.0, drag_base: None, decorated: true, }
 }
 
 ///|
@@ -60,6 +63,10 @@ pub fn apply_msg(
         Ended | Cancelled => { ..model, drag_base: None, }
         _ => model
       }
+    Minimize => {
+      controls.minimize()
+      model
+    }
     Maximize => {
       controls.maximize()
       model
@@ -71,6 +78,11 @@ pub fn apply_msg(
     ToggleFullscreen => {
       controls.toggle_fullscreen()
       model
+    }
+    ToggleDecorations => {
+      let decorated = !model.decorated
+      controls.set_decorations(decorated)
+      { ..model, decorated, }
     }
     Refresh => model
   }
@@ -97,7 +109,7 @@ pub fn render(
   model : Model,
   controls : @services.WindowControlSource,
 ) -> @moui.View[Msg] {
-  let status = "panel=\{model.panel_width} maximized=\{controls.maximized()} fullscreen=\{controls.fullscreen()}"
+  let status = "panel=\{model.panel_width} maximized=\{controls.maximized()} fullscreen=\{controls.fullscreen()} decorations=\{model.decorated} revision=\{controls.revision()}"
   @views.column([
     @views.row([
       @views.column([
@@ -130,9 +142,11 @@ pub fn render(
         ),
         @views.text(status),
         @views.row([
+          @views.button("Minimize", on_click=Minimize, width=120.0),
           @views.button("Maximize", on_click=Maximize, width=120.0),
           @views.button("Restore", on_click=Restore, width=120.0),
           @views.button("Fullscreen", on_click=ToggleFullscreen, width=130.0),
+          @views.button("Decorations", on_click=ToggleDecorations, width=140.0),
           @views.button("Refresh", on_click=Refresh, width=110.0),
         ]),
       ]).expanded(),

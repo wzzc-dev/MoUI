@@ -347,6 +347,14 @@ fn create_windows_app(
   window_requests~ : @host.WindowRequests,
   route_intake~ : @window_services.DesktopRouteIntake?,
 ) -> (@win.EventLoop, WindowsNativeHostBackend) {
+  // A composition root that did not wire `AppBuilder::window_requests` hands
+  // us the unavailable port, whose pushes vanish. Install a backend-owned
+  // queue so app-declared window-control intents still reach Win32.
+  let fallback_requests = @window_lifecycle.WindowRequestQueue::new()
+  let window_requests = @window_lifecycle.effective_window_requests(
+    window_requests,
+    fallback_requests.requests(),
+  )
   let event_loop = @win.EventLoop::new()
   let services = windows_service_bridge()
   runtime.set_environment(
@@ -848,14 +856,44 @@ fn WindowsNativeHostBackend::drain_window_requests(
   self : WindowsNativeHostBackend,
   event_loop : @win.ActiveEventLoop,
 ) -> Unit {
+  self.sync_observed_window_control_state()
   @window_host.sync_window_controls(
     self.window_controls,
     self.core.lifecycle,
-    @services.WindowControlCapabilities::all(),
+    windows_window_control_capabilities(),
   )
   self.core.lifecycle.drain_window_requests(request => {
     self.apply_window_request(event_loop, request)
   })
+}
+
+///|
+/// `is_maximized` is a native `IsZoomed` query, so user/system maximize and
+/// restore transitions reach the lifecycle record. The pinned Windows window
+/// wrapper only exposes app-tracked fullscreen state; there is no native
+/// fullscreen query or transition event, so external fullscreen style changes
+/// remain outside this mirror and the capability matrix stays degraded.
+fn WindowsNativeHostBackend::sync_observed_window_control_state(
+  self : WindowsNativeHostBackend,
+) -> Unit {
+  let id = match self.core.lifecycle.active_runtime_slot() {
+    Some(slot) => slot.id
+    None => return
+  }
+  let platform_slot = match self.core.platform_slots.lookup_host(id) {
+    Some(slot) => slot
+    None => return
+  }
+  self.core.lifecycle.record_observed_window_state(
+    id,
+    maximized=platform_slot.window.is_maximized(),
+    fullscreen=platform_slot.window.is_fullscreen(),
+  )
+}
+
+///|
+fn windows_window_control_capabilities() -> @services.WindowControlCapabilities {
+  @services.WindowControlCapabilities::all()
 }
 
 ///|

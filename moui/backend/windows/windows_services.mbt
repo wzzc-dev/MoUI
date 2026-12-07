@@ -87,9 +87,9 @@ pub fn windows_desktop_capability_matrix(
       @services.DesktopCapabilityKind::SystemInfo,
       reason="system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding; matching-host Windows L3 is pending, so this capability stays degraded.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason="The app-facing WindowControlSource intent contract exists, but no desktop backend is wired; P3 owns host integration.",
+      reason="WindowControlSource intents are wired through sync_window_controls and WindowRequest into Win32 ShowWindow(SW_MINIMIZE/SW_MAXIMIZE/SW_RESTORE), SetWindowLong style changes, and the fullscreen path. Native IsZoomed observation mirrors user/system maximize and restore; fullscreen remains app-tracked because the window wrapper exposes no native transition query. Matching-host Windows L3 is pending, so the capability row stays degraded.",
     ),
   ])
 }

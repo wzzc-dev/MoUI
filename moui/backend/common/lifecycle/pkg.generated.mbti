@@ -153,6 +153,7 @@ pub fn WindowLifecycle::finish_close(Self, @backend.WindowId) -> Unit
 pub fn WindowLifecycle::lookup_window(Self, @wzzc-dev/window/core.WindowId) -> @backend.WindowId?
 pub fn WindowLifecycle::new(requests~ : @backend.WindowRequests, scene_resolver~ : WindowSceneResolver) -> Self
 pub fn WindowLifecycle::open_resolution(Self, @backend.WindowOpenRequest) -> WindowOpenResolution
+pub fn WindowLifecycle::record_observed_window_state(Self, @backend.WindowId, maximized~ : Bool, fullscreen~ : Bool) -> Unit
 pub fn WindowLifecycle::register_primary_runtime_slot(Self, @backend.WindowId, @apphost.HostRuntimeDriver) -> Unit
 pub fn WindowLifecycle::register_runtime_slot(Self, WindowRuntimeSlot) -> Bool
 pub fn WindowLifecycle::request_exit(Self, Int32) -> Unit

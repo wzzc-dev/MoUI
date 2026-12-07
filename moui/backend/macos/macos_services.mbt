@@ -252,9 +252,11 @@ pub fn macos_desktop_capability_matrix(
         "system-info.read is wired through SystemInfoServices with exactly platform/os_name/os_version/architecture/locale, using NSProcessInfo, NSLocale, and uname plus shared fail-closed decoding; a missing or empty native field fails the whole read. Matching-host macOS L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit ac3d419cc: a real moui run macos dev .app returned platform=macos, os_name=macOS, os_version=Version 26.3 (Build 25D125), architecture=arm64, locale=zh_CN, and sw_vers, uname -m, and defaults read -g AppleLocale matched. Evidence: artifacts/platform-evidence/macos/p3a-l3/l3-evidence.txt.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason="Window-control intents are not wired to a macOS desktop backend.",
+      reason=Some(
+        "WindowControlSource intents flow through sync_window_controls and WindowRequest into AppKit set_minimized/set_maximized/set_fullscreen actions, while native is_maximized/is_fullscreen queries mirror AppKit- and user-driven transitions back through WindowLifecycle. Matching-host L3 passed 2026-12-07 on macOS 26.3 build 25D125 arm64 for app minimize, maximize/restore, fullscreen enter/exit, and native green-button AXZoomWindow maximize/restore with observed revision changes. Decorations are deliberately not claimed: set_decorations(false) changed the native style-mask query but visual L3 still showed the titlebar and traffic lights, so macOS publishes decorations=false and drops that intent at the source. Evidence: artifacts/platform-evidence/macos/p3b-l3/l3-evidence.txt.",
+      ),
     ),
   ])
 }

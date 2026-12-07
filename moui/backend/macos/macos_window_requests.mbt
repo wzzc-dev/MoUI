@@ -113,16 +113,47 @@ fn MacosNativeHostBackend::drain_window_requests(
   self : MacosNativeHostBackend,
   event_loop : @window_macos.ActiveEventLoop,
 ) -> Unit {
+  self.sync_observed_window_control_state()
   // App-declared window-control intents become logical requests before the
   // queue is drained, so one tick both enqueues and applies them.
   @window_host.sync_window_controls(
     self.window_controls,
     self.core.lifecycle,
-    @services.WindowControlCapabilities::all(),
+    macos_window_control_capabilities(),
   )
   self.core.lifecycle.drain_window_requests(request => {
     self.apply_window_request(event_loop, request)
   })
+}
+
+///|
+/// macOS exposes native zoom and fullscreen queries, so AppKit-driven changes
+/// (green-button zoom, fullscreen titlebar control, system transitions) enter
+/// the lifecycle record and reach app chrome through the normal mirror.
+fn MacosNativeHostBackend::sync_observed_window_control_state(
+  self : MacosNativeHostBackend,
+) -> Unit {
+  let id = match self.core.lifecycle.active_runtime_slot() {
+    Some(slot) => slot.id
+    None => return
+  }
+  let platform_slot = match self.core.platform_slots.lookup_host(id) {
+    Some(slot) => slot
+    None => return
+  }
+  self.core.lifecycle.record_observed_window_state(
+    id,
+    maximized=platform_slot.window.is_maximized(),
+    fullscreen=platform_slot.window.is_fullscreen(),
+  )
+}
+
+///|
+fn macos_window_control_capabilities() -> @services.WindowControlCapabilities {
+  // AppKit can change the style mask, but matching-host L3 observed the
+  // titlebar and traffic lights remain visible after `set_decorations(false)`.
+  // Do not claim a visual guarantee the native surface does not provide.
+  { minimize: true, maximize: true, fullscreen: true, decorations: false, }
 }
 
 ///|

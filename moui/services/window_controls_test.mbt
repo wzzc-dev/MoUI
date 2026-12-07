@@ -54,6 +54,30 @@ test "window controls report capabilities honestly for a browser-like host" {
 }
 
 ///|
+test "a desktop host without decoration guarantees drops only decorations" {
+  let source = @services.WindowControlSource::new()
+  source.set_capabilities({
+    minimize: true,
+    maximize: true,
+    fullscreen: true,
+    decorations: false,
+  })
+  source.minimize()
+  source.maximize()
+  source.restore()
+  source.toggle_fullscreen()
+  source.set_fullscreen(false)
+  source.set_decorations(true)
+  assert_eq(source.drain(), [
+    @services.WindowControlRequest::Minimize,
+    @services.WindowControlRequest::Maximize,
+    @services.WindowControlRequest::Restore,
+    @services.WindowControlRequest::ToggleFullscreen,
+    @services.WindowControlRequest::SetFullscreen(false),
+  ])
+}
+
+///|
 test "window controls revision advances only on real capability/state change" {
   let source = @services.WindowControlSource::new()
   assert_eq(source.revision(), 0)
