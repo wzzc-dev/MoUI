@@ -165,23 +165,23 @@
     {
       "platform": "macos",
       "capability": "print",
-      "status": "planned",
+      "status": "available",
       "phase": "P2",
-      "note": "No print backend yet; P2 owns the macOS print adapter."
+      "note": "AppKit NSTextView + NSPrintOperation is wired through print.document with showsPrintPanel/showsProgressPanel and a document-modal sheet on the key/main window; no window returns Unavailable. Matching-host L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit c205da1d2: AXSheet count 1 with Page 1 of 2 and Page 2 of 2 plus Cancel/Print, Escape dismissed the sheet and left PID 65371 alive with sheet count 0, and the user confirmed a virtual-printer PDF. Success means the print operation was presented/accepted, not that a physical page was produced. Evidence: artifacts/platform-evidence/macos/p2d-l3/l3-evidence.txt."
     },
     {
       "platform": "windows",
       "capability": "print",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P2",
-      "note": "No print backend yet; P2 owns the Windows print adapter."
+      "note": "PrintDlgExW with GDI text drawing is wired through print.document on the host message-pump/UI thread, including multiline wrapping, pagination, active-window ownership, and explicit cancel/unavailable results; no physical job is claimed when the dialog is cancelled. Matching-host L3 observing the real Windows print dialog remains pending; MSVC CI and focused tests are L2 only."
     },
     {
       "platform": "linux",
       "capability": "print",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P2",
-      "note": "No print backend yet; P2 owns the Linux print adapter."
+      "note": "The GLib/GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor and an empty parent string when no usable parent_window identifier exists. Only WinAnsi text is accepted because no Unicode font embedding path is available; non-WinAnsi text fails explicitly instead of emitting mojibake. The ServiceTask means the portal request was accepted, not that a physical job completed; matching-host portal L3 remains pending."
     },
     {
       "platform": "macos",
