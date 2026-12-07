@@ -58,6 +58,30 @@ test "apply_env_overrides_sets_and_prepends" {
 }
 
 ///|
+test "apply_env_overrides_matches_windows_keys_case_insensitively" {
+  let merged = apply_env_overrides(
+    [("Path", "C:\\Windows"), ("cc", "old-cl.exe")],
+    [PrependPath("PATH", "C:\\moui\\bin"), SetEnv("CC", "cl.exe")],
+  )
+  let mut path_count = 0
+  let mut path = ""
+  let mut cc = ""
+  for entry in merged {
+    match entry {
+      ("PATH", value) => {
+        path_count += 1
+        path = value
+      }
+      ("CC", value) => cc = value
+      _ => ()
+    }
+  }
+  inspect(path_count, content="1")
+  inspect(path, content="C:\\moui\\bin;C:\\Windows")
+  inspect(cc, content="cl.exe")
+}
+
+///|
 test "msvc_build_overrides_matches_ps1_flags" {
   let overrides = msvc_build_overrides(
     Some("C:/vcpkg/installed/x64-windows"),

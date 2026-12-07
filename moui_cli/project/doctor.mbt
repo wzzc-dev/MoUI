@@ -202,6 +202,7 @@ pub fn valid_msvc_zlib_root(root : String) -> Bool {
   path_is_nonempty_file(join_path(root, "include/zlib.h")) &&
   (
     path_is_nonempty_file(join_path(root, "lib/zlib.lib")) ||
+    path_is_nonempty_file(join_path(root, "lib/z.lib")) ||
     path_is_nonempty_file(join_path(root, "lib/zlibstatic.lib"))
   )
 }

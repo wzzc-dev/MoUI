@@ -287,6 +287,17 @@ test "platform prerequisite structures reject empty placeholders" {
 }
 
 ///|
+test "MSVC zlib accepts the vcpkg lib/z.lib import library" {
+  let root = test_temp_path("doctor-zlib-z-lib")
+  remove_tree(root)
+  let zlib = join_path(root, "zlib")
+  doctor_write_fixture(join_path(zlib, "include/zlib.h"), "zlib header\n")
+  doctor_write_fixture(join_path(zlib, "lib/z.lib"), "zlib import library\n")
+  inspect(valid_msvc_zlib_root(zlib), content="true")
+  remove_tree(root)
+}
+
+///|
 test "invalid manifest is a CLI contract error with valid JSON" {
   let root = test_temp_path("doctor-cli-invalid")
   remove_tree(root)
