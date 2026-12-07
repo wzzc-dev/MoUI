@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/utsname.h>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <glib.h>
@@ -2365,6 +2366,108 @@ int32_t moui_linux_global_shortcut_events_install(
   return moui_linux_global_shortcut_subscribe_activated(connection) ? 1 : -1;
 }
 
+static char *moui_linux_json_escape_utf8(const char *text) {
+  size_t length = strlen(text);
+  size_t escaped_length = 0;
+  for (size_t index = 0; index < length; index++) {
+    unsigned char value = (unsigned char)text[index];
+    if (value == '"' || value == '\\') {
+      escaped_length += 2;
+    } else if (value < 0x20) {
+      escaped_length += 6;
+    } else {
+      escaped_length += 1;
+    }
+  }
+  char *escaped = (char *)malloc(escaped_length + 1);
+  if (escaped == NULL) {
+    return NULL;
+  }
+  static const char hex[] = "0123456789abcdef";
+  char *cursor = escaped;
+  for (size_t index = 0; index < length; index++) {
+    unsigned char value = (unsigned char)text[index];
+    if (value == '"' || value == '\\') {
+      *cursor++ = '\\';
+      *cursor++ = (char)value;
+    } else if (value < 0x20) {
+      *cursor++ = '\\';
+      *cursor++ = 'u';
+      *cursor++ = '0';
+      *cursor++ = '0';
+      *cursor++ = hex[value >> 4];
+      *cursor++ = hex[value & 0x0f];
+    } else {
+      *cursor++ = (char)value;
+    }
+  }
+  *cursor = '\0';
+  return escaped;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_system_info_read(void) {
+  struct utsname info;
+  if (uname(&info) != 0 || info.release[0] == '\0' ||
+      info.machine[0] == '\0') {
+    return moonbit_make_bytes(0, 0);
+  }
+  const gchar *locale = NULL;
+  const gchar *const *names = g_get_language_names();
+  if (names != NULL) {
+    for (size_t index = 0; names[index] != NULL; index++) {
+      if (names[index][0] != '\0') {
+        locale = names[index];
+        break;
+      }
+    }
+  }
+  if (locale == NULL) {
+    return moonbit_make_bytes(0, 0);
+  }
+  char *escaped_version = moui_linux_json_escape_utf8(info.release);
+  char *escaped_architecture = moui_linux_json_escape_utf8(info.machine);
+  char *escaped_locale = moui_linux_json_escape_utf8(locale);
+  if (escaped_version == NULL || escaped_architecture == NULL ||
+      escaped_locale == NULL) {
+    free(escaped_version);
+    free(escaped_architecture);
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+  static const char format[] =
+      "{\"platform\":\"linux\",\"os_name\":\"Linux\","
+      "\"os_version\":\"%s\",\"architecture\":\"%s\",\"locale\":\"%s\"}";
+  int needed = snprintf(NULL, 0, format, escaped_version, escaped_architecture,
+                        escaped_locale);
+  if (needed < 0) {
+    free(escaped_version);
+    free(escaped_architecture);
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+  char *json = (char *)malloc((size_t)needed + 1);
+  if (json == NULL) {
+    free(escaped_version);
+    free(escaped_architecture);
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+  int written = snprintf(json, (size_t)needed + 1, format, escaped_version,
+                         escaped_architecture, escaped_locale);
+  free(escaped_version);
+  free(escaped_architecture);
+  free(escaped_locale);
+  if (written != needed) {
+    free(json);
+    return moonbit_make_bytes(0, 0);
+  }
+  moonbit_bytes_t bytes = moonbit_make_bytes(needed, 0);
+  memcpy(bytes, json, (size_t)needed);
+  free(json);
+  return bytes;
+}
+
 #else
 
 #include <stdint.h>
@@ -2537,6 +2640,11 @@ int32_t moui_linux_global_shortcut_events_install(
   (void)trampoline;
   (void)closure;
   return -1;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_system_info_read(void) {
+  return moonbit_make_bytes(0, 0);
 }
 
 #endif

@@ -186,8 +186,8 @@
     {
       "label": "backend common services owner",
       "path": "moui/backend/common/services/pkg.generated.mbti",
-      "lines": 129,
-      "public_declarations": 66,
+      "lines": 137,
+      "public_declarations": 70,
       "pub_all_declarations": 0
     }
   ]

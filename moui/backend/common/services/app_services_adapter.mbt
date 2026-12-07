@@ -141,6 +141,31 @@ fn platform_window_state_read_result(
 }
 
 ///|
+fn platform_system_info_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[@app_services.SystemInfo] {
+  let value = match response {
+    Ok(value) => value
+    Unavailable(message) =>
+      return Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      return Failure(
+        @app_services.ServiceError::new(code="platform-error", message~),
+      )
+  }
+  match decode_system_info_response(value) {
+    Ok(info) => Success(info)
+    Err(message) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message~,
+        ),
+      )
+  }
+}
+
+///|
 fn platform_permission_result(
   response : @backend_host.PlatformChannelResponse,
 ) -> @app_services.ServiceTaskResult[@app_services.PermissionStatus] {
@@ -370,6 +395,13 @@ fn HostServicesAdapter::app_platform_services(
         )
       },
     ),
+    system_info=@app_services.SystemInfoServices::new(read=() => {
+      self.platform_task(
+        operation="system-info.read",
+        payload="{}",
+        decode=platform_system_info_result,
+      )
+    }),
     lifecycle~,
     notification_events~,
     tray_events~,

@@ -128,8 +128,11 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // decoders, the namespaced storage-key/identity helpers, and the shared
       // platform operation dispatcher used by all three native backends:
       // 117 -> 129 lines / 60 -> 66 pub.
-      max_lines: 129,
-      max_pub_lines: 66,
+      // P3a system-info adds the payload/response/native-byte decoders and
+      // the fail-closed platform operation dispatcher shared by all three
+      // native backends: 129 -> 137 lines / 66 -> 70 pub.
+      max_lines: 137,
+      max_pub_lines: 70,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

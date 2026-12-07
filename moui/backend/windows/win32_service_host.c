@@ -6,6 +6,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <moonbit.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -482,6 +483,164 @@ int32_t moui_windows_show_menu(moonbit_bytes_t commands) {
   return (int32_t)command - 1;
 }
 
+typedef LONG(WINAPI *moui_rtl_get_version_fn)(OSVERSIONINFOW *);
+
+static char *moui_windows_wide_to_utf8(const wchar_t *wide) {
+  if (wide == NULL || wide[0] == L'\0') {
+    return NULL;
+  }
+  int32_t length =
+      WideCharToMultiByte(CP_UTF8, 0, wide, -1, NULL, 0, NULL, NULL);
+  if (length <= 1) {
+    return NULL;
+  }
+  char *text = (char *)malloc((size_t)length);
+  if (text == NULL) {
+    return NULL;
+  }
+  if (WideCharToMultiByte(CP_UTF8, 0, wide, -1, text, length, NULL, NULL) <=
+      0) {
+    free(text);
+    return NULL;
+  }
+  return text;
+}
+
+static char *moui_windows_json_escape_utf8(const char *text) {
+  size_t length = strlen(text);
+  size_t escaped_length = 0;
+  for (size_t index = 0; index < length; index++) {
+    unsigned char value = (unsigned char)text[index];
+    if (value == '"' || value == '\\') {
+      escaped_length += 2;
+    } else if (value < 0x20) {
+      escaped_length += 6;
+    } else {
+      escaped_length += 1;
+    }
+  }
+  char *escaped = (char *)malloc(escaped_length + 1);
+  if (escaped == NULL) {
+    return NULL;
+  }
+  static const char hex[] = "0123456789abcdef";
+  char *cursor = escaped;
+  for (size_t index = 0; index < length; index++) {
+    unsigned char value = (unsigned char)text[index];
+    if (value == '"' || value == '\\') {
+      *cursor++ = '\\';
+      *cursor++ = (char)value;
+    } else if (value < 0x20) {
+      *cursor++ = '\\';
+      *cursor++ = 'u';
+      *cursor++ = '0';
+      *cursor++ = '0';
+      *cursor++ = hex[value >> 4];
+      *cursor++ = hex[value & 0x0f];
+    } else {
+      *cursor++ = (char)value;
+    }
+  }
+  *cursor = '\0';
+  return escaped;
+}
+
+static int32_t moui_windows_native_architecture(char **architecture) {
+  SYSTEM_INFO info;
+  GetNativeSystemInfo(&info);
+  switch (info.wProcessorArchitecture) {
+  case PROCESSOR_ARCHITECTURE_INTEL:
+    *architecture = "x86";
+    return 1;
+  case PROCESSOR_ARCHITECTURE_ARM:
+    *architecture = "arm";
+    return 1;
+  case PROCESSOR_ARCHITECTURE_IA64:
+    *architecture = "ia64";
+    return 1;
+  case PROCESSOR_ARCHITECTURE_AMD64:
+    *architecture = "x86_64";
+    return 1;
+  case PROCESSOR_ARCHITECTURE_ARM64:
+    *architecture = "arm64";
+    return 1;
+  default:
+    return 0;
+  }
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_windows_system_info_read(void) {
+  OSVERSIONINFOW version;
+  memset(&version, 0, sizeof(version));
+  version.dwOSVersionInfoSize = sizeof(version);
+  moui_rtl_get_version_fn rtl_get_version =
+      (moui_rtl_get_version_fn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"),
+                                              "RtlGetVersion");
+  if (rtl_get_version == NULL || rtl_get_version(&version) != 0) {
+    if (!GetVersionExW(&version)) {
+      return moonbit_make_bytes(0, 0);
+    }
+  }
+
+  char *architecture = NULL;
+  if (!moui_windows_native_architecture(&architecture)) {
+    return moonbit_make_bytes(0, 0);
+  }
+
+  wchar_t locale_name[LOCALE_NAME_MAX_LENGTH];
+  memset(locale_name, 0, sizeof(locale_name));
+  if (GetUserDefaultLocaleName(locale_name, LOCALE_NAME_MAX_LENGTH) <= 0) {
+    return moonbit_make_bytes(0, 0);
+  }
+  char *locale = moui_windows_wide_to_utf8(locale_name);
+  if (locale == NULL) {
+    return moonbit_make_bytes(0, 0);
+  }
+  char *escaped_locale = moui_windows_json_escape_utf8(locale);
+  free(locale);
+  if (escaped_locale == NULL) {
+    return moonbit_make_bytes(0, 0);
+  }
+
+  char version_text[64];
+  int version_length = snprintf(version_text, sizeof(version_text), "%lu.%lu.%lu",
+                                (unsigned long)version.dwMajorVersion,
+                                (unsigned long)version.dwMinorVersion,
+                                (unsigned long)version.dwBuildNumber);
+  if (version_length <= 0 || version_length >= (int)sizeof(version_text)) {
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+
+  static const char format[] =
+      "{\"platform\":\"windows\",\"os_name\":\"Windows\","
+      "\"os_version\":\"%s\",\"architecture\":\"%s\",\"locale\":\"%s\"}";
+  int needed = snprintf(NULL, 0, format, version_text, architecture,
+                        escaped_locale);
+  if (needed < 0) {
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+  char *json = (char *)malloc((size_t)needed + 1);
+  if (json == NULL) {
+    free(escaped_locale);
+    return moonbit_make_bytes(0, 0);
+  }
+  int written =
+      snprintf(json, (size_t)needed + 1, format, version_text, architecture,
+               escaped_locale);
+  free(escaped_locale);
+  if (written != needed) {
+    free(json);
+    return moonbit_make_bytes(0, 0);
+  }
+  moonbit_bytes_t bytes = moonbit_make_bytes(needed, 0);
+  memcpy(bytes, json, (size_t)needed);
+  free(json);
+  return bytes;
+}
+
 #else
 
 #include <moonbit.h>
@@ -561,6 +720,11 @@ MOONBIT_FFI_EXPORT
 int32_t moui_windows_show_menu(moonbit_bytes_t commands) {
   (void)commands;
   return -1;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_windows_system_info_read(void) {
+  return moonbit_make_bytes(0, 0);
 }
 
 #endif
