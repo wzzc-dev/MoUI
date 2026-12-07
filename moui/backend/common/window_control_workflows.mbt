@@ -13,7 +13,20 @@ pub fn apply_window_control_requests(
   lifecycle : @window_lifecycle.WindowLifecycle,
   id : @backend_host.WindowId,
 ) -> Unit {
-  for request in source.drain() {
+  let record = match lifecycle.window_registry().lookup(id) {
+    Some(record) => record
+    // Preserve intents until the host has an open window record. The window
+    // can be created after `init`, so draining here would lose the request.
+    None => return
+  }
+  // A closed record can linger until cleanup; never enqueue native work for
+  // it. Dropping the drained intents is the fail-closed behavior.
+  if record.phase == WindowClosed {
+    ignore(source.drain())
+    return
+  }
+  let drained = source.drain()
+  for request in drained {
     let queue = lifecycle.requests()
     match request {
       @services.WindowControlRequest::Minimize => queue.push(MinimizeWindow(id))
@@ -58,9 +71,21 @@ pub fn sync_window_controls(
 ) -> Unit {
   match source {
     Some(source) => {
+      let revision = source.revision()
       source.set_capabilities(capabilities)
       match lifecycle.active_runtime_slot() {
-        Some(slot) => apply_window_control_requests(source, lifecycle, slot.id)
+        Some(slot) => {
+          apply_window_control_requests(source, lifecycle, slot.id)
+          // Capability or observed-state changes are app-visible chrome state.
+          // Schedule a native redraw so the app repaints without waiting for
+          // an unrelated pointer/keyboard event.
+          if source.revision() != revision {
+            match lifecycle.surface_actions(slot.id) {
+              Some(actions) => (actions.request_redraw)()
+              None => ()
+            }
+          }
+        }
         None => ()
       }
     }

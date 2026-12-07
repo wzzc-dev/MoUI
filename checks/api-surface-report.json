@@ -158,8 +158,8 @@
     {
       "label": "backend common lifecycle owner",
       "path": "moui/backend/common/lifecycle/pkg.generated.mbti",
-      "lines": 319,
-      "public_declarations": 182,
+      "lines": 320,
+      "public_declarations": 183,
       "pub_all_declarations": 7
     },
     {

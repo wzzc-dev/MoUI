@@ -310,6 +310,24 @@ pub fn WindowLifecycle::apply_request_state(
 }
 
 ///|
+/// Record maximize/fullscreen values observed from a platform window query.
+///
+/// Platform ticks call this before publishing the app-facing window-control
+/// state. Fullscreen wins over maximize so chrome never offers both restore
+/// affordances. The runtime slot is refreshed too, keeping the lifecycle tree
+/// aligned with the registry record.
+pub fn WindowLifecycle::record_observed_window_state(
+  self : WindowLifecycle,
+  id : @backend_host.WindowId,
+  maximized~ : Bool,
+  fullscreen~ : Bool,
+) -> Unit {
+  ignore(self.windows.set_fullscreen(id, fullscreen))
+  ignore(self.windows.set_maximized(id, maximized && !fullscreen))
+  self.sync_runtime_slot(id)
+}
+
+///|
 pub fn WindowLifecycle::apply_host_event(
   self : WindowLifecycle,
   id : @backend_host.WindowId,

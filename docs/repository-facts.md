@@ -98,7 +98,7 @@ This file is generated from repository manifests and validator reports.
 | native metal renderer (moui_metal_renderer/pkg.generated.mbti) | 57 | 13 | 0 |
 | native text protocol (moui_text_providers/text_protocol/pkg.generated.mbti) | 58 | 23 | 0 |
 | backend common (moui/backend/common/pkg.generated.mbti) | 87 | 23 | 2 |
-| backend common lifecycle owner (moui/backend/common/lifecycle/pkg.generated.mbti) | 319 | 182 | 7 |
+| backend common lifecycle owner (moui/backend/common/lifecycle/pkg.generated.mbti) | 320 | 183 | 7 |
 | backend common frame owner (moui/backend/common/frame/pkg.generated.mbti) | 59 | 22 | 0 |
 | backend common image owner (moui/backend/common/image/pkg.generated.mbti) | 50 | 22 | 0 |
 | backend common input owner (moui/backend/common/input/pkg.generated.mbti) | 186 | 69 | 7 |

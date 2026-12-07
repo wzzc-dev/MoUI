@@ -141,15 +141,48 @@ fn LinuxNativeHostBackend::drain_window_requests(
   self : LinuxNativeHostBackend,
   event_loop : @window_linux.ActiveEventLoop,
 ) -> Unit {
+  self.sync_observed_window_control_state()
   @window_host.sync_window_controls(
     self.window_controls,
     self.core.lifecycle,
-    @services.WindowControlCapabilities::all(),
+    linux_window_control_capabilities(),
   )
   self.sync_window_titlebar_insets()
   self.core.lifecycle.drain_window_requests(request => {
     self.apply_window_request(event_loop, request)
   })
+}
+
+///|
+/// Wayland reports maximize changes through `MaximizedChanged`; the pinned
+/// wrapper projects that into `is_maximized`. X11 has no matching event, and
+/// neither Linux backend exposes a native fullscreen transition event, so
+/// those values are bounded to app/request state. The mirror therefore cannot
+/// claim a perfect native-state view on Linux.
+fn LinuxNativeHostBackend::sync_observed_window_control_state(
+  self : LinuxNativeHostBackend,
+) -> Unit {
+  let id = match self.core.lifecycle.active_runtime_slot() {
+    Some(slot) => slot.id
+    None => return
+  }
+  let platform_slot = match self.core.platform_slots.lookup_host(id) {
+    Some(slot) => slot
+    None => return
+  }
+  self.core.lifecycle.record_observed_window_state(
+    id,
+    maximized=platform_slot.window.is_maximized(),
+    fullscreen=platform_slot.window.is_fullscreen(),
+  )
+}
+
+///|
+fn linux_window_control_capabilities() -> @services.WindowControlCapabilities {
+  // Minimize (one-way), maximize, and fullscreen map to native xdg-shell/X11
+  // requests. Decorations are not guaranteed: Wayland silently no-ops without
+  // xdg-decoration, and X11 Motif hints can be ignored by the window manager.
+  { minimize: true, maximize: true, fullscreen: true, decorations: false, }
 }
 
 ///|

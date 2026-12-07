@@ -254,9 +254,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::SystemInfo,
       reason="system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding; matching-host Linux L3 is pending, so this capability stays degraded.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason="Window-control intents are not wired to a Linux desktop backend.",
+      reason="WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Wayland projects MaximizedChanged into is_maximized, but X11 has no matching native maximize event and fullscreen remains app-tracked, so the observed mirror is bounded. Decorations are not claimed: xdg-decoration may be absent and X11 Motif hints may be ignored, so Linux publishes decorations=false and drops that intent. Matching-host Linux L3 is pending, so the row stays degraded.",
     ),
   ])
 }
