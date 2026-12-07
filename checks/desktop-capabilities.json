@@ -207,23 +207,23 @@
     {
       "platform": "macos",
       "capability": "system_info",
-      "status": "planned",
+      "status": "available",
       "phase": "P3",
-      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+      "note": "system-info.read is wired through SystemInfoServices with exactly platform/os_name/os_version/architecture/locale, using NSProcessInfo, NSLocale, and uname plus shared fail-closed decoding; no partial DTO is returned. Matching-host macOS L3 passed 2026-12-07 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) at implementation commit ac3d419cc: a real moui run macos dev .app returned platform=macos, os_name=macOS, os_version=Version 26.3 (Build 25D125), architecture=arm64, locale=zh_CN, and sw_vers, uname -m, and defaults read -g AppleLocale matched; evidence is artifacts/platform-evidence/macos/p3a-l3/l3-evidence.txt."
     },
     {
       "platform": "windows",
       "capability": "system_info",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P3",
-      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+      "note": "system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding; matching-host Windows L3 is pending, so this row remains degraded."
     },
     {
       "platform": "linux",
       "capability": "system_info",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P3",
-      "note": "No system query backend yet; P3 owns the bounded system-info surface."
+      "note": "system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding; matching-host Linux L3 is pending, so this row remains degraded."
     },
     {
       "platform": "macos",
