@@ -30,6 +30,52 @@ extern "C" fn windows_share_teardown(hwnd : UInt64) -> Unit = "moui_windows_shar
 extern "C" fn windows_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_windows_print_text"
 
 ///|
+fn windows_window_state_read(key : String) -> Result[String?, String] {
+  let key_bytes = @utf8.encode(key[:], bom=false)
+  if windows_settings_has_value(key_bytes) == 0 {
+    Ok(None)
+  } else {
+    Ok(
+      Some(
+        @utf8.decode_lossy(
+          windows_settings_read_bytes(key_bytes)[:],
+          ignore_bom=false,
+        ),
+      ),
+    )
+  }
+}
+
+///|
+fn windows_window_state_write(
+  key : String,
+  value : String,
+) -> Result[Unit, String] {
+  if windows_settings_write_bytes(
+      @utf8.encode(key[:], bom=false),
+      @utf8.encode(value[:], bom=false),
+    ) !=
+    0 {
+    Ok(())
+  } else {
+    Err(
+      "window-state.write could not persist the snapshot to HKCU software\\MoUI",
+    )
+  }
+}
+
+///|
+fn windows_window_state_remove(key : String) -> Result[Unit, String] {
+  if windows_settings_remove_bytes(@utf8.encode(key[:], bom=false)) != 0 {
+    Ok(())
+  } else {
+    Err(
+      "window-state.remove could not remove the snapshot from HKCU software\\MoUI",
+    )
+  }
+}
+
+///|
 fn windows_notification_aumid(identity : @services.AppIdentity?) -> String? {
   match identity {
     Some(value) =>
@@ -161,6 +207,20 @@ pub fn dispatch_windows_platform_channel(
           )
         _ => Error("Windows notification cancel failed")
       }
+    }
+    "window-state.read" | "window-state.write" | "window-state.remove" => {
+      let stable_id = @window_services.window_state_identity_stable_id(
+        identity,
+        @services.DesktopHostPlatform::Windows,
+      )
+      @window_services.dispatch_window_state_operation(
+        request.operation,
+        request.payload,
+        stable_id,
+        key => windows_window_state_read(key),
+        (key, value) => windows_window_state_write(key, value),
+        key => windows_window_state_remove(key),
+      )
     }
     "share.open" => {
       let request = match

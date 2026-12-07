@@ -28,6 +28,48 @@ extern "C" fn macos_share_open(
 extern "C" fn macos_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_macos_print_text"
 
 ///|
+fn macos_window_state_read(key : String) -> Result[String?, String] {
+  let key_bytes = @utf8.encode(key[:], bom=false)
+  if macos_settings_has_value(key_bytes) == 0 {
+    Ok(None)
+  } else {
+    Ok(
+      Some(
+        @utf8.decode_lossy(
+          macos_settings_read_bytes(key_bytes)[:],
+          ignore_bom=false,
+        ),
+      ),
+    )
+  }
+}
+
+///|
+fn macos_window_state_write(
+  key : String,
+  value : String,
+) -> Result[Unit, String] {
+  if macos_settings_write_bytes(
+      @utf8.encode(key[:], bom=false),
+      @utf8.encode(value[:], bom=false),
+    ) !=
+    0 {
+    Ok(())
+  } else {
+    Err("window-state.write could not persist the snapshot to NSUserDefaults")
+  }
+}
+
+///|
+fn macos_window_state_remove(key : String) -> Result[Unit, String] {
+  if macos_settings_remove_bytes(@utf8.encode(key[:], bom=false)) != 0 {
+    Ok(())
+  } else {
+    Err("window-state.remove could not remove the snapshot from NSUserDefaults")
+  }
+}
+
+///|
 /// macOS `PlatformChannel` dispatch for the platform services that have a
 /// native implementation. Other operations stay explicitly unavailable.
 pub fn dispatch_macos_platform_channel(
@@ -143,6 +185,20 @@ pub fn dispatch_macos_platform_channel(
           )
         _ => Ok("restricted")
       }
+    }
+    "window-state.read" | "window-state.write" | "window-state.remove" => {
+      let stable_id = @window_services.window_state_identity_stable_id(
+        identity,
+        @services.DesktopHostPlatform::Macos,
+      )
+      @window_services.dispatch_window_state_operation(
+        request.operation,
+        request.payload,
+        stable_id,
+        key => macos_window_state_read(key),
+        (key, value) => macos_window_state_write(key, value),
+        key => macos_window_state_remove(key),
+      )
     }
     "share.open" => {
       let request = match
