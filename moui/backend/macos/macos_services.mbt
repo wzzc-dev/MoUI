@@ -231,7 +231,7 @@ pub fn macos_desktop_capability_matrix(
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Share,
       reason=Some(
-        "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at implementation commit c22615b38: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive. Evidence: artifacts/platform-evidence/macos/p2c-l3/l3-evidence.txt.",
+        "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at feature head e0e733d1d: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive. Evidence: artifacts/platform-evidence/macos/p2c-l3/l3-evidence.txt.",
       ),
     ),
     @services.DesktopCapability::planned(

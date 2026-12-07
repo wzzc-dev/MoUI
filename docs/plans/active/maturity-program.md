@@ -54,7 +54,7 @@ Chosen routes:
 - **W11 Performance visibility**: dedicated benchmark runner, per-release
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
-  notifications/associations, P2b single instance/deep links, P2c native share, window state. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending; P2c macOS L3 `c22615b38`, Windows pending, Linux unsupported.
+  notifications/associations, P2b single instance/deep links, P2c native share, window state. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending; P2c macOS L3 `e0e733d1d`, Windows pending, Linux unsupported.
 - **W13 Security/supply chain**: signing, notarization, SBOM, dependency
   update policy, WebView bridge review.
 - **W14 Ecosystem scale**: typed service registry, camera/share/print/
@@ -107,4 +107,4 @@ Chosen routes:
 | 2026-12-06 | P1c global shortcuts landed: `GlobalShortcutServices`/`GlobalShortcutEventSource` plus macOS Carbon, Windows Win32 message-pump, and Linux GlobalShortcuts portal backends; duplicate-id replacement, conflicts, and fail-closed payloads are covered, macOS matching-host L3 passed at `e1c213b57` (Cmd+Shift+9 event plus same-chord Conflict), and Windows/Linux L3 remains pending. |
 | 2026-12-06 | P1d autostart landed: `AutostartStatus`/`AutostartServices` plus macOS `SMAppService.mainAppService`, Windows current-user Run-key, and Linux XDG desktop-entry backends; macOS matching-host L3 passed at `224a402a6` (`disabled -> enabled -> disabled`), while Windows/Linux L3 remains pending. |
 | 2026-12-07 | P2b single-instance/deep-link intake landed: `SingleInstanceOptions`, shared `DesktopRouteIntake`, macOS Unix-socket/AppKit delegate forwarding, Windows named-mutex/`WM_COPYDATA`, and Linux GDBus/session-name activation publish through the existing `RouteSource`; macOS matching-host L3 passed (initial argv, URL/file activations, forced secondary, reopen, malformed payload), while Windows/Linux L3 remains pending. |
-| 2026-12-07 | P2c native share landed: one fail-closed `share.open` decoder, macOS `NSSharingServicePicker` at `c22615b38` with real-popover L3, Windows `DataTransferManager`/`IDataTransferManagerInterop` `ShowShareUIForWindow` (L3 pending), and Linux explicit unsupported because xdg-desktop-portal has no standard share sheet. |
+| 2026-12-07 | P2c native share landed: one fail-closed `share.open` decoder, macOS `NSSharingServicePicker` at `e0e733d1d` with real-popover L3, Windows `DataTransferManager`/`IDataTransferManagerInterop` `ShowShareUIForWindow` (L3 pending), and Linux explicit unsupported because xdg-desktop-portal has no standard share sheet. |
