@@ -146,6 +146,108 @@
     ],
     "boundary": "This L3 record covers the 11 navigable canonical Probe controls and the structural separator on this matching host and commit only. It does not claim Narrator coverage, exhaustive states, braille, keyboard-only parity, or future Windows builds; it is not a claim of full Windows accessibility maturity."
   },
+  "narratorScreenReaderAccessibility": {
+    "status": "partial",
+    "level": "L3",
+    "route": "showcase/accessibility-probe",
+    "screenReader": "Narrator",
+    "readerVersion": "10.0.26100.9949",
+    "readerExecutable": "C:\\Windows\\System32\\Narrator.exe",
+    "readerInstallPath": "C:\\Windows\\System32\\Narrator.exe",
+    "readerLanguage": "zh-CN",
+    "host": "LAPTOP-9MQ4MLTN",
+    "os": "Windows 10.0.26300.0",
+    "architecture": "x86_64",
+    "session": 1,
+    "interactive": true,
+    "commit": "9681eb13439721ea1c0156c9ea236db608715534",
+    "verifiedOn": "2026-12-07",
+    "observedAt": "2026-12-07T05:27:36.095Z",
+    "runId": "narrator-l3-test5",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-narrator-evidence.ps1 -RunId narrator-l3-test5 -TimeoutMs 30000",
+    "evidence": "A real matching-host Narrator session in interactive session 1 announced 10 of 11 navigable canonical Probe controls with actual SpokenText events from the Microsoft-Windows-Narrator ETW provider, plus a11y.separator as native structural evidence. a11y.grid is per-identifier blocked because Narrator scan next/up/down only speaks A1/B1 cells and Narrator find reports it cannot find Responsivegrid; the DataGrid container is not keyboard-focusable. The UIA L2 and NVDA L3 blocks above remain separate and are not promoted.",
+    "manifest": {
+      "path": "artifacts/accessibility/windows/narrator/manifest.json",
+      "sha256": "c717a1d43effc36d62a50fdd0587611cf132c12cff7dd763dbd5672c06d328b1"
+    },
+    "artifacts": [
+      {
+        "kind": "windows-narrator-etw-trace",
+        "path": "artifacts/accessibility/windows/narrator/runs/narrator-l3-test5/narrator.etl",
+        "sha256": "adc531827e7c05d01d0be7634cf54dbc93d3b07f21fa4e4ddb70c776e60ea0a1"
+      },
+      {
+        "kind": "windows-narrator-etw-xml",
+        "path": "artifacts/accessibility/windows/narrator/runs/narrator-l3-test5/narrator.xml",
+        "sha256": "6a2c1779da5fb3fafc60a51f310be5f170c45f6f032efad3257398f988b821b2"
+      },
+      {
+        "kind": "windows-narrator-session",
+        "path": "artifacts/accessibility/windows/narrator/runs/narrator-l3-test5/session.json",
+        "sha256": "f01c8cfa38472751a4296d497056eb784313c010cbf8d5d53eb9e4caa0ddc43d"
+      },
+      {
+        "kind": "windows-uia-l2-manifest",
+        "path": "artifacts/accessibility/windows/manifest.json",
+        "sha256": "e19e9a4954db9b5a3637c17df335df4a7bc21e6ebefe4258a4392cf56b326ca8"
+      },
+      {
+        "kind": "showcase-app-log",
+        "path": "artifacts/accessibility/windows/narrator/runs/narrator-l3-test5/showcase.stderr.log",
+        "sha256": "d92cef8ed6de191fed5a0873172025cd07455ffcf67ac1217fd7bb09f8e26b76"
+      }
+    ],
+    "observations": [
+      {"identifier": "a11y.button", "eventIndex": 9, "etwTime": "2026-12-07T13:26:48.887047200+07:59", "at": "2026-12-07T05:26:48.887Z", "text": "Open probe dialog, 按钮"},
+      {"identifier": "a11y.checkbox", "eventIndex": 10, "etwTime": "2026-12-07T13:26:52.497778200+07:59", "at": "2026-12-07T05:26:52.497Z", "text": "Enable feature 复选框 已选中"},
+      {"identifier": "a11y.slider", "eventIndex": 11, "etwTime": "2026-12-07T13:26:53.702818900+07:59", "at": "2026-12-07T05:26:53.702Z", "text": "Coverage, 滑块, 66%"},
+      {"identifier": "a11y.textfield", "eventIndex": 12, "etwTime": "2026-12-07T13:26:54.942224100+07:59", "at": "2026-12-07T05:26:54.942Z", "text": "Probe text, 编辑, mobile-service-probe"},
+      {"identifier": "a11y.dialog", "eventIndex": 47, "etwTime": "2026-12-07T13:27:31.767848500+07:59", "at": "2026-12-07T05:27:31.767Z", "text": "Probe dialog 对话框"},
+      {"identifier": "a11y.tree", "eventIndex": 14, "etwTime": "2026-12-07T13:26:58.450560100+07:59", "at": "2026-12-07T05:26:58.450Z", "text": "Project tree 树, 2 的 1, README, 按钮"},
+      {"identifier": "a11y.scroll", "eventIndex": 18, "etwTime": "2026-12-07T13:27:06.684581900+07:59", "at": "2026-12-07T05:27:06.684Z", "text": "Probe scroll area, 窗格"},
+      {"identifier": "a11y.status", "eventIndex": 20, "etwTime": "2026-12-07T13:27:09.805113000+07:59", "at": "2026-12-07T05:27:09.805Z", "text": "Actions: 0"},
+      {"identifier": "a11y.alert", "eventIndex": 21, "etwTime": "2026-12-07T13:27:11.351389700+07:59", "at": "2026-12-07T05:27:11.351Z", "text": "Probe alert"},
+      {"identifier": "a11y.image", "eventIndex": 22, "etwTime": "2026-12-07T13:27:12.933661700+07:59", "at": "2026-12-07T05:27:12.933Z", "text": "MoonBit logo, 图像"}
+    ],
+    "structural": {
+      "identifier": "a11y.separator",
+      "nativeRole": "separator",
+      "label": "Probe separator",
+      "navigable": false,
+      "spokenText": "Probe separator, 分隔符",
+      "eventIndex": 23,
+      "etwTime": "2026-12-07T13:27:14.497562500+07:59"
+    },
+    "blocked": {
+      "identifier": "a11y.grid",
+      "result": "blocked",
+      "reason": "Narrator scan next/up/down stayed on the A1 and B1 cells, and Narrator find reported that it could not find Responsivegrid; the DataGrid container itself is not keyboard-focusable and has no labeled focusable wrapper.",
+      "missingPrerequisite": "Narrator scan, structural, and table navigation plus Narrator find do not announce the non-focusable DataGrid container; only its A1/B1 cells are spoken. Make a11y.grid or a labeled wrapper keyboard-focusable, or expose a labeled group, so the container is announced.",
+      "boundary": "This per-identifier record is scoped to a11y.grid on this host and commit. It is not a passed grid navigation, does not promote the UIA L2 record, and is not full canonical coverage.",
+      "attemptedActions": [
+        "Narrator scan next (Caps+Right) from README",
+        "Narrator scan up (Caps+Up)",
+        "Narrator scan down (Caps+Down)",
+        "Narrator find (Ctrl+Caps+F) for Responsive grid",
+        "Narrator find search box focus",
+        "Narrator find type Responsive grid",
+        "Narrator find execute (Enter)",
+        "Narrator find next",
+        "Narrator find dismiss (Esc)"
+      ],
+      "observedSpeech": ["A1", "A1", "B1", "搜索, 编辑, Responsivegrid, Alt+ S", "Responsivegrid", "英语输入模式", "Text Area, 正在编辑", "找不到 Responsivegrid"]
+    },
+    "unverifiedCapabilities": [
+      "narrator-exhaustive-controls-and-states",
+      "narrator-keyboard-only-parity",
+      "narrator-braille",
+      "narrator-future-windows-builds",
+      "narrator-speech-viewer-screenshot",
+      "narrator-full-navigable-coverage",
+      "a11y.grid-narrator-navigation"
+    ],
+    "boundary": "This partial L3 record covers 10 navigable canonical Probe controls and the structural separator on this matching host and commit only. It does not claim Narrator coverage of a11y.grid, exhaustive states, braille, keyboard-only parity, Speech Viewer screenshots, or future Windows builds; it is not a claim of full Windows accessibility maturity."
+  },
   "evidenceProvenance": {
     "kind": "github-actions",
     "status": "passed",

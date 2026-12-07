@@ -403,6 +403,44 @@
       ]
     },
     {
+      "id": "accessibility.windows-narrator-l3",
+      "tier": "release",
+      "kind": "screen-reader-evidence-validation",
+      "host": "matching-host",
+      "purpose": "Validate a real matching-host Narrator spoken-output transcript for the canonical Windows Probe; a partial record with at most one per-identifier blocked control is allowed, while globally blocked, failed, L2, SAPI, UIA-dump, NVDA-substitute, and synthetic manifests fail closed.",
+      "defaultDevCheck": false,
+      "commands": [
+        {
+          "argv": [
+            "node",
+            "scripts/validate-windows-narrator-evidence.mjs",
+            "--manifest",
+            "artifacts/accessibility/windows/narrator/manifest.json",
+            "--require-observed",
+            "--check-artifacts"
+          ],
+          "mode": "manual"
+        }
+      ],
+      "result": {
+        "type": "exit-code"
+      },
+      "ci": {
+        "workflow": ".github/workflows/moui-runtime-gates.yml",
+        "gate": "release-manual"
+      },
+      "docs": [
+        "scripts/windows-narrator-evidence.md",
+        "docs/platform-notes-windows.md",
+        "docs/testing.md"
+      ],
+      "artifacts": [
+        "artifacts/accessibility/windows/narrator/manifest.json",
+        "artifacts/accessibility/windows/narrator/runs/",
+        "artifacts/accessibility/windows/manifest.json"
+      ]
+    },
+    {
       "id": "accessibility.macos-scenario-ax",
       "tier": "nightly",
       "kind": "native-accessibility-client-evidence",

@@ -164,9 +164,9 @@ It depends on the narrow `mbw_install_native_message_hook` API in
 2026-12-05 (12/12 identifiers, eight actions, modal dialog, focus, live events,
 receipts); `native_accessibility_bridge_available` is true for L2 only.
 NVDA L3 passed on 2026-12-06 (11/11 navigable speech plus structural separator at
-`cbb0d1ca594`); Narrator, text selection, slider changes, and tree patterns remain
-unverified. L2 stays under `artifacts/accessibility/windows/`; L3 uses
-`scripts/windows-screenreader-evidence.ps1`.
+`cbb0d1ca594`); Narrator L3 is partial on 2026-12-07 (10/11 navigable speech,
+`a11y.grid` blocked); text selection, slider changes, and tree patterns remain unverified. L2 stays under `artifacts/accessibility/windows/`; L3 uses
+`scripts/windows-screenreader-evidence.ps1` for NVDA and `scripts/windows-narrator-evidence.ps1` for Narrator.
 Right-click context-menu requests use the same `TrackPopupMenu` path and dispatch
 the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are
