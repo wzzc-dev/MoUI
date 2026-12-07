@@ -15,6 +15,17 @@ extern "C" fn windows_notification_cancel(
 ) -> Int32 = "moui_windows_notification_cancel"
 
 ///|
+#borrow(title, text, url)
+extern "C" fn windows_share_open(
+  title : Bytes,
+  text : Bytes,
+  url : Bytes,
+) -> Int32 = "moui_windows_share_open"
+
+///|
+extern "C" fn windows_share_teardown(hwnd : UInt64) -> Unit = "moui_windows_share_teardown"
+
+///|
 fn windows_notification_aumid(identity : @services.AppIdentity?) -> String? {
   match identity {
     Some(value) =>
@@ -145,6 +156,39 @@ pub fn dispatch_windows_platform_channel(
             "Windows toast cancellation requires WinRT initialization and a registered AppUserModelID (AUMID)",
           )
         _ => Error("Windows notification cancel failed")
+      }
+    }
+    "share.open" => {
+      let request = match
+        @window_services.decode_share_request_payload(request.payload) {
+        Ok(request) => request
+        Err(message) => return Error(message)
+      }
+      let url = match request.url {
+        Some(value) => @utf8.encode(value[:], bom=false)
+        None => @utf8.encode(""[:], bom=false)
+      }
+      match
+        windows_share_open(
+          @utf8.encode(request.title[:], bom=false),
+          @utf8.encode(request.text[:], bom=false),
+          url,
+        ) {
+        1 => Ok("")
+        -2 =>
+          Error(
+            "Windows share.open url must be an absolute URI accepted by Windows.Foundation.Uri",
+          )
+        -3 =>
+          Unavailable(
+            "Windows DataTransferManager interop is unavailable on this host",
+          )
+        -4 => Error("Windows share UI could not be presented")
+        -1 =>
+          Unavailable(
+            "Windows share UI requires a visible MoUI window on the host message-pump/UI thread with a WinRT apartment available",
+          )
+        _ => Error("Windows share UI could not be presented")
       }
     }
     "tray.set" => {

@@ -588,14 +588,41 @@ test "macos platform channel rejects malformed notification payloads" {
 }
 
 ///|
-test "macos platform channel reports unsupported operations" {
-  let request = @host.PlatformChannelRequest::new(
-    channel="moui.platform",
-    operation="share.open",
-  )
-  match @macos.dispatch_macos_platform_channel(request) {
-    Unavailable(message) => assert_true(message.contains("not implemented"))
-    _ => fail("expected unavailable for an unimplemented operation")
+test "macos share channel fails closed on malformed payloads" {
+  let cases = [
+    "{", "[]", "{\"title\":\"MoUI\"}", "{\"title\":42,\"text\":\"Hello\"}", "{\"title\":\"MoUI\",\"text\":null}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":42}", "{\"title\":\"\",\"text\":\" \",\"url\":null}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @macos.dispatch_macos_platform_channel(request) {
+      Error(message) => assert_true(message != "")
+      _ => fail("expected a share payload error: " + payload)
+    }
+  }
+}
+
+///|
+test "macos share channel accepts valid payloads or reports unavailable" {
+  let cases = [
+    "{\"title\":\"MoUI\",\"text\":\"Hello\",\"url\":null}", "{\"title\":\"MoUI\",\"text\":\"\",\"url\":\"https://example.test/path\"}",
+    "{\"title\":\"MoUI\",\"text\":\"Hello\"}",
+  ]
+  for payload in cases {
+    let request = @host.PlatformChannelRequest::new(
+      channel="moui.platform",
+      operation="share.open",
+      payload~,
+    )
+    match @macos.dispatch_macos_platform_channel(request) {
+      Ok(_) => ()
+      Unavailable(message) => assert_true(!message.contains("not implemented"))
+      Error(message) => fail("valid share payload was rejected: " + message)
+    }
   }
 }
 

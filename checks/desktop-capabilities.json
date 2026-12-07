@@ -144,23 +144,23 @@
     {
       "platform": "macos",
       "capability": "share",
-      "status": "planned",
+      "status": "available",
       "phase": "P2",
-      "note": "No share backend yet; P2 owns the NSSharingService adapter."
+      "note": "NSSharingServicePicker is wired through share.open with title, text, and URL items on the AppKit main thread; a key/main window with a visible content view is required. Matching-host L3 passed 2026-12-07 on macOS 26.3 (25D125) arm64 at feature head e0e733d1d: the real picker popover appeared with AirDrop/Messages/Notes/... services, Escape dismissed it without selecting a network service, and the app remained alive."
     },
     {
       "platform": "windows",
       "capability": "share",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P2",
-      "note": "No share backend yet; P2 owns the Windows share adapter."
+      "note": "WinRT DataTransferManager/IDataTransferManagerInterop ShowShareUIForWindow is wired through share.open with Title, Text, and WebLink. Presentation requires a visible same-thread MoUI HWND and a compatible WinRT apartment; matching-host L3 observing the real Windows share UI remains pending."
     },
     {
       "platform": "linux",
       "capability": "share",
-      "status": "planned",
+      "status": "unsupported",
       "phase": "P2",
-      "note": "No share backend yet; P2 evaluates a desktop-portal share adapter."
+      "note": "Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. Matching-host share UI L3 is therefore not applicable."
     },
     {
       "platform": "macos",

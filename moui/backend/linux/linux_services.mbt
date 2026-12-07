@@ -238,9 +238,9 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::ProtocolHandler,
       reason="x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 evidence remains pending.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::unsupported(
       @services.DesktopCapabilityKind::Share,
-      reason="No desktop-portal share backend yet.",
+      reason="Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. Matching-host share UI L3 is therefore not applicable.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::Print,

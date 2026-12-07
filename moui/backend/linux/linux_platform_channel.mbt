@@ -125,6 +125,15 @@ pub fn dispatch_linux_platform_channel(
         _ => Error("Linux notification cancel failed")
       }
     }
+    "share.open" => {
+      match @window_services.decode_share_request_payload(request.payload) {
+        Ok(_) => ()
+        Err(message) => return Error(message)
+      }
+      Unavailable(
+        "Linux xdg-desktop-portal has no standard org.freedesktop.portal.Share interface, so no native share sheet can be presented; OpenURI, Email, mailto:, and clipboard are not substitutes",
+      )
+    }
     "tray.set" => {
       let item = match
         @window_services.decode_tray_item_payload(request.payload) {
