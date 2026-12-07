@@ -96,7 +96,7 @@ pub fn windows_desktop_capability_matrix(
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemInfo,
       reason=Some(
-        "system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: a real MoUI Skia app returned platform=windows, os_name=Windows, os_version=10.0.26300, architecture=x86_64, locale=zh-CN, and host facts independently reported RtlGetVersion 10.0.26300, GetNativeSystemInfo x86_64, and GetUserDefaultLocaleName zh-CN.",
+        "system-info.read is wired through SystemInfoServices and native Win32 APIs (RtlGetVersion, GetNativeSystemInfo, GetUserDefaultLocaleName) without a shell, with shared fail-closed decoding. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: a real MoUI app returned platform=windows, os_name=Windows, os_version=10.0.26300, architecture=x86_64, locale=zh-CN, and host facts independently reported RtlGetVersion 10.0.26300, GetNativeSystemInfo x86_64, and GetUserDefaultLocaleName zh-CN.",
       ),
     ),
     @services.DesktopCapability::available(
