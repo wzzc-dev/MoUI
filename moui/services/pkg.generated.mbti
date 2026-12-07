@@ -715,7 +715,7 @@ pub fn SingleInstanceOptions::not_equal(Self, Self) -> Bool
 pub fn SingleInstanceOptions::to_json(Self) -> @json.Json
 pub fn SingleInstanceOptions::to_repr(Self) -> @debug.Repr
 
-#derive(Eq, @debug.Debug, @json.ToJson)
+#derive(Eq, @debug.Debug)
 pub(all) struct SystemInfo {
   platform : DesktopHostPlatform
   os_name : String
@@ -729,6 +729,7 @@ pub fn SystemInfo::new(platform~ : DesktopHostPlatform, os_name~ : String, os_ve
 pub fn SystemInfo::not_equal(Self, Self) -> Bool
 pub fn SystemInfo::to_json(Self) -> @json.Json
 pub fn SystemInfo::to_repr(Self) -> @debug.Repr
+pub impl @json.ToJson for SystemInfo
 
 pub struct SystemInfoServices {
   read_fn : () -> ServiceTask[SystemInfo]
