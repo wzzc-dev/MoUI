@@ -57,6 +57,7 @@ assert.equal(manifest.schemaVersion, 3, "compiler manifest must list the bundled
 assert.equal(manifest.compiler.package, "@moonbit/moonc-worker");
 assert.equal(manifest.compiler.version, pinnedToolchain.mooncWorker, "Playground compiler version must match .moonbit-toolchain");
 assert.equal(manifest.compiler.integrity, pinnedToolchain.mooncWorkerIntegrity, "Playground compiler integrity must match .moonbit-toolchain");
+assert.equal(manifest.compiler.moonc, pinnedToolchain.playgroundMoonc, "Playground core compiler must match the worker-matching playground-moonc pin");
 assert.ok(manifest.allowedImports.includes("wzzc-dev/moui/views"));
 // Current toolchains bundle the standard library one `.core` per package.
 // The worker links every listed file before the program closure, so a missing

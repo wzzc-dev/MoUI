@@ -2,7 +2,7 @@ name: Deploy Website
 
 on:
   push:
-    branches: [main]
+    tags: ['*']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,23 @@ jobs:
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
+
+      - name: Install Playground compiler
+        run: |
+          set -euo pipefail
+          version="$(node -e 'const fs = require("fs"); process.stdout.write(JSON.parse(fs.readFileSync(".moonbit-toolchain", "utf8"))["playground-moonc"] || "")')"
+          if [[ -z "$version" ]]; then
+            echo "::error::.moonbit-toolchain is missing playground-moonc" >&2
+            exit 1
+          fi
+          playground_moon_home="$RUNNER_TEMP/moui-playground-moon"
+          if [[ ! -x "$playground_moon_home/bin/moon" ]] ||
+             ! "$playground_moon_home/bin/moon" version --all | grep -Fq "$version"; then
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh |
+              MOON_HOME="$playground_moon_home" bash -s "$version"
+          fi
+          "$playground_moon_home/bin/moon" version --all
+          echo "MOONBIT_PLAYGROUND_MOON_HOME=$playground_moon_home" >> "$GITHUB_ENV"
 
       - name: Install native Linux dependencies
         run: |
@@ -91,6 +108,7 @@ jobs:
           ! grep -q '_build' dist/pages/playground/index.html
           ! grep -q 'CodeMirror' dist/pages/playground/index.html
           node scripts/test-playground-assets.mjs --root dist/pages/playground
+          node scripts/test-playground-compile.mjs --root dist/pages/playground
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5

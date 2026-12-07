@@ -21,19 +21,20 @@ adding or removing an example, update the catalog and its descriptive entry in
 
 ## App Iteration
 
-The MoonBit-native Playground lives under `website/playground`. Its visible
-editor is a `moui_richtext` control; the small JavaScript host is limited to
-browser Worker, iframe, and Wasm APIs. Build and stage it with:
+The MoonBit-native Playground under `website/playground` has a `moui_richtext` editor
+and a JS host limited to Worker, iframe, and Wasm APIs. Build and stage it with:
 
 ```sh
+curl -fsSL https://cli.moonbitlang.com/install/unix.sh |
+  MOON_HOME="$HOME/.moon-playground" bash -s '0.10.22+124d61d05'
 moon test website/playground/app --target native
 moon build website/playground/web_wasm --target wasm-gc
 node scripts/generate-playground-assets.mjs --out dist/playground
+node scripts/test-playground-compile.mjs --root dist/playground
 ```
 
-Keep course sources under `website/tutorial/lessons` compile-checkable. The
-asset generator copies those sources, the app-safe dependency manifest, and
-the pinned `@moonbit/moonc-worker` asset into the static Playground output.
+Keep course sources under `website/tutorial/lessons` compile-checkable; the asset
+generator copies them, the app-safe dependency manifest, and the pinned Worker asset.
 
 Shared app logic belongs in `examples/<name>/app`. Platform entrypoints should
 stay thin and live under names such as `web_wasm`, `macos_skia`,

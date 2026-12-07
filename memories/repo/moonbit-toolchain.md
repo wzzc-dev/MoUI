@@ -22,9 +22,16 @@
   that fails the native link on a duplicate `pool` symbol; on macOS CI the
   agent MCP stdio smoke panics with `current_coroutine` None before answering.
   The import is a link/runtime requirement, not dead code.
-- Playground assets generated with `moonc 1.0.0-rc1+3c0520448` and
-  `moonc-worker 0.1.202611201` validate (`scripts/test-playground-assets.mjs`),
-  so the pinned worker still consumes the new compiler's artifacts.
+- `moonc-worker 0.1.202611201` is built from `moonc 0.10.22+124d61d05`.
+  `.moonbit-toolchain` records that mapping as `playground-moonc`, while the
+  repository compiler remains rc1. The Playground standard-library core bundle
+  must come from the matching 0.10.22 compiler
+  (`MOONBIT_PLAYGROUND_MOON_HOME`, local default `$HOME/.moon-playground`);
+  pairing the worker with rc1 core artifacts fails `linkCore` with
+  `Core link failed (56 packages): ... lib/xml/clam_gc/clam_of_core.ml,89,11`.
+  `scripts/test-playground-compile.mjs` drives the packaged worker through all
+  tutorial lessons; `test-playground-assets.mjs` alone cannot detect this
+  compiler/core drift.
 
 2026-11-19 / post-0.6.2 dev:
 
