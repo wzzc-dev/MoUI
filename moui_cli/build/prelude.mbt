@@ -36,6 +36,7 @@ using @rt {
   window_template_root,
   write_file_bytes_result,
   type CliOutcome,
+  type ProcessResult,
 }
 
 ///|

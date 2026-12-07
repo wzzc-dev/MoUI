@@ -129,7 +129,7 @@ pub fn normalize_moon_build_env(Array[(String, String)]) -> Array[(String, Strin
 
 pub fn options_fallback_allows_stub_link(Bool, String, String) -> Bool
 
-pub fn package_build_outcome(String, String, String, String, Bool) -> @moui_cli.CliOutcome
+pub fn package_build_outcome(String, String, String, String, Bool, signing? : String, notarization? : String, notarization_submission_id? : String?) -> @moui_cli.CliOutcome
 
 pub fn package_build_requested(Array[String]) -> Bool
 
@@ -338,6 +338,9 @@ pub(all) struct PackageBuildOptions {
   build_number : String
   bundle_id : String?
   icon : String?
+  signing_identity : String?
+  notary_profile : String?
+  notarize : Bool
   renderer : String
   release : Bool
   allow_cross : Bool

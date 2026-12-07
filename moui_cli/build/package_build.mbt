@@ -22,6 +22,9 @@ pub(all) struct PackageBuildOptions {
   build_number : String
   bundle_id : String?
   icon : String?
+  signing_identity : String?
+  notary_profile : String?
+  notarize : Bool
   renderer : String
   release : Bool
   allow_cross : Bool
@@ -51,6 +54,14 @@ pub fn package_build_usage() -> String {
     #|  --bundle-id ID      macOS bundle identifier. Defaults to the project
     #|                      bundle id, then dev.wzzc.moui.app.
     #|  --icon PATH         macOS .icns icon copied into Contents/Resources.
+    #|  --signing-identity ID
+    #|                      Sign the macOS .app with this codesign identity and
+    #|                      verify the hardened-runtime, timestamped signature.
+    #|  --notarize          Submit the signed macOS .app to the Apple notary
+    #|                      service and wait for an accepted result.
+    #|  --notary-profile NAME
+    #|                      Keychain profile for `xcrun notarytool`; required
+    #|                      with --notarize.
     #|  --renderer NAME     Entrypoint override (auto / skia / wgpu / sun).
     #|  --release           Build a release artifact (default).
     #|  --debug             Build a debug artifact for package inspection.
@@ -92,6 +103,9 @@ pub fn parse_package_build_args(
   let build_number : Ref[String?] = Ref(None)
   let bundle_id : Ref[String?] = Ref(None)
   let icon : Ref[String?] = Ref(None)
+  let signing_identity : Ref[String?] = Ref(None)
+  let notary_profile : Ref[String?] = Ref(None)
+  let notarize = Ref(false)
   let renderer : Ref[String?] = Ref(None)
   let no_build = Ref(false)
   let dry_run = Ref(false)
@@ -123,6 +137,11 @@ pub fn parse_package_build_args(
             }
           Err(message) => return Err(message)
         }
+      "--notarize" =>
+        match flag_without_value(inline, flag) {
+          Ok(_) => notarize.val = true
+          Err(message) => return Err(message)
+        }
       "--release" | "--debug" =>
         match flag_without_value(inline, flag) {
           Ok(_) =>
@@ -144,6 +163,8 @@ pub fn parse_package_build_args(
       | "--build-number"
       | "--bundle-id"
       | "--icon"
+      | "--signing-identity"
+      | "--notary-profile"
       | "--renderer" =>
         match option_value(args, index, inline, flag) {
           Ok((value, next)) => {
@@ -154,6 +175,8 @@ pub fn parse_package_build_args(
               "--build-number" => build_number.val = Some(value)
               "--bundle-id" => bundle_id.val = Some(value)
               "--icon" => icon.val = Some(make_absolute(value, cwd))
+              "--signing-identity" => signing_identity.val = Some(value)
+              "--notary-profile" => notary_profile.val = Some(value)
               "--renderer" => renderer.val = Some(value)
               _ => ()
             }
@@ -181,6 +204,9 @@ pub fn parse_package_build_args(
         build_number: "1",
         bundle_id: None,
         icon: None,
+        signing_identity: None,
+        notary_profile: None,
+        notarize: false,
         renderer: "auto",
         release: true,
         allow_cross: false,
@@ -211,6 +237,32 @@ pub fn parse_package_build_args(
       " (expected macos, windows, linux, or web)",
     )
   }
+  let signing_identity = match signing_identity.val {
+    Some(value) if value.trim().to_owned() != "" => Some(value)
+    Some(_) => return Err("--signing-identity must not be empty")
+    None => None
+  }
+  let notary_profile = match notary_profile.val {
+    Some(value) if value.trim().to_owned() != "" => Some(value)
+    Some(_) => return Err("--notary-profile must not be empty")
+    None => None
+  }
+  if notarize.val && platform != "macos" {
+    return Err("--notarize is supported only by moui package macos")
+  }
+  if signing_identity is Some(_) && platform != "macos" {
+    return Err("--signing-identity is supported only by moui package macos")
+  }
+  if notarize.val {
+    if signing_identity is None {
+      return Err("--notarize requires --signing-identity ID")
+    }
+    if notary_profile is None {
+      return Err("--notarize requires --notary-profile NAME")
+    }
+  } else if notary_profile is Some(_) {
+    return Err("--notary-profile requires --notarize")
+  }
   Ok({
     help: false,
     json: json.val,
@@ -223,6 +275,9 @@ pub fn parse_package_build_args(
       build_number: build_number.val.unwrap_or("1"),
       bundle_id: bundle_id.val,
       icon: icon.val,
+      signing_identity,
+      notary_profile,
+      notarize: notarize.val,
       renderer: renderer.val.unwrap_or("auto"),
       release: release.val,
       allow_cross: allow_cross.val,
@@ -297,6 +352,9 @@ pub fn package_build_outcome(
   output_path : String,
   validator_note : String,
   json : Bool,
+  signing~ : String = "",
+  notarization~ : String = "",
+  notarization_submission_id~ : String? = None,
 ) -> CliOutcome {
   if json {
     let fields : Map[String, Json] = Map([])
@@ -307,11 +365,31 @@ pub fn package_build_outcome(
     fields["app"] = Json::string(app)
     fields["output"] = Json::string(output_path)
     fields["validation"] = Json::string(validator_note)
+    if signing != "" {
+      fields["signing"] = Json::string(signing)
+    }
+    if notarization != "" {
+      fields["notarization"] = Json::string(notarization)
+    }
+    match notarization_submission_id {
+      Some(value) => fields["notarizationSubmissionId"] = Json::string(value)
+      None => ()
+    }
     stdout_outcome(Json::object(fields).stringify(indent=2) + "\n")
   } else {
     let mut text = "[package] " + platform + " app=" + app + "\n"
     text += "  output: " + output_path + "\n"
     text += "  " + validator_note + "\n"
+    if signing != "" {
+      text += "  signing: " + signing + "\n"
+    }
+    if notarization != "" {
+      text += "  notarization: " + notarization + "\n"
+    }
+    match notarization_submission_id {
+      Some(value) => text += "  notarization submission: " + value + "\n"
+      None => ()
+    }
     stdout_outcome(text)
   }
 }
@@ -662,186 +740,6 @@ pub fn package_linux_bundle(
   }
   let note = validate_package_manifest(manifest_path, "linux", flow.build_base)
   package_build_outcome("linux", name, app_dir, note, json)
-}
-
-///|
-pub fn package_macos_bundle(
-  flow : DesktopFlow,
-  options : PackageBuildOptions,
-  name : String,
-  dist_root : String,
-  artifact : String,
-  json : Bool,
-) -> CliOutcome {
-  let project_manifest = match read_project_manifest(flow.app_root) {
-    Ok(value) => Some(value)
-    Err(_) => None
-  }
-  let bundle_id = match options.bundle_id {
-    Some(value) => value
-    None =>
-      match project_manifest {
-        Some(manifest) =>
-          match manifest.bundle_id {
-            Some(value) => value
-            None => "dev.wzzc.moui.app"
-          }
-        None => "dev.wzzc.moui.app"
-      }
-  }
-  let bundle_dir = join_path(dist_root, name + ".app")
-  let macos_dir = join_path(bundle_dir, "Contents/MacOS")
-  let resources_dir = join_path(bundle_dir, "Contents/Resources")
-  let executable = base_name(artifact)
-  let executable = if executable.has_suffix(".exe") {
-    executable[:executable.length() - 4].to_owned()
-  } else {
-    executable
-  }
-  let manifest_path = join_path(resources_dir, "moui-package.json")
-  if options.dry_run {
-    let mut text = "[package] macos app=" + name + " (dry-run)\n"
-    text += "  output: " + bundle_dir + "\n"
-    text += "  files: Contents/MacOS/" +
-      executable +
-      ", Contents/Resources/moui-package.json\n"
-    return stdout_outcome(text)
-  }
-  if !path_is_file(artifact) {
-    return failed_outcome(
-      "build artifact not found: " + artifact,
-      json,
-      package_build_usage(),
-    )
-  }
-  remove_tree(bundle_dir)
-  match mkdir_p(macos_dir) {
-    Ok(_) => ()
-    Err(message) => return failed_outcome(message, json, package_build_usage())
-  }
-  match mkdir_p(resources_dir) {
-    Ok(_) => ()
-    Err(message) => return failed_outcome(message, json, package_build_usage())
-  }
-  let icon_name = match options.icon {
-    Some(path) =>
-      if path_is_file(path) {
-        let file_name = base_name(path)
-        match copy_file(path, join_path(resources_dir, file_name)) {
-          Ok(_) => Some(file_name)
-          Err(message) =>
-            return failed_outcome(message, json, package_build_usage())
-        }
-      } else {
-        return failed_outcome(
-          "macOS icon not found: " + path,
-          json,
-          package_build_usage(),
-        )
-      }
-    None => None
-  }
-  let binary_path = join_path(macos_dir, executable)
-  match copy_file(artifact, binary_path) {
-    Ok(_) => ()
-    Err(message) => return failed_outcome(message, json, package_build_usage())
-  }
-  match make_executable(binary_path) {
-    Ok(_) => ()
-    Err(message) => return failed_outcome(message, json, package_build_usage())
-  }
-  let icon_entry = match icon_name {
-    Some(value) =>
-      "  <key>CFBundleIconFile</key>\n  <string>" +
-      @plan.macos_plist_xml_escape(value) +
-      "</string>\n"
-    None => ""
-  }
-  let association_plist = match project_manifest {
-    Some(manifest) =>
-      @plan.macos_plist_document_types(manifest) +
-      @plan.macos_plist_url_types(manifest)
-    None => ""
-  }
-  let executable_plist = @plan.macos_plist_xml_escape(executable)
-  let bundle_id_plist = @plan.macos_plist_xml_escape(bundle_id)
-  let name_plist = @plan.macos_plist_xml_escape(name)
-  let version_plist = @plan.macos_plist_xml_escape(options.version)
-  let build_number_plist = @plan.macos_plist_xml_escape(options.build_number)
-  let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
-    "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
-    "<plist version=\"1.0\">\n<dict>\n" +
-    "  <key>CFBundleExecutable</key>\n  <string>" +
-    executable_plist +
-    "</string>\n" +
-    "  <key>CFBundleIdentifier</key>\n  <string>" +
-    bundle_id_plist +
-    "</string>\n" +
-    "  <key>CFBundleName</key>\n  <string>" +
-    name_plist +
-    "</string>\n" +
-    "  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n" +
-    icon_entry +
-    "  <key>CFBundleShortVersionString</key>\n  <string>" +
-    version_plist +
-    "</string>\n" +
-    "  <key>CFBundleVersion</key>\n  <string>" +
-    build_number_plist +
-    "</string>\n" +
-    "  <key>LSMinimumSystemVersion</key>\n  <string>12.0</string>\n" +
-    "  <key>NSHighResolutionCapable</key>\n  <true/>\n" +
-    association_plist +
-    "</dict>\n</plist>\n"
-  @fs.write_bytes_to_file(
-    join_path(bundle_dir, "Contents/Info.plist"),
-    @utf8.encode(plist[:], bom=false),
-  ) catch {
-    _ =>
-      return failed_outcome(
-        "could not write Info.plist",
-        json,
-        package_build_usage(),
-      )
-  }
-  @fs.write_bytes_to_file(
-    join_path(bundle_dir, "Contents/PkgInfo"),
-    @utf8.encode("APPL????", bom=false),
-  ) catch {
-    _ =>
-      return failed_outcome(
-        "could not write PkgInfo",
-        json,
-        package_build_usage(),
-      )
-  }
-  let runtime_files = ["PkgInfo"]
-  match icon_name {
-    Some(value) => runtime_files.push(value)
-    None => ()
-  }
-  let fields : Map[String, Json] = Map([])
-  fields["schemaVersion"] = Json::number(1.0)
-  fields["platform"] = Json::string("macos")
-  fields["outputKind"] = Json::string("app-bundle")
-  fields["appName"] = Json::string(name)
-  fields["moonPackage"] = Json::string(flow.package_path)
-  fields["bundleIdentifier"] = Json::string(bundle_id)
-  fields["version"] = Json::string(options.version)
-  fields["buildNumber"] = Json::string(options.build_number)
-  fields["executable"] = Json::string(executable)
-  fields["bundleName"] = Json::string(name + ".app")
-  fields["runtimeFiles"] = Json(runtime_files)
-  let manifest = Json::object(fields).stringify(indent=2) + "\n"
-  @fs.write_bytes_to_file(manifest_path, @utf8.encode(manifest[:], bom=false)) catch {
-    _ =>
-      return failed_outcome(
-        "could not write moui-package.json",
-        json,
-        package_build_usage(),
-      )
-  }
-  let note = validate_package_manifest(manifest_path, "macos", flow.build_base)
-  package_build_outcome("macos", name, bundle_dir, note, json)
 }
 
 ///|
