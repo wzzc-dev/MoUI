@@ -258,6 +258,30 @@ pub fn linux_desktop_capability_matrix(
       @services.DesktopCapabilityKind::WindowManagement,
       reason="WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Wayland projects MaximizedChanged into is_maximized, but X11 has no matching native maximize event and fullscreen remains app-tracked, so the observed mirror is bounded. Decorations are not claimed: xdg-decoration may be absent and X11 Motif hints may be ignored, so Linux publishes decorations=false and drops that intent. Matching-host Linux L3 is pending, so the row stays degraded.",
     ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::Clipboard,
+      reason="Wayland data-device selection and the X11 CLIPBOARD/UTF8_STRING path are wired through clipboard.read/write, with image read/write delegated to the native host helper. Matching-host L3 (real text and image round-trip with a live Wayland/X11 selection owner) is pending; P5 on 2026-12-08 found no WAYLAND_DISPLAY and no DISPLAY on ubunutu2404, so the row stays degraded.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::FileDialog,
+      reason="Open/save/folder dialogs use xdg-desktop-portal when available and fall back to zenity; missing portal/zenity returns cancellation with a diagnostic rather than fabricating a selection. Matching-host L3 is pending because P5 on 2026-12-08 found no live desktop session or portal FileChooser on ubunutu2404 and zenity was not installed, so the row stays degraded.",
+    ),
+    @services.DesktopCapability::unsupported(
+      @services.DesktopCapabilityKind::SystemMenu,
+      reason="Linux has no implemented standard application-menu export: this batch has no GTK/GApplication/GMenu integration and does not publish org.gtk.Menus or com.canonical.dbusmenu, while DesktopHostServices::set_application_menu remains the default unavailable path. P5 on 2026-12-08 found no live desktop session to install or observe an application menu and no GTK3/GTK4 development packages on ubunutu2404. The in-view menu_bar is not a system menu, so the capability is explicitly unsupported rather than substituting a view-local menu.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::SystemVolume,
+      reason="system-volume.get/set-level/set-muted are wired through libpulse to the default PulseAudio-compatible sink, with exact level_percent/muted validation and setter read-back. P5 on 2026-12-08 found no live desktop session and no pactl/wpctl endpoint on ubunutu2404, so matching-host sink read/set L3 remains pending and the row stays degraded.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::DisplayInfo,
+      reason="display.list is wired through Wayland wl_output and X11/XRandR, reporting connector/model, current-mode pixels, scale, refresh, and work area with negative coordinates allowed. P5 on 2026-12-08 found neither WAYLAND_DISPLAY nor DISPLAY on ubunutu2404, so matching-host display enumeration L3 remains pending and the row stays degraded.",
+    ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::PowerManagement,
+      reason="power.status reads on_ac/battery_percent from /sys/class/power_supply, and power.set-sleep-inhibited holds a login1 Manager.Inhibit fd for this app only, closing it on release/exit. P5 on 2026-12-08 found /sys/class/power_supply empty on ubunutu2404 while org.freedesktop.login1 was present, so matching-host power/inhibition L3 remains pending and the row stays degraded.",
+    ),
   ])
 }
 

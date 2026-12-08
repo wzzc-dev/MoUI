@@ -20,6 +20,9 @@ pub struct FakeAppServices {
   file_associations : Map[String, FileAssociation]
   window_states : Map[String, String]
   system_info_value : Ref[SystemInfo?]
+  system_volume_value : Ref[SystemVolumeState]
+  displays_value : Ref[Array[DisplayInfo]]
+  power_status_value : Ref[PowerStatus]
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
@@ -47,6 +50,24 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let file_associations : Map[String, FileAssociation] = Map([])
   let window_states : Map[String, String] = Map([])
   let system_info_value : Ref[SystemInfo?] = Ref(None)
+  let system_volume_value : Ref[SystemVolumeState] = Ref(
+    SystemVolumeState::new(level_percent=50, muted=false),
+  )
+  let displays_value : Ref[Array[DisplayInfo]] = Ref([
+    DisplayInfo::new(
+      id="fake-display",
+      name="Fake Display",
+      is_primary=true,
+      width=1920,
+      height=1080,
+      scale_percent=100,
+      refresh_millihz=60000,
+      work_area=DisplayRect::new(x=0, y=0, width=1920, height=1080),
+    ),
+  ])
+  let power_status_value : Ref[PowerStatus] = Ref(
+    PowerStatus::new(on_ac=true, battery_percent=None, sleep_inhibited=false),
+  )
   let lifecycle_source = AppLifecycleSource::new()
   let notification_event_source = NotificationEventSource::new()
   let tray_event_source = TrayEventSource::new()
@@ -351,6 +372,90 @@ pub fn FakeAppServices::new() -> FakeAppServices {
           )
       }
     }),
+    system_volume=SystemVolumeServices::new(
+      get=() => {
+        calls_value.push("system-volume:get")
+        ServiceTask::succeed(
+          key="fake:system-volume:get",
+          value=system_volume_value.val,
+        )
+      },
+      set_level=level_percent => {
+        calls_value.push("system-volume:set-level:" + level_percent.to_string())
+        if level_percent < 0 || level_percent > 100 {
+          ServiceTask::fail(
+            key="fake:system-volume:set-level",
+            error=ServiceError::new(
+              code="invalid-request",
+              message="system volume level must be between 0 and 100",
+            ),
+          )
+        } else {
+          let current = system_volume_value.val
+          system_volume_value.val = SystemVolumeState::new(
+            level_percent~,
+            muted=current.muted,
+          )
+          ServiceTask::succeed(
+            key="fake:system-volume:set-level",
+            value=system_volume_value.val,
+          )
+        }
+      },
+      set_muted=muted => {
+        calls_value.push(
+          "system-volume:set-muted:" + (if muted { "true" } else { "false" }),
+        )
+        let current = system_volume_value.val
+        system_volume_value.val = SystemVolumeState::new(
+          level_percent=current.level_percent,
+          muted~,
+        )
+        ServiceTask::succeed(
+          key="fake:system-volume:set-muted",
+          value=system_volume_value.val,
+        )
+      },
+    ),
+    display_info=DisplayInfoServices::new(list=() => {
+      calls_value.push("display-info:list")
+      if displays_value.val.is_empty() {
+        ServiceTask::fail(
+          key="fake:display-info:list",
+          error=ServiceError::unavailable("display information is unavailable"),
+        )
+      } else {
+        ServiceTask::succeed(
+          key="fake:display-info:list",
+          value=displays_value.val.copy(),
+        )
+      }
+    }),
+    power=PowerServices::new(
+      status=() => {
+        calls_value.push("power:status")
+        ServiceTask::succeed(
+          key="fake:power:status",
+          value=power_status_value.val,
+        )
+      },
+      set_sleep_inhibited=inhibited => {
+        calls_value.push(
+          "power:set-sleep-inhibited:" +
+          (if inhibited { "true" } else { "false" }),
+        )
+        let current = power_status_value.val
+        power_status_value.val = PowerStatus::new(
+          on_ac=current.on_ac,
+          battery_percent=current.battery_percent,
+          sleep_inhibited=inhibited,
+        )
+        ServiceTask::succeed(
+          key="fake:power:set-sleep-inhibited",
+          value=power_status_value.val,
+        )
+      },
+    ),
     lifecycle=Some(lifecycle_source),
     notification_events=Some(notification_event_source),
     tray_events=Some(tray_event_source),
@@ -384,6 +489,9 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     file_associations,
     window_states,
     system_info_value,
+    system_volume_value,
+    displays_value,
+    power_status_value,
     lifecycle_source,
     notification_event_source,
     tray_event_source,
@@ -493,6 +601,47 @@ pub fn FakeAppServices::set_system_info(
   info : SystemInfo,
 ) -> Unit {
   self.system_info_value.val = Some(info)
+}
+
+///|
+pub fn FakeAppServices::system_volume(
+  self : FakeAppServices,
+) -> SystemVolumeState {
+  self.system_volume_value.val
+}
+
+///|
+pub fn FakeAppServices::set_system_volume(
+  self : FakeAppServices,
+  state : SystemVolumeState,
+) -> Unit {
+  self.system_volume_value.val = state
+}
+
+///|
+pub fn FakeAppServices::displays(self : FakeAppServices) -> Array[DisplayInfo] {
+  self.displays_value.val.copy()
+}
+
+///|
+pub fn FakeAppServices::set_displays(
+  self : FakeAppServices,
+  displays : Array[DisplayInfo],
+) -> Unit {
+  self.displays_value.val = displays.copy()
+}
+
+///|
+pub fn FakeAppServices::power_status(self : FakeAppServices) -> PowerStatus {
+  self.power_status_value.val
+}
+
+///|
+pub fn FakeAppServices::set_power_status(
+  self : FakeAppServices,
+  status : PowerStatus,
+) -> Unit {
+  self.power_status_value.val = status
 }
 
 ///|

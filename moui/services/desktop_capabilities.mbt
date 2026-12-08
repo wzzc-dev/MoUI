@@ -16,6 +16,12 @@ pub(all) enum DesktopCapabilityKind {
   WindowState
   SystemInfo
   WindowManagement
+  Clipboard
+  FileDialog
+  SystemMenu
+  SystemVolume
+  DisplayInfo
+  PowerManagement
 }
 
 ///|
@@ -41,6 +47,12 @@ pub fn DesktopCapabilityKind::all() -> Array[DesktopCapabilityKind] {
     WindowState,
     SystemInfo,
     WindowManagement,
+    Clipboard,
+    FileDialog,
+    SystemMenu,
+    SystemVolume,
+    DisplayInfo,
+    PowerManagement,
   ]
 }
 
@@ -58,6 +70,12 @@ pub fn DesktopCapabilityKind::key(self : DesktopCapabilityKind) -> String {
     WindowState => "window_state"
     SystemInfo => "system_info"
     WindowManagement => "window_management"
+    Clipboard => "clipboard"
+    FileDialog => "file_dialog"
+    SystemMenu => "system_menu"
+    SystemVolume => "system_volume"
+    DisplayInfo => "display_info"
+    PowerManagement => "power_management"
   }
 }
 

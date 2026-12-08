@@ -20,7 +20,7 @@ test "unavailable platform services expose explicit desktop statuses" {
   let matrix = services.desktop_capabilities()
   assert_true(matrix.is_complete())
   assert_true(matrix.missing_kinds().is_empty())
-  assert_eq(matrix.entries().length(), 11)
+  assert_eq(matrix.entries().length(), 17)
   for entry in matrix.entries() {
     assert_true(entry.is_explicit())
     match entry.status {
@@ -41,6 +41,12 @@ test "unavailable platform services expose explicit desktop statuses" {
     }
   }
   assert_true(matrix.get(WindowManagement) is Some(_))
+  assert_true(matrix.get(Clipboard) is Some(_))
+  assert_true(matrix.get(FileDialog) is Some(_))
+  assert_true(matrix.get(SystemMenu) is Some(_))
+  assert_true(matrix.get(SystemVolume) is Some(_))
+  assert_true(matrix.get(DisplayInfo) is Some(_))
+  assert_true(matrix.get(PowerManagement) is Some(_))
   assert_true(
     services.window_controls().capabilities() ==
     @services.WindowControlCapabilities::none(),
@@ -125,6 +131,21 @@ test "unavailable desktop service wrappers fail with typed errors" {
     "window state persistence",
   )
   assert_unavailable_task(services.system_info().read(), "system information")
+  assert_unavailable_task(services.system_volume().get(), "system volume")
+  assert_unavailable_task(
+    services.system_volume().set_level(50),
+    "system volume",
+  )
+  assert_unavailable_task(
+    services.system_volume().set_muted(true),
+    "system volume",
+  )
+  assert_unavailable_task(services.display_info().list(), "display information")
+  assert_unavailable_task(services.power().status(), "power management")
+  assert_unavailable_task(
+    services.power().set_sleep_inhibited(true),
+    "power management",
+  )
 }
 
 ///|

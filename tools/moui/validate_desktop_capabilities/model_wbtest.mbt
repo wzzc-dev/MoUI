@@ -6,6 +6,8 @@ fn valid_manifest_text() -> String {
       capability in [
         "tray", "notifications", "global_shortcuts", "autostart", "file_associations",
         "protocol_handler", "share", "print", "window_state", "system_info", "window_management",
+        "clipboard", "file_dialog", "system_menu", "system_volume", "display_info",
+        "power_management",
       ] {
       let row =
         #|    {
@@ -37,7 +39,13 @@ fn valid_manifest_text() -> String {
     #|    "print",
     #|    "window_state",
     #|    "system_info",
-    #|    "window_management"
+    #|    "window_management",
+    #|    "clipboard",
+    #|    "file_dialog",
+    #|    "system_menu",
+    #|    "system_volume",
+    #|    "display_info",
+    #|    "power_management"
     #|  ],
     #|  "entries": [
     #|@ROWS@
@@ -59,10 +67,10 @@ fn parsed_valid_manifest() -> DesktopCapabilityManifest raise {
 test "valid desktop capability matrix has all platform rows" {
   let manifest = parsed_valid_manifest()
   assert_true(validate_desktop_capabilities(manifest).is_empty())
-  assert_eq(manifest.entries.length(), 33)
+  assert_eq(manifest.entries.length(), 51)
   let lines = summary_lines(manifest)
   assert_eq(lines.length(), 3)
-  assert_true(lines[0].contains("planned=11"))
+  assert_true(lines[0].contains("planned=17"))
 }
 
 ///|
@@ -71,15 +79,15 @@ test "desktop capability matrix rejects a missing row" {
   let trimmed = DesktopCapabilityManifest::{
     platforms: manifest.platforms,
     capabilities: manifest.capabilities,
-    entries: manifest.entries[:32].to_owned(),
+    entries: manifest.entries[:50].to_owned(),
   }
   let failures = validate_desktop_capabilities(trimmed)
   assert_true(
-    failures.contains("missing desktop capability row: linux/window_management"),
+    failures.contains("missing desktop capability row: linux/power_management"),
   )
   assert_true(
     failures.contains(
-      "entries must contain exactly 33 platform/capability rows",
+      "entries must contain exactly 51 platform/capability rows",
     ),
   )
 }
@@ -121,7 +129,7 @@ test "desktop capability matrix rejects unknown status and phase" {
     ),
   )
   assert_true(
-    failures.contains("entries[0].phase must be one of P0, P1, P2, P3, P4"),
+    failures.contains("entries[0].phase must be one of P0, P1, P2, P3, P4, P5"),
   )
 }
 

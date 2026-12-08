@@ -31,7 +31,6 @@ surrounding text, the logical candidate-anchor caret rectangle, and whether
 surrounding-text payloads fit the window package's IME contract.
 
 ## Windowing Backend Selection (Wayland / X11)
-
 The window package selects its backend at startup before the MoUI host runs:
 
 1. `MOUI_LINUX_WINDOWING=x11|wayland` forces one backend.
@@ -62,8 +61,7 @@ feel, since the host client translates trackpad gestures into wheel button
 events before the guest sees them.
 
 ## Notifications
-
-`notification.send` and `notification.cancel` call `org.freedesktop.Notifications` over the session GDBus connection (`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app name and desktop-entry hint come from `AppIdentity`; no session bus or missing notification service returns `Unavailable`, and malformed payloads fail closed. `ActionInvoked` maps `default` to `Opened` and other ids to `Action`; `NotificationClosed` maps to `Dismissed`, and both are queued through `g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus callbacks never block the runtime. Linux has no notification permission prompt; the matrix stays `degraded` until matching-host L3 evidence covers send/click/action. P4a on 2026-12-07 found `org.freedesktop.Notifications` absent on `ubunutu2404`, so send/click/action L3 remains pending.
+`notification.send` and `notification.cancel` call `org.freedesktop.Notifications` over the session GDBus connection (`Notify` / `CloseNotification`) rather than shelling out to `gdbus`. The app name and desktop-entry hint come from `AppIdentity`; no session bus or missing notification service returns `Unavailable`, and malformed payloads fail closed. `ActionInvoked` maps `default` to `Opened` and other ids to `Action`; `NotificationClosed` maps to `Dismissed`, and both are queued through `g_idle_add` before entering the shared `NotificationEventSource`, so D-Bus callbacks never block the runtime. Linux has no notification permission prompt; the matrix stays `degraded` until matching-host L3 evidence covers send/click/action. P5 on 2026-12-08 found no live desktop session and `org.freedesktop.Notifications` absent on `ubunutu2404`, so send/click/action L3 remains pending.
 
 ## Tray
 `tray.set` and `tray.remove` register/unregister GDBus `org.kde.StatusNotifierItem` objects and call `org.kde.StatusNotifierWatcher.RegisterStatusNotifierItem` on the session bus. Properties include `Category`, `Id`, `Title`, `Status`, `IconName`, `IconPixmap`, `ToolTip`, and `Menu`; `Id` prefers `AppIdentity::stable_id(Linux)` and falls back to the tray id. `Activate`, `SecondaryActivate`, and `ContextMenu` are queued through `g_idle_add` before entering `TrayEventSource`, while same-id sets update the existing item. Icons accept a freedesktop `IconName`; an absolute path is explicitly `Unavailable`, and an empty icon falls back to `application-x-executable`. `com.canonical.dbusmenu` is not implemented in this batch, so `tray.set` with actions fails explicitly instead of dropping menu actions. Matching-host L3 evidence is pending; CI or simulated tray clicks do not count.
@@ -81,8 +79,15 @@ events before the guest sees them.
 `print.document` calls `org.freedesktop.portal.Print` through the session GLib/GDBus connection with a self-generated `%PDF-1.4` file descriptor, `modal=true`, and an empty parent string because no usable `parent_window` identifier is available; missing portal, locked-down portal, or document-generation failure returns `Unavailable`/explicit failure instead of `xdg-open` or a file-write fallback. The PDF text path accepts only WinAnsi-compatible text because no Unicode font embedding path is available; unsupported Unicode fails explicitly rather than emitting mojibake. The portal request is asynchronous: a successful `ServiceTask` means the request was accepted, not that a physical print job completed. Matching-host Linux portal L3 is pending, so the matrix stays `degraded`.
 ## Single Instance And Deep Links
 `SingleInstanceOptions` claims the session-bus name `dev.moui.SingleInstance.<hash>` through GLib/GDBus and exports `dev.moui.SingleInstance.Activate((ay))`; the primary publishes accepted URL/file/argv frames in order on the GLib main loop through the supplied `RouteSource`. A secondary calls `Activate` with a bounded frame and exits without creating a window. Missing session bus, registration failure, or a held name that cannot be activated returns an explicit unavailable/failed result and falls back to normal multi-instance startup; no single-instance guarantee is claimed there. Matching-host Linux L3 remains explicitly pending; CI only proves compile/contract behavior.
+## System Volume
+`system-volume.get`/`set-level`/`set-muted` use libpulse to resolve the default PulseAudio-compatible sink, read its normalized average volume as `level_percent` 0..100 plus `muted`, set the sink volume/mute, and read the exact state back; a missing server, default sink, or failed operation returns `Unavailable`/explicit failure and never a fixed value. P5 on 2026-12-08 found libpulse 16.1 but no pactl/wpctl/amixer/pw-cli, no PulseAudio runtime endpoint, and no live desktop session on `ubunutu2404`, so real sink read/set L3 is pending and Linux stays `degraded`.
+## Display Information
+`display.list` enumerates Wayland `wl_output` (geometry, name/description, current mode, refresh, scale) or X11/XRandR connected outputs and intersects X11 `_NET_WORKAREA` with the CRTC geometry; Wayland reports the full output as work area because no standard work-area protocol exists, and `is_primary` is false because `wl_output` has no primary concept. Empty/invalid displays or a missing display server fail closed, negative secondary coordinates are preserved, and P5 on 2026-12-08 found neither `WAYLAND_DISPLAY` nor `DISPLAY`, so matching-host L3 is pending and Linux stays `degraded`.
+## Power Management
+`power.status` reads `on_ac`, `battery_percent`, and app-local `sleep_inhibited` from `/sys/class/power_supply`; `power.set-sleep-inhibited` calls `org.freedesktop.login1.Manager.Inhibit`, holds the returned fd, reports only this app's inhibition, and closes the fd on release/exit. Missing sysfs entries, no D-Bus/system login1, or a denied Inhibit fail explicitly; P5 on 2026-12-08 found `/sys/class/power_supply` empty while systemd-logind was present, so real power/inhibition L3 is pending and Linux stays `degraded`.
+## System Menu
+`MenuServices.install_application` is not backed by a Linux system application-menu implementation in this batch: there is no GTK/GApplication/GMenu bridge and no `org.gtk.Menus` or `com.canonical.dbusmenu` application-menu publisher, and `DesktopHostServices::set_application_menu` remains default-unavailable. The in-view `menu_bar` is not a system menu; P5 on 2026-12-08 found no live desktop session to install or observe an application menu and GTK3/GTK4 absent, so the capability is explicitly `unsupported` rather than substituting a view-local menu.
 ## Runtime Requirements
-
 Linux runtime requirements are intentionally native:
 
 - On a Debian-family host, `scripts/set_linux_deps.sh` installs the package
@@ -157,7 +162,6 @@ Linux runtime requirements are intentionally native:
   `MOUI_LINUX_WEBKITGTK_CC_LINK_FLAGS`.
 
 ## Linux RISC-V64 Cross-build
-
 MoUI's first Linux RISC-V64 path is an experimental architecture variant of
 the canonical `linux/skia` route. It targets `riscv64-linux-gnu` (glibc/LP64D)
 and deliberately selects Skia Raster with static linking. Vulkan, WGPU,
@@ -231,7 +235,6 @@ MOUI_SKIA_RENDERER=skia-raster ./linux_skia.exe
 ```
 
 ## Running
-
 Useful focused commands on a configured Linux host:
 
 ```sh
@@ -251,7 +254,6 @@ without `_build`; the native archive and MoonDB files are host-specific and can
 be corrupted by cross-host reuse.
 
 ## WGPU Diagnostics
-
 The WGPU diagnostic factory composes the Linux `moui_text_providers/fontconfig`
 provider with the shared Moon Cosmic fallback.
 The fontconfig provider includes real fontconfig family resolution, FreeType
@@ -263,7 +265,6 @@ path runs on Linux with the required C libraries. Choose the engine through
 the fontconfig provider with Moon Cosmic as its internal fallback.
 
 ## Skia Renderer
-
 Select the native mainline Skia renderer by importing
 `wzzc-dev/moui_skia_renderer`, adding
 `@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::Linux)` to the
@@ -301,7 +302,6 @@ those claims still require matching-host runtime runs and smoke logs
 manifest entries.
 
 ## Runtime Evidence
-
 X11 backend validation runs the window-module smoke natively on a Linux host
 or the UTM Ubuntu VM (`scripts/linux-x11-vm-smoke.sh`): the X11 forced leg,
 the `auto`-selection leg (DISPLAY-only), and the Wayland regression leg

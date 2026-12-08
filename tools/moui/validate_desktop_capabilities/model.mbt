@@ -24,6 +24,7 @@ fn required_capabilities() -> Array[String] {
   [
     "tray", "notifications", "global_shortcuts", "autostart", "file_associations",
     "protocol_handler", "share", "print", "window_state", "system_info", "window_management",
+    "clipboard", "file_dialog", "system_menu", "system_volume", "display_info", "power_management",
   ]
 }
 
@@ -34,7 +35,7 @@ fn allowed_statuses() -> Array[String] {
 
 ///|
 fn allowed_phases() -> Array[String] {
-  ["P0", "P1", "P2", "P3", "P4"]
+  ["P0", "P1", "P2", "P3", "P4", "P5"]
 }
 
 ///|

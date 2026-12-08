@@ -192,6 +192,12 @@ pub(all) enum DesktopCapabilityKind {
   WindowState
   SystemInfo
   WindowManagement
+  Clipboard
+  FileDialog
+  SystemMenu
+  SystemVolume
+  DisplayInfo
+  PowerManagement
 }
 pub fn DesktopCapabilityKind::all() -> Array[Self]
 pub fn DesktopCapabilityKind::equal(Self, Self) -> Bool
@@ -252,6 +258,45 @@ pub fn DirectoryEntry::not_equal(Self, Self) -> Bool
 pub fn DirectoryEntry::to_json(Self) -> @json.Json
 pub fn DirectoryEntry::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DisplayInfo {
+  id : String
+  name : String
+  is_primary : Bool
+  width : Int32
+  height : Int32
+  scale_percent : Int32
+  refresh_millihz : Int32
+  work_area : DisplayRect
+}
+pub fn DisplayInfo::equal(Self, Self) -> Bool
+pub fn DisplayInfo::is_valid(Self) -> Bool
+pub fn DisplayInfo::list_is_valid(Array[Self]) -> Bool
+pub fn DisplayInfo::new(id~ : String, name~ : String, is_primary~ : Bool, width~ : Int32, height~ : Int32, scale_percent~ : Int32, refresh_millihz~ : Int32, work_area~ : DisplayRect) -> Self
+pub fn DisplayInfo::not_equal(Self, Self) -> Bool
+pub fn DisplayInfo::to_json(Self) -> @json.Json
+pub fn DisplayInfo::to_repr(Self) -> @debug.Repr
+
+pub struct DisplayInfoServices {
+  list_fn : () -> ServiceTask[Array[DisplayInfo]]
+}
+pub fn DisplayInfoServices::list(Self) -> ServiceTask[Array[DisplayInfo]]
+pub fn DisplayInfoServices::new(list? : () -> ServiceTask[Array[DisplayInfo]]) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DisplayRect {
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+}
+pub fn DisplayRect::equal(Self, Self) -> Bool
+pub fn DisplayRect::is_valid(Self) -> Bool
+pub fn DisplayRect::new(x~ : Int32, y~ : Int32, width~ : Int32, height~ : Int32) -> Self
+pub fn DisplayRect::not_equal(Self, Self) -> Bool
+pub fn DisplayRect::to_json(Self) -> @json.Json
+pub fn DisplayRect::to_repr(Self) -> @debug.Repr
+
 pub struct FakeAppServices {
   services_value : AppServices
   text_files : Map[String, String]
@@ -272,6 +317,9 @@ pub struct FakeAppServices {
   file_associations : Map[String, FileAssociation]
   window_states : Map[String, String]
   system_info_value : @ref.Ref[SystemInfo?]
+  system_volume_value : @ref.Ref[SystemVolumeState]
+  displays_value : @ref.Ref[Array[DisplayInfo]]
+  power_status_value : @ref.Ref[PowerStatus]
   lifecycle_source : AppLifecycleSource
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
@@ -281,10 +329,12 @@ pub struct FakeAppServices {
 pub fn FakeAppServices::autostart_enabled(Self) -> Bool
 pub fn FakeAppServices::calls(Self) -> Array[String]
 pub fn FakeAppServices::clipboard_text(Self) -> String
+pub fn FakeAppServices::displays(Self) -> Array[DisplayInfo]
 pub fn FakeAppServices::file_association(Self, String) -> FileAssociation?
 pub fn FakeAppServices::global_shortcut(Self, String) -> GlobalShortcut?
 pub fn FakeAppServices::new() -> Self
 pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
+pub fn FakeAppServices::power_status(Self) -> PowerStatus
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
 pub fn FakeAppServices::protocol_association(Self, String) -> ProtocolRegistration?
 pub fn FakeAppServices::publish_global_shortcut_event(Self, GlobalShortcutEvent) -> Int32
@@ -293,14 +343,18 @@ pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> I
 pub fn FakeAppServices::publish_tray_event(Self, TrayEvent) -> Int32
 pub fn FakeAppServices::services(Self) -> AppServices
 pub fn FakeAppServices::set_directory_selection(Self, String?) -> Unit
+pub fn FakeAppServices::set_displays(Self, Array[DisplayInfo]) -> Unit
 pub fn FakeAppServices::set_open_file_selection(Self, String?) -> Unit
 pub fn FakeAppServices::set_permission_status(Self, PermissionKind, PermissionStatus) -> Unit
+pub fn FakeAppServices::set_power_status(Self, PowerStatus) -> Unit
 pub fn FakeAppServices::set_save_file_selection(Self, String?) -> Unit
 pub fn FakeAppServices::set_system_color_scheme(Self, @core.ColorScheme) -> Unit
 pub fn FakeAppServices::set_system_info(Self, SystemInfo) -> Unit
+pub fn FakeAppServices::set_system_volume(Self, SystemVolumeState) -> Unit
 pub fn FakeAppServices::set_text_file(Self, String, String) -> Unit
 pub fn FakeAppServices::share_requests(Self) -> Array[ShareRequest]
 pub fn FakeAppServices::system_info(Self) -> SystemInfo?
+pub fn FakeAppServices::system_volume(Self) -> SystemVolumeState
 pub fn FakeAppServices::tray_item(Self, String) -> TrayItem?
 
 #derive(Eq, @debug.Debug, @json.ToJson)
@@ -500,6 +554,9 @@ pub struct PlatformServices {
   associations_value : AssociationServices
   window_state_value : WindowStateServices
   system_info_value : SystemInfoServices
+  system_volume_value : SystemVolumeServices
+  display_info_value : DisplayInfoServices
+  power_value : PowerServices
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
@@ -512,23 +569,47 @@ pub struct PlatformServices {
 pub fn PlatformServices::associations(Self) -> AssociationServices
 pub fn PlatformServices::autostart(Self) -> AutostartServices
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
+pub fn PlatformServices::display_info(Self) -> DisplayInfoServices
 pub fn PlatformServices::global_shortcut_events(Self) -> GlobalShortcutEventSource?
 pub fn PlatformServices::global_shortcuts(Self) -> GlobalShortcutServices
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, autostart? : AutostartServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, system_info? : SystemInfoServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, autostart? : AutostartServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, system_info? : SystemInfoServices, system_volume? : SystemVolumeServices, display_info? : DisplayInfoServices, power? : PowerServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices
+pub fn PlatformServices::power(Self) -> PowerServices
 pub fn PlatformServices::printing(Self) -> PrintServices
 pub fn PlatformServices::sharing(Self) -> ShareServices
 pub fn PlatformServices::system_info(Self) -> SystemInfoServices
+pub fn PlatformServices::system_volume(Self) -> SystemVolumeServices
 pub fn PlatformServices::tray(Self) -> TrayServices
 pub fn PlatformServices::tray_events(Self) -> TrayEventSource?
 pub fn PlatformServices::unavailable() -> Self
 pub fn PlatformServices::window_controls(Self) -> WindowControlSource
 pub fn PlatformServices::window_drag(Self) -> WindowDragRegionSource
 pub fn PlatformServices::window_state(Self) -> WindowStateServices
+
+pub struct PowerServices {
+  status_fn : () -> ServiceTask[PowerStatus]
+  set_sleep_inhibited_fn : (Bool) -> ServiceTask[PowerStatus]
+}
+pub fn PowerServices::new(status? : () -> ServiceTask[PowerStatus], set_sleep_inhibited? : (Bool) -> ServiceTask[PowerStatus]) -> Self
+pub fn PowerServices::set_sleep_inhibited(Self, Bool) -> ServiceTask[PowerStatus]
+pub fn PowerServices::status(Self) -> ServiceTask[PowerStatus]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct PowerStatus {
+  on_ac : Bool
+  battery_percent : Int32?
+  sleep_inhibited : Bool
+}
+pub fn PowerStatus::equal(Self, Self) -> Bool
+pub fn PowerStatus::is_valid(Self) -> Bool
+pub fn PowerStatus::new(on_ac~ : Bool, battery_percent? : Int32?, sleep_inhibited? : Bool) -> Self
+pub fn PowerStatus::not_equal(Self, Self) -> Bool
+pub fn PowerStatus::to_json(Self) -> @json.Json
+pub fn PowerStatus::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct PrintRequest {
@@ -736,6 +817,28 @@ pub struct SystemInfoServices {
 }
 pub fn SystemInfoServices::new(read? : () -> ServiceTask[SystemInfo]) -> Self
 pub fn SystemInfoServices::read(Self) -> ServiceTask[SystemInfo]
+
+pub struct SystemVolumeServices {
+  get_fn : () -> ServiceTask[SystemVolumeState]
+  set_level_fn : (Int32) -> ServiceTask[SystemVolumeState]
+  set_muted_fn : (Bool) -> ServiceTask[SystemVolumeState]
+}
+pub fn SystemVolumeServices::get(Self) -> ServiceTask[SystemVolumeState]
+pub fn SystemVolumeServices::new(get? : () -> ServiceTask[SystemVolumeState], set_level? : (Int32) -> ServiceTask[SystemVolumeState], set_muted? : (Bool) -> ServiceTask[SystemVolumeState]) -> Self
+pub fn SystemVolumeServices::set_level(Self, Int32) -> ServiceTask[SystemVolumeState]
+pub fn SystemVolumeServices::set_muted(Self, Bool) -> ServiceTask[SystemVolumeState]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SystemVolumeState {
+  level_percent : Int32
+  muted : Bool
+}
+pub fn SystemVolumeState::equal(Self, Self) -> Bool
+pub fn SystemVolumeState::is_valid(Self) -> Bool
+pub fn SystemVolumeState::new(level_percent~ : Int32, muted~ : Bool) -> Self
+pub fn SystemVolumeState::not_equal(Self, Self) -> Bool
+pub fn SystemVolumeState::to_json(Self) -> @json.Json
+pub fn SystemVolumeState::to_repr(Self) -> @debug.Repr
 
 pub struct TimerSource {
   start_fn : (Double, (@core.Frame) -> Unit) -> (() -> Unit)?

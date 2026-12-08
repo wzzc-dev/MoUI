@@ -416,6 +416,10 @@ chmod +x "$wrapper_dir/moui-riscv64-cc" "$wrapper_dir/moui-riscv64-ar"
 # MOON_CC=riscv64. The C++ stub itself is compiled with the cross wrapper.
 export MOUI_LINUX_GLIB_STUB_CC_FLAGS="$glib_stub_flags"
 export MOUI_LINUX_GLIB_CC_LINK_FLAGS="$glib_link_flags"
+# The cross build must not probe host PulseAudio/Wayland/X11 packages: their
+# headers and libraries are for the build host, not riscv64-linux-gnu.
+export MOUI_LINUX_SYSTEM_EXTRAS_STUB_CC_FLAGS=""
+export MOUI_LINUX_SYSTEM_EXTRAS_CC_LINK_FLAGS=""
 # The cross build always needs the real Skia contract; an inherited disable
 # switch would make the precompute emit empty flags.
 unset MOUI_SKIA_DISABLE_PREBUILD_SKIA

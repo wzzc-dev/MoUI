@@ -102,7 +102,7 @@ This file is generated from repository manifests and validator reports.
 | backend common frame owner (moui/backend/common/frame/pkg.generated.mbti) | 59 | 22 | 0 |
 | backend common image owner (moui/backend/common/image/pkg.generated.mbti) | 50 | 22 | 0 |
 | backend common input owner (moui/backend/common/input/pkg.generated.mbti) | 186 | 69 | 7 |
-| backend common services owner (moui/backend/common/services/pkg.generated.mbti) | 137 | 70 | 0 |
+| backend common services owner (moui/backend/common/services/pkg.generated.mbti) | 161 | 82 | 0 |
 
 ## Workspace Examples
 
