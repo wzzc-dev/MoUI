@@ -160,6 +160,13 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
+      # `wzzc-dev/window` generates its Wayland protocol bindings in its
+      # prebuild on Linux, and the terminal examples resolve that module even
+      # though this smoke never opens a window. Without xdg-shell.xml the
+      # build stops before the PTY session starts.
+      - name: Install Wayland prebuild dependencies
+        run: bash scripts/set_linux_deps.sh --wayland
+
       - name: Run TUI real-PTY interaction smoke
         run: node scripts/smoke-gate.mjs --suite tui.pty-interaction-smoke --run
 
