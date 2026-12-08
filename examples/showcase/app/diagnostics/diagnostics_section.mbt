@@ -149,7 +149,7 @@ fn ShowcaseModel::diagnostics_section(
       align=Start,
     ),
     metrics~,
-    scroll_offset=self.diagnostics_panel_scroll,
+    scroll_offset=Some(self.diagnostics_panel_scroll),
     on_scroll=Some(offset => DiagnosticsPanelScrolled(offset)),
   )
 }

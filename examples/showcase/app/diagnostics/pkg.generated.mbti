@@ -101,6 +101,7 @@ pub(all) struct ShowcaseInspectorDiagnostics {
 pub(all) struct ShowcaseModel {
   scheme : @core.ColorScheme
   active : Bool
+  tooltip_hovered : Bool
   dialog_visible : Bool
   sheet_visible : Bool
   feature_enabled : Bool
@@ -120,6 +121,7 @@ pub(all) struct ShowcaseModel {
   feedback_dismissed_toasts : Array[String]
   slider_value : Double
   picker_value : String
+  picker_expanded_id : String
   date_value : @core.DateValue
   counter_count : Int32
   todo_items : Array[ShowcaseTodoItem]
@@ -149,6 +151,7 @@ pub fn ShowcaseModel::with_diagnostics_input(Self, ShowcaseDiagnosticsInput) -> 
 pub(all) enum ShowcaseMsg {
   ToggleScheme
   ToggleActive
+  TooltipHovered(Bool)
   ShowDialog
   HideDialog
   ShowSheet
@@ -173,6 +176,7 @@ pub(all) enum ShowcaseMsg {
   DraftChanged(String)
   SliderChanged(Double)
   PickerSelected(String)
+  PickerToggled(String)
   DateSelected(@core.DateValue)
   FeatureEnabledChanged(Bool)
   SecondaryEnabledChanged(Bool)

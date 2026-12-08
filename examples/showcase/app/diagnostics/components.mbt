@@ -6,31 +6,43 @@ fn section_panel(
   body : @moui.View[ShowcaseMsg],
   metrics~ : ShowcaseMetrics,
   eyebrow~ : String = "",
-  scroll_offset~ : @geometry.Point = @geometry.Point::new(x=0.0, y=0.0),
+  scroll_offset~ : @geometry.Point? = None,
   on_scroll~ : ((@geometry.Point) -> ShowcaseMsg)? = None,
 ) -> @moui.View[ShowcaseMsg] {
-  let header_extra = if eyebrow == "" {
-    0.0
-  } else {
-    20.0 + theme.spacing_scale.xs
-  }
+  let panel_padding = theme.spacing_scale.md
+  let header_height = 30.0 +
+    28.0 +
+    theme.spacing_scale.xs +
+    (if eyebrow == "" { 0.0 } else { 20.0 + theme.spacing_scale.xs })
+  // The body scrolls inside the panel's padded interior. Account for every
+  // fixed header row, the two column gaps around the divider, and the 1pt
+  // hairline itself; otherwise the viewport paints past the panel's bottom.
   let scroll_height = max_showcase_double(
     80.0,
-    metrics.body_height - header_extra,
+    metrics.panel_height -
+    panel_padding * 2.0 -
+    header_height -
+    theme.spacing_scale.md * 2.0 -
+    1.0,
+  )
+  let scroll_content = column(
+    [body.repaint_boundary(), @views.spacer(min_length=theme.spacing_scale.md)],
+    spacing=0.0,
+    align=Start,
   )
   let scroll_body = match on_scroll {
     Some(handler) =>
       scroll_view(
-        body.repaint_boundary(),
-        offset=scroll_offset,
+        scroll_content,
+        offset?=scroll_offset,
         width=metrics.body_width,
         height=scroll_height,
         on_scroll=Some(handler),
       )
     None =>
       scroll_view(
-        body.repaint_boundary(),
-        offset=scroll_offset,
+        scroll_content,
+        offset?=scroll_offset,
         width=metrics.body_width,
         height=scroll_height,
       )
@@ -72,7 +84,7 @@ fn section_panel(
     width=metrics.panel_width,
     height=metrics.panel_height,
     variant=Raised,
-    padding=theme.spacing_scale.md,
+    padding=panel_padding,
     background=header_bg,
   )
   .border(showcase_panel_border(theme))
@@ -120,12 +132,17 @@ fn showcase_soft_card(
   theme : @moui.Theme,
   child : @moui.View[ShowcaseMsg],
   width~ : Double,
-  height~ : Double,
+  height? : Double,
   padding~ : Double = 0.0,
+  key? : String,
 ) -> @moui.View[ShowcaseMsg] {
-  container(child, width~, height~, variant=Raised, padding~).border(
+  let card = container(child, width~, height?, variant=Raised, padding~).border(
     showcase_card_border(theme),
   )
+  match key {
+    Some(value) => card.key(value)
+    None => card
+  }
 }
 
 ///|
