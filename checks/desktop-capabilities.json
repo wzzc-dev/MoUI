@@ -1,6 +1,10 @@
 {
   "schemaVersion": 1,
-  "platforms": ["macos", "windows", "linux"],
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ],
   "capabilities": [
     "tray",
     "notifications",
@@ -262,9 +266,9 @@
     {
       "platform": "windows",
       "capability": "clipboard",
-      "status": "planned",
+      "status": "degraded",
       "phase": "P5",
-      "note": "The platform-neutral clipboard capability row is not promoted by this Linux P5 batch. The existing Windows host clipboard bridge is not claimed available here because no matching-host round-trip evidence was captured for this capability entry."
+      "note": "Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented."
     },
     {
       "platform": "linux",
@@ -283,9 +287,9 @@
     {
       "platform": "windows",
       "capability": "file_dialog",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "The platform-neutral file-dialog capability row is not promoted by this Linux P5 batch. The existing Windows common-dialog bridge is not claimed available here because no matching-host interaction evidence was captured for this capability entry."
+      "note": "Win32 GetOpenFileNameW/GetSaveFileNameW and the directory picker path are implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: the Open and Save dialogs were observed with dialog_observed=true, filename_native_set=ok, and button_native_command=sent; PickDirectory issued tree_selection_native and returned C:\\Users\\chuang\\Desktop. Evidence is artifacts/platform-evidence/windows/p5-l3/file_dialog_open, file_dialog_save, and file_dialog_directory (stdout.log, uia.log, dialog.png). Save records the selected path; file creation is not claimed."
     },
     {
       "platform": "linux",
@@ -304,9 +308,9 @@
     {
       "platform": "windows",
       "capability": "system_menu",
-      "status": "planned",
+      "status": "unsupported",
       "phase": "P5",
-      "note": "The platform-neutral system application-menu capability row is not promoted by this Linux P5 batch. No Windows matching-host application-menu evidence was captured for this capability entry."
+      "note": "MenuServices::install_application is not wired to a native Windows HMENU. windows_service_bridge has no set_application_menu callback, so the shared HostServiceBridge returns Unavailable; the bridge is constructed before the main HWND exists, and the only native message hook is owned by the accessibility host, so there is no WM_COMMAND path into the existing action/command dispatcher. The in-view menu_bar is not a system menu and is not counted. This row stays unsupported until a real HWND-bound HMENU plus an observed command dispatch exist."
     },
     {
       "platform": "linux",
@@ -325,9 +329,9 @@
     {
       "platform": "windows",
       "capability": "system_volume",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "SystemVolumeState and the system-volume.get/set-level/set-muted contract exist platform-neutrally, but no Windows native implementation or matching-host volume evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "Core Audio IAudioEndpointVolume default-render-endpoint get/set-level/set-muted is implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: initial level=50 muted=true, set-level 40 returned 40, set-muted true returned true, and the 20-second hold was read independently as 40/True before restore to 50/True. Evidence is artifacts/platform-evidence/windows/p5-l3/system_volume_hold/readback-active.txt, readback-restored.txt, and stdout.log."
     },
     {
       "platform": "linux",
@@ -346,9 +350,9 @@
     {
       "platform": "windows",
       "capability": "display_info",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "DisplayInfo and display.list exist platform-neutrally, but no Windows native implementation or matching-host display enumeration evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "EnumDisplayMonitors/GetMonitorInfoW/EnumDisplaySettingsW/GetDpiForMonitor is implemented with real monitor geometry and negative virtual-desktop coordinates. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: count=1, id=\\\\.\\DISPLAY6, name=Generic PnP Monitor, primary=true, 3840x2160, scale=150, refresh=144000, work=0,0,3840,2088; independent System.Windows.Forms.Screen reported 2560x1440 bounds and 2560x1392 work, consistent with the 150% scale. Evidence is artifacts/platform-evidence/windows/p5-l3/display_info/stdout.log and display-independent.txt."
     },
     {
       "platform": "linux",
@@ -367,9 +371,9 @@
     {
       "platform": "windows",
       "capability": "power_management",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "PowerStatus and the power.status/power.set-sleep-inhibited contract exist platform-neutrally, but no Windows native implementation or matching-host power evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "GetSystemPowerStatus plus an app-scoped SetThreadExecutionState sleep-inhibition path is implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: initial on_ac=true, battery=68, sleep_inhibited=false; set(true) returned true, set(false) returned false; independent SystemInformation.PowerStatus reported Online and 0.68. The flag is only the request held by this process on the host message-pump thread, not a system-wide sleep policy. Evidence is artifacts/platform-evidence/windows/p5-l3/power/stdout.log and power-independent.txt."
     },
     {
       "platform": "linux",

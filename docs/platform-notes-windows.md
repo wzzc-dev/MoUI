@@ -142,14 +142,14 @@ ordered `RendererProvider` values at the application entrypoint.
 `backend/windows` supplies an opaque `HostSurface` with native handles, a GDI CPU presenter,
 and raw-byte `HostImageSource`; concrete Skia/WGPU construction stays in
 `moui_skia_renderer` and `moui_wgpu_renderer`. Text
-clipboard requests are implemented through the Win32
-`CF_UNICODETEXT` clipboard API and normalized to UTF-8 at the host-service
-boundary. The Windows service bridge also opens URLs through `ShellExecuteW`,
-presents basic open/save/directory dialogs through the Win32 common dialog and
-shell APIs, presents command menus at the current cursor position through
-`TrackPopupMenu`, reads/writes UTF-8 text files through the shared text-file
-service contract, and reports light/dark system theme from the current user's
-`AppsUseLightTheme` registry value.
+clipboard text requests use the Win32 `CF_UNICODETEXT` API and normalize to UTF-8;
+P5 L3 passed text write/read but image read/write returned unavailable, so clipboard stays degraded.
+File dialogs use GetOpenFileNameW/GetSaveFileNameW and SHBrowseForFolder; P5 L3
+observed Open/Save/PickDirectory with UIA and returned selected paths; URLs use
+ShellExecuteW, text files use the shared UTF-8 contract, and command menus use
+TrackPopupMenu. System volume uses Core Audio IAudioEndpointVolume; display info uses
+EnumDisplayMonitors/GetMonitorInfoW/EnumDisplaySettingsW/GetDpiForMonitor; power uses
+GetSystemPowerStatus plus app-scoped SetThreadExecutionState; theme uses AppsUseLightTheme; system menu stays unsupported (no HWND-bound HMENU/WM_COMMAND).
 The native app entrypoint applies that reported theme to the runtime environment
 before creating the host driver, matching the macOS startup path. Windows
 theme-change events use the shared `Event::ThemeChanged` runtime path when
