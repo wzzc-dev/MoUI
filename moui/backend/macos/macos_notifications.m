@@ -108,7 +108,7 @@ static void moui_notification_register_category(
                                    intentIdentifiers:@[]
                                              options:UNNotificationCategoryOptionCustomDismissAction];
   if (g_moui_notification_categories == nil) {
-    g_moui_notification_categories = [NSMutableDictionary dictionary];
+    g_moui_notification_categories = [[NSMutableDictionary alloc] init];
   }
   g_moui_notification_categories[category_identifier] = category;
   [center
