@@ -6,6 +6,10 @@
  */
 #ifndef _WIN32
 
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
+
 #include <moonbit.h>
 #include <stdint.h>
 #include <stdio.h>
