@@ -105,6 +105,38 @@ pub fn windows_desktop_capability_matrix(
         "WindowControlSource intents are wired through sync_window_controls and WindowRequest into Win32 ShowWindow(SW_MINIMIZE/SW_MAXIMIZE/SW_RESTORE), SetWindowLong style changes, and the fullscreen path. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: IsIconic=True after minimize, IsZoomed=True after maximize and after an external ShowWindow(SW_MAXIMIZE), restore returned IsZoomed=False, fullscreen enter/exit reached 0,0,2560,1440 and restored, and decoration styles changed 0x14CF0000 -> 0x04CF0000 -> 0x14CF0000. Fullscreen remains app-tracked because the window wrapper exposes no native transition query.",
       ),
     ),
+    @services.DesktopCapability::degraded(
+      @services.DesktopCapabilityKind::Clipboard,
+      reason="Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented.",
+    ),
+    @services.DesktopCapability::available(
+      @services.DesktopCapabilityKind::FileDialog,
+      reason=Some(
+        "Win32 GetOpenFileNameW/GetSaveFileNameW and the directory picker path are implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: the Open and Save dialogs were observed with dialog_observed=true, filename_native_set=ok, and button_native_command=sent; PickDirectory issued tree_selection_native and returned C:\\Users\\chuang\\Desktop. Evidence is artifacts/platform-evidence/windows/p5-l3/file_dialog_open, file_dialog_save, and file_dialog_directory (stdout.log, uia.log, dialog.png). Save records the selected path; file creation is not claimed.",
+      ),
+    ),
+    @services.DesktopCapability::unsupported(
+      @services.DesktopCapabilityKind::SystemMenu,
+      reason="MenuServices::install_application is not wired to a native Windows HMENU. windows_service_bridge has no set_application_menu callback, so the shared HostServiceBridge returns Unavailable; the bridge is constructed before the main HWND exists, and the only native message hook is owned by the accessibility host, so there is no WM_COMMAND path into the existing action/command dispatcher. The in-view menu_bar is not a system menu and is not counted. This row stays unsupported until a real HWND-bound HMENU plus an observed command dispatch exist.",
+    ),
+    @services.DesktopCapability::available(
+      @services.DesktopCapabilityKind::SystemVolume,
+      reason=Some(
+        "Core Audio IAudioEndpointVolume default-render-endpoint get/set-level/set-muted is implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: initial level=50 muted=true, set-level 40 returned 40, set-muted true returned true, and the 20-second hold was read independently as 40/True before restore to 50/True. Evidence is artifacts/platform-evidence/windows/p5-l3/system_volume_hold/readback-active.txt, readback-restored.txt, and stdout.log.",
+      ),
+    ),
+    @services.DesktopCapability::available(
+      @services.DesktopCapabilityKind::DisplayInfo,
+      reason=Some(
+        "EnumDisplayMonitors/GetMonitorInfoW/EnumDisplaySettingsW/GetDpiForMonitor is implemented with real monitor geometry and negative virtual-desktop coordinates. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: count=1, id=\\\\.\\DISPLAY6, name=Generic PnP Monitor, primary=true, 3840x2160, scale=150, refresh=144000, work=0,0,3840,2088; independent System.Windows.Forms.Screen reported 2560x1440 bounds and 2560x1392 work, consistent with the 150% scale. Evidence is artifacts/platform-evidence/windows/p5-l3/display_info/stdout.log and display-independent.txt.",
+      ),
+    ),
+    @services.DesktopCapability::available(
+      @services.DesktopCapabilityKind::PowerManagement,
+      reason=Some(
+        "GetSystemPowerStatus plus an app-scoped SetThreadExecutionState sleep-inhibition path is implemented. Matching-host L3 passed 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1: initial on_ac=true, battery=68, sleep_inhibited=false; set(true) returned true, set(false) returned false; independent SystemInformation.PowerStatus reported Online and 0.68. The flag is only the request held by this process on the host message-pump thread, not a system-wide sleep policy. Evidence is artifacts/platform-evidence/windows/p5-l3/power/stdout.log and power-independent.txt.",
+      ),
+    ),
   ])
 }
 

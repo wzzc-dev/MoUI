@@ -46,6 +46,9 @@ options(
     "windows_share.cpp",
     "windows_print.cpp",
     "windows_single_instance.cpp",
+    "windows_system_volume.cpp",
+    "windows_display_info.cpp",
+    "windows_power_management.cpp",
   ],
   targets: { },
 )

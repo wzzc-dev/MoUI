@@ -33,9 +33,88 @@ extern "C" fn windows_print_text(title : Bytes, text : Bytes) -> Int32 = "moui_w
 extern "C" fn windows_system_info_read_bytes() -> Bytes = "moui_windows_system_info_read"
 
 ///|
+extern "C" fn windows_system_volume_get_bytes() -> Bytes = "moui_windows_system_volume_get"
+
+///|
+extern "C" fn windows_system_volume_set_level_bytes(
+  level_percent : Int32,
+) -> Bytes = "moui_windows_system_volume_set_level"
+
+///|
+extern "C" fn windows_system_volume_set_muted_bytes(muted : Int32) -> Bytes = "moui_windows_system_volume_set_muted"
+
+///|
+extern "C" fn windows_display_info_read_bytes() -> Bytes = "moui_windows_display_info_read"
+
+///|
+extern "C" fn windows_power_status_read_bytes() -> Bytes = "moui_windows_power_status_read"
+
+///|
+extern "C" fn windows_power_set_sleep_inhibited_bytes(
+  inhibited : Int32,
+) -> Bytes = "moui_windows_power_set_sleep_inhibited"
+
+///|
+fn windows_native_response(
+  bytes : Bytes,
+  label : String,
+) -> Result[String, String] {
+  if bytes.length() == 0 {
+    return Err(label + " native query returned no response")
+  }
+  let text = @utf8.decode(bytes[:], ignore_bom=false) catch {
+    _ => return Err(label + " native response is not valid UTF-8")
+  }
+  Ok(text)
+}
+
+///|
 fn windows_system_info_read() -> Result[String, String] {
   @window_services.decode_system_info_native_bytes(
     windows_system_info_read_bytes(),
+  )
+}
+
+///|
+fn windows_system_volume_get() -> Result[String, String] {
+  windows_native_response(windows_system_volume_get_bytes(), "system-volume")
+}
+
+///|
+fn windows_system_volume_set_level(
+  level_percent : Int32,
+) -> Result[String, String] {
+  windows_native_response(
+    windows_system_volume_set_level_bytes(level_percent),
+    "system-volume",
+  )
+}
+
+///|
+fn windows_system_volume_set_muted(muted : Bool) -> Result[String, String] {
+  windows_native_response(
+    windows_system_volume_set_muted_bytes(if muted { 1 } else { 0 }),
+    "system-volume",
+  )
+}
+
+///|
+fn windows_display_info_read() -> Result[String, String] {
+  windows_native_response(windows_display_info_read_bytes(), "display-info")
+}
+
+///|
+fn windows_power_status_read() -> Result[String, String] {
+  windows_native_response(windows_power_status_read_bytes(), "power")
+}
+
+///|
+fn windows_power_set_sleep_inhibited(
+  inhibited : Bool,
+) -> Result[String, String] {
+  windows_native_response(
+    windows_power_set_sleep_inhibited_bytes(if inhibited { 1 } else { 0 }),
+    "power",
   )
 }
 
@@ -249,6 +328,29 @@ pub fn dispatch_windows_platform_channel(
     }
     "system-info.read" =>
       dispatch_windows_system_info_operation(request, windows_system_info_read)
+    "system-volume.get"
+    | "system-volume.set-level"
+    | "system-volume.set-muted" =>
+      @window_services.dispatch_system_volume_operation(
+        request.operation,
+        request.payload,
+        windows_system_volume_get,
+        level => windows_system_volume_set_level(level),
+        muted => windows_system_volume_set_muted(muted),
+      )
+    "display.list" =>
+      @window_services.dispatch_display_info_operation(
+        request.operation,
+        request.payload,
+        windows_display_info_read,
+      )
+    "power.status" | "power.set-sleep-inhibited" =>
+      @window_services.dispatch_power_operation(
+        request.operation,
+        request.payload,
+        windows_power_status_read,
+        inhibited => windows_power_set_sleep_inhibited(inhibited),
+      )
     "share.open" => {
       let request = match
         @window_services.decode_share_request_payload(request.payload) {

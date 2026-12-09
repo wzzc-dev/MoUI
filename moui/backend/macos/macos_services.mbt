@@ -258,6 +258,30 @@ pub fn macos_desktop_capability_matrix(
         "WindowControlSource intents flow through sync_window_controls and WindowRequest into AppKit set_minimized/set_maximized/set_fullscreen actions, while native is_maximized/is_fullscreen queries mirror AppKit- and user-driven transitions back through WindowLifecycle. Matching-host L3 passed 2026-12-07 on macOS 26.3 build 25D125 arm64 for app minimize, maximize/restore, fullscreen enter/exit, and native green-button AXZoomWindow maximize/restore with observed revision changes. Decorations are deliberately not claimed: set_decorations(false) changed the native style-mask query but visual L3 still showed the titlebar and traffic lights, so macOS publishes decorations=false and drops that intent at the source. Evidence: artifacts/platform-evidence/macos/p3b-l3/l3-evidence.txt.",
       ),
     ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::Clipboard,
+      reason="The shared clipboard DTO is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned rather than claiming parity.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::FileDialog,
+      reason="The shared file-dialog capability is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::SystemMenu,
+      reason="The shared application-menu contract is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::SystemVolume,
+      reason="The shared system-volume contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::DisplayInfo,
+      reason="The shared display-information contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+    ),
+    @services.DesktopCapability::planned(
+      @services.DesktopCapabilityKind::PowerManagement,
+      reason="The shared power-management contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+    ),
   ])
 }
 
