@@ -1277,7 +1277,7 @@
       ]
     },
     "theme": {
-      "description": "Design Systems addon diagnostics.",
+      "description": "Design Systems and Modern theme addon diagnostics.",
       "steps": [
         {
           "name": "moui_theme common native",
@@ -1295,6 +1295,26 @@
             "moon",
             "test",
             "moui_theme/common",
+            "--target",
+            "wasm-gc"
+          ]
+        },
+        {
+          "name": "Modern theme native",
+          "argv": [
+            "moon",
+            "test",
+            "moui_theme/modern",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Modern theme wasm-gc",
+          "argv": [
+            "moon",
+            "test",
+            "moui_theme/modern",
             "--target",
             "wasm-gc"
           ]
@@ -1345,6 +1365,16 @@
             "moon",
             "test",
             "examples/design_systems/app",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "Gallery Modern preview tests",
+          "argv": [
+            "moon",
+            "test",
+            "examples/gallery/app",
             "--target",
             "native"
           ]

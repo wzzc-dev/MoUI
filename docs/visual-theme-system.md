@@ -38,6 +38,7 @@ adapters that produce the same `@core.Theme`:
   over an optional base. The ambient `ControlThemeSet` is built by
   `minimal_control_theme_set(theme)` and carried through the view
   environment alongside the `Theme`.
+- `@modern.light_theme()` / `@modern.dark_theme(density=...)` are an optional first-party addon preview in `moui_theme/modern`; they build on `resolve_minimal_theme` and override reusable tokens. Modern is not a core preset and no framework default resolves to it. See [Design Metrics](design-metrics.md#modern-preview).
 - `Environment` carries `theme_spec` (user intent), `system_scheme`
   (host-reported), and the resolved `theme`. `with_system_scheme` rebuilds the
   full theme from `theme_spec` so a host `ThemeChanged(Dark)` event switches

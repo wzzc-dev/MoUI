@@ -8,6 +8,12 @@ neutral `@core.Theme` surface do not need this module.
 
 `wzzc-dev/moui_theme/common` contains the shared source-mapped preview model,
 coverage reports, customization helpers, and component token metadata.
+`wzzc-dev/moui_theme/modern` is an opt-in first-party desktop preview with
+light/dark palettes and compact, standard, and comfortable density tokens. It
+builds on the framework `ThemeSpec` pipeline without changing any default; see
+[Design Metrics](../docs/design-metrics.md#modern-preview). Astryx is a visual,
+token, and interaction reference only, not a runtime dependency or parity
+claim.
 `wzzc-dev/moui_theme/material`, `wzzc-dev/moui_theme/carbon`,
 `wzzc-dev/moui_theme/primer`, and `wzzc-dev/moui_theme/fluent` expose
 package-local official-system entrypoints over that common model, including
