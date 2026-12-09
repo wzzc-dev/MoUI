@@ -166,6 +166,81 @@ fn platform_system_info_result(
 }
 
 ///|
+fn platform_system_volume_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[@app_services.SystemVolumeState] {
+  let value = match response {
+    Ok(value) => value
+    Unavailable(message) =>
+      return Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      return Failure(
+        @app_services.ServiceError::new(code="platform-error", message~),
+      )
+  }
+  match decode_system_volume_response(value) {
+    Ok(state) => Success(state)
+    Err(message) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message~,
+        ),
+      )
+  }
+}
+
+///|
+fn platform_display_list_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[Array[@app_services.DisplayInfo]] {
+  let value = match response {
+    Ok(value) => value
+    Unavailable(message) =>
+      return Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      return Failure(
+        @app_services.ServiceError::new(code="platform-error", message~),
+      )
+  }
+  match decode_display_list_response(value) {
+    Ok(displays) => Success(displays)
+    Err(message) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message~,
+        ),
+      )
+  }
+}
+
+///|
+fn platform_power_result(
+  response : @backend_host.PlatformChannelResponse,
+) -> @app_services.ServiceTaskResult[@app_services.PowerStatus] {
+  let value = match response {
+    Ok(value) => value
+    Unavailable(message) =>
+      return Failure(@app_services.ServiceError::unavailable(message))
+    Error(message) =>
+      return Failure(
+        @app_services.ServiceError::new(code="platform-error", message~),
+      )
+  }
+  match decode_power_status_response(value) {
+    Ok(status) => Success(status)
+    Err(message) =>
+      Failure(
+        @app_services.ServiceError::new(
+          code="invalid-platform-response",
+          message~,
+        ),
+      )
+  }
+}
+
+///|
 fn platform_permission_result(
   response : @backend_host.PlatformChannelResponse,
 ) -> @app_services.ServiceTaskResult[@app_services.PermissionStatus] {
@@ -402,6 +477,52 @@ fn HostServicesAdapter::app_platform_services(
         decode=platform_system_info_result,
       )
     }),
+    system_volume=@app_services.SystemVolumeServices::new(
+      get=() => {
+        self.platform_task(
+          operation="system-volume.get",
+          payload="{}",
+          decode=platform_system_volume_result,
+        )
+      },
+      set_level=level_percent => {
+        self.platform_task(
+          operation="system-volume.set-level",
+          payload=@json.to_json({ "level_percent": level_percent }).stringify(),
+          decode=platform_system_volume_result,
+        )
+      },
+      set_muted=muted => {
+        self.platform_task(
+          operation="system-volume.set-muted",
+          payload=@json.to_json({ "muted": muted }).stringify(),
+          decode=platform_system_volume_result,
+        )
+      },
+    ),
+    display_info=@app_services.DisplayInfoServices::new(list=() => {
+      self.platform_task(
+        operation="display.list",
+        payload="{}",
+        decode=platform_display_list_result,
+      )
+    }),
+    power=@app_services.PowerServices::new(
+      status=() => {
+        self.platform_task(
+          operation="power.status",
+          payload="{}",
+          decode=platform_power_result,
+        )
+      },
+      set_sleep_inhibited=inhibited => {
+        self.platform_task(
+          operation="power.set-sleep-inhibited",
+          payload=@json.to_json({ "inhibited": inhibited }).stringify(),
+          decode=platform_power_result,
+        )
+      },
+    ),
     lifecycle~,
     notification_events~,
     tray_events~,

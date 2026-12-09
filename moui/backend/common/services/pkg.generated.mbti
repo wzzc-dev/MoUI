@@ -17,11 +17,21 @@ pub fn decode_association_unregister_payload(String) -> Result[String, String]
 
 pub fn decode_autostart_set_payload(String) -> Result[Bool, String]
 
+pub fn decode_display_list_payload(String) -> Result[Unit, String]
+
+pub fn decode_display_list_response(String) -> Result[Array[@wzzc-dev/moui/services.DisplayInfo], String]
+
 pub fn decode_file_association_payload(String) -> Result[@wzzc-dev/moui/services.FileAssociation, String]
 
 pub fn decode_global_shortcut_payload(String) -> Result[@wzzc-dev/moui/services.GlobalShortcut, String]
 
 pub fn decode_global_shortcut_unregister_payload(String) -> Result[String, String]
+
+pub fn decode_power_set_sleep_inhibited_payload(String) -> Result[Bool, String]
+
+pub fn decode_power_status_payload(String) -> Result[Unit, String]
+
+pub fn decode_power_status_response(String) -> Result[@wzzc-dev/moui/services.PowerStatus, String]
 
 pub fn decode_print_request_payload(String) -> Result[@wzzc-dev/moui/services.PrintRequest, String]
 
@@ -34,6 +44,14 @@ pub fn decode_system_info_native_bytes(Bytes) -> Result[String, String]
 pub fn decode_system_info_read_payload(String) -> Result[Unit, String]
 
 pub fn decode_system_info_response(String) -> Result[@wzzc-dev/moui/services.SystemInfo, String]
+
+pub fn decode_system_volume_get_payload(String) -> Result[Unit, String]
+
+pub fn decode_system_volume_response(String) -> Result[@wzzc-dev/moui/services.SystemVolumeState, String]
+
+pub fn decode_system_volume_set_level_payload(String) -> Result[Int32, String]
+
+pub fn decode_system_volume_set_muted_payload(String) -> Result[Bool, String]
 
 pub fn decode_tray_item_payload(String) -> Result[@wzzc-dev/moui/services.TrayItem, String]
 
@@ -53,7 +71,13 @@ pub let desktop_route_open_file_source : String
 
 pub let desktop_route_open_url_source : String
 
+pub fn dispatch_display_info_operation(String, String, () -> Result[String, String]) -> @backend.PlatformChannelResponse
+
+pub fn dispatch_power_operation(String, String, () -> Result[String, String], (Bool) -> Result[String, String]) -> @backend.PlatformChannelResponse
+
 pub fn dispatch_system_info_operation(String, String, () -> Result[String, String]) -> @backend.PlatformChannelResponse
+
+pub fn dispatch_system_volume_operation(String, String, () -> Result[String, String], (Int32) -> Result[String, String], (Bool) -> Result[String, String]) -> @backend.PlatformChannelResponse
 
 pub fn dispatch_window_state_operation(String, String, String, (String) -> Result[String?, String], (String, String) -> Result[Unit, String], (String) -> Result[Unit, String]) -> @backend.PlatformChannelResponse
 

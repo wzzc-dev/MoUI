@@ -946,6 +946,9 @@ pub struct PlatformServices {
   associations_value : AssociationServices
   window_state_value : WindowStateServices
   system_info_value : SystemInfoServices
+  system_volume_value : SystemVolumeServices
+  display_info_value : DisplayInfoServices
+  power_value : PowerServices
   lifecycle_value : AppLifecycleSource?
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
@@ -978,6 +981,9 @@ pub fn PlatformServices::new(
   associations~ : AssociationServices = AssociationServices::new(),
   window_state~ : WindowStateServices = WindowStateServices::new(),
   system_info~ : SystemInfoServices = SystemInfoServices::new(),
+  system_volume~ : SystemVolumeServices = SystemVolumeServices::new(),
+  display_info~ : DisplayInfoServices = DisplayInfoServices::new(),
+  power~ : PowerServices = PowerServices::new(),
   lifecycle~ : AppLifecycleSource? = None,
   notification_events~ : NotificationEventSource? = None,
   tray_events~ : TrayEventSource? = None,
@@ -998,6 +1004,9 @@ pub fn PlatformServices::new(
     associations_value: associations,
     window_state_value: window_state,
     system_info_value: system_info,
+    system_volume_value: system_volume,
+    display_info_value: display_info,
+    power_value: power,
     lifecycle_value: lifecycle,
     notification_events_value: notification_events,
     tray_events_value: tray_events,
@@ -1078,6 +1087,31 @@ pub fn PlatformServices::system_info(
   self : PlatformServices,
 ) -> SystemInfoServices {
   self.system_info_value
+}
+
+///|
+/// Bounded system output-volume controls. Hosts without a native audio
+/// backend keep the explicit unavailable default.
+pub fn PlatformServices::system_volume(
+  self : PlatformServices,
+) -> SystemVolumeServices {
+  self.system_volume_value
+}
+
+///|
+/// Connected-display information. Hosts without a display server keep the
+/// explicit unavailable default.
+pub fn PlatformServices::display_info(
+  self : PlatformServices,
+) -> DisplayInfoServices {
+  self.display_info_value
+}
+
+///|
+/// Power state and per-app sleep inhibition. Hosts without a native backend
+/// keep the explicit unavailable default.
+pub fn PlatformServices::power(self : PlatformServices) -> PowerServices {
+  self.power_value
 }
 
 ///|

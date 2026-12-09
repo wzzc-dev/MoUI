@@ -132,8 +132,11 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // P3a system-info adds the payload/response/native-byte decoders and
       // the fail-closed platform operation dispatcher shared by all three
       // native backends: 129 -> 137 lines / 66 -> 70 pub.
-      max_lines: 137,
-      max_pub_lines: 70,
+      // P5 desktop system extras adds the system-volume, display-info, and
+      // power payload decoders and their fail-closed operation dispatchers
+      // shared by all three native backends: 137 -> 161 lines / 70 -> 82 pub.
+      max_lines: 161,
+      max_pub_lines: 82,
       max_pub_all_lines: 0,
       required_tokens: [
         "pub fn app_services", "pub fn app_environment", "pub struct ServiceAsyncQueue",

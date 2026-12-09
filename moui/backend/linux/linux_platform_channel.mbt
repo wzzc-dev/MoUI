@@ -214,6 +214,13 @@ pub fn dispatch_linux_platform_channel(
     }
     "system-info.read" =>
       dispatch_linux_system_info_operation(request, linux_system_info_read)
+    "system-volume.get"
+    | "system-volume.set-level"
+    | "system-volume.set-muted" =>
+      dispatch_linux_system_volume_operation(request.operation, request.payload)
+    "display.list" => dispatch_linux_display_info_operation(request.payload)
+    "power.status" | "power.set-sleep-inhibited" =>
+      dispatch_linux_power_operation(request.operation, request.payload)
     "share.open" => {
       match @window_services.decode_share_request_payload(request.payload) {
         Ok(_) => ()
