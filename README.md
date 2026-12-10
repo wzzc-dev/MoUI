@@ -170,7 +170,7 @@ addressing model.
 | macOS | **committed** | Native Skia (`skia-hybrid` / `metal-gpu`, raster fallback) |
 | Web | **committed** | `wasm-gc` + browser WebGPU host imports (Canvas2D fallback) |
 | Windows | **committed** | Native Skia (D3D12 GPU with raster fallback) |
-| Linux | **committed** | Native Skia (Wayland; Vulkan GPU route evidence gated on a matching GPU/Wayland host) |
+| Linux | **committed** | Native Skia (Wayland; `sourceBuild`/`rendererL2` partial, `runtimeL3` failed, actual presenter/surface routes unverified) |
 | Android | **committed** | Window-hosted Skia (matching emulator) |
 | iOS | **committed** | Window-hosted Skia (matching simulator) |
 | HarmonyOS | **committed** | Window-hosted Skia (matching device) |

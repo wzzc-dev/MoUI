@@ -136,7 +136,7 @@ moui agent validate --project . --json
 | macOS | **committed** | 原生 Skia（`skia-hybrid` / `metal-gpu`，光栅化回退） |
 | Web | **committed** | `wasm-gc` + 浏览器 WebGPU host imports（Canvas2D 回退） |
 | Windows | **committed** | 原生 Skia（D3D12 GPU，光栅化回退） |
-| Linux | **committed** | 原生 Skia（Wayland；Vulkan GPU 路由证据需匹配的 GPU/Wayland 主机） |
+| Linux | **committed** | 原生 Skia（Wayland；`sourceBuild`/`rendererL2` partial、`runtimeL3` failed，实际 presenter/surface 路由 unverified） |
 | Android | **committed** | window-hosted Skia（匹配模拟器） |
 | iOS | **committed** | window-hosted Skia（匹配模拟器） |
 | HarmonyOS | **committed** | window-hosted Skia（匹配真机） |
