@@ -40,14 +40,27 @@ test "modern density changes layout while keeping the spacing rhythm" {
 test "modern type and radius tokens are restrained desktop metrics" {
   let theme = @modern.light_theme()
   assert_eq(theme.typography.body.size, 14.0)
-  assert_eq(theme.typography.label.size, 13.0)
+  assert_eq(theme.typography.label.size, 14.0)
+  assert_eq(theme.typography.label.weight, 500)
   assert_eq(theme.typography.title.size, 16.0)
-  assert_eq(theme.radius_scale.sm, 6.0)
-  assert_eq(theme.radius_scale.md, 8.0)
+  assert_eq(theme.radius_scale.sm, 8.0)
+  assert_eq(theme.radius_scale.md, 10.0)
   assert_eq(theme.radius_scale.lg, 12.0)
   assert_eq(theme.layout_scale.control_padding_x, 12.0)
   assert_eq(theme.layout_scale.overlay_padding, 8.0)
   assert_eq(theme.layout_scale.dialog_padding, 20.0)
+}
+
+///|
+test "modern palette matches the warm Astryx neutral ramp" {
+  let light = @modern.palette(scheme=Light)
+  let dark = @modern.palette(scheme=Dark)
+  assert_eq(light.background, test_color_byte(r=248, g=244, b=237))
+  assert_eq(light.primary, test_color_byte(r=27, g=27, b=27))
+  assert_eq(light.muted, test_color_byte(r=68, g=85, b=100))
+  assert_eq(dark.background, test_color_byte(r=17, g=17, b=18))
+  assert_eq(dark.primary, test_color_byte(r=223, g=226, b=229))
+  assert_eq(dark.muted, test_color_byte(r=176, g=181, b=187))
 }
 
 ///|
@@ -95,6 +108,21 @@ fn contrast_ratio(a : @core.Color, b : @core.Color) -> Double {
   } else {
     (lb + 0.05) / (la + 0.05)
   }
+}
+
+///|
+fn test_color_byte(
+  r~ : Int32,
+  g~ : Int32,
+  b~ : Int32,
+  a~ : Double = 1.0,
+) -> @core.Color {
+  @core.Color::rgba(
+    r=r.to_double() / 255.0,
+    g=g.to_double() / 255.0,
+    b=b.to_double() / 255.0,
+    a~,
+  )
 }
 
 ///|

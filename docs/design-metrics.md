@@ -116,9 +116,9 @@ keeps theme specs reproducible and lets a spec pinned by an app ignore the OS.
 
 ## Modern preview
 
-`moui_theme/modern` is an opt-in addon preview, not a default preset. It keeps the `ThemeSpec` pipeline and overrides reusable `@core.Theme` tokens: body 14/400, label 13/550, title 16/600; radii 6/8/12/999; standard layout 32/32/16/8/20; spacing 4/8/12/16/24; compact 28/28/12/6/16; comfortable 36/36/20/10/24; 1 px borders and a 2 px focused input border.
+`moui_theme/modern` is an opt-in addon preview, not a default preset. It keeps the `ThemeSpec` pipeline and overrides reusable `@core.Theme` tokens: warm `#F8F4ED` light background / `#111112` dark, near-black `#1B1B1B` light primary / `#DFE2E5` dark, 14/500 labels and controls, body 14/400, title 16/600; radii 8/10/12/999; standard layout 32/32/16/8/20; spacing 4/8/12/16/24; compact 28/28/12/6/16; comfortable 36/36/20/10/24; 1 px borders and a 2 px focused input border; single-layer shadow approximations of Astryx's layered low/medium/high shadows.
 
-Astryx is a visual, token, and interaction reference only: no Astryx or JavaScript dependency is added, no component source is copied, shadcn is not mixed in, and this is not official Astryx parity.
+Astryx is a visual, token, and interaction reference only: no Astryx or JavaScript dependency is added, no component source is copied, shadcn is not mixed in, and this is not official Astryx parity. MoUI still derives one shared `outline` for cards and controls, so Astryx's darker control border and lighter card hairline are approximated by a single token until a views-owned control-theme override exists.
 
 Enable with `moon run examples/gallery/macos_skia --target native -- --modern` (add `--dark`, `--compact`, or `--comfortable`). Pass `--preview` to `moui_tests/gallery_screenshots` or run `node scripts/generate-modern-theme-preview.mjs` for ignored A/B evidence; defaults, scaffold, Showcase, and committed gallery images stay unchanged. Rollback removes `moui_theme/modern`, the preview wiring/dependency, the screenshot script, and this section; no core change is required.
 

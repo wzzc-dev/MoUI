@@ -51,9 +51,9 @@ pub fn theme(
   .with_typography(modern_typography())
   .with_shadow_scale(modern_shadow_scale(scheme))
   .with_motion({
-    fast_ms: 100.0,
-    normal_ms: 160.0,
-    slow_ms: 240.0,
+    fast_ms: 175.0,
+    normal_ms: 260.0,
+    slow_ms: 410.0,
     easing: @core.EaseInOut,
   })
   .with_surfaces(modern_surfaces(palette, scheme))
@@ -79,54 +79,56 @@ pub fn palette(scheme~ : @core.ColorScheme = Light) -> @core.ColorPalette {
 
 ///|
 fn modern_light_palette() -> @core.ColorPalette {
-  let foreground = color_byte(r=30, g=37, b=48)
-  let muted = color_byte(r=92, g=103, b=116)
-  let outline = color_byte(r=216, g=221, b=227)
+  let foreground = color_byte(r=21, g=17, b=12)
+  let muted = color_byte(r=68, g=85, b=100)
+  let outline = color_byte(r=226, g=223, b=217)
   {
     ..@core.ColorPalette::from_seed(
-      primary=color_byte(r=79, g=70, b=229),
+      primary=color_byte(r=27, g=27, b=27),
       Light,
       foreground~,
-      background=color_byte(r=247, g=248, b=250),
+      background=color_byte(r=248, g=244, b=237),
       surface=color_byte(r=255, g=255, b=255),
-      surface_variant=color_byte(r=241, g=243, b=245),
+      surface_variant=color_byte(r=240, g=237, b=231),
       outline~,
       muted~,
     ),
-    secondary: color_byte(r=91, g=107, b=140),
-    primary_container: color_byte(r=238, g=240, b=255),
-    on_primary_container: color_byte(r=55, g=48, b=163),
+    secondary: muted,
+    primary_container: color_byte(r=238, g=234, b=227),
+    on_primary_container: foreground,
     on_surface: foreground,
     on_surface_variant: muted,
-    outline_variant: color_byte(r=230, g=233, b=237),
-    focus: color_byte(r=79, g=70, b=229),
+    tertiary: muted,
+    outline_variant: color_byte(r=239, g=235, b=229),
+    focus: foreground,
     scrim: color(r=0.0, g=0.0, b=0.0, a=0.34),
   }
 }
 
 ///|
 fn modern_dark_palette() -> @core.ColorPalette {
-  let foreground = color_byte(r=232, g=237, b=242)
-  let muted = color_byte(r=165, g=177, b=189)
-  let outline = color_byte(r=50, g=58, b=68)
+  let foreground = color_byte(r=223, g=226, b=229)
+  let muted = color_byte(r=176, g=181, b=187)
+  let outline = color_byte(r=58, g=59, b=61)
   {
     ..@core.ColorPalette::from_seed(
-      primary=color_byte(r=168, g=183, b=255),
+      primary=foreground,
       Dark,
       foreground~,
-      background=color_byte(r=15, g=18, b=22),
-      surface=color_byte(r=23, g=27, b=32),
-      surface_variant=color_byte(r=32, g=38, b=45),
+      background=color_byte(r=17, g=17, b=18),
+      surface=color_byte(r=31, g=31, b=34),
+      surface_variant=color_byte(r=40, g=41, b=44),
       outline~,
       muted~,
     ),
-    secondary: color_byte(r=157, g=180, b=208),
-    primary_container: color_byte(r=37, g=43, b=74),
-    on_primary_container: color_byte(r=221, g=226, b=255),
+    secondary: muted,
+    primary_container: color_byte(r=43, g=44, b=47),
+    on_primary_container: foreground,
     on_surface: foreground,
     on_surface_variant: muted,
-    outline_variant: color_byte(r=42, g=48, b=56),
-    focus: color_byte(r=168, g=183, b=255),
+    tertiary: muted,
+    outline_variant: color_byte(r=51, g=52, b=54),
+    focus: foreground,
     scrim: color(r=0.0, g=0.0, b=0.0, a=0.62),
   }
 }
@@ -138,7 +140,7 @@ fn modern_spacing() -> @core.SpacingScale {
 
 ///|
 fn modern_radius() -> @core.RadiusScale {
-  { sm: 6.0, md: 8.0, lg: 12.0, pill: 999.0, }
+  { sm: 8.0, md: 10.0, lg: 12.0, pill: 999.0, }
 }
 
 ///|
@@ -176,13 +178,13 @@ fn modern_layout(density : ModernDensity) -> @core.LayoutScale {
 
 ///|
 fn modern_typography() -> @core.TypographyScale {
-  let label = @core.FontSpec::new(size=13.0, weight=550, line_height=17.0)
+  let label = @core.FontSpec::new(size=14.0, weight=500, line_height=20.0)
   {
     display: @core.FontSpec::new(size=28.0, weight=600, line_height=32.0),
     headline: @core.FontSpec::new(size=20.0, weight=600, line_height=26.0),
     title: @core.FontSpec::new(size=16.0, weight=600, line_height=22.0),
-    subtitle: @core.FontSpec::new(size=14.0, weight=600, line_height=20.3),
-    body: @core.FontSpec::new(size=14.0, weight=400, line_height=20.3),
+    subtitle: @core.FontSpec::new(size=14.0, weight=600, line_height=20.0),
+    body: @core.FontSpec::new(size=14.0, weight=400, line_height=20.0),
     label,
     caption: @core.FontSpec::new(size=12.0, weight=400, line_height=16.0),
     overline: @core.FontSpec::new(size=11.0, weight=600, line_height=14.0),
@@ -193,26 +195,24 @@ fn modern_typography() -> @core.TypographyScale {
 ///|
 fn modern_shadow_scale(scheme : @core.ColorScheme) -> @core.ShadowScale {
   let (sm_alpha, md_alpha, lg_alpha) = match scheme {
-    Light => (0.04, 0.08, 0.12)
-    Dark => (0.24, 0.34, 0.46)
+    Light => (0.05, 0.10, 0.10)
+    Dark => (0.16, 0.22, 0.28)
   }
   {
     sm: @core.ShadowStyle::new(
       color=color(r=0.0, g=0.0, b=0.0, a=sm_alpha),
       offset=@core.Point::new(x=0.0, y=1.0),
-      blur_radius=2.0,
+      blur_radius=4.0,
     ),
     md: @core.ShadowStyle::new(
       color=color(r=0.0, g=0.0, b=0.0, a=md_alpha),
-      offset=@core.Point::new(x=0.0, y=4.0),
+      offset=@core.Point::new(x=0.0, y=2.0),
       blur_radius=12.0,
-      spread=-2.0,
     ),
     lg: @core.ShadowStyle::new(
       color=color(r=0.0, g=0.0, b=0.0, a=lg_alpha),
       offset=@core.Point::new(x=0.0, y=8.0),
       blur_radius=24.0,
-      spread=-4.0,
     ),
   }
 }
