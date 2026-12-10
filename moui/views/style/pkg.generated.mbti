@@ -102,6 +102,19 @@ pub fn BadgeTone::to_string(Self) -> String
 pub impl Show for BadgeTone
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum ButtonSize {
+  Small
+  Medium
+  Large
+}
+pub fn ButtonSize::equal(Self, Self) -> Bool
+pub fn ButtonSize::height_offset(Self) -> Double
+pub fn ButtonSize::not_equal(Self, Self) -> Bool
+pub fn ButtonSize::padding_scale(Self) -> Double
+pub fn ButtonSize::to_json(Self) -> @json.Json
+pub fn ButtonSize::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct ButtonStyle {
   normal : ControlStateStyle
   hovered : ControlStateStyle

@@ -52,19 +52,6 @@ test "design system tokens generate existing theme presets" {
     material_tokens.components.feedback.success.foreground ==
     material_tokens.palette.success,
   )
-  let carbon_tokens = @common.DesignPreset::Carbon.tokens()
-  inspect(carbon_tokens.state_layer.hover_alpha, content="0.12")
-  assert_true(
-    carbon_tokens.components.button.tonal.state_layer_alpha ==
-    carbon_tokens.state_layer.hover_alpha,
-  )
-  assert_true(
-    carbon_tokens.components.slider.foreground ==
-    carbon_tokens.palette.foreground,
-  )
-  assert_true(
-    carbon_tokens.components.slider.thumb_color == carbon_tokens.palette.primary,
-  )
   assert_true(
     material_tokens.components.badge.danger.background ==
     material_tokens.palette.danger,
@@ -100,8 +87,8 @@ test "design system tokens generate existing theme presets" {
 
 ///|
 test "design system tokens carry density and variant adapters" {
-  let compact = @common.DesignPreset::Carbon.tokens(density=Compact)
-  let comfortable = @common.DesignPreset::Carbon.tokens(density=Comfortable)
+  let compact = @common.DesignPreset::Material.tokens(density=Compact)
+  let comfortable = @common.DesignPreset::Material.tokens(density=Comfortable)
   assert_true(compact.spacing.sm < comfortable.spacing.sm)
   inspect(compact.density.label(), content="compact")
   let high_contrast = @common.DesignPreset::Fluent.tokens_for_variant(
@@ -112,7 +99,7 @@ test "design system tokens carry density and variant adapters" {
   assert_true(high_contrast.scheme == Dark)
   assert_true(high_contrast.palette.outline == @core.Color::white())
   inspect(high_contrast.motion.normal_ms, content="0")
-  let system = @common.DesignPreset::Primer.tokens_for_variant(
+  let system = @common.DesignPreset::Material.tokens_for_variant(
     variant=SchemeSystem,
     system_scheme=Dark,
   )
@@ -122,7 +109,7 @@ test "design system tokens carry density and variant adapters" {
 
 ///|
 test "token group resolver reports tie core token groups to neutral surfaces" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let report = @audit.token_group_resolver_report(preset)
     assert_true(report.length() == 7)
     assert_true(@audit.token_group_resolver_count(preset) == 7)
@@ -155,17 +142,11 @@ test "token group resolver reports tie core token groups to neutral surfaces" {
   }
   assert_true(fluent_motion.source_label == "Fluent 2 design tokens")
   assert_true(fluent_motion.theme_api.contains("DesignMotionTokens"))
-  guard @audit.token_group_resolver_for(Carbon, StateLayer)
-    is Some(carbon_state_layer) else {
-    fail("expected Carbon state-layer token-group resolver")
-  }
-  assert_true(carbon_state_layer.status == ComponentMapped)
-  assert_true(carbon_state_layer.theme_api.contains("DesignComponentTokens"))
 }
 
 ///|
 test "density resolver reports tie spacing scales to source mapped adapters" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let report = @audit.density_resolver_report(preset, scheme=Light)
     assert_true(report.length() == 3)
     assert_true(@audit.density_resolver_count(preset) == 3)
@@ -195,12 +176,6 @@ test "density resolver reports tie spacing scales to source mapped adapters" {
       assert_true(item.feedback_padding == item.spacing_sm)
     }
   }
-  guard @audit.density_resolver_for(Carbon, Compact) is Some(carbon_compact) else {
-    fail("expected Carbon compact density resolver")
-  }
-  assert_true(carbon_compact.status == ThemeMapped)
-  assert_true(carbon_compact.source_label == "Carbon themes")
-  inspect(carbon_compact.density_multiplier, content="0.82")
   guard @audit.density_resolver_for(Material, Comfortable)
     is Some(material_comfortable) else {
     fail("expected Material comfortable density resolver")
@@ -233,17 +208,17 @@ test "variant theme helpers expose high contrast and system themes" {
   assert_true(high_contrast_theme.palette.outline == @core.Color::white())
   inspect(high_contrast_theme.motion.normal_ms, content="0")
   inspect(high_contrast_theme.spacing_scale.sm, content="6.56")
-  let system_theme = @common.DesignPreset::Primer.theme_for_variant(
+  let system_theme = @common.DesignPreset::Material.theme_for_variant(
     variant=SchemeSystem,
     system_scheme=Dark,
   )
-  assert_true(system_theme == @common.DesignPreset::Primer.theme(scheme=Dark))
+  assert_true(system_theme == @common.DesignPreset::Material.theme(scheme=Dark))
   assert_true(system_theme.scheme == Dark)
 }
 
 ///|
 test "variant resolver reports tie scheme variants to source mapped adapters" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let report = @audit.variant_resolver_report(
       preset,
       system_scheme=Dark,
@@ -278,12 +253,6 @@ test "variant resolver reports tie scheme variants to source mapped adapters" {
   assert_true(material_high_contrast.resolved_scheme == Dark)
   assert_true(material_high_contrast.status == ThemeMapped)
   assert_true(material_high_contrast.official_source.contains("material-web"))
-  guard @audit.variant_resolver_for(Carbon, SchemeLight) is Some(carbon_light) else {
-    fail("expected Carbon light variant resolver")
-  }
-  assert_true(carbon_light.resolved_scheme == Light)
-  assert_true(carbon_light.status == PreviewMapped)
-  assert_true(carbon_light.remaining_gap.contains("Official scheme variant"))
   guard @audit.variant_resolver_for(Fluent, SchemeSystem, system_scheme=Dark)
     is Some(fluent_system) else {
     fail("expected Fluent system variant resolver")
@@ -294,7 +263,7 @@ test "variant resolver reports tie scheme variants to source mapped adapters" {
 
 ///|
 test "custom design system tokens inherit and recompute dependent groups" {
-  let base = @common.DesignPreset::Primer.tokens()
+  let base = @common.DesignPreset::Material.tokens()
   let palette = {
     ..base.palette,
     primary: @core.Color::rgba(r=0.86, g=0.18, b=0.42),
@@ -333,7 +302,7 @@ test "custom design system tokens inherit and recompute dependent groups" {
 
 ///|
 test "official design presets expose source mapped golden token mappings" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let mappings = @audit.golden_mappings(preset)
     assert_true(mappings.length() >= 8)
     assert_true(@audit.golden_mapped_count(preset) >= 6)
@@ -357,7 +326,7 @@ test "official design presets expose source mapped golden token mappings" {
 
 ///|
 test "golden mappings trace back to declared manifest sources" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let usages = @audit.source_usage(preset)
     assert_true(usages.length() == @audit.sources(preset).length())
     assert_true(@audit.undeclared_golden_source_count(preset) == 0)
@@ -389,15 +358,6 @@ test "progress and slider golden mappings use component tokens" {
     content="DesignComponentTokens.progress.foreground",
   )
   assert_true(material_progress.status == ComponentMapped)
-  guard @audit.golden_mapping_for(Carbon, "$slider-filled-track")
-    is Some(carbon_slider) else {
-    fail("expected Carbon slider token mapping")
-  }
-  inspect(
-    carbon_slider.moui_token,
-    content="DesignComponentTokens.slider.foreground",
-  )
-  assert_true(carbon_slider.status == ComponentMapped)
 }
 
 ///|
@@ -411,8 +371,6 @@ test "picker golden mappings use component tokens" {
     content="DesignComponentTokens.picker.background",
   )
   assert_true(material_picker.status == ComponentMapped)
-  assert_true(@audit.has_golden_mapping(Carbon, "$field"))
-  assert_true(@audit.has_golden_mapping(Primer, "--control-bgColor-rest"))
 }
 
 ///|
@@ -423,25 +381,6 @@ test "status color golden mappings use semantic palette roles" {
   }
   inspect(material_error.moui_token, content="DesignSemanticPalette.danger")
   assert_true(material_error.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Carbon, "$support-success")
-    is Some(carbon_success) else {
-    fail("expected Carbon support-success token mapping")
-  }
-  inspect(carbon_success.moui_token, content="DesignSemanticPalette.success")
-  assert_true(carbon_success.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Carbon, "$support-error")
-    is Some(carbon_error) else {
-    fail("expected Carbon support-error token mapping")
-  }
-  inspect(carbon_error.moui_token, content="DesignSemanticPalette.danger")
-  assert_true(carbon_error.status == ThemeMapped)
-  assert_true(@audit.has_golden_mapping(Primer, "--fgColor-danger"))
-  guard @audit.golden_mapping_for(Primer, "--fgColor-success")
-    is Some(primer_success) else {
-    fail("expected Primer success token mapping")
-  }
-  inspect(primer_success.moui_token, content="DesignSemanticPalette.success")
-  assert_true(primer_success.status == ThemeMapped)
 }
 
 ///|
@@ -488,243 +427,6 @@ test "golden mappings resolve known official token names" {
     content="DesignMotionTokens.easing",
   )
   assert_true(material_motion_easing.status == PreviewMapped)
-  assert_true(@audit.has_golden_mapping(Carbon, "$button-primary"))
-  assert_carbon_mapped_spacing_golden_mapping(
-    "$spacing-01", "DesignSpacingTokens.xs",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-02", "DesignSpacingTokens.xs",
-  )
-  assert_carbon_mapped_spacing_golden_mapping(
-    "$spacing-03", "DesignSpacingTokens.sm",
-  )
-  assert_carbon_mapped_spacing_golden_mapping(
-    "$spacing-04", "DesignSpacingTokens.md",
-  )
-  assert_carbon_mapped_spacing_golden_mapping(
-    "$spacing-05", "DesignSpacingTokens.lg",
-  )
-  assert_carbon_mapped_spacing_golden_mapping(
-    "$spacing-06", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-07", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-08", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-09", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-10", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-11", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-12", "DesignSpacingTokens.xl",
-  )
-  assert_carbon_preview_spacing_golden_mapping(
-    "$spacing-13", "DesignSpacingTokens.xl",
-  )
-  guard @audit.golden_mapping_for(Carbon, "$duration-moderate-01")
-    is Some(carbon_duration) else {
-    fail("expected Carbon moderate duration token mapping")
-  }
-  assert_true(carbon_duration.moui_token == "DesignMotionTokens.normal_ms")
-  assert_true(carbon_duration.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Carbon, "easings.standard.productive")
-    is Some(carbon_easing) else {
-    fail("expected Carbon standard productive easing token mapping")
-  }
-  assert_true(carbon_easing.moui_token == "DesignMotionTokens.easing")
-  assert_true(carbon_easing.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Carbon, "$duration-fast-01")
-    is Some(carbon_duration_fast01) else {
-    fail("expected Carbon fast-01 duration token mapping")
-  }
-  assert_true(carbon_duration_fast01.moui_token == "DesignMotionTokens.fast_ms")
-  assert_true(carbon_duration_fast01.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Carbon, "easings.exit.expressive")
-    is Some(carbon_easing_exit) else {
-    fail("expected Carbon expressive exit easing token mapping")
-  }
-  assert_true(carbon_easing_exit.moui_token == "DesignMotionTokens.easing")
-  assert_true(carbon_easing_exit.status == PreviewMapped)
-  assert_true(@audit.has_golden_mapping(Primer, "--fgColor-default"))
-  guard @audit.golden_mapping_for(Primer, "--base-size-4")
-    is Some(primer_base_size_xs) else {
-    fail("expected Primer base size 4 token mapping")
-  }
-  assert_true(primer_base_size_xs.moui_token == "DesignSpacingTokens.xs")
-  assert_true(primer_base_size_xs.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-size-8")
-    is Some(primer_base_size_sm) else {
-    fail("expected Primer base size 8 token mapping")
-  }
-  assert_true(primer_base_size_sm.moui_token == "DesignSpacingTokens.sm")
-  assert_true(primer_base_size_sm.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-size-12")
-    is Some(primer_base_size_md) else {
-    fail("expected Primer base size 12 token mapping")
-  }
-  assert_true(primer_base_size_md.moui_token == "DesignSpacingTokens.md")
-  assert_true(primer_base_size_md.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-size-16")
-    is Some(primer_base_size) else {
-    fail("expected Primer base size token mapping")
-  }
-  assert_true(primer_base_size.moui_token == "DesignSpacingTokens.lg")
-  assert_true(primer_base_size.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-size-24")
-    is Some(primer_base_size_xl) else {
-    fail("expected Primer base size 24 token mapping")
-  }
-  assert_true(primer_base_size_xl.moui_token == "DesignSpacingTokens.xl")
-  assert_true(primer_base_size_xl.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-text-size-xs")
-    is Some(primer_caption_size) else {
-    fail("expected Primer caption text size token mapping")
-  }
-  assert_true(
-    primer_caption_size.moui_token == "DesignTypographyTokens.caption.size",
-  )
-  assert_true(primer_caption_size.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-text-size-sm")
-    is Some(primer_body_size) else {
-    fail("expected Primer body text size token mapping")
-  }
-  assert_true(primer_body_size.moui_token == "DesignTypographyTokens.body.size")
-  assert_true(primer_body_size.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-text-size-lg")
-    is Some(primer_title_size) else {
-    fail("expected Primer title text size token mapping")
-  }
-  assert_true(
-    primer_title_size.moui_token == "DesignTypographyTokens.title.size",
-  )
-  assert_true(primer_title_size.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-text-weight-normal")
-    is Some(primer_body_weight) else {
-    fail("expected Primer body text weight token mapping")
-  }
-  assert_true(
-    primer_body_weight.moui_token == "DesignTypographyTokens.body.weight",
-  )
-  assert_true(primer_body_weight.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-text-weight-semibold")
-    is Some(primer_control_weight) else {
-    fail("expected Primer control text weight token mapping")
-  }
-  assert_true(
-    primer_control_weight.moui_token == "DesignTypographyTokens.control.weight",
-  )
-  assert_true(primer_control_weight.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--borderRadius-small")
-    is Some(primer_radius_small) else {
-    fail("expected Primer small radius token mapping")
-  }
-  assert_true(primer_radius_small.moui_token == "DesignRadiusTokens.sm")
-  assert_true(primer_radius_small.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--borderRadius-medium")
-    is Some(primer_radius_medium) else {
-    fail("expected Primer medium radius token mapping")
-  }
-  assert_true(primer_radius_medium.moui_token == "DesignRadiusTokens.md")
-  assert_true(primer_radius_medium.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--borderRadius-large")
-    is Some(primer_radius_large) else {
-    fail("expected Primer large radius token mapping")
-  }
-  assert_true(primer_radius_large.moui_token == "DesignRadiusTokens.lg")
-  assert_true(primer_radius_large.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--borderRadius-full")
-    is Some(primer_radius_full) else {
-    fail("expected Primer full radius token mapping")
-  }
-  assert_true(primer_radius_full.moui_token == "DesignRadiusTokens.pill")
-  assert_true(primer_radius_full.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--borderRadius-default")
-    is Some(primer_radius_default) else {
-    fail("expected Primer default radius token mapping")
-  }
-  assert_true(primer_radius_default.moui_token == "DesignRadiusTokens.md")
-  assert_true(primer_radius_default.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--shadow-resting-small")
-    is Some(primer_shadow_small) else {
-    fail("expected Primer small resting shadow token mapping")
-  }
-  assert_true(
-    primer_shadow_small.moui_token == "DesignElevationTokens.sm.offset.y",
-  )
-  assert_true(primer_shadow_small.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--shadow-resting-medium")
-    is Some(primer_shadow_medium) else {
-    fail("expected Primer medium resting shadow token mapping")
-  }
-  assert_true(
-    primer_shadow_medium.moui_token == "DesignElevationTokens.md.offset.y",
-  )
-  assert_true(primer_shadow_medium.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--shadow-floating-large")
-    is Some(primer_shadow_large) else {
-    fail("expected Primer large floating shadow token mapping")
-  }
-  assert_true(
-    primer_shadow_large.moui_token == "DesignElevationTokens.lg.offset.y",
-  )
-  assert_true(primer_shadow_large.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-duration-0")
-    is Some(primer_duration_zero) else {
-    fail("expected Primer 0ms duration token mapping")
-  }
-  assert_true(primer_duration_zero.moui_token == "DesignMotionTokens.fast_ms")
-  assert_true(primer_duration_zero.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-duration-100")
-    is Some(primer_duration_fast) else {
-    fail("expected Primer 100ms duration token mapping")
-  }
-  assert_true(primer_duration_fast.moui_token == "DesignMotionTokens.fast_ms")
-  assert_true(primer_duration_fast.status == ThemeMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-duration-200")
-    is Some(primer_duration_normal) else {
-    fail("expected Primer 200ms duration token mapping")
-  }
-  assert_true(
-    primer_duration_normal.moui_token == "DesignMotionTokens.normal_ms",
-  )
-  assert_true(primer_duration_normal.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-duration-300")
-    is Some(primer_duration_slow) else {
-    fail("expected Primer 300ms duration token mapping")
-  }
-  assert_true(primer_duration_slow.moui_token == "DesignMotionTokens.slow_ms")
-  assert_true(primer_duration_slow.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-duration-1000")
-    is Some(primer_duration_long) else {
-    fail("expected Primer 1000ms duration token mapping")
-  }
-  assert_true(primer_duration_long.moui_token == "DesignMotionTokens.slow_ms")
-  assert_true(primer_duration_long.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-easing-linear")
-    is Some(primer_linear) else {
-    fail("expected Primer linear easing token mapping")
-  }
-  assert_true(primer_linear.moui_token == "DesignMotionTokens.easing")
-  assert_true(primer_linear.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-easing-easeOut")
-    is Some(primer_easing) else {
-    fail("expected Primer easeOut token mapping")
-  }
-  assert_true(primer_easing.moui_token == "DesignMotionTokens.easing")
-  assert_true(primer_easing.status == PreviewMapped)
-  guard @audit.golden_mapping_for(Primer, "--base-easing-easeInOut")
-    is Some(primer_ease_in_out) else {
-    fail("expected Primer easeInOut token mapping")
-  }
-  assert_true(primer_ease_in_out.moui_token == "DesignMotionTokens.easing")
-  assert_true(primer_ease_in_out.status == PreviewMapped)
   assert_true(@audit.has_golden_mapping(Fluent, "colorBrandBackground"))
   assert_fluent_preview_global_color_golden_mapping(
     "red.primary", "DesignSemanticPalette.danger",

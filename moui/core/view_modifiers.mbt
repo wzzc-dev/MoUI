@@ -63,8 +63,15 @@ pub fn[Msg] View::opacity(self : View[Msg], opacity : Double) -> View[Msg] {
 }
 
 ///|
-pub fn[Msg] View::shadow(self : View[Msg], style : ShadowStyle) -> View[Msg] {
-  self.apply_modifier(ShadowModifier::{ style, }.to_any_modifier())
+/// Adds an elevation shadow. `radius` shapes the shadow so a rounded panel
+/// (dialog, toast, menu) does not cast a square-cornered shadow; omitted, the
+/// paint pass falls back to the ambient `corner_radius` style.
+pub fn[Msg] View::shadow(
+  self : View[Msg],
+  style : ShadowStyle,
+  radius? : Double,
+) -> View[Msg] {
+  self.apply_modifier(ShadowModifier::{ style, radius, }.to_any_modifier())
 }
 
 ///|

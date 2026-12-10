@@ -5,7 +5,7 @@ pub fn[Msg] number_field(
   on_step~ : ((Double) -> Msg)? = None,
   step~ : Double = 1.0,
   placeholder~ : String = "0",
-  variant~ : @style.TextFieldVariant = Filled,
+  variant~ : @style.TextFieldVariant = Outline,
   theme? : @core.Theme,
   width~ : Double = 220.0,
   height~ : Double = 40.0,

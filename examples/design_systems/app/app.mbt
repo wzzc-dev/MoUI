@@ -23,8 +23,6 @@ pub struct DesignSystemsApp {
 #derive(Eq, Debug, ToJson)
 pub(all) enum DesignSystemChoice {
   Material
-  Carbon
-  Primer
   Fluent
   Sickle
 }
@@ -341,8 +339,6 @@ fn DesignSystemsModel::switcher_panel(
       segmented_control(
         [
           choice_item("material", "Material"),
-          choice_item("carbon", "Carbon"),
-          choice_item("primer", "Primer"),
           choice_item("fluent", "Fluent"),
           choice_item("sickle", "Sickle"),
         ],

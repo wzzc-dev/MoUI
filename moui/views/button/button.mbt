@@ -17,6 +17,7 @@ pub fn[Msg] button(
   text : String,
   on_click? : Msg,
   variant~ : @style.ButtonVariant = Primary,
+  size~ : @style.ButtonSize = Medium,
   theme? : @core.Theme,
   style? : @style.ButtonStyle,
   icon~ : @style.IconName? = None,
@@ -28,6 +29,7 @@ pub fn[Msg] button(
   button_control(
     text~,
     variant~,
+    size~,
     min_size=@core.Size::new(
       width=width.unwrap_or(0.0),
       height=height.unwrap_or(0.0),
@@ -45,6 +47,7 @@ pub fn[Msg] button(
 fn[Msg] button_control(
   text~ : String,
   variant~ : @style.ButtonVariant,
+  size~ : @style.ButtonSize = Medium,
   min_size~ : @core.Size,
   theme? : @core.Theme,
   style? : @style.ButtonStyle,
@@ -59,6 +62,7 @@ fn[Msg] button_control(
     Button::{
       text,
       variant,
+      size,
       min_size,
       theme,
       style,
@@ -88,6 +92,7 @@ fn[Msg] button_control(
 priv struct Button {
   text : String
   variant : @style.ButtonVariant
+  size : @style.ButtonSize
   min_size : @core.Size
   theme : @core.Theme?
   style : @style.ButtonStyle?
@@ -109,7 +114,7 @@ impl @core.ViewNode for Button with fn layout(self, ctx) {
   let resolved_theme = ctx.effective_theme(pinned=self.theme)
   let layout = resolved_theme.layout_scale
   let font = resolved_theme.typography.control
-  let padding_horizontal = layout.control_padding_x
+  let padding_horizontal = layout.control_padding_x * self.size.padding_scale()
   let icon_size = font.size
   let icon_gap = padding_horizontal * 0.5
   let icon_block_width = match self.leading_icon {
@@ -122,7 +127,7 @@ impl @core.ViewNode for Button with fn layout(self, ctx) {
   let min_height = if self.min_size.height > 0.0 {
     self.min_size.height
   } else {
-    layout.control_height
+    layout.control_height + self.size.height_offset()
   }
   let padding_vertical = @common.view_max_double(
     4.0,
@@ -161,7 +166,8 @@ impl @core.ViewNode for Button with fn paint(self, ctx) {
   let pressed = resolved_style.pressed
   let font = resolved_theme.typography.control
   let foreground = normal.foreground
-  let padding_horizontal = resolved_theme.layout_scale.control_padding_x
+  let padding_horizontal = resolved_theme.layout_scale.control_padding_x *
+    self.size.padding_scale()
   let icon_size = font.size
   let icon_gap = padding_horizontal * 0.5
   let icon_block_width = match self.leading_icon {

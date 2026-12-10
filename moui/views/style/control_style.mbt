@@ -481,13 +481,15 @@ pub fn ButtonStyle::ghost(theme? : @core.Theme) -> ButtonStyle {
 ///|
 pub fn TextFieldStyle::filled(theme? : @core.Theme) -> TextFieldStyle {
   let resolved_theme = @common.views_ambient_theme(theme)
-  // Project all three states from the control theme set: `disabled` used to
-  // alias `normal`, so a disabled input painted exactly like a resting one.
+  // Filled inputs paint a neutral fill with no resting border; the outline
+  // variant owns the bordered surface look. Focus still paints the accent
+  // border from the control token set.
   let set = views_ambient_control_theme(resolved_theme).text_field
+  let fill = @core.Brush::solid(resolved_theme.palette.surface_variant)
   {
-    normal: set.normal.resolve(),
-    focused: set.focused.resolve(),
-    disabled: set.disabled.resolve(),
+    normal: { ..set.normal.resolve(), background: fill, border: None, },
+    focused: { ..set.focused.resolve(), background: fill, },
+    disabled: { ..set.disabled.resolve(), background: fill, border: None, },
     placeholder_color: resolved_theme.palette.muted,
     cursor_color: resolved_theme.palette.primary,
     font: resolved_theme.typography.body,
@@ -497,7 +499,15 @@ pub fn TextFieldStyle::filled(theme? : @core.Theme) -> TextFieldStyle {
 ///|
 pub fn TextFieldStyle::outline(theme? : @core.Theme) -> TextFieldStyle {
   let resolved_theme = @common.views_ambient_theme(theme)
-  TextFieldStyle::filled(theme=resolved_theme)
+  let set = views_ambient_control_theme(resolved_theme).text_field
+  {
+    normal: set.normal.resolve(),
+    focused: set.focused.resolve(),
+    disabled: set.disabled.resolve(),
+    placeholder_color: resolved_theme.palette.muted,
+    cursor_color: resolved_theme.palette.primary,
+    font: resolved_theme.typography.body,
+  }
 }
 
 ///|

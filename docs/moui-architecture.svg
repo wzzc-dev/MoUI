@@ -243,10 +243,8 @@
     <text x="45" y="24" text-anchor="middle" fill="#a855f7" font-size="10" font-weight="600" letter-spacing="1">THEME</text>
     <text x="45" y="50" text-anchor="middle" fill="#c084fc" font-size="8.5" text-anchor="middle">moui_theme</text>
     <text x="45" y="72" text-anchor="middle" fill="#7c3aed" font-size="7.5">Material</text>
-    <text x="45" y="86" text-anchor="middle" fill="#7c3aed" font-size="7.5">Carbon</text>
-    <text x="45" y="100" text-anchor="middle" fill="#7c3aed" font-size="7.5">Primer</text>
-    <text x="45" y="114" text-anchor="middle" fill="#7c3aed" font-size="7.5">Fluent</text>
-    <text x="45" y="128" text-anchor="middle" fill="#7c3aed" font-size="7.5">Sickle</text>
+    <text x="45" y="86" text-anchor="middle" fill="#7c3aed" font-size="7.5">Fluent</text>
+    <text x="45" y="100" text-anchor="middle" fill="#7c3aed" font-size="7.5">Sickle</text>
     <line x1="45" y1="144" x2="45" y2="240" stroke="#a855f7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.3"/>
     <text x="45" y="168" text-anchor="middle" fill="#a855f7" font-size="7.5" transform="rotate(-90, 45, 168)">Optional Addon</text>
   </g>

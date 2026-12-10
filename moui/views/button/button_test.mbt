@@ -1,5 +1,5 @@
 ///|
-pub using @style {type ButtonVariant}
+pub using @style {type ButtonVariant, type ButtonSize}
 
 ///|
 fn button_test_rest_state() -> @core.ViewStateContext {
@@ -127,6 +127,43 @@ test "button height follows the layout scale and hugs its width" {
   assert_eq(desktop_size.size.height, 32.0)
   // Hug: the default no longer carries a 100 px minimum width.
   assert_true(desktop_size.size.width < 100.0)
+}
+
+///|
+test "button size tiers offset the layout scale height" {
+  let constraints = @core.Constraints::loose(
+    @core.Size::new(width=400.0, height=400.0),
+  )
+  let small : @core.View[Unit] = @button.button(
+    "Save",
+    on_click=(),
+    size=ButtonSize::Small,
+  )
+  let medium : @core.View[Unit] = @button.button(
+    "Save",
+    on_click=(),
+    size=ButtonSize::Medium,
+  )
+  let large : @core.View[Unit] = @button.button(
+    "Save",
+    on_click=(),
+    size=ButtonSize::Large,
+  )
+  let small_size = small.layout(
+    button_test_layout_context(@core.Theme::neutral(), constraints~),
+  )
+  let medium_size = medium.layout(
+    button_test_layout_context(@core.Theme::neutral(), constraints~),
+  )
+  let large_size = large.layout(
+    button_test_layout_context(@core.Theme::neutral(), constraints~),
+  )
+  assert_eq(small_size.size.height, 34.0)
+  assert_eq(medium_size.size.height, 40.0)
+  assert_eq(large_size.size.height, 46.0)
+  // Horizontal padding scales with the tier, so the label box widens too.
+  assert_true(small_size.size.width < medium_size.size.width)
+  assert_true(medium_size.size.width < large_size.size.width)
 }
 
 ///|

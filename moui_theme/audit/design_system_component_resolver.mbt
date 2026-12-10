@@ -219,14 +219,7 @@ fn component_tokens_resolve(
       tokens.components.progress.foreground == tokens.palette.primary &&
       tokens.components.progress.radius == tokens.radius.pill
     "Slider" =>
-      (
-        tokens.components.slider.foreground == tokens.palette.primary ||
-        (
-          tokens.preset == Carbon &&
-          tokens.scheme == Light &&
-          tokens.components.slider.foreground == tokens.palette.foreground
-        )
-      ) &&
+      tokens.components.slider.foreground == tokens.palette.primary &&
       tokens.components.slider.thumb_color == tokens.palette.primary
     "Picker" =>
       tokens.components.picker.foreground == tokens.palette.foreground &&

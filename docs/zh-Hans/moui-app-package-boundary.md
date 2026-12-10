@@ -30,8 +30,8 @@
   `moui/backend` 或具体 backend；WebView 专用协议属于独立的 `moui_webview`
   addon。
 - Renderer implementation：Skia/WGPU/browser WebGPU 细节应属于 `moui/render/*`。
-- Design-system addon：Material、Fluent、Carbon、Primer 及其 component token
-  应属于 `moui_theme/*` 或 `moui/views` 的 app-facing style facade。
+- Design-system addon：Material、Fluent 及其 component token 应属于
+  `moui_theme/*` 或 `moui/views` 的 app-facing style facade。
 
 依赖方向采用 Iced 风格的单向分层：`core` 是 foundation，领域 facade、`views`、
 `runtime`、`backend`、`render` 可以依赖并扩展它；`core` 永远不依赖

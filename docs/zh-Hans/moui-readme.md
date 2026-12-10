@@ -40,7 +40,7 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 - `moui/backend/` 定义共享 host contract；平台 backend 将窗口和输入事件规范化为 `Event`。
 - `moui/backend/<platform>` 只提供中立宿主 surface/presenter；应用通过 `moui_skia_renderer` 或 `moui_wgpu_renderer` factory 显式组合渲染器。
 - `moui/render/` 提供 renderer facade；原生 Skia 光栅化、WebGPU adapter 和实验性原生 WGPU 实现分别位于 `moui_skia_renderer/`、`moui_web_renderer/` 和 `moui_wgpu_renderer/`。
-- `moui_theme/` 是可选 addon workspace member，用于带源码映射的 Material、Carbon、Primer、Fluent 主题预览，以及一方 Smartisan-inspired Sickle 拟物/扁平混合主题。
+- `moui_theme/` 是可选 addon workspace member，用于带源码映射的 Material、Fluent 主题预览，以及一方 Smartisan-inspired Sickle 拟物/扁平混合主题。
 - `examples/*/app/` 包含共享 app 逻辑，而平台子包是很薄的入口。
 - `website/` 是 MoUI 主页和 Web 演示表面。
 

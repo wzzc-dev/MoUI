@@ -13,8 +13,8 @@ Markdown 编辑器保持独立，因为它展示的是更大的编辑工作流�
 timer 或 host 适配器留在 `core` 之外。
 Showcase 会优先呈现渲染器能力的后续项，这样可见文档不会把 partial 或 gap
 状态藏在 ready 功能后面。专用的 `examples/design_systems/app` 包拥有 Material、
-Carbon、Primer、Fluent 的 source-mapped 预览 UI，以及 Sickle 第一方主题附加包
-采样器，因此 Showcase 保持为 MoUI framework 目录，不依赖 `moui_theme`。Sickle
+Fluent 的 source-mapped 预览 UI，以及 Sickle 第一方主题附加包采样器，因此
+Showcase 保持为 MoUI framework 目录，不依赖 `moui_theme`。Sickle
 位于 `moui_theme/sickle`，它是第一方主题附加包，而不是官方 source-mapped 预设。
 Design Systems 是附加包诊断覆盖，提供 Web wasm-gc 以及 macOS、Windows、Linux Skia
 入口，用于在 framework Showcase 之外试用附加包采样器。
@@ -51,7 +51,7 @@ lifecycle、surface creation 和 input，MoUI 入口负责 program 和 renderer 
 | Disabled Input Demo | disabled 控件输入契约探针 | `examples/disabled_input_demo/app/`、`examples/disabled_input_demo/{macos_skia,selftest}/` | 每个控件都包在 `.disabled(disabled=!model.enabled)` 里：disabled 状态下的点击必须让所有计数器保持为 0，启用后同样的点击才会累加。无头 `selftest` 包派发同一串点击并输出 `disabled_messages=0 enabled_messages=5`，回归门禁对此断言。 |
 | Showcase | 统一的组件、模式、平台和诊断目录 | `examples/showcase/app/` | 根 TEA shell；Components/Patterns/Platform 保持 app-safe，Diagnostics 接收中立 DTO，runtime/render 适配位于模块根集成包。Showcase 是唯一覆盖完整 14 路矩阵的示例。 |
 | Gallery | Desktop preset 的默认外观参考界面 | `examples/gallery/app/`、`examples/gallery/macos_skia/` | 只用 stock 控件（无 example 私有颜色/字体/圆角）：排版 specimen、按钮变体、表单控件、stat card、sidebar/surface、图标。README/website 截图与视觉门禁均取自这里；用 `node scripts/generate-gallery-screenshots.mjs` 重新生成（`--check` 已进 visual profile） |
-| Design Systems | 附加包诊断用 source-mapped design-system 预览和第一方主题采样器 | `examples/design_systems/app/`, `examples/design_systems/{web_wasm,macos_skia}/` | 覆盖 Material、Carbon、Primer、Fluent、Sickle 主题预览、density/token diagnostics，以及保留的 Web/macOS 入口 |
+| Design Systems | 附加包诊断用 source-mapped design-system 预览和第一方主题采样器 | `examples/design_systems/app/`, `examples/design_systems/{web_wasm,macos_skia}/` | 覆盖 Material、Fluent、Sickle 主题预览、density/token diagnostics，以及保留的 Web/macOS 入口 |
 | Settings | Settings shell 模式 | `examples/settings/app/` | 表单 section、侧边栏导航、分段主题模式、toggle 偏好，以及可保存状态的 snapshot/restore |
 | Data Table | 面向操作型数据浏览器的模式 | `examples/data_table/app/` | 搜索/过滤 toolbar 模式、状态 chip、`ColumnVisibilityState`、带 `DataSortState` 的可排序表头、应用拥有的列宽/列顺序状态、带 `SelectionState` 的行选择、选择 toolbar 操作、树过滤器、loading/error/empty 状态、`PaginationState`、公开 `pagination` 和 `detail_panel`、model-level filtering 与 data slicing |
 | Excel | Spreadsheet workbook 原型 | `examples/excel/{cell,formula,sheet,xlsx,app}/`, `examples/excel/macos_skia/` | 原生 `.xlsx` load/save、spreadsheet shell、formula/name bars、sheet tabs、编辑与 undo/redo，以及保留的 macOS Skia 入口 |

@@ -46,13 +46,14 @@ test "fluent carries structural component differentiation beyond palette" {
   assert_true(light.components.surface.raised_shadow is Some(_))
   assert_true(light.components.surface.overlay_shadow is Some(_))
 
-  // Neutral presets (e.g. Primer) keep the neutral defaults: no underline,
-  // no layered shadows, subtle/subtle-brand alias to transparent/brand.
-  let primer = @common.DesignPreset::Primer.tokens(scheme=Light)
-  assert_true(primer.components.text_field.appearance == Outline)
-  assert_true(primer.components.text_field.normal.bottom_border_only == false)
-  assert_true(primer.elevation.card == None)
-  assert_true(primer.components.surface.base_shadow == None)
+  // Non-Fluent presets (e.g. Material) keep the neutral defaults: no
+  // underline, no layered shadows, subtle/subtle-brand alias to
+  // transparent/brand.
+  let material = @common.DesignPreset::Material.tokens(scheme=Light)
+  assert_true(material.components.text_field.appearance == Outline)
+  assert_true(material.components.text_field.normal.bottom_border_only == false)
+  assert_true(material.elevation.card == None)
+  assert_true(material.components.surface.base_shadow == None)
 }
 
 ///|

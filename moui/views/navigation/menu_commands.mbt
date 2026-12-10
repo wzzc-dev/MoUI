@@ -115,6 +115,7 @@ pub fn[Msg] command_menu(
     @style.views_ambient_control_theme(resolved_theme).surface.overlay_shadow.unwrap_or(
       resolved_theme.shadow_scale.lg,
     ),
+    radius=resolved_theme.radius_scale.lg,
   )
   .semantics_role(Menu)
   .accessibility_label("Command menu")
@@ -153,6 +154,7 @@ pub fn[Msg] context_menu_region(
     @style.views_ambient_control_theme(resolved_theme).surface.overlay_shadow.unwrap_or(
       resolved_theme.shadow_scale.lg,
     ),
+    radius=resolved_theme.radius_scale.lg,
   )
   let popups : Array[@presentation.PresentationSpec[Msg]] = if visible {
     [

@@ -184,20 +184,13 @@ in the platform readiness declaration but not implemented yet.
 
 ## Known gaps
 
-1. **Letter-spacing / OpenType features** — the tokens and declaration-key
-   plumbing exist (`FontSpec.letter_spacing`, `FontSpec.features`). The Sun CPU
-   text path honors letter spacing and line height; the mainline Skia text path
-   and the Web renderer ignore both fields today, so the Desktop preset does
-   not set tracking yet. Feature tags are recorded but no provider consumes
-   them yet.
-2. **Stacked shadows** — `ShadowStyle` is one layer; dialog/card double
-   shadows wait for the paint model or a second `ShadowStyle`.
-3. **System accent on other hosts** — macOS reads `controlAccentColor`; Windows
-   (DWM accent) and Linux (portal `accent-color`) equivalents are not wired and
-   fall back to the preset accent.
-4. **Other control state transitions** — only `button` animates hover/press.
-5. **Icons** — the built-in 24×24 set, `icon_svg` for arbitrary SVG path
-   data, and `lucide_icon` over a vendored 103-icon Lucide subset
-   (`resource/icons/lucide.json`, ISC). `sf_symbol_icon` bridges SF Symbols
-   names to that set; native Apple artwork (per-weight SF Symbols via AppKit)
-   needs a macOS host service and remains open.
+1. **Letter-spacing / OpenType features** — tokens and declaration plumbing
+   exist; Sun honors letter spacing and line height, Skia and Web ignore both,
+   so Desktop sets no tracking yet. Feature tags are recorded but unconsumed.
+2. **Stacked shadows** — `ShadowStyle` is one layer; double shadows wait on
+   the paint model.
+3. **System accent on other hosts** — macOS reads `controlAccentColor`;
+   Windows (DWM) and Linux (portal `accent-color`) fall back to the preset.
+4. **Icons** — 24×24 built-ins, `icon_svg`, and `lucide_icon` (vendored
+   103-icon subset, ISC); `sf_symbol_icon` bridges names to that set. Native
+   Apple artwork (per-weight SF Symbols via AppKit) remains open.

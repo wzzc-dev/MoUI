@@ -398,6 +398,7 @@ pub using @core {
 /// re-exports them so downstream callers see a single `@views` namespace.
 pub using @style {
   type ButtonVariant,
+  type ButtonSize,
   type ButtonStyle,
   type ControlStateStyle,
   type ProgressStyle,

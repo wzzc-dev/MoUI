@@ -197,8 +197,8 @@ owning-package boundaries clear.
   platform-neutral
   `@core.Theme` values; it may depend on `wzzc-dev/moui/core`, while
   `moui/core`, `moui/views`, and the root `wzzc-dev/moui` workspace member must
-  not depend on `moui_theme`. `moui_theme/material`, `moui_theme/carbon`,
-  `moui_theme/primer`, and `moui_theme/fluent` expose package-local
+  not depend on `moui_theme`. `moui_theme/material` and `moui_theme/fluent`
+  expose package-local
   official-system entrypoints over the common model for light/dark/high-contrast
   and system themes, tokens, manifests, reports, and component matrices.
   Concrete design-language names stay here rather than in `core` or `views`.

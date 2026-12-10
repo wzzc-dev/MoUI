@@ -29,7 +29,8 @@ fn pub_all_budgets() -> Array[CountBudget] {
       // router_stack/navigation_stack 的 transition~ 参数透出)。
       // 70 = 69 + 1 TreeNavigationTarget (0.9.0 树导航:键盘导航目标记录
       // id + effect,由 tree_navigation_target 以 pub(all) 结构返回)。
-      max_count: 70,
+      // 71 = 70 + 1 ButtonSize (button 尺寸档,经 facade 以 pub using 透出)。
+      max_count: 71,
     },
     {
       kind: "pub(all)",

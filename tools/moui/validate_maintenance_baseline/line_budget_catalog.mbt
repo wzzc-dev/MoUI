@@ -178,7 +178,7 @@ fn file_budgets() -> Array[FileBudget] {
       // 110 -> 113 (titlebar polish follow-up): the backend pub(all) bump
       // note for LinuxTitlebarPolicy/ButtonState/Palette.
       // 113 -> 115 (0.9.0 tree navigation): the TreeNavigationTarget note.
-      max_lines: 115,
+      max_lines: 116, // 115 -> 116: ButtonSize pub(all) note.
     },
     {
       path: "tools/moui/validate_maintenance_baseline/count_budget_checks.mbt",
@@ -270,7 +270,7 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui_wgpu_renderer/native_text_glyph_atlas.mbt", max_lines: 140, },
     { path: "moui_wgpu_renderer/native_text_model.mbt", max_lines: 120, },
     { path: "moui_wgpu_renderer/native_text_rendering.mbt", max_lines: 320, },
-    { path: "moui/views/style/control_style.mbt", max_lines: 636, },
+    { path: "moui/views/style/control_style.mbt", max_lines: 641, }, // 636 -> 641: real Filled/Outline text-field split.
     { path: "moui/views/style/control_style_text.mbt", max_lines: 40, },
     { path: "moui/views/style/control_style_surface.mbt", max_lines: 105, },
     { path: "moui/views/style/control_style_button.mbt", max_lines: 70, },
@@ -303,7 +303,7 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui/views/controls/input_group_shell.mbt", max_lines: 45, },
     { path: "moui/views/controls/input_number.mbt", max_lines: 105, },
     { path: "moui/views/controls/disclosure.mbt", max_lines: 210, },
-    { path: "moui/views/controls/dialog_alert.mbt", max_lines: 85, },
+    { path: "moui/views/controls/dialog_alert.mbt", max_lines: 87, }, // 85 -> 87: pass the panel radius to `.shadow`.
     // Dialog semantics now carry modal dismissal/focus behavior in the shared
     // shell; keep this focused control file's ratchet explicit.
     { path: "moui/views/controls/dialog_shell.mbt", max_lines: 205, },
@@ -363,7 +363,7 @@ fn file_budgets() -> Array[FileBudget] {
     // `on_select_command?` and hands the row's whole `ActionCommand` to the
     // caller, because one intent can back several rows and the host must
     // reproduce the exact command it dispatched.
-    { path: "moui/views/navigation/menu_commands.mbt", max_lines: 265, },
+    { path: "moui/views/navigation/menu_commands.mbt", max_lines: 267, }, // 265 -> 267: radius on both overlay shadows.
     { path: "moui/views/controls/input_text_wrappers.mbt", max_lines: 95, },
     { path: "moui/views/controls/layout_helpers.mbt", max_lines: 180, },
     { path: "moui/views/controls/layout_responsive_grid.mbt", max_lines: 160, },
@@ -373,7 +373,7 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui/views/controls/stack.mbt", max_lines: 50, },
     { path: "moui/views/form/layout_baseline_form.mbt", max_lines: 165, },
     { path: "moui/views/common/paint_context.mbt", max_lines: 175, },
-    { path: "moui/views/popover/popover_overlay.mbt", max_lines: 55, },
+    { path: "moui/views/popover/popover_overlay.mbt", max_lines: 56, }, // 55 -> 56: radius on the overlay shadow.
     { path: "moui/views/popover/popover_selectors.mbt", max_lines: 120, },
     { path: "moui/views/popover/popover_menu.mbt", max_lines: 60, },
     { path: "moui/views/navigation/navigation_breadcrumb.mbt", max_lines: 60, },

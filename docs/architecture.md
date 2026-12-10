@@ -55,7 +55,7 @@ ViewDeclaration -> ElementTree
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
-| `moui_theme/` | Optional design-system addon workspace for Material, Carbon, Primer, Fluent, common source-mapped token diagnostics, and first-party visual theme addons such as Sickle. |
+| `moui_theme/` | Optional addon workspace: Material and Fluent brand adapters, Modern/Sickle labs, and shared source-mapped token diagnostics. |
 | `moui_tests/` | Unpublished test harnesses and fixtures under `tester/`, integration tests, benchmarks, text conformance suites, and renderer smokes. |
 | `moui_devtools/` | Devtools and overlay/debug helpers. |
 | `moui_agent/` | Agent protocol, schema, host runtime, plus `mcp/` router and `stdio/` transport packages. |
@@ -313,10 +313,10 @@ manual smoke gates described in `docs/testing.md` and `docs/release-readiness.md
 - `moui_theme` is a repo-local addon workspace member. It may import
   `wzzc-dev/moui/core`, but `moui/core`, `moui/views`, and the root
   `wzzc-dev/moui` package do not depend on `moui_theme`. Concrete Material,
-  Carbon, Primer, Fluent, and first-party addon theme names stay in this addon through the
-  `moui_theme/material`, `moui_theme/carbon`, `moui_theme/primer`, and
-  `moui_theme/fluent` package entrypoints plus focused packages such as
-  `moui_theme/sickle`; `core` remains a neutral token runtime.
+  Fluent, and first-party addon theme names stay in this addon through the
+  `moui_theme/material` and `moui_theme/fluent` package entrypoints plus
+  focused packages such as `moui_theme/sickle`; `core` remains a neutral token
+  runtime.
 - Spec-first views in `views`, including `text`, `button`, `text_field`, `container`, row/column layout, and spacer primitives.
 - Unified host boundaries in `backend`, with shared window-event mapping and platform hosts normalizing events into `Event`.
 - Native mainline rendering through providers in `moui_skia_renderer`, with
@@ -333,7 +333,7 @@ moui/views/                   public view constructors and concrete custom view 
 moui/services/                app-facing ServiceTask/AppServices/AppEnvironment and timer/route sources
 moui_theme/common/            addon construction surface: DesignPreset, DesignSystemTokens, per-system token structs + core_* projections, and the construction-surface DesignPreset methods
 moui_theme/audit/             addon diagnostics: manifests, golden mappings, official-token/source-lock coverage, source-import records, runtime alignment, taxonomy/role/resolver/matrix reports (top-level pub fn, not DesignPreset methods)
-moui_theme/{material,carbon,primer,fluent}/ package-local official-system entrypoints: light/dark/high-contrast/system Theme helpers, tokens, and theme_for_variant over common
+moui_theme/{material,fluent}/ package-local official-system entrypoints: light/dark/high-contrast/system Theme helpers, tokens, and theme_for_variant over common
 moui_theme/sickle/            first-party hybrid skeuomorphic/flat Theme addon with light/dark and style-mode helpers
 moui/backend/                 neutral event/window/service/input/IME/accessibility protocols and DTOs
 moui/backend/common/          stateless DTO conversion and cross-owner window-host workflows

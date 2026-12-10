@@ -44,7 +44,7 @@
       "capability": "tray",
       "status": "degraded",
       "phase": "P1",
-      "note": "GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. P5 on 2026-12-08 on ubunutu2404 found XDG_SESSION_TYPE=tty, WAYLAND_DISPLAY and DISPLAY unset, and no org.kde.StatusNotifierWatcher on the session bus, so no tray item could be registered, clicked, or opened; matching-host L3 remains pending and the row stays degraded."
+      "note": "GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. Matching-host evidence on 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1) registered SNI :1.5023@/org/kde/StatusNotifierItem/moui_810252215 with Title=MoUI P5, Id=dev.wzzc.moui.p5, and Menu=/, but there was no visible GNOME top-bar icon (tray-on/off screenshots identical) and no com.canonical.dbusmenu; the row stays degraded."
     },
     {
       "platform": "macos",
@@ -63,9 +63,9 @@
     {
       "platform": "linux",
       "capability": "notifications",
-      "status": "degraded",
+      "status": "available",
       "phase": "P1",
-      "note": "freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery is wired. P5 on 2026-12-08 on ubunutu2404 found no live Wayland session and a direct GDBus call returned ServiceUnknown for org.freedesktop.Notifications, so send/click/action L3 remains pending and the row stays degraded."
+      "note": "freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery is wired. Matching-host L3 passed 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1, XDG_SESSION_TYPE=x11, interactive SSH session, physicalDisplay=false on QEMU Virtual-1): dunst displayed a real banner, D-Bus Notify supplied default and named open actions, external observation saw ActionInvoked(default) and ActionInvoked(open), and the app emitted opened, action action=open, and dismissed."
     },
     {
       "platform": "macos",
@@ -86,7 +86,7 @@
       "capability": "global_shortcuts",
       "status": "degraded",
       "phase": "P1",
-      "note": "org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog and registration is synchronous. P5 on 2026-12-08 on ubunutu2404 found no live Wayland session or compositor and no GlobalShortcuts portal on the session bus (only PermissionStore/Documents), so no authorization dialog or real trigger could be exercised; matching-host L3 remains pending and the row stays degraded."
+      "note": "org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog and registration is synchronous. On 2026-12-10 the ubunutu2404 GNOME X11 session had no org.freedesktop.portal.GlobalShortcuts and the probe returned explicit code=unavailable, so no authorization dialog or real trigger could be exercised; the row stays degraded."
     },
     {
       "platform": "macos",
@@ -105,9 +105,9 @@
     {
       "platform": "linux",
       "capability": "autostart",
-      "status": "degraded",
+      "status": "available",
       "phase": "P1",
-      "note": "XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes; desktop environments may still require user or session configuration before an entry is honored. P5 on 2026-12-08 on ubunutu2404 found no live desktop/login session to prove that a written entry actually starts at login, so matching-host L3 remains pending and the row stays degraded."
+      "note": "XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: disabled -> enabled -> enabled readback -> disabled; external .config/autostart/dev.wzzc.moui.p5.desktop existed during the hold, had mode 0600, and contained the exact current executable, while disable deleted it. Actual next-login launch was not observed; the row is available because the Windows precedent likewise proves registration/removal rather than login execution."
     },
     {
       "platform": "macos",
@@ -126,9 +126,9 @@
     {
       "platform": "linux",
       "capability": "file_associations",
-      "status": "degraded",
+      "status": "available",
       "phase": "P2",
-      "note": "XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. P5 on 2026-12-08 on ubunutu2404 found no live XDG desktop session to prove GIO default launch, so matching-host L3 remains pending and the row stays degraded."
+      "note": "XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: gio mime text/plain returned dev.wzzc.moui.p5.desktop, and gio open on a real text file delivered MOUI_P5_ROUTE source=desktop-initial target=/tmp/macbot-p5-l3-new/p5.txt."
     },
     {
       "platform": "macos",
@@ -147,9 +147,9 @@
     {
       "platform": "linux",
       "capability": "protocol_handler",
-      "status": "degraded",
+      "status": "available",
       "phase": "P2",
-      "note": "x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. P5 on 2026-12-08 on ubunutu2404 found no live XDG desktop session to prove protocol launch, so matching-host L3 remains pending and the row stays degraded."
+      "note": "x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: xdg-mime query default x-scheme-handler/mouip5 returned dev.wzzc.moui.p5.desktop, and gio open 'mouip5://open?from=p5' delivered MOUI_P5_ROUTE source=desktop-initial target=mouip5://open?from=p5."
     },
     {
       "platform": "macos",
@@ -170,7 +170,7 @@
       "capability": "share",
       "status": "unsupported",
       "phase": "P2",
-      "note": "Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. P5 on 2026-12-08 confirmed the ubunutu2404 session bus exposed only PermissionStore/Documents and no Share interface, so matching-host share UI L3 is not applicable and the row remains unsupported."
+      "note": "Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. The 2026-12-10 ubunutu2404 GNOME X11 session still exposed no standard Share portal, so matching-host share UI L3 is not applicable and the row remains unsupported."
     },
     {
       "platform": "macos",
@@ -189,9 +189,9 @@
     {
       "platform": "linux",
       "capability": "print",
-      "status": "degraded",
+      "status": "available",
       "phase": "P2",
-      "note": "The GLib/GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor and an empty parent string when no usable parent_window identifier exists. Only WinAnsi text is accepted because no Unicode font embedding path is available; non-WinAnsi text fails explicitly instead of emitting mojibake. The ServiceTask means the portal request was accepted, not that a physical job completed. P5 on 2026-12-08 found no live Wayland session, no Print portal dialog, and no printer on ubunutu2404, so portal/print L3 remains pending and the row stays degraded."
+      "note": "The GLib/GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor and an empty parent string when no usable parent_window identifier exists. Only WinAnsi text is accepted because no Unicode font embedding path is available; non-WinAnsi text fails explicitly instead of emitting mojibake. The ServiceTask means the portal request was accepted, not that a physical job completed. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real org.freedesktop.portal.Print GTK dialog titled MoUI P5 Print (698x557) appeared, and the real CUPS-PDF queue PDF completed job PDF-1, producing Document_from-job_1.pdf (4891 bytes, 1 page). This is CUPS-PDF virtual output; no physical printer is claimed."
     },
     {
       "platform": "macos",
@@ -210,9 +210,9 @@
     {
       "platform": "linux",
       "capability": "window_state",
-      "status": "degraded",
+      "status": "available",
       "phase": "P2",
-      "note": "The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. P5 on 2026-12-08 found no live desktop session on ubunutu2404 to run the packaged app through write/restart/missing/idempotent-remove, so matching-host L3 remains pending and the row stays degraded; focused tests are L2 only."
+      "note": "The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, read it, removed it twice idempotently, and read-after-remove was absent; a new process after kill read the same snapshot from the XDG settings file, which had mode 0600."
     },
     {
       "platform": "macos",
@@ -231,9 +231,9 @@
     {
       "platform": "linux",
       "capability": "system_info",
-      "status": "degraded",
+      "status": "available",
       "phase": "P3",
-      "note": "system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding. P5 on 2026-12-08 on ubunutu2404 captured the five host facts but found no live desktop session to run the app and compare them against its response, so matching-host L3 remains pending and this row stays degraded."
+      "note": "system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: the app returned platform=linux os_name=Linux os_version=6.8.0-147-generic architecture=x86_64 locale=C.UTF-8, matching independent uname and locale."
     },
     {
       "platform": "macos",
@@ -252,9 +252,9 @@
     {
       "platform": "linux",
       "capability": "window_management",
-      "status": "degraded",
+      "status": "available",
       "phase": "P3",
-      "note": "P3b wires minimize/maximize/restore/fullscreen through WindowControlSource -> sync_window_controls -> WindowRequest -> xdg-shell/X11 native requests. Wayland exposes MaximizedChanged/is_maximized, but X11 has no matching native maximize event and fullscreen remains app-tracked, so observed state is bounded. Decorations are not claimed: xdg-decoration may be absent and X11 Motif hints may be ignored, so Linux publishes decorations=false and drops that intent. P5 on 2026-12-08 found no WAYLAND_DISPLAY, DISPLAY, or live compositor on ubunutu2404, so native minimize/maximize/restore/fullscreen L3 could not be exercised; the row stays degraded."
+      "note": "P3b wires minimize/maximize/restore/fullscreen through WindowControlSource -> sync_window_controls -> WindowRequest -> xdg-shell/X11 native requests. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 with caps minimize=true maximize=true fullscreen=true decorations=false: external xwininfo/xprop observed initial 988x706, maximize 1024x736 with _NET_WM_STATE_MAXIMIZED_HORZ/_VERT, restore 943x674, fullscreen 1024x768 with _NET_WM_STATE_FULLSCREEN, and minimize via _NET_WM_STATE_HIDDEN. This is bounded X11 observation; no Wayland and no decorations claim."
     },
     {
       "platform": "macos",
@@ -275,7 +275,7 @@
       "capability": "clipboard",
       "status": "degraded",
       "phase": "P5",
-      "note": "clipboard.read/write uses Wayland data-device selection or the X11 CLIPBOARD/UTF8_STRING path, with native image read/write delegated to linux_service_host.c. P5 on 2026-12-08 on ubunutu2404 found XDG_SESSION_TYPE=tty with WAYLAND_DISPLAY and DISPLAY both unset, so no live selection owner could be exercised; a real text/image round-trip L3 remains pending and the row stays degraded."
+      "note": "clipboard.read/write uses Wayland data-device selection or the X11 CLIPBOARD/UTF8_STRING path, with native image read/write delegated to linux_service_host.c. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded."
     },
     {
       "platform": "macos",
@@ -294,9 +294,9 @@
     {
       "platform": "linux",
       "capability": "file_dialog",
-      "status": "degraded",
+      "status": "available",
       "phase": "P5",
-      "note": "Open/save/folder dialogs use xdg-desktop-portal FileChooser when available and fall back to zenity, returning cancellation plus a diagnostic when neither provider exists. P5 on 2026-12-08 on ubunutu2404 found org.freedesktop.portal.Desktop activatable but FileChooser.Open timed out because no live desktop session was present; zenity and kdialog were absent, so real dialog L3 remains pending and the row stays degraded."
+      "note": "Open/save/folder dialogs use xdg-desktop-portal FileChooser when available and fall back to zenity, returning cancellation plus a diagnostic when neither provider exists. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real GTK portal window appeared, AT-SPI selected selected.txt and pressed Open, the portal emitted org.freedesktop.portal.Request.Response with uint32 0 and URI file:///tmp/macbot-p5-l3-new/selected.txt, and the app returned that path."
     },
     {
       "platform": "macos",
@@ -317,7 +317,7 @@
       "capability": "system_menu",
       "status": "unsupported",
       "phase": "P5",
-      "note": "No standard Linux application-menu export is implemented in this batch: there is no GTK/GApplication/GMenu bridge and no org.gtk.Menus or com.canonical.dbusmenu application-menu publisher; DesktopHostServices::set_application_menu remains default-unavailable. P5 on 2026-12-08 found no live desktop session to install or observe an application menu and confirmed gtk+-3.0 and gtk4 pkg-config entries were absent on ubunutu2404. The in-view menu_bar is not a system menu, so the capability remains unsupported rather than substituting a view-local menu."
+      "note": "No standard Linux application-menu export is implemented in this batch: there is no GTK/GApplication/GMenu bridge and no org.gtk.Menus or com.canonical.dbusmenu application-menu publisher; DesktopHostServices::set_application_menu remains default-unavailable. On 2026-12-10 the ubunutu2404 GNOME X11 session still had no system application-menu publisher and the implementation has no GTK bridge. The in-view menu_bar is not a system menu, so the capability remains unsupported rather than substituting a view-local menu."
     },
     {
       "platform": "macos",
@@ -336,9 +336,9 @@
     {
       "platform": "linux",
       "capability": "system_volume",
-      "status": "degraded",
+      "status": "available",
       "phase": "P5",
-      "note": "system-volume.get/set-level/set-muted use libpulse to resolve the default PulseAudio-compatible sink, set sink volume/mute, and read back exact validated state; missing server or operation failure returns unavailable rather than a fixed value. P5 on 2026-12-08 found libpulse 16.1 headers/libraries on ubunutu2404 but no live desktop session and no pactl/wpctl/amixer/pw-cli endpoint, so real sink read/set L3 remains pending and the row stays degraded."
+      "note": "system-volume.get/set-level/set-muted use libpulse to resolve the default PulseAudio-compatible sink, set sink volume/mute, and read back exact validated state; missing server or operation failure returns unavailable rather than a fixed value. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 against default sink macbot: initial 37/false, set-level 37, set-muted 37/true, independent pactl read 37% and Mute: yes, and restore Mute: no. The sink is module-null-sink; physical audio output is not claimed."
     },
     {
       "platform": "macos",
@@ -359,7 +359,7 @@
       "capability": "display_info",
       "status": "degraded",
       "phase": "P5",
-      "note": "display.list enumerates Wayland wl_output connectors or X11/XRandR outputs with current-mode pixels, scale, refresh, and work area; negative coordinates are accepted while empty/invalid displays fail closed. P5 on 2026-12-08 found neither WAYLAND_DISPLAY nor DISPLAY on ubunutu2404 (X sockets existed but no session compositor), so real connector/model/work-area L3 remains pending and the row stays degraded."
+      "note": "display.list enumerates Wayland wl_output connectors or X11/XRandR outputs with current-mode pixels, scale, refresh, and work area; negative coordinates are accepted while empty/invalid displays fail closed. On 2026-12-10 the ubunutu2404 GNOME X11 session returned Virtual-1, 1024x768, scale=100, refresh_millihz=74993, and work (0,32,1024,736), but physicalDisplay=false on QEMU Virtual-1 with no physical monitor, so the row stays degraded."
     },
     {
       "platform": "macos",
@@ -380,7 +380,7 @@
       "capability": "power_management",
       "status": "degraded",
       "phase": "P5",
-      "note": "power.status reads on_ac, battery_percent, and the app-local sleep_inhibited state from /sys/class/power_supply; power.set-sleep-inhibited calls org.freedesktop.login1.Manager.Inhibit, holds the returned fd, and closes it on release/exit. P5 on 2026-12-08 found /sys/class/power_supply empty on ubunutu2404 while systemd-logind/login1 was present, so real AC/battery and inhibition L3 remains pending and the row stays degraded."
+      "note": "power.status reads on_ac, battery_percent, and the app-local sleep_inhibited state from /sys/class/power_supply; power.set-sleep-inhibited calls org.freedesktop.login1.Manager.Inhibit, holds the returned fd, and closes it on release/exit. On 2026-12-10 the ubunutu2404 GNOME X11 session had an empty /sys/class/power_supply; status, inhibit, and release failed explicitly, so the row stays degraded."
     }
   ]
 }

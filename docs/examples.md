@@ -24,8 +24,8 @@ typed callbacks should use `TimerSource` / `RouteSource` or stable custom
 `Subscription` keys while keeping concrete host adapters out of `core`.
 Showcase surfaces renderer capability follow-ups first so visible docs do not
 hide partial or gap status behind ready features. The dedicated
-`examples/design_systems/app` package owns Material, Carbon, Primer, and Fluent
-source-mapped preview UI plus the Sickle first-party theme addon sampler, so
+`examples/design_systems/app` package owns Material and Fluent source-mapped
+preview UI plus the Sickle first-party theme addon sampler, so
 Showcase remains a MoUI framework catalog and does not depend on `moui_theme`.
 Sickle lives in `moui_theme/sickle` as a first-party theme addon rather than an
 official source-mapped preset. Design Systems is addon diagnostic coverage with

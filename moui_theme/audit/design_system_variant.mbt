@@ -181,8 +181,6 @@ fn variant_resolver_record(
 fn variant_official_source(preset : @common.DesignPreset) -> String {
   match preset {
     Material => "https://material-web.dev/theming/color/"
-    Carbon => "https://carbondesignsystem.com/elements/themes/code/"
-    Primer => "https://primer.style/product/primitives/color/"
     Fluent => "https://fluent2.microsoft.design/theming"
   }
 }

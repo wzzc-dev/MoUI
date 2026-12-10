@@ -97,8 +97,6 @@ pub fn source_imported_tokens(
 ) -> Array[DesignSourceImportedToken] {
   match preset {
     Material => material_source_imported_tokens()
-    Carbon => carbon_source_imported_tokens()
-    Primer => primer_source_imported_tokens()
     Fluent => fluent_source_imported_tokens()
   }
 }

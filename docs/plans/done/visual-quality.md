@@ -5,7 +5,7 @@
 - **Goal**: 把"默认观感"做成可发布桌面产品的水准——**不写任何自定义样式,只用默认主题 + 公开控件搭出的界面,截图可以直接放上 README/官网**;并把这个标准变成可回归的门禁。
 - **Non-goals**:
   - 不内置 HTML/CSS 引擎,不追 mygo 的网页前端路线(那是另一条产品线)。
-  - 不宣称 design-system parity;`moui_theme/material|fluent|carbon|primer|sickle` 仍是 source-mapped preview。
+  - 不宣称 design-system parity;`moui_theme/material|fluent|sickle` 仍是 source-mapped preview。
   - 不重写渲染器,不改 Native Skia 主线 / WGPU 诊断线的定位。
   - 不破坏 ADR 0017 的 token 架构(controller 样式仍由 `ControlThemeSet` 解析;视图级 one-shot 覆写保留)。
   - 不为"好看"牺牲可访问性:对比度、焦点可见、reduced motion 仍是一等约束。

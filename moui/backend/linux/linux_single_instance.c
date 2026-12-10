@@ -281,7 +281,7 @@ int32_t moui_linux_single_instance_start(
     return MOUI_LINUX_SINGLE_UNAVAILABLE;
   }
   g_moui_linux_single.bus_name =
-      g_strdup_printf("dev.moui.SingleInstance.%s", hash);
+      g_strdup_printf("dev.moui.SingleInstance.h%s", hash);
   g_moui_linux_single.object_path =
       g_strdup_printf("/dev/moui/SingleInstance/%s", hash);
   g_free(hash);

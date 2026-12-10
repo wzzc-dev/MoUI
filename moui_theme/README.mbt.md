@@ -14,8 +14,7 @@ builds on the framework `ThemeSpec` pipeline without changing any default; see
 [Design Metrics](../docs/design-metrics.md#modern-preview). Astryx is a visual,
 token, and interaction reference only, not a runtime dependency or parity
 claim.
-`wzzc-dev/moui_theme/material`, `wzzc-dev/moui_theme/carbon`,
-`wzzc-dev/moui_theme/primer`, and `wzzc-dev/moui_theme/fluent` expose
+`wzzc-dev/moui_theme/material` and `wzzc-dev/moui_theme/fluent` expose
 package-local official-system entrypoints over that common model, including
 light, dark, high-contrast, and system theme helpers.
 

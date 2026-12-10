@@ -642,8 +642,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // facade (issue #25) so app code can name a pointer shape without
       // importing a platform package.
       // 755 -> 757 / 361 -> 362: `inline_edit` joins the facade (0.9.1).
-      max_lines: 757,
-      max_pub_lines: 362,
+      // 757 -> 759 / 362 -> 363: `button(size=...)` adds a `ButtonSize`
+      // parameter and the facade re-exports `type ButtonSize` for apps.
+      max_lines: 759,
+      max_pub_lines: 363,
       max_pub_all_lines: 21,
       required_tokens: views_facade_required_tokens(),
       forbidden_tokens: [

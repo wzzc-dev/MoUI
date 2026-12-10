@@ -382,18 +382,6 @@ fn token_group_official_source(
         SemanticPalette | Surface => "https://material-web.dev/theming/color/"
         _ => "https://material-web.dev/theming/material-theming/"
       }
-    Carbon =>
-      match requirement {
-        SemanticPalette | Surface | StateLayer =>
-          "https://carbondesignsystem.com/elements/color/tokens/"
-        _ => "https://carbondesignsystem.com/elements/themes/code/"
-      }
-    Primer =>
-      match requirement {
-        SemanticPalette | Surface | StateLayer =>
-          "https://primer.style/product/primitives/color/"
-        _ => "https://primer.style/primitives/"
-      }
     Fluent =>
       match requirement {
         SemanticPalette | Surface | StateLayer =>

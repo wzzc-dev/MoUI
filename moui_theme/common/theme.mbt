@@ -2,8 +2,6 @@
 #derive(Eq, Debug, ToJson)
 pub(all) enum DesignPreset {
   Material
-  Carbon
-  Primer
   Fluent
 }
 
@@ -20,8 +18,6 @@ pub extend DesignPreset with ToJson::{to_json}
 pub fn DesignPreset::label(self : DesignPreset) -> String {
   match self {
     Material => "Material"
-    Carbon => "Carbon"
-    Primer => "Primer"
     Fluent => "Fluent"
   }
 }
@@ -31,8 +27,6 @@ pub fn DesignPreset::summary(self : DesignPreset) -> String {
   match self {
     Material =>
       "Bold color, rounded controls, and generous motion-friendly spacing."
-    Carbon => "Dense, rational enterprise tokens for data-heavy tools."
-    Primer => "Developer-tool tokens with quiet contrast and compact surfaces."
     Fluent => "Soft desktop tokens with layered surfaces and gentle depth."
   }
 }

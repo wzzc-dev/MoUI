@@ -134,12 +134,16 @@ fn declaration_font(font : FontSpec) -> DeclarationKey {
 }
 
 ///|
-fn declaration_shadow(style : ShadowStyle) -> DeclarationKey {
+fn declaration_shadow(style : ShadowStyle, radius : Double?) -> DeclarationKey {
   DeclarationKey::record(type_tag="ShadowStyle", fields=[
     ("color", declaration_color(style.color)),
     ("offset", declaration_point(style.offset)),
     ("blur_radius", DeclarationKey::double(style.blur_radius)),
     ("spread", DeclarationKey::double(style.spread)),
+    (
+      "radius",
+      DeclarationKey::option(radius.map(value => DeclarationKey::double(value))),
+    ),
   ])
 }
 

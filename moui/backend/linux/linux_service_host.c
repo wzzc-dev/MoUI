@@ -204,29 +204,6 @@ static moonbit_bytes_t read_binary_command(const char *command) {
   return result;
 }
 
-static char *extract_object_path(const char *text) {
-  if (!text) {
-    return NULL;
-  }
-  const char *start = strchr(text, '\'');
-  if (!start) {
-    return NULL;
-  }
-  start++;
-  const char *end = strchr(start, '\'');
-  if (!end || end <= start) {
-    return NULL;
-  }
-  size_t len = (size_t)(end - start);
-  char *out = (char *)malloc(len + 1);
-  if (!out) {
-    return NULL;
-  }
-  memcpy(out, start, len);
-  out[len] = '\0';
-  return out;
-}
-
 static int hex_digit(char c) {
   if (c >= '0' && c <= '9') {
     return c - '0';
@@ -545,47 +522,6 @@ static int32_t show_menu_with_command(char *command, int32_t count) {
   return selected;
 }
 
-static char *extract_file_uris_as_paths(const char *response) {
-  if (!response ||
-      (strstr(response, "uint32 0") == NULL &&
-       strstr(response, "Response (0,") == NULL &&
-       strstr(response, "(0,") == NULL)) {
-    return NULL;
-  }
-  size_t capacity = 256;
-  size_t length = 0;
-  char *paths = (char *)calloc(capacity, 1);
-  if (!paths) {
-    return NULL;
-  }
-  const char *cursor = response;
-  while ((cursor = strstr(cursor, "file://")) != NULL) {
-    const char *end = cursor;
-    while (*end && *end != '\'' && *end != '"' && *end != ']' &&
-           *end != ',' && *end != '>' && *end != ' ') {
-      end++;
-    }
-    char *path = decode_file_uri(cursor, (size_t)(end - cursor));
-    if (path) {
-      paths = append_line(paths, &length, &capacity, path);
-      free(path);
-      if (!paths) {
-        return NULL;
-      }
-    }
-    cursor = end;
-  }
-  if (length == 0) {
-    free(paths);
-    return NULL;
-  }
-  return paths;
-}
-
-static int portal_response_seen(const char *response) {
-  return response && strstr(response, "Response") != NULL;
-}
-
 static moonbit_bytes_t bytes_from_string(const char *text) {
   if (!text || !text[0]) {
     return moonbit_make_bytes(0, 0);
@@ -791,83 +727,159 @@ int32_t moui_linux_open_url(const uint8_t *url, int32_t url_len) {
   return ok ? 1 : 0;
 }
 
+typedef struct {
+  GMainLoop *loop;
+  guint response;
+  GVariant *results;
+  gboolean received;
+  gboolean timed_out;
+} PortalFileDialogWait;
+
+static void portal_file_dialog_on_response(
+    GDBusConnection *connection, const gchar *sender_name,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *signal_name, GVariant *parameters, gpointer user_data) {
+  (void)connection;
+  (void)sender_name;
+  (void)object_path;
+  (void)interface_name;
+  (void)signal_name;
+  PortalFileDialogWait *wait = (PortalFileDialogWait *)user_data;
+  if (wait->received) {
+    return;
+  }
+  guint response = 2;
+  GVariant *results = NULL;
+  g_variant_get(parameters, "(u@a{sv})", &response, &results);
+  wait->response = response;
+  wait->results = results;
+  wait->received = TRUE;
+  g_main_loop_quit(wait->loop);
+}
+
+static gboolean portal_file_dialog_on_timeout(gpointer user_data) {
+  PortalFileDialogWait *wait = (PortalFileDialogWait *)user_data;
+  wait->timed_out = TRUE;
+  g_main_loop_quit(wait->loop);
+  return G_SOURCE_REMOVE;
+}
+
 static char *portal_file_dialog(int32_t kind, const char *title,
                                 const char *default_name) {
-  char *quoted_title = shell_quote(title ? title : "");
-  char *variant_default = gvariant_quote_string(default_name ? default_name : "");
-  if (!quoted_title || !variant_default) {
-    free(quoted_title);
-    free(variant_default);
+  GError *error = NULL;
+  GDBusConnection *connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+  if (!connection) {
+    g_clear_error(&error);
     return NULL;
   }
+
   const char *method = "OpenFile";
-  char options[512];
+  GVariantBuilder options;
+  g_variant_builder_init(&options, G_VARIANT_TYPE("a{sv}"));
   if (kind == 2) {
     method = "OpenFolder";
-    snprintf(options, sizeof(options), "{'multiple': <true>}");
+    g_variant_builder_add(&options, "{sv}", "multiple",
+                          g_variant_new_boolean(TRUE));
   } else if (kind == 1) {
     method = "SaveFile";
-    snprintf(options, sizeof(options), "{'current_name': <%s>}",
-             variant_default);
+    g_variant_builder_add(&options, "{sv}", "current_name",
+                          g_variant_new_string(default_name ? default_name : ""));
   } else {
-    snprintf(options, sizeof(options), "{'multiple': <true>}");
+    g_variant_builder_add(&options, "{sv}", "multiple",
+                          g_variant_new_boolean(TRUE));
   }
-  char *quoted_options = shell_quote(options);
-  if (!quoted_options) {
-    free(quoted_title);
-    free(variant_default);
+
+  GVariant *reply = g_dbus_connection_call_sync(
+      connection,
+      "org.freedesktop.portal.Desktop",
+      "/org/freedesktop/portal/desktop",
+      "org.freedesktop.portal.FileChooser",
+      method,
+      g_variant_new("(ssa{sv})", "", title ? title : "", &options),
+      G_VARIANT_TYPE("(o)"),
+      G_DBUS_CALL_FLAGS_NONE,
+      30000,
+      NULL,
+      &error);
+  if (!reply) {
+    g_clear_error(&error);
+    g_object_unref(connection);
     return NULL;
   }
-  size_t call_len =
-      strlen(method) + strlen(quoted_title) + strlen(quoted_options) + 260;
-  char *call = (char *)malloc(call_len);
-  if (!call) {
-    free(quoted_title);
-    free(variant_default);
-    free(quoted_options);
+
+  const gchar *request_path_literal = NULL;
+  g_variant_get(reply, "(&o)", &request_path_literal);
+  gchar *request_path = g_strdup(request_path_literal);
+  g_variant_unref(reply);
+  if (!request_path) {
+    g_object_unref(connection);
     return NULL;
   }
-  snprintf(call, call_len,
-           "gdbus call --session --dest org.freedesktop.portal.Desktop "
-           "--object-path /org/freedesktop/portal/desktop "
-           "--method org.freedesktop.portal.FileChooser.%s '' %s %s "
-           "2>/dev/null",
-           method, quoted_title, quoted_options);
-  char *call_output = capture_command(call);
-  char *handle = extract_object_path(call_output);
-  free(call_output);
-  free(call);
-  if (!handle) {
-    free(quoted_title);
-    free(variant_default);
-    free(quoted_options);
-    return NULL;
+
+  PortalFileDialogWait wait = {
+      .loop = g_main_loop_new(NULL, FALSE),
+      .response = 2,
+      .results = NULL,
+      .received = FALSE,
+      .timed_out = FALSE,
+  };
+  guint subscription = g_dbus_connection_signal_subscribe(
+      connection,
+      NULL,
+      "org.freedesktop.portal.Request",
+      "Response",
+      request_path,
+      NULL,
+      G_DBUS_SIGNAL_FLAGS_NONE,
+      portal_file_dialog_on_response,
+      &wait,
+      NULL);
+  guint timeout_source = g_timeout_add_seconds(
+      300, portal_file_dialog_on_timeout, &wait);
+  g_main_loop_run(wait.loop);
+  if (timeout_source != 0) {
+    g_source_remove(timeout_source);
   }
-  char *quoted_handle = shell_quote(handle);
+  g_dbus_connection_signal_unsubscribe(connection, subscription);
+  g_main_loop_unref(wait.loop);
+
   char *paths = NULL;
-  if (quoted_handle) {
-    size_t monitor_len = strlen(quoted_handle) + 260;
-    char *monitor = (char *)malloc(monitor_len);
-    if (monitor) {
-      snprintf(monitor, monitor_len,
-               "timeout 300s gdbus monitor --session "
-               "--dest org.freedesktop.portal.Desktop --object-path %s "
-               "2>/dev/null | awk '/Response/ { print; fflush(); exit }'",
-               quoted_handle);
-      char *response = capture_command(monitor);
-      paths = extract_file_uris_as_paths(response);
-      if (!paths && portal_response_seen(response)) {
-        paths = strdup("");
+  if (wait.received && wait.response == 0 && wait.results) {
+    GVariant *uris = g_variant_lookup_value(
+        wait.results, "uris", G_VARIANT_TYPE_STRING_ARRAY);
+    if (uris) {
+      size_t capacity = 256;
+      size_t length = 0;
+      paths = (char *)calloc(capacity, 1);
+      gsize count = g_variant_n_children(uris);
+      for (gsize index = 0; index < count; ++index) {
+        GVariant *uri_value = g_variant_get_child_value(uris, index);
+        const gchar *uri = g_variant_get_string(uri_value, NULL);
+        char *path = decode_file_uri(uri, strlen(uri));
+        if (path) {
+          paths = append_line(paths, &length, &capacity, path);
+          free(path);
+        }
+        g_variant_unref(uri_value);
+        if (!paths) {
+          break;
+        }
       }
-      free(response);
-      free(monitor);
+      g_variant_unref(uris);
+      if (length == 0) {
+        free(paths);
+        paths = NULL;
+      }
     }
   }
-  free(quoted_handle);
-  free(handle);
-  free(quoted_title);
-  free(variant_default);
-  free(quoted_options);
+  if (!paths && wait.received && !wait.timed_out) {
+    paths = strdup("");
+  }
+  if (wait.results) {
+    g_variant_unref(wait.results);
+  }
+  g_free(request_path);
+  g_object_unref(connection);
   return paths;
 }
 

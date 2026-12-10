@@ -21,6 +21,16 @@
               "path": "min_size"
             },
             {
+              "name": "size",
+              "enc": "enum",
+              "path": "size",
+              "arms": [
+                "Small",
+                "Medium",
+                "Large"
+              ]
+            },
+            {
               "name": "leading_icon",
               "enc": "icon_label_option",
               "path": "leading_icon"

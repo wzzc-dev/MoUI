@@ -19,6 +19,43 @@ pub extend ButtonVariant with Eq::{not_equal, equal}
 pub extend ButtonVariant with ToJson::{to_json}
 
 ///|
+/// Button size tier. `Medium` follows `LayoutScale.control_height`; the other
+/// tiers offset that height so a preset still moves every button together.
+#derive(Eq, Debug, ToJson)
+pub(all) enum ButtonSize {
+  Small
+  Medium
+  Large
+}
+
+///|
+pub extend ButtonSize with Debug::{to_repr}
+
+///|
+pub extend ButtonSize with Eq::{not_equal, equal}
+
+///|
+pub extend ButtonSize with ToJson::{to_json}
+
+///|
+pub fn ButtonSize::height_offset(self : ButtonSize) -> Double {
+  match self {
+    Small => -6.0
+    Medium => 0.0
+    Large => 6.0
+  }
+}
+
+///|
+pub fn ButtonSize::padding_scale(self : ButtonSize) -> Double {
+  match self {
+    Small => 0.82
+    Medium => 1.0
+    Large => 1.18
+  }
+}
+
+///|
 #derive(Eq, Debug, ToJson)
 pub(all) enum TextFieldVariant {
   Filled

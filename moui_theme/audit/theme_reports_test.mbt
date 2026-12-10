@@ -60,7 +60,7 @@ test "source manifests keep preview presets from claiming full official coverage
 
 ///|
 test "customization coverage advertises inheritance and token override APIs" {
-  let manifest = @audit.manifest(Carbon)
+  let manifest = @audit.manifest(Material)
   assert_true(manifest.customization_coverage.length() == 6)
   assert_true(
     manifest.customization_coverage.any(item => {
@@ -96,7 +96,7 @@ test "customization coverage advertises inheritance and token override APIs" {
 
 ///|
 test "customization reports tie public APIs to neutral token surfaces" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let report = @audit.customization_report(preset)
     assert_true(
       report.length() == @audit.manifest(preset).customization_coverage.length(),
@@ -125,13 +125,6 @@ test "customization reports tie public APIs to neutral token surfaces" {
   assert_true(group_override.supports_override)
   assert_true(group_override.recomputes_dependents)
   assert_true(group_override.remaining_gap.contains("Official per-system"))
-  guard @audit.customization_report_for(Primer, "Component token override")
-    is Some(component_override) else {
-    fail("expected component token override capability")
-  }
-  assert_true(component_override.kind == ComponentTokenOverride)
-  assert_true(component_override.status == ComponentMapped)
-  assert_true(component_override.token_surface == "DesignComponentTokens")
   guard @audit.customization_report_for(Fluent, "Variant Theme resolver")
     is Some(variant_theme) else {
     fail("expected variant theme resolver capability")
@@ -143,7 +136,7 @@ test "customization reports tie public APIs to neutral token surfaces" {
 
 ///|
 test "requirement audits expose objective level gaps without claiming completion" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let audit = @audit.requirement_audit(preset)
     assert_true(audit.length() >= 20)
     assert_false(@audit.is_design_system_complete(preset))
@@ -268,7 +261,7 @@ test "requirement audits expose objective level gaps without claiming completion
 
 ///|
 test "token taxonomy reports tie required categories to source locked neutral surfaces" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.token_taxonomy_report(preset)
     assert_true(rows.length() == 10)
     assert_true(@audit.token_taxonomy_count(preset) == 10)
@@ -317,7 +310,7 @@ test "token taxonomy reports tie required categories to source locked neutral su
 
 ///|
 test "semantic palette role reports expose role-level source and core alignment gaps" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.semantic_palette_role_report(preset, scheme=Light)
     assert_true(rows.length() == 14)
     assert_true(@audit.semantic_palette_role_count(preset) == 14)
@@ -341,8 +334,6 @@ test "semantic palette role reports expose role-level source and core alignment 
     assert_true(primary.source_locked)
     let expected_gap = match preset {
       Material => 4
-      Carbon => 0
-      Primer => 0
       // Fluent 2 maps warning/danger/info to status-background tokens
       // (#8a5400/#b10f0e/#0f6cbd) that differ from the pinned Fluent global
       // color primaries (orange/red/blue), so three roles stay unaligned by
@@ -370,10 +361,7 @@ test "semantic palette role reports expose role-level source and core alignment 
     }
     assert_true(focus.token_surface == "DesignSemanticPalette.focus")
     assert_true(focus.core_surface == "@core.SemanticColorScale.focus")
-    if preset == Carbon {
-      assert_true(focus.remaining_gap == "none")
-      assert_true(focus.runtime_aligned_count > 0)
-    } else if preset == Primer || preset == Fluent {
+    if preset == Fluent {
       assert_true(focus.remaining_gap == "none")
       assert_true(focus.runtime_aligned_count > 0)
     } else {
@@ -384,7 +372,7 @@ test "semantic palette role reports expose role-level source and core alignment 
 
 ///|
 test "typography role reports expose role-level source and neutral typography gaps" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.typography_role_report(preset, scheme=Light)
     assert_true(rows.length() == 4)
     assert_true(@audit.typography_role_count(preset) == 4)
@@ -415,7 +403,7 @@ test "typography role reports expose role-level source and neutral typography ga
     }
     assert_true(typography_audit.evidence.contains("typography role records"))
     assert_true(typography_audit.status == PreviewMapped)
-    if preset == Material || preset == Carbon || preset == Primer {
+    if preset == Material {
       assert_true(@audit.typography_role_gap_count(preset) == 0)
       assert_true(@audit.typography_role_source_gap_count(preset) == 0)
       assert_true(@audit.typography_role_destination_gap_count(preset) == 0)
@@ -436,21 +424,6 @@ test "typography role reports expose role-level source and neutral typography ga
   assert_true(material_body.source_imported_count == 1)
   assert_true(material_body.runtime_aligned_count == 1)
   assert_true(material_body.remaining_gap == "none")
-  guard @audit.typography_role_for(Carbon, TypographyBody) is Some(carbon_body) else {
-    fail("expected Carbon body typography role")
-  }
-  assert_true(carbon_body.official_token == "$body-02")
-  assert_true(carbon_body.official_token_count == 1)
-  assert_true(carbon_body.source_imported_count == 1)
-  assert_true(carbon_body.runtime_aligned_count == 1)
-  assert_true(carbon_body.remaining_gap == "none")
-  guard @audit.typography_role_for(Primer, TypographyBody) is Some(primer_body) else {
-    fail("expected Primer body typography role")
-  }
-  assert_true(primer_body.official_token_count >= 2)
-  assert_true(primer_body.source_imported_count >= 2)
-  assert_true(primer_body.runtime_aligned_count >= 2)
-  assert_true(primer_body.remaining_gap == "none")
   guard @audit.typography_role_for(Fluent, TypographyBody) is Some(fluent_body) else {
     fail("expected Fluent body typography role")
   }
@@ -463,7 +436,7 @@ test "typography role reports expose role-level source and neutral typography ga
 
 ///|
 test "design system reports aggregate generation ready evidence surfaces" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let report = @audit.design_system_report(
       preset,
       scheme=Dark,
@@ -591,7 +564,7 @@ test "design system reports aggregate generation ready evidence surfaces" {
 
 ///|
 test "component token matrices expose source locked official component gaps" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.component_token_matrix(preset)
     assert_true(rows.length() == 11)
     assert_true(@audit.component_token_matrix_count(preset) == 11)
@@ -645,32 +618,6 @@ test "component token matrices expose source locked official component gaps" {
   }
   assert_true(material_text_field.source_imported_token_count == 0)
   assert_true(material_text_field.runtime_aligned_token_count == 0)
-  guard @audit.component_token_matrix_for(Carbon, "Feedback")
-    is Some(carbon_feedback) else {
-    fail("expected Carbon feedback matrix")
-  }
-  assert_true(carbon_feedback.mapped_token_count == 2)
-  assert_true(carbon_feedback.source_imported_token_count >= 4)
-  assert_true(carbon_feedback.runtime_aligned_token_count >= 3)
-  guard @audit.component_token_matrix_for(Carbon, "TextField")
-    is Some(carbon_text_field) else {
-    fail("expected Carbon text-field matrix")
-  }
-  assert_true(carbon_text_field.source_imported_token_count == 2)
-  assert_true(carbon_text_field.runtime_aligned_token_count == 2)
-  guard @audit.component_token_matrix_for(Primer, "Button")
-    is Some(primer_button) else {
-    fail("expected Primer button matrix")
-  }
-  assert_true(primer_button.source_imported_token_count == 1)
-  assert_true(primer_button.runtime_aligned_token_count == 0)
-  guard @audit.component_token_matrix_for(Primer, "Picker")
-    is Some(primer_picker) else {
-    fail("expected Primer picker matrix")
-  }
-  inspect(primer_picker.moui_surface, content="@views.PickerStyle")
-  assert_true(primer_picker.source_imported_token_count >= 3)
-  assert_true(primer_picker.runtime_aligned_token_count >= 1)
   guard @audit.component_token_matrix_for(Fluent, "DatePicker")
     is Some(fluent_date_picker) else {
     fail("expected Fluent date-picker matrix")
@@ -686,7 +633,7 @@ test "component token matrices expose source locked official component gaps" {
 
 ///|
 test "component style resolver reports tie component tokens to neutral core styles" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.component_style_resolver_report(preset, scheme=Light)
     assert_true(rows.length() == 11)
     assert_true(@audit.component_style_resolver_count(preset) == 11)
@@ -715,18 +662,6 @@ test "component style resolver reports tie component tokens to neutral core styl
   assert_true(material_button.core_style_surface == "@views.ButtonStyle")
   assert_true(material_button.style_api.contains("core_component_styles"))
   assert_true(material_button.remaining_gap.contains("state layers"))
-  guard @audit.component_style_resolver_for(Carbon, "Feedback")
-    is Some(carbon_feedback) else {
-    fail("expected Carbon feedback style resolver")
-  }
-  assert_true(carbon_feedback.style_api.contains("DesignFeedbackTokens"))
-  assert_true(carbon_feedback.core_style_surface == "@views.FeedbackStyle")
-  guard @audit.component_style_resolver_for(Primer, "Picker")
-    is Some(primer_picker) else {
-    fail("expected Primer picker style resolver")
-  }
-  assert_true(primer_picker.core_style_surface == "@views.PickerStyle")
-  assert_true(primer_picker.token_surface.contains("picker"))
   guard @audit.component_style_resolver_for(Fluent, "DatePicker")
     is Some(fluent_date_picker) else {
     fail("expected Fluent date-picker style resolver")
@@ -765,17 +700,6 @@ test "design system component style bundle resolves neutral core styles" {
     @core.Insets::all(material.components.surface.base_padding),
   )
   assert_true(material_styles.surface.overlay.level == Overlay)
-  let carbon = @common.DesignPreset::Carbon.tokens()
-  let carbon_styles = carbon.core_component_styles()
-  assert_true(
-    carbon_styles.slider.foreground == carbon.components.slider.foreground,
-  )
-  assert_true(
-    carbon_styles.slider.foreground != carbon.to_theme().palette.primary,
-  )
-  assert_true(
-    carbon_styles.picker.background == carbon.components.picker.background,
-  )
   let fluent_dark = @common.DesignPreset::Fluent.tokens(scheme=Dark)
   let fluent_styles = fluent_dark.core_component_styles()
   assert_true(
@@ -790,7 +714,7 @@ test "design system component style bundle resolves neutral core styles" {
 
 ///|
 test "adaptation reports expose source locked MoUI differences" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let records = @audit.adaptation_report(preset)
     assert_true(records.length() >= 7)
     assert_true(@audit.aligned_adaptation_count(preset) > 0)
@@ -820,28 +744,6 @@ test "adaptation reports expose source locked MoUI differences" {
   }
   assert_true(material_dynamic.status == SourceMapped)
   assert_true(material_dynamic.kind == PendingOfficialImport)
-  guard @audit.adaptation_report_for(Carbon, "Carbon white/g10/g90/g100 themes")
-    is Some(carbon_themes) else {
-    fail("expected Carbon theme adaptation")
-  }
-  assert_true(carbon_themes.status == PreviewMapped)
-  guard @audit.adaptation_report_for(
-      Primer,
-      "Primer color modes and accessibility themes",
-    )
-    is Some(primer_modes) else {
-    fail("expected Primer mode adaptation")
-  }
-  assert_true(primer_modes.kind == CollapsedRoleMatrix)
-  guard @audit.adaptation_report_for(Primer, "Primer typography primitives")
-    is Some(primer_typography) else {
-    fail("expected Primer typography adaptation")
-  }
-  assert_true(primer_typography.status == PreviewMapped)
-  assert_true(
-    primer_typography.remaining_gap.contains("line-height") &&
-    primer_typography.remaining_gap.contains("title weight"),
-  )
   guard @audit.adaptation_report_for(
       Fluent,
       "Fluent light/dark/high contrast themes",

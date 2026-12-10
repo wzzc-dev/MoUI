@@ -36,8 +36,7 @@ adapters that produce the same `@core.Theme`:
   compact metrics, softer radii, layered elevation) via
   `resolve_desktop_theme`. `@views.theme(...)` composes whole token groups
   over an optional base. The ambient `ControlThemeSet` is built by
-  `minimal_control_theme_set(theme)` and carried through the view
-  environment alongside the `Theme`.
+  `minimal_control_theme_set(theme)` at paint time; branded sets stay opt-in.
 - `@modern.light_theme()` / `@modern.dark_theme(density=...)` are an optional first-party addon preview in `moui_theme/modern`; they build on `resolve_minimal_theme` and override reusable tokens. Modern is not a core preset and no framework default resolves to it. See [Design Metrics](design-metrics.md#modern-preview).
 - `Environment` carries `theme_spec` (user intent), `system_scheme`
   (host-reported), and the resolved `theme`. `with_system_scheme` rebuilds the
@@ -97,13 +96,13 @@ adapters that produce the same `@core.Theme`:
   border, overlayable on avatars.
 - `SurfaceStyle` supports surface brushes, radius, padding, border metadata,
   and shadow metadata.
-- `moui_theme/*` produces a complete `@core.Theme` plus a `@views.ControlThemeSet`
-  from `DesignSystemTokens::to_theme()`; brand-specific control styles live in
-  `ControlThemeSet`. An app that wants Fluent 2 (or another branded system) to
-  drive control appearance calls `@fluent.theme(...)` once and passes both the
-  `Theme` and the `ControlThemeSet` through the view environment; controls
-  inherit the control set automatically instead of per-control `style=`
-  arguments.
+- `moui_theme/*` produces a complete `@core.Theme` from
+  `DesignSystemTokens::to_theme()`. Branded control tokens are a separate
+  `DesignSystemTokens::core_themes()` projection; the set is not installed in
+  the environment (`views_ambient_control_theme(theme)` always rebuilds the
+  neutral minimal set), so apps must project `variant.style(set)` into each
+  control's `style=`. A branded `Theme` alone changes palette, spacing, and
+  type, not control tokens.
 - `ShadowStyle` and `BorderStyle` are view-level style inputs; paint converts
   them into concrete `DrawCommand` payloads once the final frame is known.
 - `animated_value`, `animated_point`, `animated_color`, `TransitionSpec`, and

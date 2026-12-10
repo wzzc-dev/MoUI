@@ -129,6 +129,7 @@ fn[Msg] OpacityModifier::to_any_modifier(
 ///|
 priv struct ShadowModifier {
   style : ShadowStyle
+  radius : Double?
 }
 
 ///|
@@ -136,20 +137,24 @@ fn[Msg] ShadowModifier::to_any_modifier(
   self : ShadowModifier,
 ) -> AnyModifier[Msg] {
   let style = self.style
+  let radius = self.radius
   {
     ..noop_modifier(),
     identity_kind: "Shadow",
     declaration: ViewDeclaration::channels(
       layout=Constant,
-      paint=Exact(declaration_shadow(style)),
+      paint=Exact(declaration_shadow(style, radius)),
       semantics=Constant,
       platform=Constant,
     ),
     paint: fn(ctx) {
+      let resolved_radius = radius.unwrap_or(
+        ctx.style.corner_radius.unwrap_or(0.0),
+      )
       ViewPaintPlan::commands([
         DrawShadow(
           ShadowSpec::new(
-            rect=RoundedRect::new(rect=ctx.frame, radius=0.0),
+            rect=RoundedRect::new(rect=ctx.frame, radius=resolved_radius),
             color=style.color,
             offset=style.offset,
             blur_radius=style.blur_radius,

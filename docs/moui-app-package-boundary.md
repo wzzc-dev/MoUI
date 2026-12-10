@@ -41,8 +41,8 @@ to interoperate over a shared abstraction.
   such as `moui_webview`.
 - A renderer implementation: Skia, WGPU, and browser WebGPU details belong in
   `moui/render/*`.
-- A design-system addon: Material, Fluent, Carbon, Primer, and their component
-  tokens belong in `moui_theme/*` or an app-facing style facade in `moui/views`.
+- A design-system addon: Material, Fluent, and their component tokens belong
+  in `moui_theme/*` or an app-facing style facade in `moui/views`.
 
 Dependencies follow Iced-style one-way layering: `core` is the foundation, and
 domain facades, `views`, `runtime`, `backend`, and `render` may depend on and

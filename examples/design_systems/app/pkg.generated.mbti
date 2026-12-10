@@ -21,8 +21,6 @@ pub fn view(DesignSystemsModel) -> @core.View[DesignSystemsMsg]
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum DesignSystemChoice {
   Material
-  Carbon
-  Primer
   Fluent
   Sickle
 }

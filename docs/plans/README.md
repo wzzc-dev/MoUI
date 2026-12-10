@@ -111,6 +111,7 @@ Historical topic pointers (pre-layout notes) remain useful:
 | [terminal-input-vocabulary](active/terminal-input-vocabulary.md) | Move the terminal key encoder from the example addon into `moui_terminal`, so the host decoder's documented 1:1 vocabulary references a published module |
 | [moui-agent-cli-skill-pack](active/moui-agent-cli-skill-pack.md) | Agent-facing `moui agent` CLI (inspect/validate/screenshot/init), one-shot InspectorSnapshot reports, and the `moui-dev` skill pack with SHA256/provenance integrity |
 | [moui-agent-cli-package-split](active/moui-agent-cli-package-split.md) | Merge `moui_agent_mcp` into `moui_agent`, split `moui_cli` into common/command packages, and move retired Studio form-designer pure logic into `moui_cli/design` |
+| [visual-craft-fixes](active/visual-craft-fixes.md) | Close declared-but-inert visual gaps (shadow radius, rounded image/avatar clips, badge tone border, Filled/Outline split, button size tiers) and document branded `ControlThemeSet` as explicit opt-in |
 
 ## Debt
 

@@ -43,3 +43,30 @@ test "legacy_style_defaults_match_control_theme_set" {
   assert_eq(fv.foreground, set.form_validation.foreground)
   assert_eq(fv.background, set.form_validation.background)
 }
+
+///|
+test "filled and outline text fields differ" {
+  let theme = @core.Theme::neutral()
+  let filled = @style.TextFieldStyle::filled(theme~)
+  let outline = @style.TextFieldStyle::outline(theme~)
+  // Filled owns a surface fill and no resting border; outline owns the
+  // bordered surface look. Neither should silently alias the other.
+  assert_true(filled.normal.background != outline.normal.background)
+  assert_true(
+    filled.normal.background ==
+    @core.Brush::solid(theme.palette.surface_variant),
+  )
+  match filled.normal.border {
+    None => ()
+    Some(_) => abort("filled fields must not paint a resting border")
+  }
+  match outline.normal.border {
+    Some(border) => assert_eq(border.width, 1.0)
+    None => abort("outline fields must paint a resting border")
+  }
+  // Focus still reveals the accent border on the filled variant.
+  match filled.focused.border {
+    Some(_) => ()
+    None => abort("filled fields must keep the focused accent border")
+  }
+}

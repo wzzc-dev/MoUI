@@ -19,6 +19,7 @@ fn[Msg] popover_panel(
     @style.views_ambient_control_theme(theme).surface.overlay_shadow.unwrap_or(
       theme.shadow_scale.md,
     ),
+    radius=theme.radius_scale.lg,
   )
 }
 

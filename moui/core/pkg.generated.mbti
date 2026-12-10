@@ -2500,8 +2500,6 @@ pub(all) enum ThemePreset {
   Minimal
   Desktop
   Material
-  Carbon
-  Primer
   Fluent
 }
 pub fn ThemePreset::equal(Self, Self) -> Bool
@@ -2715,7 +2713,7 @@ pub fn[Msg] View::semantics_selected(Self[Msg], selected? : Bool) -> Self[Msg]
 pub fn[Msg] View::semantics_state(Self[Msg], read_only? : Bool, busy? : Bool, multiline? : Bool, password? : Bool, modal? : Bool) -> Self[Msg]
 pub fn[Msg] View::semantics_text_metadata(Self[Msg], SemanticsTextValue) -> Self[Msg]
 pub fn[Msg] View::semantics_url(Self[Msg], String) -> Self[Msg]
-pub fn[Msg] View::shadow(Self[Msg], ShadowStyle) -> Self[Msg]
+pub fn[Msg] View::shadow(Self[Msg], ShadowStyle, radius? : Double) -> Self[Msg]
 pub fn[Msg] View::text_command(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> TextCommandResult
 pub fn[Msg] View::text_command_result(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> ViewTextCommandResult[Msg]
 pub fn[Msg] View::text_input_state(Self[Msg], ViewPaintContext) -> TextInputState?

@@ -383,8 +383,6 @@ fn design_status_tone(status : @audit.DesignTokenStatus) -> @views.BadgeTone {
 fn design_preset_id(preset : DesignSystemChoice) -> String {
   match preset {
     Material => "material"
-    Carbon => "carbon"
-    Primer => "primer"
     Fluent => "fluent"
     Sickle => "sickle"
   }
@@ -393,8 +391,6 @@ fn design_preset_id(preset : DesignSystemChoice) -> String {
 ///|
 fn design_preset_from_id(id : String) -> DesignSystemChoice {
   match id {
-    "carbon" => Carbon
-    "primer" => Primer
     "fluent" => Fluent
     "sickle" => Sickle
     _ => Material
@@ -405,8 +401,6 @@ fn design_preset_from_id(id : String) -> DesignSystemChoice {
 fn source_mapped_preset(preset : DesignSystemChoice) -> @common.DesignPreset? {
   match preset {
     Material => Some(@material.preset())
-    Carbon => Some(@carbon.preset())
-    Primer => Some(@primer.preset())
     Fluent => Some(@fluent.preset())
     Sickle => None
   }

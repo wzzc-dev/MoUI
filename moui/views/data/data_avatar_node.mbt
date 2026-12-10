@@ -20,14 +20,19 @@ impl @core.ViewNode for AvatarImage with fn layout(self, context) {
 
 ///|
 impl @core.ViewNode for AvatarImage with fn paint(self, context) {
+  let frame = context.frame
   @core.ViewPaintPlan::commands([
+    PushRoundedClip(
+      @core.RoundedRect::new(rect=frame, radius=frame.size.width / 2.0),
+    ),
     DrawImage({
       source: self.source,
-      frame: context.frame,
+      frame,
       opacity: 1.0,
       fit: Contain,
       src_rect: None,
     }),
+    PopRoundedClip,
   ])
 }
 

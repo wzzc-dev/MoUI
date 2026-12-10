@@ -276,7 +276,7 @@ pub fn[Msg] text_field(
   on_cancel? : Msg,
   key? : String,
   placeholder~ : String = "",
-  variant~ : @style.TextFieldVariant = Filled,
+  variant~ : @style.TextFieldVariant = Outline,
   theme? : @core.Theme,
   style? : @style.TextFieldStyle,
   width~ : Double = 240.0,

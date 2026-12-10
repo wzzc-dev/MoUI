@@ -138,13 +138,11 @@ App packages construct it via `@views.new_control_state_style(...)`.
 `ButtonStyle::new(...)` or factory methods (`::filled`, `::tonal`, etc.),
 and modify via `with_xxx(...)` methods (Flutter `copyWith` pattern).
 
-### Strategy B — Theme-level component override (global to one app)
+### Strategy B — App-wide control set (explicit `style=` projection)
 
-Use when every Primary button in an app should change. Override
-`control_set.button.primary` once where the control set is built and pass the
-patched `ControlThemeSet` alongside the `Theme`. This keeps the state-layer
-hover/press model intact — only the normal token changes, hover/press are
-still derived.
+Use when many buttons in an app share a patched control set. Nothing installs a
+`ControlThemeSet` in the environment, so build it once and project variants into
+explicit `style=` arguments; the state-layer hover/press model stays intact.
 
 ```moonbit
 fn showcase_control_set(theme : @core.Theme) -> @views.ControlThemeSet {
@@ -164,14 +162,17 @@ fn showcase_control_set(theme : @core.Theme) -> @views.ControlThemeSet {
   { ..base, button }
 }
 
-// In the app's view:
+// In the app's view: build once, then project per variant call site.
 let theme = @views.light_theme()
 let control_set = showcase_control_set(theme)
+button("Save", on_click=Msg, style=@views.ButtonVariant::Primary.style(control_set))
 ```
 
 `ControlThemeSet`, `ButtonTheme`, `ControlStateTokens`, and `StateLayerTokens`
-are all in `@views`, so app packages can read `control_set.button` and
-rebuild it with struct-spread (`{ ..control_set, button }`).
+are all in `@views`, so app packages can read `control_set.button` and rebuild
+it with struct-spread (`{ ..control_set, button }`). A branded `Theme` alone
+never installs branded tokens; `views_ambient_control_theme` always rebuilds
+the neutral set.
 
 ### Strategy C — Palette seed override (changes primary everywhere)
 

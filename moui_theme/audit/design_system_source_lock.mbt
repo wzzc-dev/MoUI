@@ -203,47 +203,6 @@ fn source_snapshot_url(
     "/" +
     source.token_path
   } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/themes" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/colors" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/styles" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/motion" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/layout" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
-    "https://github.com/carbon-design-system/carbon/tree/main/packages/type" {
-    "https://github.com/carbon-design-system/carbon/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url == "https://github.com/primer/primitives" {
-    "https://github.com/primer/primitives/tree/" +
-    source.source_ref +
-    "/" +
-    source.token_path
-  } else if source.url ==
     "https://github.com/microsoft/fluentui/tree/master/packages/tokens" {
     "https://github.com/microsoft/fluentui/tree/" +
     source.source_ref +

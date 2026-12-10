@@ -1,6 +1,6 @@
 ///|
 test "source imported tokens expose pinned source values without claiming full import" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.source_imported_tokens(preset)
     assert_true(rows.length() > 0)
     assert_true(@audit.source_imported_token_count(preset) == rows.length())

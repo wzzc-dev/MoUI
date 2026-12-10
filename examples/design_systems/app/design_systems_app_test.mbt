@@ -13,18 +13,18 @@ test "design systems app renders source mapped preview evidence" {
 ///|
 test "design systems app switches official presets and custom override" {
   let model = @app.DesignSystemsModel::new()
-    .update(SelectPreset("carbon"))
+    .update(SelectPreset("material"))
     .update(SelectScheme("dark"))
     .update(SelectVariant("system"))
     .update(SelectDensity("compact"))
     .update(ToggleCustom)
-  assert_true(model.preset == Carbon)
+  assert_true(model.preset == Material)
   assert_true(model.scheme == Dark)
   assert_true(model.variant == SchemeSystem)
   assert_true(model.density == Compact)
   assert_true(model.custom_enabled)
   let commands = test_runtime(model.program()).draw_commands()
-  assert_true(has_text(commands, "IBM Carbon Design System"))
+  assert_true(has_text(commands, "Material Design 3"))
   assert_true(has_text(commands, "Custom override on"))
   assert_true(has_text(commands, "Compact"))
 }

@@ -1297,10 +1297,6 @@ pub fn DesignPreset::tokens(
   match self {
     Material =>
       material_design_tokens(scheme, density, variant=scheme_variant(scheme))
-    Carbon =>
-      carbon_design_tokens(scheme, density, variant=scheme_variant(scheme))
-    Primer =>
-      primer_design_tokens(scheme, density, variant=scheme_variant(scheme))
     Fluent =>
       fluent_design_tokens(scheme, density, variant=scheme_variant(scheme))
   }
@@ -1477,167 +1473,6 @@ fn material_design_tokens(
     }
     Dark => tokens
   }
-}
-
-///|
-fn carbon_design_tokens(
-  scheme : @core.ColorScheme,
-  density : DesignDensity,
-  variant~ : DesignSchemeVariant,
-) -> DesignSystemTokens {
-  let palette = match scheme {
-    Light =>
-      semantic_palette(
-        foreground=color_byte(r=22, g=22, b=22),
-        background=@core.Color::white(),
-        surface=color_byte(r=244, g=244, b=244),
-        surface_variant=color_byte(r=224, g=224, b=224),
-        primary=color_byte(r=15, g=98, b=254),
-        primary_foreground=@core.Color::white(),
-        outline=color_byte(r=141, g=141, b=141),
-        muted=color_byte(r=82, g=82, b=82),
-        success=color_byte(r=36, g=161, b=72),
-        warning=color_byte(r=241, g=194, b=27),
-        danger=color_byte(r=218, g=30, b=40),
-        info=color_byte(r=0, g=67, b=206),
-        scrim=Some(color(r=0.0, g=0.0, b=0.0, a=0.6)),
-      )
-    Dark =>
-      semantic_palette(
-        foreground=color(r=0.96, g=0.96, b=0.96),
-        background=color(r=0.08, g=0.08, b=0.08),
-        surface=color(r=0.15, g=0.15, b=0.15),
-        surface_variant=color(r=0.23, g=0.23, b=0.23),
-        primary=color(r=0.27, g=0.55, b=1.0),
-        primary_foreground=color(r=0.03, g=0.06, b=0.12),
-        outline=color(r=0.48, g=0.48, b=0.48),
-        muted=color(r=0.76, g=0.76, b=0.76),
-        success=color(r=0.25, g=0.68, b=0.35),
-        warning=color(r=0.95, g=0.72, b=0.32),
-        danger=color(r=1.0, g=0.51, b=0.51),
-        info=color(r=0.47, g=0.68, b=1.0),
-      )
-  }
-  let tokens = design_tokens(
-    preset=Carbon,
-    scheme~,
-    variant~,
-    density~,
-    source_family="Carbon theme tokens",
-    palette~,
-    spacing=spacing_tokens(
-      { xs: 2.0, sm: 8.0, md: 12.0, lg: 16.0, xl: 24.0, },
-      density,
-    ),
-    radius={ sm: 0.0, md: 2.0, lg: 4.0, pill: 999.0, },
-    typography=typography_tokens(
-      title=20.0,
-      body=16.0,
-      caption=12.0,
-      control=14.0,
-    ),
-    elevation=elevation_tokens(scheme, lift=0.48),
-    motion={
-      fast_ms: 90.0,
-      normal_ms: 150.0,
-      slow_ms: 240.0,
-      easing: EaseInOut,
-    },
-  )
-  match scheme {
-    Light => {
-      let state_layer = { ..tokens.state_layer, hover_alpha: 0.12, }
-      let components = component_tokens(
-        tokens.scheme,
-        tokens.palette,
-        tokens.typography,
-        tokens.radius,
-        tokens.spacing,
-        state_layer,
-      )
-      let slider = {
-        ..components.slider,
-        foreground: color_byte(r=22, g=22, b=22),
-      }
-      { ..tokens, state_layer, components: { ..components, slider, }, }
-    }
-    Dark => tokens
-  }
-}
-
-///|
-fn primer_design_tokens(
-  scheme : @core.ColorScheme,
-  density : DesignDensity,
-  variant~ : DesignSchemeVariant,
-) -> DesignSystemTokens {
-  let palette = match scheme {
-    Light =>
-      semantic_palette(
-        foreground=color_byte(r=31, g=35, b=40),
-        background=@core.Color::white(),
-        surface=color_byte(r=246, g=248, b=250),
-        surface_variant=color_byte(r=246, g=248, b=250),
-        primary=color_byte(r=9, g=105, b=218),
-        primary_foreground=@core.Color::white(),
-        outline=color_byte(r=209, g=217, b=224),
-        muted=color_byte(r=89, g=99, b=110),
-        success=color_byte(r=26, g=127, b=55),
-        warning=color_byte(r=154, g=103, b=0),
-        danger=color_byte(r=209, g=36, b=47),
-        info=color_byte(r=9, g=105, b=218),
-        focus=Some(color_byte(r=9, g=105, b=218)),
-        scrim=Some(
-          color(
-            r=0.7843137254901961,
-            g=0.8196078431372549,
-            b=0.8549019607843137,
-            a=0.4,
-          ),
-        ),
-      )
-    Dark =>
-      semantic_palette(
-        foreground=color(r=0.90, g=0.93, b=0.96),
-        background=color(r=0.05, g=0.07, b=0.10),
-        surface=color(r=0.09, g=0.12, b=0.16),
-        surface_variant=color(r=0.13, g=0.17, b=0.23),
-        primary=color(r=0.23, g=0.68, b=0.36),
-        primary_foreground=color(r=0.02, g=0.07, b=0.03),
-        outline=color(r=0.25, g=0.30, b=0.37),
-        muted=color(r=0.55, g=0.61, b=0.69),
-        success=color(r=0.23, g=0.68, b=0.36),
-        warning=color(r=0.82, g=0.55, b=0.18),
-        danger=color(r=1.0, g=0.48, b=0.42),
-        info=color(r=0.36, g=0.61, b=1.0),
-      )
-  }
-  design_tokens(
-    preset=Primer,
-    scheme~,
-    variant~,
-    density~,
-    source_family="Primer primitives",
-    palette~,
-    spacing=spacing_tokens(
-      { xs: 4.0, sm: 8.0, md: 12.0, lg: 16.0, xl: 24.0, },
-      density,
-    ),
-    radius={ sm: 4.0, md: 6.0, lg: 8.0, pill: 999.0, },
-    typography=typography_tokens(
-      title=20.0,
-      body=14.0,
-      caption=12.0,
-      control=14.0,
-    ),
-    elevation=elevation_tokens(scheme, lift=0.72),
-    motion={
-      fast_ms: 100.0,
-      normal_ms: 160.0,
-      slow_ms: 260.0,
-      easing: EaseOut,
-    },
-  )
 }
 
 ///|
@@ -2191,7 +2026,7 @@ fn component_tokens(
       ),
       // Neutral presets alias subtle/subtle-brand to ghost/tonal so the shared
       // builder exposes a uniform 6-variant surface without imposing Fluent 2's
-      // transparent-on-brand hover semantics on Material/Carbon/Primer.
+      // transparent-on-brand hover semantics on Material.
       subtle: control_state_tokens(
         foreground=palette.foreground,
         background=transparent(),

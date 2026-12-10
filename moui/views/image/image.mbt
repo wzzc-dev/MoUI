@@ -57,7 +57,11 @@ impl @core.ViewNode for Image with fn paint(self, context) {
   }
   let commands : Array[@core.DrawCommand] = []
   if self.corner_radius > 0.0 {
-    commands.push(PushClip(frame))
+    commands.push(
+      PushRoundedClip(
+        @core.RoundedRect::new(rect=frame, radius=self.corner_radius),
+      ),
+    )
   }
   commands.push(
     DrawImage({
@@ -69,7 +73,7 @@ impl @core.ViewNode for Image with fn paint(self, context) {
     }),
   )
   if self.corner_radius > 0.0 {
-    commands.push(PopClip)
+    commands.push(PopRoundedClip)
   }
   @core.ViewPaintPlan::commands(commands)
 }

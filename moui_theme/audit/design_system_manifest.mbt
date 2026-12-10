@@ -186,8 +186,6 @@ pub extend DesignSystemManifest with ToJson::{to_json}
 pub fn manifest(preset : @common.DesignPreset) -> DesignSystemManifest {
   match preset {
     Material => material_manifest()
-    Carbon => carbon_manifest()
-    Primer => primer_manifest()
     Fluent => fluent_manifest()
   }
 }
@@ -352,110 +350,6 @@ fn material_manifest() -> DesignSystemManifest {
 }
 
 ///|
-fn carbon_manifest() -> DesignSystemManifest {
-  {
-    preset: Carbon,
-    official_name: "IBM Carbon Design System",
-    stage: PreviewMapped,
-    sources: [
-      source(
-        "Carbon themes", "https://carbondesignsystem.com/elements/themes/code/",
-        "official-docs", "Documents the Carbon theme token model and shipped theme sets.",
-      ),
-      source(
-        "Carbon color tokens", "https://carbondesignsystem.com/elements/color/tokens/",
-        "official-docs", "Documents color token roles across Carbon themes.",
-      ),
-      source(
-        "Carbon theme package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/themes",
-        "official-source",
-        "Source package for Carbon theme token values.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/themes",
-      ),
-      source(
-        "Carbon color package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/colors",
-        "official-source",
-        "Source package for Carbon color primitive values referenced by theme tokens.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/colors",
-      ),
-      source(
-        "Carbon styles package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/styles",
-        "official-source",
-        "Source package for Carbon component SCSS used by generated component styles.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/styles",
-      ),
-      source(
-        "Carbon motion package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/motion",
-        "official-source",
-        "Source package for Carbon duration and easing token values.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/motion",
-      ),
-      source(
-        "Carbon layout package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/layout",
-        "official-source",
-        "Source package for Carbon spacing, layout, container, and size token values.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/layout",
-      ),
-      source(
-        "Carbon type package source",
-        "https://github.com/carbon-design-system/carbon/tree/main/packages/type",
-        "official-source",
-        "Source package for Carbon typography style token values.",
-        source_ref="f3241ee5c211baa5d04297be3a39901996ab3465",
-        token_path="packages/type",
-      ),
-    ],
-    token_coverage: carbon_token_coverage(),
-    variant_coverage: carbon_variant_coverage(),
-    component_coverage: carbon_component_coverage(),
-    customization_coverage: build_customization_coverage(ThemeMapped),
-    note: "Current MoUI tokens are source-mapped previews, not full Carbon compliance.",
-  }
-}
-
-///|
-fn primer_manifest() -> DesignSystemManifest {
-  {
-    preset: Primer,
-    official_name: "GitHub Primer",
-    stage: PreviewMapped,
-    sources: [
-      source(
-        "Primer primitives", "https://primer.style/primitives/", "official-docs",
-        "Documents Primer tokens and themeable primitive families.",
-      ),
-      source(
-        "Primer primitives source",
-        "https://github.com/primer/primitives",
-        "official-source",
-        "Canonical Primer token source, including colors, typography, spacing, and overrides.",
-        source_ref="dfbda0f82d702ade63e73dbf79856bce750bc24b",
-        token_path="src/tokens",
-      ),
-      source(
-        "Primer color primitives", "https://primer.style/product/primitives/color/",
-        "official-docs", "Documents Primer color primitives and mode-specific token behavior.",
-      ),
-    ],
-    token_coverage: primer_token_coverage(),
-    variant_coverage: primer_variant_coverage(),
-    component_coverage: primer_component_coverage(),
-    customization_coverage: build_customization_coverage(ThemeMapped),
-    note: "Current MoUI tokens are source-mapped previews, not full Primer compliance.",
-  }
-}
-
-///|
 fn fluent_manifest() -> DesignSystemManifest {
   {
     preset: Fluent,
@@ -582,38 +476,6 @@ fn material_token_coverage() -> Array[DesignTokenCoverage] {
 }
 
 ///|
-fn carbon_token_coverage() -> Array[DesignTokenCoverage] {
-  common_official_token_coverage(
-    color_family="Carbon theme color tokens",
-    typography_family="Carbon type tokens",
-    spacing_family="Carbon spacing scale",
-    density_family="Carbon productive/expressive density",
-    shape_family="Carbon border radius tokens",
-    elevation_family="Carbon layer/shadow tokens",
-    motion_family="Carbon motion tokens",
-    surface_family="Carbon layer tokens",
-    state_family="Carbon interactive state tokens",
-    component_family="Carbon component tokens",
-  )
-}
-
-///|
-fn primer_token_coverage() -> Array[DesignTokenCoverage] {
-  common_official_token_coverage(
-    color_family="Primer color primitives and modes",
-    typography_family="Primer typography primitives",
-    spacing_family="Primer size and spacing primitives",
-    density_family="Primer density and size overrides",
-    shape_family="Primer borderRadius primitives",
-    elevation_family="Primer shadow primitives",
-    motion_family="Primer animation primitives",
-    surface_family="Primer canvas and overlay tokens",
-    state_family="Primer control interaction tokens",
-    component_family="Primer component tokens",
-  )
-}
-
-///|
 fn fluent_token_coverage() -> Array[DesignTokenCoverage] {
   common_official_token_coverage(
     color_family="Fluent alias color tokens",
@@ -732,16 +594,6 @@ fn material_variant_coverage() -> Array[DesignVariantCoverage] {
 }
 
 ///|
-fn carbon_variant_coverage() -> Array[DesignVariantCoverage] {
-  official_variant_coverage("Carbon white/g10/g90/g100 themes")
-}
-
-///|
-fn primer_variant_coverage() -> Array[DesignVariantCoverage] {
-  official_variant_coverage("Primer light/dark/colorblind/high-contrast themes")
-}
-
-///|
 fn fluent_variant_coverage() -> Array[DesignVariantCoverage] {
   [
     variant(
@@ -806,16 +658,6 @@ fn official_variant_coverage(
 ///|
 fn material_component_coverage() -> Array[DesignComponentCoverage] {
   neutral_component_coverage("Material component tokens", ComponentMapped)
-}
-
-///|
-fn carbon_component_coverage() -> Array[DesignComponentCoverage] {
-  neutral_component_coverage("Carbon component tokens", ComponentMapped)
-}
-
-///|
-fn primer_component_coverage() -> Array[DesignComponentCoverage] {
-  neutral_component_coverage("Primer component tokens", ComponentMapped)
 }
 
 ///|

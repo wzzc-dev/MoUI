@@ -79,9 +79,8 @@ surface, written in MoUI itself.
   runtime state, tree/layout/paint, event dispatch, program message drain,
   effect task, subscription lifecycle, and diagnostics.
 - `moui_theme/` is an optional repo-local addon workspace member for shared
-  source-mapped design-system models, package-local Material/Carbon/Primer/
-  Fluent entrypoints, and custom theme builders; core MoUI apps do not need
-  it.
+  source-mapped design-system models, package-local Material/Fluent
+  entrypoints, and custom theme builders; core MoUI apps do not need it.
 - `moui_skia/` (`wzzc-dev/moui_skia@0.1.10` in this checkout) is the native
   Skia binding workspace; `moui_sun/` (`wzzc-dev/moui_sun@0.1.10`) is an
   experimental native raster stack. Their `moui_{skia,sun}_renderer` modules own the

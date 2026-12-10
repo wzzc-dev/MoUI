@@ -71,7 +71,7 @@ fn[Msg] feedback_panel(
   )
   // Toasts and snackbars float above content; use the large elevation shadow
   // (the only non-zero tier in the minimal theme) so they lift off content.
-  .shadow(theme.shadow_scale.lg)
+  .shadow(theme.shadow_scale.lg, radius=style.radius)
   .border(
     @core.BorderStyle::new(
       brush=@core.Brush::solid(@controls.feedback_border(tone, style)),

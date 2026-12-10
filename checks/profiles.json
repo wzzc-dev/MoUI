@@ -1330,26 +1330,6 @@
           ]
         },
         {
-          "name": "moui_theme carbon",
-          "argv": [
-            "moon",
-            "test",
-            "moui_theme/carbon",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "moui_theme primer",
-          "argv": [
-            "moon",
-            "test",
-            "moui_theme/primer",
-            "--target",
-            "native"
-          ]
-        },
-        {
           "name": "moui_theme fluent",
           "argv": [
             "moon",

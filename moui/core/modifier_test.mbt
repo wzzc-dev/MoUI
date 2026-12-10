@@ -200,6 +200,52 @@ test "shadow modifier identity" {
 }
 
 ///|
+fn shadow_test_radius(
+  view : @core.View[Unit],
+  style~ : @core.ViewStyle = @core.ViewStyle::empty(),
+) -> Double {
+  let base = paint_ctx(
+    frame=@core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0),
+  )
+  let plan = view.paint({ ..base, style, })
+  let mut radius = -1.0
+  for command in plan.commands {
+    match command {
+      @core.DrawShadow(spec) => radius = spec.rect.radius
+      _ => ()
+    }
+  }
+  radius
+}
+
+///|
+test "shadow modifier paints the requested radius" {
+  let style = @core.ShadowStyle::new(color=black(), blur_radius=4.0)
+  let view = test_leaf().shadow(style, radius=12.0)
+  assert_eq(shadow_test_radius(view), 12.0)
+}
+
+///|
+test "shadow modifier falls back to the ambient corner radius" {
+  let style = @core.ShadowStyle::new(color=black(), blur_radius=4.0)
+  let view = test_leaf().shadow(style)
+  let ambient = @core.ViewStyle::empty()
+  let ambient = { ..ambient, corner_radius: Some(10.0), }
+  assert_eq(shadow_test_radius(view, style=ambient), 10.0)
+}
+
+///|
+test "shadow declaration key carries the radius" {
+  let style = @core.ShadowStyle::new(color=black(), blur_radius=4.0)
+  let with_radius = test_leaf().shadow(style, radius=12.0).declaration()
+  let without_radius = test_leaf().shadow(style).declaration()
+  match (with_radius.paint, without_radius.paint) {
+    (@core.Exact(a), @core.Exact(b)) => assert_true(a != b)
+    _ => abort("expected exact shadow paint declarations")
+  }
+}
+
+///|
 test "border modifier identity" {
   let style = @core.BorderStyle::new(brush=@core.Brush::solid(black()))
   assert_true(test_leaf().border(style).identity().kind.contains("Border"))

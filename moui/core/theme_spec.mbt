@@ -8,8 +8,8 @@
 
 ///|
 /// Which design-system preset the user selected. `core` resolves `Minimal` and
-/// `Desktop` itself; branded presets (Material/Carbon/Primer/Fluent) are
-/// resolved by the `moui_theme` addon, which produces a complete `@core.Theme`.
+/// `Desktop` itself; branded presets (Material/Fluent) are resolved by the
+/// `moui_theme` addon, which produces a complete `@core.Theme`.
 /// The enum lives in `core` so `Environment` can record the user's choice
 /// without `core` depending on the addon, and so the views-side control theme
 /// resolver can pick the matching `ControlThemeSet`.
@@ -20,8 +20,6 @@ pub(all) enum ThemePreset {
   /// softer radii and layered elevation. See `resolve_desktop_theme`.
   Desktop
   Material
-  Carbon
-  Primer
   Fluent
 }
 

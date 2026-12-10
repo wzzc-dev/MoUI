@@ -12,6 +12,16 @@ impl @core.ViewNode for Button with fn declaration(self) {
         ("text", @core.DeclarationKey::string(self.text)),
         ("min_size", @common.view_size_key(self.min_size)),
         (
+          "size",
+          @core.DeclarationKey::int(
+            match self.size {
+              Small => 0
+              Medium => 1
+              Large => 2
+            },
+          ),
+        ),
+        (
           "leading_icon",
           @core.DeclarationKey::option(
             self.leading_icon.map(name => {

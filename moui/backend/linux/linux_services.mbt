@@ -216,71 +216,71 @@ pub fn linux_desktop_capability_matrix(
   @services.DesktopCapabilityMatrix::new(entries=[
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Tray,
-      reason="GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. Matching-host L3 evidence remains pending.",
+      reason="GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. On 2026-12-10 the ubunutu2404 GNOME X11 session registered SNI :1.5023@/org/kde/StatusNotifierItem/moui_810252215 with Title=MoUI P5, Id=dev.wzzc.moui.p5, and Menu=/, but no visible GNOME top-bar icon appeared (tray-on/off screenshots were identical) and com.canonical.dbusmenu was absent, so the row stays degraded.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Notifications,
-      reason="freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired; matching-host L3 evidence remains pending.",
+      reason=Some("freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired. Matching-host L3 passed 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1, XDG_SESSION_TYPE=x11, interactive SSH session, physicalDisplay=false on QEMU Virtual-1): dunst displayed a real banner, D-Bus Notify supplied default and named open actions, external observation saw ActionInvoked(default) and ActionInvoked(open), and the app emitted opened, action action=open, and dismissed."),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog, registration is synchronous, and matching-host L3 evidence remains pending.",
+      reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog and registration is synchronous. On 2026-12-10 the ubunutu2404 GNOME X11 session had no org.freedesktop.portal.GlobalShortcuts and the probe returned explicit code=unavailable, so no authorization dialog or real trigger could be exercised and the row stays degraded.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Autostart,
-      reason="XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 verification remains pending; desktop environments may still require user or session configuration before an entry is honored.",
+      reason=Some("XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: disabled -> enabled -> enabled readback -> disabled; external .config/autostart/dev.wzzc.moui.p5.desktop existed during the hold, had mode 0600, and contained the exact current executable, while disable deleted it. Actual next-login launch was not observed; the row is available because the Windows precedent likewise proves registration/removal rather than login execution."),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason="XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 evidence remains pending.",
+      reason=Some("XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: gio mime text/plain returned dev.wzzc.moui.p5.desktop, and gio open on a real text file delivered MOUI_P5_ROUTE source=desktop-initial target=/tmp/macbot-p5-l3-new/p5.txt."),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason="x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 evidence remains pending.",
+      reason=Some("x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: xdg-mime query default x-scheme-handler/mouip5 returned dev.wzzc.moui.p5.desktop, and gio open 'mouip5://open?from=p5' delivered MOUI_P5_ROUTE source=desktop-initial target=mouip5://open?from=p5."),
     ),
     @services.DesktopCapability::unsupported(
       @services.DesktopCapabilityKind::Share,
-      reason="Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. Matching-host share UI L3 is therefore not applicable.",
+      reason="Linux xdg-desktop-portal exposes no standard general-purpose org.freedesktop.portal.Share share-sheet interface; share.open fails explicitly instead of substituting OpenURI, Email, mailto:, or clipboard. The 2026-12-10 ubunutu2404 GNOME X11 session still exposed no standard Share portal, so matching-host share UI L3 is not applicable and the row remains unsupported.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Print,
-      reason="The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available, and matching-host portal L3 remains pending.",
+      reason=Some("The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real org.freedesktop.portal.Print GTK dialog titled MoUI P5 Print (698x557) appeared, and the real CUPS-PDF queue PDF completed job PDF-1, producing Document_from-job_1.pdf (4891 bytes, 1 page). This is CUPS-PDF virtual output; no physical printer is claimed."),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowState,
-      reason="The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host Linux L3 (write, process-restart read, missing, idempotent remove) remains pending; focused tests are L2 only.",
+      reason=Some("The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, read it, removed it twice idempotently, and read-after-remove was absent; a new process after kill read the same snapshot from the XDG settings file, which had mode 0600."),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason="system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding; matching-host Linux L3 is pending, so this capability stays degraded.",
+      reason=Some("system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: the app returned platform=linux os_name=Linux os_version=6.8.0-147-generic architecture=x86_64 locale=C.UTF-8, matching independent uname and locale."),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason="WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Wayland projects MaximizedChanged into is_maximized, but X11 has no matching native maximize event and fullscreen remains app-tracked, so the observed mirror is bounded. Decorations are not claimed: xdg-decoration may be absent and X11 Motif hints may be ignored, so Linux publishes decorations=false and drops that intent. Matching-host Linux L3 is pending, so the row stays degraded.",
+      reason=Some("WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 with caps minimize=true maximize=true fullscreen=true decorations=false: external xwininfo/xprop observed initial 988x706, maximize 1024x736 with _NET_WM_STATE_MAXIMIZED_HORZ/_VERT, restore 943x674, fullscreen 1024x768 with _NET_WM_STATE_FULLSCREEN, and minimize via _NET_WM_STATE_HIDDEN. This is bounded X11 observation; no Wayland and no decorations claim."),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Clipboard,
-      reason="Wayland data-device selection and the X11 CLIPBOARD/UTF8_STRING path are wired through clipboard.read/write, with image read/write delegated to the native host helper. Matching-host L3 (real text and image round-trip with a live Wayland/X11 selection owner) is pending; P5 on 2026-12-08 found no WAYLAND_DISPLAY and no DISPLAY on ubunutu2404, so the row stays degraded.",
+      reason="Wayland data-device selection and the X11 CLIPBOARD/UTF8_STRING path are wired through clipboard.read/write, with image read/write delegated to the native host helper. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileDialog,
-      reason="Open/save/folder dialogs use xdg-desktop-portal when available and fall back to zenity; missing portal/zenity returns cancellation with a diagnostic rather than fabricating a selection. Matching-host L3 is pending because P5 on 2026-12-08 found no live desktop session or portal FileChooser on ubunutu2404 and zenity was not installed, so the row stays degraded.",
+      reason=Some("Open/save/folder dialogs use xdg-desktop-portal when available and fall back to zenity; missing portal/zenity returns cancellation with a diagnostic rather than fabricating a selection. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real GTK portal window appeared, AT-SPI selected selected.txt and pressed Open, the portal emitted org.freedesktop.portal.Request.Response with uint32 0 and URI file:///tmp/macbot-p5-l3-new/selected.txt, and the app returned that path."),
     ),
     @services.DesktopCapability::unsupported(
       @services.DesktopCapabilityKind::SystemMenu,
-      reason="Linux has no implemented standard application-menu export: this batch has no GTK/GApplication/GMenu integration and does not publish org.gtk.Menus or com.canonical.dbusmenu, while DesktopHostServices::set_application_menu remains the default unavailable path. P5 on 2026-12-08 found no live desktop session to install or observe an application menu and no GTK3/GTK4 development packages on ubunutu2404. The in-view menu_bar is not a system menu, so the capability is explicitly unsupported rather than substituting a view-local menu.",
+      reason="Linux has no implemented standard application-menu export: this batch has no GTK/GApplication/GMenu integration and does not publish org.gtk.Menus or com.canonical.dbusmenu, while DesktopHostServices::set_application_menu remains the default unavailable path. On 2026-12-10 the ubunutu2404 GNOME X11 session still had no system application-menu publisher and the implementation has no GTK bridge. The in-view menu_bar is not a system menu, so the capability is explicitly unsupported rather than substituting a view-local menu.",
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemVolume,
-      reason="system-volume.get/set-level/set-muted are wired through libpulse to the default PulseAudio-compatible sink, with exact level_percent/muted validation and setter read-back. P5 on 2026-12-08 found no live desktop session and no pactl/wpctl endpoint on ubunutu2404, so matching-host sink read/set L3 remains pending and the row stays degraded.",
+      reason=Some("system-volume.get/set-level/set-muted are wired through libpulse to the default PulseAudio-compatible sink, with exact level_percent/muted validation and setter read-back. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 against default sink macbot: initial 37/false, set-level 37, set-muted 37/true, independent pactl read 37% and Mute: yes, and restore Mute: no. The sink is module-null-sink; physical audio output is not claimed."),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::DisplayInfo,
-      reason="display.list is wired through Wayland wl_output and X11/XRandR, reporting connector/model, current-mode pixels, scale, refresh, and work area with negative coordinates allowed. P5 on 2026-12-08 found neither WAYLAND_DISPLAY nor DISPLAY on ubunutu2404, so matching-host display enumeration L3 remains pending and the row stays degraded.",
+      reason="display.list is wired through Wayland wl_output and X11/XRandR, reporting connector/model, current-mode pixels, scale, refresh, and work area with negative coordinates allowed. On 2026-12-10 the ubunutu2404 GNOME X11 session returned Virtual-1, 1024x768, scale=100, refresh_millihz=74993, and work (0,32,1024,736), but physicalDisplay=false on QEMU Virtual-1 with no physical monitor, so the row stays degraded.",
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::PowerManagement,
-      reason="power.status reads on_ac/battery_percent from /sys/class/power_supply, and power.set-sleep-inhibited holds a login1 Manager.Inhibit fd for this app only, closing it on release/exit. P5 on 2026-12-08 found /sys/class/power_supply empty on ubunutu2404 while org.freedesktop.login1 was present, so matching-host power/inhibition L3 remains pending and the row stays degraded.",
+      reason="power.status reads on_ac/battery_percent from /sys/class/power_supply, and power.set-sleep-inhibited holds a login1 Manager.Inhibit fd for this app only, closing it on release/exit. On 2026-12-10 the ubunutu2404 GNOME X11 session had an empty /sys/class/power_supply; status, inhibit, and release failed explicitly, so the row stays degraded.",
     ),
   ])
 }

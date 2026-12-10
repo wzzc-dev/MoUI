@@ -22,6 +22,7 @@ pub fn[Msg] badge(
     width~,
     height~,
     background=badge_background(tone, style),
+    border=badge_border(tone, style),
     corner_radius=@common.view_min_double(height / 2.0, style.radius),
     padding=style.padding,
   ).semantics_role(Text)
@@ -114,6 +115,19 @@ fn badge_foreground(
   style : @style.BadgeStyle,
 ) -> @core.Color {
   badge_tone_style(tone, style).foreground
+}
+
+///|
+fn badge_border(
+  tone : @style.BadgeTone,
+  style : @style.BadgeStyle,
+) -> @core.BorderStyle? {
+  Some(
+    @core.BorderStyle::new(
+      brush=@core.Brush::solid(badge_tone_style(tone, style).border),
+      width=1.0,
+    ),
+  )
 }
 
 ///|

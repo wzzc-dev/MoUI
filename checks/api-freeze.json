@@ -89,7 +89,7 @@
         "pub(all) enum TextCaretDirection { MoveLeft MoveRight MoveStart MoveEnd }",
         "pub(all) enum TextInputEvent { InsertText(String) ReplaceText(TextRange, String) SetSelection(TextRange) CompositionStart CompositionUpdate(CompositionUpdate) CompositionEnd(String) DeleteRange(TextRange) DeleteSurrounding(Int32, Int32) }",
         "pub(all) enum ThemeDensity { Compact Standard Comfortable }",
-        "pub(all) enum ThemePreset { Minimal Desktop Material Carbon Primer Fluent }",
+        "pub(all) enum ThemePreset { Minimal Desktop Material Fluent }",
         "pub(all) enum ViewDirtyHint { ViewClean ViewPaintDirty ViewLayoutDirty ViewBuildDirty }",
         "pub fn AccessibilityContrast::equal(Self, Self) -> Bool",
         "pub fn AccessibilityContrast::not_equal(Self, Self) -> Bool",
@@ -1188,7 +1188,7 @@
         "pub fn[Msg] View::semantics_state(Self[Msg], read_only? : Bool, busy? : Bool, multiline? : Bool, password? : Bool, modal? : Bool) -> Self[Msg]",
         "pub fn[Msg] View::semantics_text_metadata(Self[Msg], SemanticsTextValue) -> Self[Msg]",
         "pub fn[Msg] View::semantics_url(Self[Msg], String) -> Self[Msg]",
-        "pub fn[Msg] View::shadow(Self[Msg], ShadowStyle) -> Self[Msg]",
+        "pub fn[Msg] View::shadow(Self[Msg], ShadowStyle, radius? : Double) -> Self[Msg]",
         "pub fn[Msg] View::text_command(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> TextCommandResult",
         "pub fn[Msg] View::text_command_result(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> ViewTextCommandResult[Msg]",
         "pub fn[Msg] View::text_input_state(Self[Msg], ViewPaintContext) -> TextInputState?",
@@ -1557,7 +1557,7 @@
         "pub fn[Msg] baseline_form_rows(Array[@form.BaselineFormRow[Msg]], width? : Double, label_width? : Double, row_spacing? : Double, column_spacing? : Double) -> @core.View[Msg]",
         "pub fn[Msg] breadcrumb(Array[@navigation.BreadcrumbItem[Msg]], theme? : @core.Theme, spacing? : Double) -> @core.View[Msg]",
         "pub fn[Msg] breadcrumb_item(id~ : String, label~ : String, message? : Msg?) -> @navigation.BreadcrumbItem[Msg]",
-        "pub fn[Msg] button(String, on_click? : Msg, variant? : @style.ButtonVariant, theme? : @core.Theme, style? : @style.ButtonStyle, icon? : @style.IconName?, width? : Double, height? : Double, label_align? : @core.TextAlign, ellipsis? : Bool) -> @core.View[Msg]",
+        "pub fn[Msg] button(String, on_click? : Msg, variant? : @style.ButtonVariant, size? : @style.ButtonSize, theme? : @core.Theme, style? : @style.ButtonStyle, icon? : @style.IconName?, width? : Double, height? : Double, label_align? : @core.TextAlign, ellipsis? : Bool) -> @core.View[Msg]",
         "pub fn[Msg] button_group(Array[@controls.ActionItem[Msg]], selected? : String, theme? : @core.Theme, button_width? : Double, height? : Double) -> @core.View[Msg]",
         "pub fn[Msg] callout(String, String, tone? : @style.FeedbackTone, theme? : @core.Theme, style? : @style.FeedbackStyle, width? : Double) -> @core.View[Msg]",
         "pub fn[Msg] canvas(measure~ : (@core.Constraints) -> @core.Size, draw~ : (@common.PaintContext, @core.Rect) -> Unit, semantics_label? : String) -> @core.View[Msg]",
@@ -1863,6 +1863,7 @@
         "pub using @style {type BadgeStyle}",
         "pub using @style {type BadgeTheme}",
         "pub using @style {type BadgeTone}",
+        "pub using @style {type ButtonSize}",
         "pub using @style {type ButtonStyle}",
         "pub using @style {type ButtonTheme}",
         "pub using @style {type ButtonVariantToken}",
@@ -6281,6 +6282,27 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3082
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.10.x",
+      "release": "0.11.0",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/core",
+        "moui/views"
+      ],
+      "added": [
+        "moui/views!using:pub using @style {type ButtonSize}"
+      ],
+      "changed": [
+        "moui/core!fn:View::shadow",
+        "moui/core!enum:ThemePreset",
+        "moui/views!fn:button"
+      ],
+      "removed": [],
+      "declarationCount": 3083
     }
   ]
 }

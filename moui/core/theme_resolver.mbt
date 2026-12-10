@@ -4,7 +4,7 @@
 /// surfaces + motion).
 ///
 /// `core` only resolves the `Minimal` preset itself. Branded presets
-/// (Material/Carbon/Primer/Fluent) are resolved by the `moui_theme` addon,
+/// (Material/Fluent) are resolved by the `moui_theme` addon,
 /// which calls `resolve_minimal_theme` for the base scales and then overlays
 /// its own palette. Concrete control theme tokens are **not** produced here;
 /// they live in `moui/views` as `ControlThemeSet` (ADR 0017) and are resolved

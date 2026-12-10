@@ -256,14 +256,23 @@ test "Linux desktop capability matrix is complete and explicit" {
   for
     kind in [
       @services.DesktopCapabilityKind::Clipboard,
-      @services.DesktopCapabilityKind::FileDialog,
-      @services.DesktopCapabilityKind::SystemVolume,
       @services.DesktopCapabilityKind::DisplayInfo,
       @services.DesktopCapabilityKind::PowerManagement,
     ] {
     match matrix.get(kind) {
       Some(entry) =>
         assert_true(entry.status == @services.DesktopCapabilityStatus::Degraded)
+      None => fail("expected a Linux desktop capability row for " + kind.key())
+    }
+  }
+  for
+    kind in [
+      @services.DesktopCapabilityKind::FileDialog,
+      @services.DesktopCapabilityKind::SystemVolume,
+    ] {
+    match matrix.get(kind) {
+      Some(entry) =>
+        assert_true(entry.status == @services.DesktopCapabilityStatus::Available)
       None => fail("expected a Linux desktop capability row for " + kind.key())
     }
   }

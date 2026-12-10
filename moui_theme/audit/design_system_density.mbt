@@ -190,8 +190,6 @@ fn density_resolver_record(
 fn density_source_family(preset : @common.DesignPreset) -> String {
   match preset {
     Material => "Material density and spacing"
-    Carbon => "Carbon productive and expressive density"
-    Primer => "Primer size and density primitives"
     Fluent => "Fluent density and spacing tokens"
   }
 }
@@ -200,8 +198,6 @@ fn density_source_family(preset : @common.DesignPreset) -> String {
 fn density_official_source(preset : @common.DesignPreset) -> String {
   match preset {
     Material => "https://material-web.dev/theming/material-theming/"
-    Carbon => "https://carbondesignsystem.com/elements/themes/code/"
-    Primer => "https://primer.style/primitives/"
     Fluent => "https://fluent2.microsoft.design/design-tokens"
   }
 }

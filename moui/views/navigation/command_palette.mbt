@@ -46,7 +46,10 @@ pub fn[Msg] command_palette(
   )
   // Command palettes float over the whole window, so lift them with the
   // theme's large elevation shadow like a dialog/popover.
-  .shadow(resolved_theme.shadow_scale.lg)
+  .shadow(
+    resolved_theme.shadow_scale.lg,
+    radius=resolved_theme.radius_scale.lg,
+  )
   .semantics_role(Menu)
 }
 

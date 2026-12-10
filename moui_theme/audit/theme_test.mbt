@@ -1,17 +1,17 @@
 ///|
 test "design presets preserve scheme and expose distinct tokens" {
   let material = @common.preset(Material)
-  let carbon = @common.preset(Carbon)
+  let fluent = @common.preset(Fluent)
   assert_true(material.scheme == Light)
-  assert_true(carbon.scheme == Light)
-  assert_true(material.palette.primary != carbon.palette.primary)
-  assert_true(material.radius_scale.md != carbon.radius_scale.md)
+  assert_true(fluent.scheme == Light)
+  assert_true(material.palette.primary != fluent.palette.primary)
+  assert_true(material.radius_scale.md != fluent.radius_scale.md)
 }
 
 ///|
 test "design presets support dark variants" {
-  let light = @common.DesignPreset::Primer.theme()
-  let dark = @common.DesignPreset::Primer.theme(scheme=Dark)
+  let light = @common.DesignPreset::Material.theme()
+  let dark = @common.DesignPreset::Material.theme(scheme=Dark)
   assert_true(light.scheme == Light)
   assert_true(dark.scheme == Dark)
   assert_true(light.palette.background != dark.palette.background)
@@ -21,7 +21,7 @@ test "design presets support dark variants" {
 ///|
 test "custom theme can override selected token groups" {
   let accent = @core.Color::rgba(r=0.86, g=0.18, b=0.42)
-  let base = @common.DesignPreset::Carbon.theme()
+  let base = @common.DesignPreset::Material.theme()
   let palette = {
     ..base.palette,
     primary: accent,
@@ -46,7 +46,7 @@ test "custom theme can override selected token groups" {
 
 ///|
 test "official design presets expose source mapped manifests" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let manifest = @audit.manifest(preset)
     assert_true(manifest.sources.length() >= 3)
     assert_false(manifest.is_official_complete())
@@ -78,7 +78,7 @@ test "official design presets expose source mapped manifests" {
 
 ///|
 test "source lock reports distinguish declared locks from stable snapshots" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let records = @audit.source_lock_report(preset)
     let stable = @audit.stable_source_lock_count(preset)
     assert_true(records.length() == @audit.sources(preset).length())
@@ -124,7 +124,7 @@ test "source lock reports distinguish declared locks from stable snapshots" {
 
 ///|
 test "source package inventories expose pinned package import gaps" {
-  for preset in [@common.DesignPreset::Material, Carbon, Primer, Fluent] {
+  for preset in [@common.DesignPreset::Material, Fluent] {
     let rows = @audit.source_package_inventory(preset)
     assert_true(rows.length() >= 2)
     assert_true(@audit.source_package_inventory_count(preset) == rows.length())
@@ -162,100 +162,6 @@ test "source package inventories expose pinned package import gaps" {
       item.package_path == "tokens/_md-comp-*.scss" &&
       item.mapped_token_count == 5 &&
       item.imported_token_count == 5
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/layout/src/*.ts" &&
-      item.mapped_token_count == 25 &&
-      item.imported_token_count == 25
-    }),
-  )
-  assert_true(
-    @audit.source_lock_report(Carbon).any(item => {
-      item.source_url.contains("packages/colors") &&
-      item.token_path == "packages/colors" &&
-      item.stable_lock
-    }),
-  )
-  assert_true(
-    @audit.source_lock_report(Carbon).any(item => {
-      item.source_url.contains("packages/styles") &&
-      item.token_path == "packages/styles" &&
-      item.stable_lock
-    }),
-  )
-  let carbon_tokens = @audit.source_package_inventory(Carbon)[1]
-  assert_true(carbon_tokens.package_path.contains("src/tokens"))
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/themes/src/{white,g10,g90,g100}.ts" &&
-      item.imported_token_count == 17
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/themes/src/component-tokens/**/*.ts" &&
-      item.imported_token_count == 1 &&
-      item.mapped_token_count == 1
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/motion/src/index.ts" &&
-      item.imported_token_count == 13 &&
-      item.mapped_token_count == 13
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/styles/scss/components/slider/*.scss" &&
-      item.imported_token_count == 1 &&
-      item.mapped_token_count == 1
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Carbon).any(item => {
-      item.package_path == "packages/colors/src/colors.ts" &&
-      item.source_url.contains("packages/colors") &&
-      item.imported_token_count == 6
-    }),
-  )
-  let primer_color = @audit.source_package_inventory(Primer)[0]
-  assert_true(primer_color.package_path.contains("base/color"))
-  assert_true(
-    @audit.source_package_inventory(Primer).any(item => {
-      item.package_path == "src/tokens/functional/color/*.json5" &&
-      item.imported_token_count == 16 &&
-      item.mapped_token_count == 13
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Primer).any(item => {
-      item.package_path == "src/tokens/base/{motion,size,typography}" &&
-      item.imported_token_count == 28 &&
-      item.mapped_token_count == 28
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Primer).any(item => {
-      item.package_path == "src/tokens/functional/size/*.json5" &&
-      item.imported_token_count == 5 &&
-      item.mapped_token_count == 5
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Primer).any(item => {
-      item.package_path == "src/tokens/functional/shadow/*.json5" &&
-      item.imported_token_count == 3 &&
-      item.mapped_token_count == 3
-    }),
-  )
-  assert_true(
-    @audit.source_package_inventory(Primer).any(item => {
-      item.package_path == "src/tokens/component/*.json5" &&
-      item.imported_token_count == 3 &&
-      item.mapped_token_count == 6
     }),
   )
   let fluent_global = @audit.source_package_inventory(Fluent)[0]
