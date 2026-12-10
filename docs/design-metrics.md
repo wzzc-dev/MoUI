@@ -122,6 +122,8 @@ Astryx is a visual, token, and interaction reference only: no Astryx or JavaScri
 
 Enable with `moon run examples/gallery/macos_skia --target native -- --modern` (add `--dark`, `--compact`, or `--comfortable`). Pass `--preview` to `moui_tests/gallery_screenshots` or run `node scripts/generate-modern-theme-preview.mjs` for ignored A/B evidence; defaults, scaffold, Showcase, and committed gallery images stay unchanged. Rollback removes `moui_theme/modern`, the preview wiring/dependency, the screenshot script, and this section; no core change is required.
 
+The preview also exposed a Skia shadow-path defect: `saveLayer` with a `MaskFilter` produced an unblurred, offset slab on the locked prebuild. `moui_skia_renderer` now draws soft shadows through a blurred `ImageFilter`, with a native pixel test pinning the falloff outside the source rect. Desktop and Modern both consume that renderer path.
+
 ## Frame background
 
 The runtime clears each frame to the root view's scoped theme background (`theme.palette.background`), falling back to the runtime environment's theme when the root does not scope one. A root view that paints no background still lands on the theme backdrop: `.theme(dark_theme())` on the root keeps dark themes from showing a white page, and the offscreen gallery screenshots render the runtime's commands unchanged. Frames stay transparent when a platform view owns the surface.

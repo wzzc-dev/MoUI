@@ -205,13 +205,17 @@ fn SkiaRasterRenderer::draw_shadow(
   let expanded = skia_shadow_rect(shadow, grow=spread)
   let radius = (shadow.rect.radius + spread).max(0.0)
   if blur > 0.0 {
-    match @skia_native.MaskFilter::blur(Float::from_double(blur)) {
-      Some(mask_filter) => {
+    match
+      @skia_native.ImageFilter::blur(
+        Float::from_double(blur),
+        Float::from_double(blur),
+      ) {
+      Some(image_filter) => {
         let saved = canvas.save_layer(
           bounds=Some(
             skia_rect(skia_shadow_rect(shadow, grow=spread + blur * 3.0)),
           ),
-          mask_filter=Some(mask_filter),
+          image_filter=Some(image_filter),
         )
         canvas.draw_round_rect(
           skia_rect(expanded),
@@ -229,7 +233,7 @@ fn SkiaRasterRenderer::draw_shadow(
           self.skia_paint(shadow.color),
         )
         self.record_unsupported_command(
-          "DrawShadow", "Skia mask filter unavailable; drew unblurred shadow",
+          "DrawShadow", "Skia blur image filter unavailable; drew unblurred shadow",
         )
       }
     }

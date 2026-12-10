@@ -205,6 +205,19 @@ fn preview_row_card_height(theme : @moui.Theme) -> Double {
 }
 
 ///|
+fn preview_actions_card_height(theme : @moui.Theme) -> Double {
+  theme.layout_scale.card_padding * 2.0 +
+  theme.typography.title.line_height.unwrap_or(
+    theme.typography.title.size * 1.375,
+  ).max(28.0) +
+  theme.typography.caption.line_height.unwrap_or(
+    theme.typography.caption.size * 1.375,
+  ) +
+  theme.layout_scale.row_height * 2.0 +
+  theme.spacing_scale.sm * 3.0
+}
+
+///|
 fn preview_header(
   model : PreviewModel,
   theme : @moui.Theme,
@@ -345,65 +358,77 @@ fn preview_sidebar(
 ///|
 fn preview_actions_card(theme : @moui.Theme) -> @moui.View[PreviewMsg] {
   @views.card(
-    @views.column(
-      [
-        @views.text("Actions", role=@views.TextRole::Title, theme~),
-        @views.text(
-          "Buttons and badges share semantic variants.",
-          role=@views.TextRole::Caption,
-          theme~,
-        ),
-        @views.row(
-          [
-            @views.button(
-              "Primary",
-              on_click=Noop,
-              variant=@views.ButtonVariant::Primary,
-              theme~,
+    @views.frame(
+      @views.column(
+        [
+          @views.frame(
+            @views.row(
+              [
+                @views.text("Actions", role=@views.TextRole::Title, theme~),
+                @views.tag("v1.4", theme~),
+              ],
+              justify=@views.MainAlign::Between,
+              align=@views.CrossAlign::Center,
             ),
-            @views.button(
-              "Tonal",
-              on_click=Noop,
-              variant=@views.ButtonVariant::Tonal,
-              theme~,
-            ),
-            @views.button(
-              "Outline",
-              on_click=Noop,
-              variant=@views.ButtonVariant::Outline,
-              theme~,
-            ),
-          ],
-          spacing=8.0,
-          align=@views.CrossAlign::Center,
-        ),
-        @views.row(
-          [
-            @views.button(
-              "Ghost",
-              on_click=Noop,
-              variant=@views.ButtonVariant::Ghost,
-              theme~,
-            ),
-            @views.button(
-              "Disabled",
-              on_click=Noop,
-              variant=@views.ButtonVariant::Primary,
-              theme~,
-            ).disabled(disabled=true),
-            @views.badge("Stable", tone=@views.BadgeTone::Success, theme~),
-            @views.badge("Beta", tone=@views.BadgeTone::Accent, theme~),
-            @views.tag("v1.4", theme~),
-          ],
-          spacing=8.0,
-          align=@views.CrossAlign::Center,
-        ),
-      ],
-      spacing=8.0,
-      align=@views.CrossAlign::Start,
+            width=preview_card_inner_width(theme, 376.0),
+          ),
+          @views.text(
+            "Buttons and badges share semantic variants.",
+            role=@views.TextRole::Caption,
+            theme~,
+          ),
+          @views.row(
+            [
+              @views.button(
+                "Primary",
+                on_click=Noop,
+                variant=@views.ButtonVariant::Primary,
+                theme~,
+              ),
+              @views.button(
+                "Tonal",
+                on_click=Noop,
+                variant=@views.ButtonVariant::Tonal,
+                theme~,
+              ),
+              @views.button(
+                "Outline",
+                on_click=Noop,
+                variant=@views.ButtonVariant::Outline,
+                theme~,
+              ),
+            ],
+            spacing=8.0,
+            align=@views.CrossAlign::Center,
+          ),
+          @views.row(
+            [
+              @views.button(
+                "Ghost",
+                on_click=Noop,
+                variant=@views.ButtonVariant::Ghost,
+                theme~,
+              ),
+              @views.button(
+                "Disabled",
+                on_click=Noop,
+                variant=@views.ButtonVariant::Primary,
+                theme~,
+              ).disabled(disabled=true),
+              @views.badge("Stable", tone=@views.BadgeTone::Success, theme~),
+              @views.badge("Beta", tone=@views.BadgeTone::Accent, theme~),
+            ],
+            spacing=8.0,
+            align=@views.CrossAlign::Center,
+          ),
+        ],
+        spacing=8.0,
+        align=@views.CrossAlign::Start,
+      ),
+      width=preview_card_inner_width(theme, 376.0),
     ),
     width=376.0,
-    height=preview_row_card_height(theme),
+    height=preview_actions_card_height(theme),
     padding=theme.layout_scale.card_padding,
     theme~,
   )

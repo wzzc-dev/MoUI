@@ -5,4 +5,4 @@
 - **Non-goals**: Change framework defaults, `moui new`, Showcase, or official screenshots; copy Astryx source; add a JS dependency.
 - **Acceptance**: Modern tokens, contrast, focus, semantics, preview coverage, ignored artifacts, docs, and validation evidence are all closed without changing defaults.
 - **Decision**: Use an addon rather than widening the frozen core `ThemePreset` API; Astryx is a visual/token/interaction reference only.
-- **Progress**: Implemented from `origin/main` at `0647ae7db0f1eb090cb6cbddb88f08198b1d6c48`; theme, visual, and static validation passed; artifacts generated under ignored `artifacts/modern-theme-preview/`.
+- **Progress**: Implemented from `origin/main` at `0647ae7db0f1eb090cb6cbddb88f08198b1d6c48`; theme, visual, and static validation passed; artifacts generated under ignored `artifacts/modern-theme-preview/`. Review feedback closed the Actions-row overflow with a right-aligned version tag and a two-row control group, and fixed the shared Skia shadow path by switching `DrawShadow` from the ignored `MaskFilter` save-layer to a blurred `ImageFilter` with a native pixel test.

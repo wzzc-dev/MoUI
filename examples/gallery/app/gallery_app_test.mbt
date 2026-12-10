@@ -124,6 +124,22 @@ test "modern preview densities keep key controls in the viewport" {
       assert_true(frame.origin.x + frame.size.width <= 1080.0)
       assert_true(frame.origin.y + frame.size.height <= 820.0)
     }
+    let card_padding = match density {
+      @app.PreviewDensity::Compact =>
+        @modern.light_theme(density=@modern.ModernDensity::Compact).layout_scale.card_padding
+      @app.PreviewDensity::Standard =>
+        @modern.light_theme(density=@modern.ModernDensity::Standard).layout_scale.card_padding
+      @app.PreviewDensity::Comfortable =>
+        @modern.light_theme(density=@modern.ModernDensity::Comfortable).layout_scale.card_padding
+    }
+    guard @test_support.widget_text_frame(commands, "Actions") is Some(actions) else {
+      fail("missing Actions card title")
+    }
+    guard @test_support.widget_text_frame(commands, "v1.4") is Some(version) else {
+      fail("missing Actions version tag")
+    }
+    let actions_inner_right = actions.origin.x + 376.0 - card_padding * 2.0
+    assert_true(version.origin.x + version.size.width + 9.0 <= actions_inner_right)
   }
 }
 
