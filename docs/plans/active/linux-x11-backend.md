@@ -1,6 +1,7 @@
 # Plan: Linux X11 windowing backend
 
 - **Status**: active
+- **Last reviewed**: 2026-11-19
 - **Goal**: Add an X11 (Xlib) backend to `wzzc-dev/window`'s Linux package with
   runtime selection next to the existing Wayland backend, wire it through
   `moui/backend/linux`, and validate on a local UTM arm64 Ubuntu VM.

@@ -1,6 +1,7 @@
 # Plan: Maturity program — close the external-adopter loop
 
 - **Status**: active
+- **Last reviewed**: 2026-12-07
 - **Goal**: Turn the maturity gap analysis into a sequenced program: make the
   external developer path (`new → dev → inspect → package → verify`) work
   without repo-local hacks, seed a real addon/app ecosystem, and make platform

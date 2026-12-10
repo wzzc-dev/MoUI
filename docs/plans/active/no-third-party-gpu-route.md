@@ -1,6 +1,7 @@
 # Plan: no-third-party GPU renderer (`moui_metal_renderer`, Apple-first)
 
 - **Status**: **active, L1 delivered on 2026-10-27 (L1a–L1c: the evidence
+- **Last reviewed**: 2026-11-19
   frame exists and is pixel-proved)**. Authorized by the owner as the second
   decision of the day. L0 executed and its kill gate fired on the performance
   branch, so the frame-cost prize is *not* the reason this proceeds; the owner

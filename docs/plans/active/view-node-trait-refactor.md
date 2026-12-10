@@ -1,6 +1,7 @@
 # Plan: Public ViewNode trait and typed adapter refactor
 
 - **Status:** active
+- **Last reviewed**: 2026-09-29
 - **RFC:** [#3](https://github.com/wzzc-dev/MoUI/issues/3) (accepted 2026-07-26)
 - **ADR:** [0015](../../decisions/0015-core-protocols.md)
 - **Goal:** Make `ViewNode` the sole public low-level custom-control protocol

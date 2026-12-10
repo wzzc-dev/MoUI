@@ -1,6 +1,7 @@
 # Windows GPU resize: reuse the per-HWND D3D12 swap chain instead of creating a second one
 
 - **Status**: active
+- **Last reviewed**: 2026-11-08
 - **Goal**: Land the Windows GPU live-resize fix — the resize path must reuse the per-HWND D3D12 swap chain through the proven present-path drain/resize/recreate sequence instead of creating a second flip-model swap chain, which DXGI rejects and which routed interactive drag-resize into the invisible CPU fallback.
 
 ## Symptom

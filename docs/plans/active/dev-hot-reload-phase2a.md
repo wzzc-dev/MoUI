@@ -1,6 +1,7 @@
 # Plan: Native dev hot reload Phase 2A — general apps, full fidelity, live time
 
 - **Status**: active
+- **Last reviewed**: 2026-11-25
 - **ADR**: [0074](../../decisions/0074-native-dev-hot-reload-phase2a.md)
 - **Goal**: `moui dev --hot` is the daily loop for any repository app on native
   macOS/Linux — no hand-edited devhost module, every paint/input variant across

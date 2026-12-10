@@ -1,6 +1,7 @@
 # Plan: Dev hot reload renderer cache reset
 
 - **Status**: active
+- **Last reviewed**: 2026-11-25
 - **ADR**: [0077](../../decisions/0077-dev-hot-reload-renderer-cache-reset.md)
 - **Goal**: After a generation swap, host-renderer caches no longer serve images,
   fonts/shaping or retained layers whose content changed at the same source

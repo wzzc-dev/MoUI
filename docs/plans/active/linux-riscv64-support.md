@@ -1,6 +1,7 @@
 # Plan: Linux RISC-V64 support
 
 - **Status**: active
+- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-08-10
 - **Goal**: Add an experimental `riscv64-linux-gnu` build and real-Skia L0-L2
   evidence path by reusing the canonical Linux Skia route.
 - **Non-goals**: No new platform backend or Showcase route, no Vulkan/WGPU

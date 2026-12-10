@@ -1,6 +1,7 @@
 # Plan: Mo Desktop Example
 
 - **Status**: active
+- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-08-04
 - **Goal**: Advance `examples/mo_desktop` from a runnable desktop simulation to a product-quality macOS-inspired UI: coherent system chrome, window behavior, controlled Finder/Safari/system surfaces, and reproducible Web plus macOS Skia presentation evidence, while preserving the shared app and thin-entrypoint boundary.
 - **Non-goals**: Reimplement every reference app, add framework controls, or claim new renderer/platform capability.
 

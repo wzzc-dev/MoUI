@@ -1,6 +1,7 @@
 # Plan: Ecosystem seed — external apps, addon registry, device plugins
 
 - **Status**: active
+- **Last reviewed**: 2026-11-10
 - **Goal**: Prove MoUI outside the first-party tree, then let addons and native
   device services grow from real demand instead of speculative APIs.
 - **Non-goals**: a marketplace, dynamic plugin loading, camera in Phase 1, a

@@ -13,6 +13,7 @@
 > 本文件**仍留在 active/**：它是那一轮仍然生效的部分结论的载体，不是完整历史。
 
 - **Status**: active（部分被 sidebar 方案推翻，见上方说明）
+- **Last reviewed**: 2026-11-01
 - **Date**: 2026-10-13
 - **Related**: `docs/plans/done/moui-studio.md`（右栏/底栏/AI 落点的历次决策）、
   `docs/plans/done/moui-studio-ai-look.md`（上一轮 AI 面板形态）、

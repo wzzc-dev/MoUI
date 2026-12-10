@@ -1,6 +1,7 @@
 # Plan: Shared widget-test harness for app package tests
 
 - **Status**: active
+- **Last reviewed**: 2026-11-10
 - **Goal**: Give application package tests one shared, importable widget
   testing API instead of seven near-identical hand copies of
   `text_frame` / `has_text` / `click_text` (counter, file_importer, settings,

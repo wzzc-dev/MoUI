@@ -1,6 +1,7 @@
 # Plan: macOS frame pacing and transient scroll
 
 - **Status**: active
+- **Last reviewed**: 2026-11-12
 - **Goal**: Make macOS frames land on the display refresh boundary and remove
   per-wheel-tick root rebuilds from paint-time windowed editors (MoMark), then
   add the diagnostics needed to keep the result measurable.

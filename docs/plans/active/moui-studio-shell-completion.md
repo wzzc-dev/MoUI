@@ -1,6 +1,7 @@
 # Plan: MoUI Studio 壳收敛——kernel 迁移完成线 + 预算棘轮
 
 - **Status**: active
+- **Last reviewed**: 2026-10-25
 - **Date**: 2026-10-12
 - **Related**: ADR 0038（插件内核）、`docs/plans/done/moui-studio-plugin-kernel.md`（M5/M8
   显式推迟 blocks/project 提取）、`docs/moui-studio.md`、

@@ -1,6 +1,7 @@
 # Plan: HarmonyOS scroll frame pacing and a11y pump cost
 
 - **Status**: active
+- **Last reviewed**: 2026-11-05
 - **Goal**: Make the HarmonyOS frame loop pace on the display refresh as
   intended, remove the per-pump full semantics projection from the a11y pump,
   and instrument the frame path so the device-observed "frames frozen while

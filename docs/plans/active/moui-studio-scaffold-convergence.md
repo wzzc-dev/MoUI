@@ -1,6 +1,7 @@
 # Plan: MoUI Studio 新建项目脚手架收敛
 
 - **Status**: active
+- **Last reviewed**: 2026-10-16
 - **ADR**: [0037](../../decisions/0037-studio-code-as-source-of-truth.md),
   [0038](../../decisions/0038-studio-plugin-kernel.md)
 - **Goal**: 让「Studio 新建项目」与 `moui new` 共用同一个声明式文件计划生成器，

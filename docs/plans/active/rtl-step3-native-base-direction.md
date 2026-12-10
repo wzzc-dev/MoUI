@@ -1,6 +1,7 @@
 # Plan: RTL step 3 — native provider base-direction plumbing
 
 - **Status**: active
+- **Last reviewed**: 2026-11-07
 - **Goal**: Plumb `TextLayoutInput.direction` into the native text providers
   so mixed-direction text (LTR base with embedded RTL runs and the reverse)
   resolves against the declared base direction instead of shaper auto-

@@ -1,6 +1,7 @@
 # Plan: window 跨平台对齐 macOS + 移动端按 winit 补齐
 
 - **Status**: active
+- **Last reviewed**: 2026-09-15
 - **Goal**: 将 `window`（`wzzc-dev/window` / 本地 `window/`）的 Windows / Linux / Web 在 **MoUI-ready 语义与证据** 上对齐 macOS 参考实现；Android / iOS / HarmonyOS 按 [winit](https://github.com/rust-windowing/winit) 的 hosted / mobile 模型补齐 HostCmd、原生胶水与 M3 present，达到 `docs/moui-ready-matrix.md` 与 `docs/mobile-hosted-backend.md` 的 MoUI-ready 门槛。
 - **Owner surface**: 子模块 `window/`（通过 `sh scripts/window-dev-mode.sh on` 接入工作区；**禁止**把 `./window` 写进 `moon.work` 常驻）。
 - **Upstream pin**: `moonbit-community/window@0.5.4` + 行为参考 `rust-windowing/winit`（见 `window/docs/upstream.md`）。

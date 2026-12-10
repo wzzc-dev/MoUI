@@ -1,6 +1,7 @@
 # MoUI 3D 0.1.10 Breaking Release
 
 - Status: active
+- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-08-22
 - Release: 0.1.10
 - Goal: deliver the independent 3D addon with a renderer-neutral GPU packet
   contract, glTF/GLB PBR and animation ingestion, explicit host capability

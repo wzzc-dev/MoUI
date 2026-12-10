@@ -1,6 +1,7 @@
 # Plan: Backend ownership and renderer lifecycle convergence
 
 - **Status**: active
+- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-08-08
 - **RFC**: [0005](../../rfcs/0005-backend-renderer-lifecycle-convergence.md)
 - **ADR**: [0027](../../decisions/0027-backend-renderer-lifecycle-convergence.md)
 - **Goal**: Split backend-common state by ownership, collapse renderer binding

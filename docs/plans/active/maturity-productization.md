@@ -1,6 +1,7 @@
 # Plan: Productization correctness — package, verify, mobile evidence
 
 - **Status**: active
+- **Last reviewed**: 2026-12-07
 - **Goal**: Make `moui package` produce honest release artifacts, make
   `moui verify` provenance-aware, and record physical-device evidence for the
   committed mobile routes.

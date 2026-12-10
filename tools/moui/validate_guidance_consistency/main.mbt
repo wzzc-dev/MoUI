@@ -1,50 +1,8 @@
 ///|
-struct CliOptions {
-  repo_root : String
-  help : Bool
-}
-
-///|
-fn usage() -> String {
-  let text =
-    #|Usage: tools/moui/validate_guidance_consistency [options]
-    #|
-    #|Checks that repository guidance, docs, skills, workflows, and validation
-    #|scripts stay synchronized around the current MoUI development contracts.
-    #|
-    #|Options:
-    #|  --repo-root PATH   Repository root used to resolve paths. Defaults to cwd.
-    #|  -h, --help         Show this help.
-    #|
-  text
-}
-
-///|
-fn parse_cli(args : Array[String]) -> Result[CliOptions, String] {
-  let repo_root = Ref(@env.current_dir().unwrap_or(""))
-  let help = Ref(false)
-  let mut index = 0
-  while index < args.length() {
-    match args[index] {
-      "--repo-root" => {
-        if index + 1 >= args.length() {
-          return Err("missing value for --repo-root")
-        }
-        repo_root.val = args[index + 1]
-        index += 2
-      }
-      "-h" | "--help" => {
-        help.val = true
-        index += 1
-      }
-      other => return Err("unknown argument: " + other)
-    }
-  }
-  Ok({ repo_root: repo_root.val, help: help.val, })
-}
-
-///|
-fn validate_guidance_consistency(repo_root : String) -> Array[String] {
+fn validate_guidance_consistency(
+  repo_root : String,
+  today : String,
+) -> Array[String] {
   let failures : Array[String] = []
   push_moon_work_member_checks(repo_root, failures)
   push_daily_quality_gate_checks(repo_root, failures)
@@ -53,6 +11,7 @@ fn validate_guidance_consistency(repo_root : String) -> Array[String] {
   push_theme_diagnostic_checks(repo_root, failures)
   push_window_dependency_guidance_checks(repo_root, failures)
   push_plan_index_checks(repo_root, failures)
+  push_plan_freshness_checks(repo_root, today, failures)
   push_forbidden_guidance_token_checks(repo_root, failures)
   for rule in guidance_include_rules() {
     push_include_check(repo_root, rule.path, rule.token, failures)
@@ -80,7 +39,10 @@ fn run(args : Array[String]) -> Int32 {
       0
     }
     Ok(options) => {
-      let failures = validate_guidance_consistency(options.repo_root)
+      let failures = validate_guidance_consistency(
+        options.repo_root,
+        options.today,
+      )
       if failures.is_empty() {
         println("guidance consistency guard: ok")
         0

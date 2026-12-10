@@ -1,6 +1,7 @@
 # Plan: Native accessibility and Agent evidence
 
 - **Status**: active
+- **Last reviewed**: 2026-12-07
 - **ADR**: [0029](../../decisions/0029-native-accessibility-adapters-and-evidence.md)
 - **Goal**: Complete the path from committed neutral semantics through real
   native accessibility objects to matching-screen-reader evidence, while

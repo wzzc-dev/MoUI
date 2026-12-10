@@ -1,6 +1,7 @@
 # Plan: Native text provider completion (DirectWrite / fontconfig)
 
 - **Status**: active
+- **Last reviewed**: 2026-11-07
 - **Goal**: Finish the two scaffolded native text providers so Windows and
   Linux stop leaning on the Cosmic fallback for shaping/measurement, and
   record the matching-host Windows IME evidence the platform declaration

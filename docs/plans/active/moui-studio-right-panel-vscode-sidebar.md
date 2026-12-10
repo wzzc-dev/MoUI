@@ -1,6 +1,7 @@
 # Plan: MoUI Studio 右栏改成 VS Code 侧栏（分页 + 圆角输入卡）
 
 - **Status**: active（实现完成，待真机逐项复查收尾）
+- **Last reviewed**: 2026-10-13
 - **Date**: 2026-10-13
 - **Related**: `docs/plans/active/moui-studio-right-panel-vscode-form.md`（上一轮，
   本方案**推翻其两条明确非目标**）、`docs/plans/active/moui-studio-shell-completion.md`

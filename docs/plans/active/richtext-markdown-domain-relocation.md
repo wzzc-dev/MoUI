@@ -7,6 +7,7 @@
 > relocation plan itself still applies to the `moui_richtext` surface.
 
 - **Status**: active
+- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-09-07
 - **RFC**: none (no invariant change; `moui_richtext` is an addon, and the
   target package follows the existing domain-facade pattern)
 - **Goal**: Cut `wzzc-dev/moui_richtext`'s public surface from the current

@@ -1,6 +1,7 @@
 # Plan: GPU inter-frame partial repaint
 
 - **Status**: active
+- **Last reviewed**: 2026-11-27
 - **Goal**: Turn the existing damage bookkeeping into real GPU-side partial
   repaint: present only the damaged region per frame on the GPU routes
   instead of full-surface redraws, with per-renderer swapchain ownership.

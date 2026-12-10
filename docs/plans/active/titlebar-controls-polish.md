@@ -1,6 +1,7 @@
 # Titlebar controls polish (close/minimize/maximize + titlebar)
 
 Status: active (Phase 1 + 2 landed; Phase 4 evidence captured)
+- **Last reviewed**: 2026-11-21
 Parent issue: #24 (completion beyond PR #26)
 Branch: `feature/cursor-and-window-chrome` (lands in PR #26)
 Companion: wzzc-dev/window PR #3 (merged, 0.5.4-0.2.13 published)

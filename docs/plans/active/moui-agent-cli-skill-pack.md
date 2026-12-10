@@ -1,6 +1,7 @@
 # Plan: Agent CLI 与 `moui-dev` Skill Pack
 
 - **Status**: active
+- **Last reviewed**: 2026-12-02
 - **Goal**: 外部 Agent 宿主只通过 `moui` CLI 与随版本发布的 `moui-dev` Skill pack
   就能检查、验证、截图和初始化 MoUI 项目。源码是唯一权威；inspect 报告是
   一次性派生数据，不持久化 IR。

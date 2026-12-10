@@ -1,6 +1,7 @@
 # Cursor Style API and Window Chrome Controls
 
 - **Status**: active; P3b desktop window-management path is implemented and macOS matching-host L3 is recorded; Windows/Linux L3 remains pending
+- **Last reviewed**: 2026-12-07
 - **Slices**: `#25` cursor style API (first), `#24` window chrome controls (second)
 - **Issue links**: `wzzc-dev/MoUI#25`, `wzzc-dev/MoUI#24`
 - **Owner surface**: `moui/core` (declaration + view protocol), `moui/runtime`

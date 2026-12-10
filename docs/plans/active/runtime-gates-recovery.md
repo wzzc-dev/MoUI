@@ -1,5 +1,6 @@
 # Plan: Runtime gates and platform evidence recovery
 - **Status / Owner**: active · `platform/windows`, `platform/macos`, `ci`
+- **Last reviewed**: 2026-12-04
 - **Goal**: Make runtime gates runner-visible and platform evidence truthful.
 - **Acceptance**:
   - [x] Catalog/Web/TUI gates on Ubuntu; Windows zip regression; stale-pass guard; timed macOS phases with process-tree kill.

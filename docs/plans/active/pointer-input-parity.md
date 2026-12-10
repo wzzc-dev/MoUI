@@ -1,6 +1,7 @@
 # Pointer, Gesture and Scroll Input Parity
 
 - Status: active
+- **Last reviewed**: 2026-11-09
 - Goal: make the input behaviours that `moui` already *declares* actually happen —
   long press / double tap, touch selection, multi-pointer identity, scroll
   rebound, text semantics and right-to-left mirroring — instead of shipping

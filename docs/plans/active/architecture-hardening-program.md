@@ -1,6 +1,7 @@
 # Plan: Architecture hardening program — host seam, API surface, extension points, text ownership, capability/diagnostics
 
 - **Status**: active
+- **Last reviewed**: 2026-11-07
 - **Goal**: Resolve the 2026-11-06 architecture-review findings as a staged, evidence-gated program: one-way host orchestration, smaller `core`/`runtime` packages, an open service extension point, single-owner text caching, executable renderer capability policy, a unified diagnostic envelope, one async task semantics, and the product/governance follow-ups.
 - **Non-goals**: no TEA/`View`/`ViewNode` rewrite; no renderer or platform reclassification; no new mobile readiness claims; no 1.0 stability promise; no independent module cadence; no UI feature work beyond migration fixtures.
 - **Release vehicle**: `0.4.0` minor (declared breaking program under the pre-1 policy, no SemVer exception; `0.4.x` release-line ADR required). All slices land atomically in `0.4.0`; there is no `0.3.3` phase and no compatibility layer.

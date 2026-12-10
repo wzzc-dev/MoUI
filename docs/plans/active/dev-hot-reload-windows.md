@@ -1,6 +1,7 @@
 # Plan: dev-hot-reload-windows
 
 - **Status**: active
+- **Last reviewed**: 2026-11-25
 - **Goal**: `moui dev --hot` keeps the window, PID, renderer, input and
   platform services on native Windows, rebuilding only the app as a uniquely
   named `gen-<n>/plugin.dll` over ABI v1; the previous generation stays

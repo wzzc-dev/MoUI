@@ -1,6 +1,7 @@
 # Plan: Spring physics for transitions and app-driven motion
 
 - **Status**: active
+- **Last reviewed**: 2026-11-10
 - **Goal**: Give MoUI motion physical character and interruption continuity.
   The existing pipeline (`View::transition` / `View::presence` sampling a
   `TransitionSpec` into style modifiers, `ViewPaintPlan.animating` frame

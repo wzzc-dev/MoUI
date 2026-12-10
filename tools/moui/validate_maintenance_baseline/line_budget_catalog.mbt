@@ -141,6 +141,7 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui/core/custom_layout.mbt", max_lines: 141, },
     { path: "moui/core/date_value.mbt", max_lines: 135, },
     { path: "moui/core/program_subscription.mbt", max_lines: 360, },
+    { path: "tools/moui/validate_guidance_consistency/cli.mbt", max_lines: 60, },
     {
       path: "tools/moui/validate_guidance_consistency/filesystem_guidance.mbt",
       max_lines: 98,

@@ -1,6 +1,7 @@
 # Plan: Architecture-review follow-ups — renderer gates, dirty path, overlay closure, backend evidence
 
 - **Status**: active
+- **Last reviewed**: 2026-11-01
 - **Goal**: Land the actionable findings of the 2026-09-05 architecture review as four independent workstreams: (A) renderer open-extension long-term gates, (B) runtime dirty-path/damage-region optimization with p50/p95 measurement and budget ratchets, (C) overlay closure including transition duration, reduced-motion, and the full macOS native modal presenter with matching-host smoke, (D) backend/common close-order evidence consolidation.
 - **Non-goals**: no core API line budget mechanism (the review's "2128 budget" was a misread of the `docs/repository-facts.md` snapshot table — `validate-api-surface` passes at HEAD); no backend/common ports/state-machine redesign (the convergence plan already removed the three coordinators and gate-forbids their return); no new platform readiness claims from C4.
 

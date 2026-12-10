@@ -1,6 +1,7 @@
 # Plan: Sun visual parity with Skia
 
 - **Status**: active
+- **Last reviewed**: 2026-12-10
 - **Goal**: Drive the Sun CPU renderer's perceived visual output on Linux to
   Skia parity — 60-cell control-state matrix average pixel error ≤3%, worst
   cell ≤10% under the perceptual metric below, Showcase first screen without

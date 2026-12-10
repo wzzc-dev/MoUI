@@ -1,6 +1,7 @@
 # Plan: Dev loop maturity — transient handoff and DevTools
 
 - **Status**: active
+- **Last reviewed**: 2026-12-02
 - **Goal**: Make `moui dev` preserve framework-owned transient state across a
   restart, and give DevTools a real read-only protocol/client over the existing
   inspector, trace, and diagnostics data.
