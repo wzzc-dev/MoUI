@@ -207,9 +207,9 @@ fn preview_row_card_height(theme : @moui.Theme) -> Double {
 ///|
 fn preview_actions_card_height(theme : @moui.Theme) -> Double {
   theme.layout_scale.card_padding * 2.0 +
-  theme.typography.title.line_height.unwrap_or(
-    theme.typography.title.size * 1.375,
-  ).max(28.0) +
+  theme.typography.title.line_height
+  .unwrap_or(theme.typography.title.size * 1.375)
+  .max(28.0) +
   theme.typography.caption.line_height.unwrap_or(
     theme.typography.caption.size * 1.375,
   ) +

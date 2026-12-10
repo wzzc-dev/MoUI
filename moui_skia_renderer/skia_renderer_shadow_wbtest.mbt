@@ -38,9 +38,7 @@ test "skia renderer draws a soft shadow falloff outside the source rect" {
   ]) catch {
     err => fail("expected Skia shadow render: \{err.message()}")
   }
-  guard captured.val is Some(frame) else {
-    fail("expected rendered frame")
-  }
+  guard captured.val is Some(frame) else { fail("expected rendered frame") }
   let far = shadow_probe_luma(frame, 32, 1)
   let near = shadow_probe_luma(frame, 32, 12)
   let edge = shadow_probe_luma(frame, 32, 16)

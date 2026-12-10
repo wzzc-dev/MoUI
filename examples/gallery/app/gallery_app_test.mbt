@@ -139,7 +139,9 @@ test "modern preview densities keep key controls in the viewport" {
       fail("missing Actions version tag")
     }
     let actions_inner_right = actions.origin.x + 376.0 - card_padding * 2.0
-    assert_true(version.origin.x + version.size.width + 9.0 <= actions_inner_right)
+    assert_true(
+      version.origin.x + version.size.width + 9.0 <= actions_inner_right,
+    )
   }
 }
 
