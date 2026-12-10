@@ -78,10 +78,7 @@ pub fn[Msg] alert(
       accent=Some(feedback_accent(tone, feedback_style)),
     ),
   )
-  .shadow(
-    resolved_theme.shadow_scale.lg,
-    radius=resolved_theme.radius_scale.lg,
-  )
+  .shadow(resolved_theme.shadow_scale.lg, radius=resolved_theme.radius_scale.lg)
   .semantics_role(Dialog)
   .accessibility_label(title)
 }

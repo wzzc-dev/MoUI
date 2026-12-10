@@ -272,7 +272,9 @@ test "Linux desktop capability matrix is complete and explicit" {
     ] {
     match matrix.get(kind) {
       Some(entry) =>
-        assert_true(entry.status == @services.DesktopCapabilityStatus::Available)
+        assert_true(
+          entry.status == @services.DesktopCapabilityStatus::Available,
+        )
       None => fail("expected a Linux desktop capability row for " + kind.key())
     }
   }

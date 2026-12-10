@@ -220,7 +220,9 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Notifications,
-      reason=Some("freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired. Matching-host L3 passed 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1, XDG_SESSION_TYPE=x11, interactive SSH session, physicalDisplay=false on QEMU Virtual-1): dunst displayed a real banner, D-Bus Notify supplied default and named open actions, external observation saw ActionInvoked(default) and ActionInvoked(open), and the app emitted opened, action action=open, and dismissed."),
+      reason=Some(
+        "freedesktop Notify/CloseNotification plus ActionInvoked/NotificationClosed GDBus delivery are wired. Matching-host L3 passed 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1, XDG_SESSION_TYPE=x11, interactive SSH session, physicalDisplay=false on QEMU Virtual-1): dunst displayed a real banner, D-Bus Notify supplied default and named open actions, external observation saw ActionInvoked(default) and ActionInvoked(open), and the app emitted opened, action action=open, and dismissed.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
@@ -228,15 +230,21 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Autostart,
-      reason=Some("XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: disabled -> enabled -> enabled readback -> disabled; external .config/autostart/dev.wzzc.moui.p5.desktop existed during the hold, had mode 0600, and contained the exact current executable, while disable deleted it. Actual next-login launch was not observed; the row is available because the Windows precedent likewise proves registration/removal rather than login execution."),
+      reason=Some(
+        "XDG autostart desktop entries are wired through autostart.status/set under $XDG_CONFIG_HOME/autostart, with stable-id validation, Exec quoting, and atomic writes. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: disabled -> enabled -> enabled readback -> disabled; external .config/autostart/dev.wzzc.moui.p5.desktop existed during the hold, had mode 0600, and contained the exact current executable, while disable deleted it. Actual next-login launch was not observed; the row is available because the Windows precedent likewise proves registration/removal rather than login execution.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileAssociations,
-      reason=Some("XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: gio mime text/plain returned dev.wzzc.moui.p5.desktop, and gio open on a real text file delivered MOUI_P5_ROUTE source=desktop-initial target=/tmp/macbot-p5-l3-new/p5.txt."),
+      reason=Some(
+        "XDG desktop-entry MimeType merging plus GIO g_app_info_set_as_default_for_type is wired through association.file.register/association.file.unregister. The backend writes ~/.local/share/applications/<stable-id>.desktop with 0600 permissions, merges MIME entries, and removes mimeapps.list bindings on unregistration; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: gio mime text/plain returned dev.wzzc.moui.p5.desktop, and gio open on a real text file delivered MOUI_P5_ROUTE source=desktop-initial target=/tmp/macbot-p5-l3-new/p5.txt.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::ProtocolHandler,
-      reason=Some("x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: xdg-mime query default x-scheme-handler/mouip5 returned dev.wzzc.moui.p5.desktop, and gio open 'mouip5://open?from=p5' delivered MOUI_P5_ROUTE source=desktop-initial target=mouip5://open?from=p5."),
+      reason=Some(
+        "x-scheme-handler/<scheme> MIME merging plus GIO default registration is wired through association.protocol.register/association.protocol.unregister on the same XDG desktop entry. Unregistration removes the scheme from MimeType and clears matching mimeapps.list bindings; it returns Unavailable without an XDG/desktop session. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: xdg-mime query default x-scheme-handler/mouip5 returned dev.wzzc.moui.p5.desktop, and gio open 'mouip5://open?from=p5' delivered MOUI_P5_ROUTE source=desktop-initial target=mouip5://open?from=p5.",
+      ),
     ),
     @services.DesktopCapability::unsupported(
       @services.DesktopCapabilityKind::Share,
@@ -244,19 +252,27 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Print,
-      reason=Some("The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real org.freedesktop.portal.Print GTK dialog titled MoUI P5 Print (698x557) appeared, and the real CUPS-PDF queue PDF completed job PDF-1, producing Document_from-job_1.pdf (4891 bytes, 1 page). This is CUPS-PDF virtual output; no physical printer is claimed."),
+      reason=Some(
+        "The session GDBus org.freedesktop.portal.Print path is wired through print.document with a self-generated PDF file descriptor; only WinAnsi text is accepted because no Unicode font embedding path is available. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real org.freedesktop.portal.Print GTK dialog titled MoUI P5 Print (698x557) appeared, and the real CUPS-PDF queue PDF completed job PDF-1, producing Document_from-job_1.pdf (4891 bytes, 1 page). This is CUPS-PDF virtual output; no physical printer is claimed.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowState,
-      reason=Some("The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, read it, removed it twice idempotently, and read-after-remove was absent; a new process after kill read the same snapshot from the XDG settings file, which had mode 0600."),
+      reason=Some(
+        "The native XDG config path is wired for window-state.read/write/remove through shared fail-closed decoders and AppIdentity-namespaced keys, reusing the existing 0600 atomic settings write; missing keys return JSON null, existing empty snapshots remain distinguishable, and remove is idempotent. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real app wrote {\"x\":120,\"y\":80,\"width\":800,\"height\":600}, read it, removed it twice idempotently, and read-after-remove was absent; a new process after kill read the same snapshot from the XDG settings file, which had mode 0600.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemInfo,
-      reason=Some("system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: the app returned platform=linux os_name=Linux os_version=6.8.0-147-generic architecture=x86_64 locale=C.UTF-8, matching independent uname and locale."),
+      reason=Some(
+        "system-info.read is wired through SystemInfoServices using uname and GLib g_get_language_names without an interactive shell or third-party package, with shared fail-closed decoding. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: the app returned platform=linux os_name=Linux os_version=6.8.0-147-generic architecture=x86_64 locale=C.UTF-8, matching independent uname and locale.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::WindowManagement,
-      reason=Some("WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 with caps minimize=true maximize=true fullscreen=true decorations=false: external xwininfo/xprop observed initial 988x706, maximize 1024x736 with _NET_WM_STATE_MAXIMIZED_HORZ/_VERT, restore 943x674, fullscreen 1024x768 with _NET_WM_STATE_FULLSCREEN, and minimize via _NET_WM_STATE_HIDDEN. This is bounded X11 observation; no Wayland and no decorations claim."),
+      reason=Some(
+        "WindowControlSource minimize/maximize/restore/fullscreen intents are wired through sync_window_controls and WindowRequest into xdg-shell/X11 native requests. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 with caps minimize=true maximize=true fullscreen=true decorations=false: external xwininfo/xprop observed initial 988x706, maximize 1024x736 with _NET_WM_STATE_MAXIMIZED_HORZ/_VERT, restore 943x674, fullscreen 1024x768 with _NET_WM_STATE_FULLSCREEN, and minimize via _NET_WM_STATE_HIDDEN. This is bounded X11 observation; no Wayland and no decorations claim.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Clipboard,
@@ -264,7 +280,9 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileDialog,
-      reason=Some("Open/save/folder dialogs use xdg-desktop-portal when available and fall back to zenity; missing portal/zenity returns cancellation with a diagnostic rather than fabricating a selection. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real GTK portal window appeared, AT-SPI selected selected.txt and pressed Open, the portal emitted org.freedesktop.portal.Request.Response with uint32 0 and URI file:///tmp/macbot-p5-l3-new/selected.txt, and the app returned that path."),
+      reason=Some(
+        "Open/save/folder dialogs use xdg-desktop-portal when available and fall back to zenity; missing portal/zenity returns cancellation with a diagnostic rather than fabricating a selection. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11: a real GTK portal window appeared, AT-SPI selected selected.txt and pressed Open, the portal emitted org.freedesktop.portal.Request.Response with uint32 0 and URI file:///tmp/macbot-p5-l3-new/selected.txt, and the app returned that path.",
+      ),
     ),
     @services.DesktopCapability::unsupported(
       @services.DesktopCapabilityKind::SystemMenu,
@@ -272,7 +290,9 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemVolume,
-      reason=Some("system-volume.get/set-level/set-muted are wired through libpulse to the default PulseAudio-compatible sink, with exact level_percent/muted validation and setter read-back. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 against default sink macbot: initial 37/false, set-level 37, set-muted 37/true, independent pactl read 37% and Mute: yes, and restore Mute: no. The sink is module-null-sink; physical audio output is not claimed."),
+      reason=Some(
+        "system-volume.get/set-level/set-muted are wired through libpulse to the default PulseAudio-compatible sink, with exact level_percent/muted validation and setter read-back. Matching-host L3 passed 2026-12-10 on ubunutu2404 GNOME X11 against default sink macbot: initial 37/false, set-level 37, set-muted 37/true, independent pactl read 37% and Mute: yes, and restore Mute: no. The sink is module-null-sink; physical audio output is not claimed.",
+      ),
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::DisplayInfo,
