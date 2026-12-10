@@ -73,14 +73,31 @@ fn preview_shot_commands(
   dark~ : Bool,
   density~ : @gallery.PreviewDensity,
 ) -> Array[@core.DrawCommand] {
+  preview_shot_commands_for_size(
+    preset,
+    dark~,
+    density~,
+    width=1080.0,
+    height=820.0,
+  )
+}
+
+///|
+fn preview_shot_commands_for_size(
+  preset : @gallery.PreviewPreset,
+  dark~ : Bool,
+  density~ : @gallery.PreviewDensity,
+  width~ : Double,
+  height~ : Double,
+) -> Array[@core.DrawCommand] {
   let model = @gallery.preview_model(preset, dark, density)
   let environment = @core.Environment::neutral().with_theme_spec(
     @views.desktop_theme_spec(),
   )
   let runtime = @runtime.new_program_with_dimensions(
-    program=@gallery.preview_program_with_model(model),
-    width=1080.0,
-    height=820.0,
+    program=@gallery.preview_program_with_size(model, width, height),
+    width~,
+    height~,
     environment~,
   )
   runtime.draw_commands()
@@ -170,7 +187,18 @@ fn shot_named(
   name : String,
   commands : Array[@core.DrawCommand],
 ) -> ShotFrame raise {
-  let raw = shot_render(commands, 1080.0, 820.0)
+  shot_named_sized(out_dir, name, commands, width=1080.0, height=820.0)
+}
+
+///|
+fn shot_named_sized(
+  out_dir : String,
+  name : String,
+  commands : Array[@core.DrawCommand],
+  width~ : Double,
+  height~ : Double,
+) -> ShotFrame raise {
+  let raw = shot_render(commands, width, height)
   let frame : ShotFrame = { ..raw, name, file: name + ".rgba", }
   shot_write(out_dir, frame)
   frame
@@ -238,6 +266,19 @@ fn run() -> Unit raise {
           dark=false,
           density=@gallery.PreviewDensity::Comfortable,
         ),
+      ),
+      shot_named_sized(
+        out_dir,
+        "modern-catalog-light",
+        preview_shot_commands_for_size(
+          @gallery.PreviewPreset::Modern,
+          dark=false,
+          density=@gallery.PreviewDensity::Standard,
+          width=1080.0,
+          height=3200.0,
+        ),
+        width=1080.0,
+        height=3200.0,
       ),
     ]
   } else {

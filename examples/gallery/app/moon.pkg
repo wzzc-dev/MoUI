@@ -2,11 +2,13 @@ import {
   "wzzc-dev/moui/views",
   "wzzc-dev/moui",
   "wzzc-dev/moui_theme/modern",
+  "wzzc-dev/moui/graphics",
 }
 
 import {
   "wzzc-dev/moui/runtime",
   "wzzc-dev/moui/runtime/test_support",
+  "wzzc-dev/moui/core",
 } for "test"
 
 supported_targets = "+native+wasm-gc"

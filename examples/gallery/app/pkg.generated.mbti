@@ -14,7 +14,11 @@ pub fn preview_program() -> @core.Program[PreviewModel, PreviewMsg]
 
 pub fn preview_program_with_model(PreviewModel) -> @core.Program[PreviewModel, PreviewMsg]
 
+pub fn preview_program_with_size(PreviewModel, Double, Double) -> @core.Program[PreviewModel, PreviewMsg]
+
 pub fn preview_view(PreviewModel) -> @core.View[PreviewMsg]
+
+pub fn preview_view_for_size(PreviewModel, Double, Double) -> @core.View[PreviewMsg]
 
 pub fn program() -> @core.Program[Model, Msg]
 

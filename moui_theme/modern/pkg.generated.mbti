@@ -8,11 +8,29 @@ import {
 }
 
 // Values
+pub fn accent_muted(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn control_border(scheme? : @core.ColorScheme) -> @core.Color
+
 pub fn dark_theme(density? : ModernDensity) -> @core.Theme
+
+pub fn disabled_text(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn emphasized_border(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn error_muted(scheme? : @core.ColorScheme) -> @core.Color
 
 pub fn light_theme(density? : ModernDensity) -> @core.Theme
 
+pub fn muted_fill(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn neutral_fill(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn page_radius() -> Double
+
 pub fn palette(scheme? : @core.ColorScheme) -> @core.ColorPalette
+
+pub fn popover_surface(scheme? : @core.ColorScheme) -> @core.Color
 
 pub fn theme(scheme? : @core.ColorScheme, density? : ModernDensity) -> @core.Theme
 

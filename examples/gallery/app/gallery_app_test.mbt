@@ -48,57 +48,134 @@ test "gallery dark program still renders the header" {
 }
 
 ///|
-test "modern preview scene covers the core control patterns" {
+test "modern preview renders the Astryx-style component catalog" {
   let model = @app.preview_model(
     @app.PreviewPreset::Modern,
     false,
     @app.PreviewDensity::Standard,
   )
   let runtime = @runtime.new_program_with_dimensions(
-    program=@app.preview_program_with_model(model),
+    program=@app.preview_program_with_size(model, 1080.0, 3200.0),
     width=1080.0,
-    height=820.0,
+    height=3200.0,
     environment=@moui.Environment::neutral().with_theme_spec(
       @views.desktop_theme_spec(),
     ),
   )
   let commands = runtime.draw_commands()
-  assert_true(@test_support.widget_has_text(commands, "Nimbus Console"))
-  assert_true(@test_support.widget_has_text(commands, "Desktop"))
-  assert_true(@test_support.widget_has_text(commands, "Modern"))
-  assert_true(@test_support.widget_has_text(commands, "Light"))
-  assert_true(@test_support.widget_has_text(commands, "Dark"))
-  assert_true(@test_support.widget_has_text(commands, "Compact"))
-  assert_true(@test_support.widget_has_text(commands, "Standard"))
-  assert_true(@test_support.widget_has_text(commands, "Comfort"))
-  assert_true(@test_support.widget_has_text(commands, "Actions"))
-  assert_true(@test_support.widget_has_text(commands, "Primary"))
-  assert_true(@test_support.widget_has_text(commands, "Tonal"))
-  assert_true(@test_support.widget_has_text(commands, "Outline"))
-  assert_true(@test_support.widget_has_text(commands, "Ghost"))
-  assert_true(@test_support.widget_has_text(commands, "Disabled"))
-  assert_true(@test_support.widget_has_text(commands, "Fields"))
-  assert_true(@test_support.widget_has_text(commands, "gateway-prod"))
-  assert_true(@test_support.widget_has_text(commands, "api-gateway"))
-  assert_true(@test_support.widget_has_text(commands, "Selection"))
-  assert_true(@test_support.widget_has_text(commands, "Telemetry"))
-  assert_true(@test_support.widget_has_text(commands, "Notifications"))
-  assert_true(@test_support.widget_has_text(commands, "Email"))
-  assert_true(@test_support.widget_has_text(commands, "Push"))
-  assert_true(@test_support.widget_has_text(commands, "Overview"))
-  assert_true(@test_support.widget_has_text(commands, "Activity"))
-  assert_true(@test_support.widget_has_text(commands, "Settings"))
-  assert_true(@test_support.widget_has_text(commands, "Deployments"))
-  assert_true(@test_support.widget_has_text(commands, "Publish changes"))
-  assert_true(@test_support.widget_has_text(commands, "Menu & popover"))
-  assert_true(@test_support.widget_has_text(commands, "Progress & focus"))
-  assert_true(@test_support.widget_has_text(commands, "Rollout"))
-  assert_true(@test_support.widget_has_text(commands, "Focused sample"))
-  assert_true(@test_support.widget_has_text(commands, "2 px focus ring"))
+  for
+    label in [
+      "MoUI", "Components", "Browse the library", "Install core library", "View examples",
+      "Desktop", "Modern", "Light", "Dark", "Compact", "Standard", "Comfort",
+    ] {
+    assert_true(@test_support.widget_has_text(commands, label))
+  }
+  let sections = [
+    "Action", "Container", "Content", "Feedback & Status", "Form Controls", "Layout",
+    "Navigation", "Overlay", "Table & List",
+  ]
+  let mut previous_y = -1.0
+  for section in sections {
+    guard @test_support.widget_text_frame(commands, section) is Some(frame) else {
+      fail("missing catalog section: " + section)
+    }
+    assert_true(frame.origin.y > previous_y)
+    previous_y = frame.origin.y
+  }
+  for
+    label in [
+      "Button", "Button group", "Segmented control", "Primary", "Secondary", "Ghost",
+      "Destructive", "Text field", "Service name", "gateway-prod", "Picker", "Environment",
+      "Choice controls", "Auto-publish", "Notifications", "Email", "Push", "Tabs",
+      "Overview", "Activity", "Settings", "Breadcrumb", "Menu bar", "Dialog", "Publish component",
+      "Publish", "Cancel", "Command menu", "Copy install command", "Tooltip", "Copy path",
+      "Copied to clipboard", "Table", "Selectable list", "Tokens", "Metadata list",
+      "Radius", "Card", "Surface", "Page shell", "Typography", "Helper text", "Icons",
+      "Responsive grid", "Spacing scale", "Divider", "Progress", "Bundle size", "Slider",
+      "Volume", "Status badges", "Stable", "Beta", "Paused", "Error",
+    ] {
+    assert_true(@test_support.widget_has_text(commands, label))
+  }
+  for
+    old_dashboard_label in [
+      "Nimbus Console", "Telemetry", "Deployments", "Publish changes", "KPI",
+    ] {
+    assert_false(@test_support.widget_has_text(commands, old_dashboard_label))
+  }
+  let first_row = ["Button", "Button group", "Segmented control"]
+  let baseline_y = match
+    @test_support.widget_text_frame(commands, first_row[0]) {
+    Some(first) => first.origin.y
+    None => fail("missing first-row card title: " + first_row[0])
+  }
+  let mut previous_x = -1.0
+  for label in first_row {
+    let frame = match @test_support.widget_text_frame(commands, label) {
+      Some(frame) => frame
+      None => fail("missing first-row card title: " + label)
+    }
+    assert_true(frame.origin.x > previous_x)
+    previous_x = frame.origin.x
+    assert_eq(frame.origin.y, baseline_y)
+  }
+  guard @test_support.widget_text_frame(commands, "Button") is Some(first) else {
+    fail("missing Button card title")
+  }
+  guard @test_support.widget_text_frame(commands, "Button group")
+    is Some(second) else {
+    fail("missing Button group card title")
+  }
+  guard @test_support.widget_text_frame(commands, "Segmented control")
+    is Some(third) else {
+    fail("missing Segmented control card title")
+  }
+  let first_gap = second.origin.x - first.origin.x
+  let second_gap = third.origin.x - second.origin.x
+  assert_true(first_gap >= 300.0)
+  assert_true(second_gap >= 300.0)
+  assert_true(first_gap <= 340.0)
+  assert_true(second_gap <= 340.0)
+  for
+    (title, description) in [
+      ("Button", "Solid primary, muted secondary, ghost"),
+      ("Button group", "Compact actions share a neutral track"),
+      ("Segmented control", "Raised selection on an inset track"),
+    ] {
+    guard @test_support.widget_text_frame(commands, title) is Some(title_frame) else {
+      fail("missing card title: " + title)
+    }
+    guard @test_support.widget_text_frame(commands, description)
+      is Some(description_frame) else {
+      fail("missing card description: " + description)
+    }
+    assert_eq(description_frame.origin.x, title_frame.origin.x)
+  }
+  guard @test_support.widget_text_frame(commands, "Install core library")
+    is Some(cta_frame) else {
+    fail("missing hero primary action")
+  }
+  guard @test_support.widget_text_frame(commands, "Action")
+    is Some(action_frame) else {
+    fail("missing Action section heading")
+  }
+  let mut has_hero_divider = false
+  for command in commands {
+    match command {
+      @core.DrawCommand::FillRect(rect, _) =>
+        if rect.origin.y > cta_frame.origin.y + cta_frame.size.height &&
+          rect.origin.y < action_frame.origin.y &&
+          rect.size.width >= 900.0 &&
+          rect.size.height <= 2.0 {
+          has_hero_divider = true
+        }
+      _ => ()
+    }
+  }
+  assert_true(has_hero_divider)
 }
 
 ///|
-test "modern preview densities keep key controls in the viewport" {
+test "modern preview densities keep the catalog usable in the viewport" {
   for
     density in [
       @app.PreviewDensity::Compact,
@@ -107,7 +184,7 @@ test "modern preview densities keep key controls in the viewport" {
     ] {
     let model = @app.preview_model(@app.PreviewPreset::Modern, false, density)
     let runtime = @runtime.new_program_with_dimensions(
-      program=@app.preview_program_with_model(model),
+      program=@app.preview_program_with_size(model, 1080.0, 820.0),
       width=1080.0,
       height=820.0,
       environment=@moui.Environment::neutral().with_theme_spec(
@@ -115,7 +192,11 @@ test "modern preview densities keep key controls in the viewport" {
       ),
     )
     let commands = runtime.draw_commands()
-    for label in ["Primary", "Publish changes", "Publish", "Focused sample"] {
+    for
+      label in [
+        "Browse the library", "Install core library", "View examples", "Primary",
+        "Secondary",
+      ] {
       guard @test_support.widget_text_frame(commands, label) is Some(frame) else {
         fail("missing preview label: " + label)
       }
@@ -124,24 +205,72 @@ test "modern preview densities keep key controls in the viewport" {
       assert_true(frame.origin.x + frame.size.width <= 1080.0)
       assert_true(frame.origin.y + frame.size.height <= 820.0)
     }
-    let card_padding = match density {
+    let theme = match density {
       @app.PreviewDensity::Compact =>
-        @modern.light_theme(density=@modern.ModernDensity::Compact).layout_scale.card_padding
+        @modern.light_theme(density=@modern.ModernDensity::Compact)
       @app.PreviewDensity::Standard =>
-        @modern.light_theme(density=@modern.ModernDensity::Standard).layout_scale.card_padding
+        @modern.light_theme(density=@modern.ModernDensity::Standard)
       @app.PreviewDensity::Comfortable =>
-        @modern.light_theme(density=@modern.ModernDensity::Comfortable).layout_scale.card_padding
+        @modern.light_theme(density=@modern.ModernDensity::Comfortable)
     }
-    guard @test_support.widget_text_frame(commands, "Actions") is Some(actions) else {
-      fail("missing Actions card title")
+    let expected_control_height = match density {
+      @app.PreviewDensity::Compact => 28.0
+      @app.PreviewDensity::Standard => 32.0
+      @app.PreviewDensity::Comfortable => 36.0
     }
-    guard @test_support.widget_text_frame(commands, "v1.4") is Some(version) else {
-      fail("missing Actions version tag")
+    let expected_card_padding = match density {
+      @app.PreviewDensity::Compact => 10.0
+      @app.PreviewDensity::Standard => 12.0
+      @app.PreviewDensity::Comfortable => 16.0
     }
-    let actions_inner_right = actions.origin.x + 376.0 - card_padding * 2.0
-    assert_true(
-      version.origin.x + version.size.width + 9.0 <= actions_inner_right,
+    assert_eq(theme.layout_scale.control_height, expected_control_height)
+    assert_eq(theme.layout_scale.card_padding, expected_card_padding)
+    assert_eq(theme.radius_scale.md, 10.0)
+    assert_eq(theme.radius_scale.lg, 12.0)
+    assert_eq(@modern.page_radius(), 28.0)
+  }
+}
+
+///|
+test "modern preview card captions stay complete across densities" {
+  let descriptions = [
+    "Solid primary, muted secondary, ghost", "Compact actions share a neutral track",
+    "Raised selection on an inset track", "A quiet bordered surface", "A 12 px corner and 1 px border",
+    "One calm popover surface", "A library inside a 28 px page", "A calm hierarchy",
+    "Guidance stays near the control", "A 16 px glyph beside its label", "Low, flat tracks with accent fill",
+    "A compact control with a quiet track", "Pale semantic fills, no heavy borders",
+    "Surface fill and a 1 px border", "Selected value above a compact menu", "Checkbox, switch, and radio rhythm",
+    "A 300 px minimum column", "4 / 8 / 12 / 16 / 24", "A quiet boundary between groups",
+    "A 2 px accent route indicator", "A compact trail back to the library", "Quiet text menus with an active route",
+    "Popover surface, restrained actions", "32 px rows in a low-elevation panel",
+    "A single quiet label near its anchor", "A compact 32 px row rhythm", "Rows keep identity and selection",
+    "Label and value rows share one surface",
+  ]
+  for
+    density in [
+      @app.PreviewDensity::Compact,
+      @app.PreviewDensity::Standard,
+      @app.PreviewDensity::Comfortable,
+    ] {
+    let model = @app.preview_model(@app.PreviewPreset::Modern, false, density)
+    let runtime = @runtime.new_program_with_dimensions(
+      program=@app.preview_program_with_size(model, 1080.0, 3200.0),
+      width=1080.0,
+      height=3200.0,
+      environment=@moui.Environment::neutral().with_theme_spec(
+        @views.desktop_theme_spec(),
+      ),
     )
+    let commands = runtime.draw_commands()
+    for description in descriptions {
+      assert_true(@test_support.widget_has_text(commands, description))
+    }
+    for
+      specimen in [
+        "Body copy reads at 14 / 20.", "One sentence explains the next step.", "Focus uses the accent-muted ring.",
+      ] {
+      assert_true(@test_support.widget_has_text(commands, specimen))
+    }
   }
 }
 
