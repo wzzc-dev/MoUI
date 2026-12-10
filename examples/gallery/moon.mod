@@ -8,4 +8,5 @@ import {
   "wzzc-dev/moui@0.10.7",
   "wzzc-dev/window@0.5.4-0.2.13",
   "wzzc-dev/moui_skia_renderer@0.10.7",
+  "wzzc-dev/moui_theme@0.10.7",
 }

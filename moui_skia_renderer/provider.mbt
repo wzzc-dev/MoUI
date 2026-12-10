@@ -31,7 +31,7 @@ fn skia_feature_note(feature : @render.RendererFeature) -> String {
     Gradient =>
       "Skia raster renders two-color and multi-stop linear/radial gradient fills and strokes plus conic (sweep) brushes for rounded rects and paths; Oklab interpolation uses Skia's native kOKLab gradient interpolation, and renderer-local pixel tests cover multi-stop and conic output."
     Shadow =>
-      "Skia raster renders soft rounded shadows through moui_skia MaskFilter blur and real native renderer pixel smoke coverage."
+      "Skia raster renders soft rounded shadows through a blurred save-layer ImageFilter and real native renderer pixel tests that pin the falloff outside the source rect."
     Text =>
       "Skia raster text measurement, font-metric baseline/height, shaped-run cluster carets when SkShaper is linked or measured prefix carets otherwise, representative combining-mark/Indic-matra/Arabic-mark/Thai-mark/Lao-mark/Sinhala-mark/Khmer-vowel-coeng/Myanmar-mark/keycap/emoji-modifier/VS/ZWJ/regional-indicator cluster interior stabilization for both caret paths, grapheme-safe mixed-run fallback segments, and best-available glyph-run rendering clip to the TextRun frame while resolving FontSpec family, weight, style, and representative coverage characters through Skia FontMgr FontFallbackRequest/Font; real native renderer smoke covers glyph-run pixels and bounded TextRun frame clipping; broader shaping remains tracked separately."
     Image =>

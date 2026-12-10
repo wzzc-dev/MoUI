@@ -319,6 +319,11 @@
       "path": "moui/services/platform_services.mbt",
       "maxLines": 1225,
       "reason": "Existing app-facing service facade. Registered at 1225 2026-12-06 (measured 1215) for the P1d autostart additive API (AutostartStatus, AutostartServices, PlatformServices::autostart, and autostart~); splitting the service definitions into sibling files remains follow-up."
+    },
+    {
+      "path": "examples/gallery/app/modern_preview.mbt",
+      "maxLines": 2200,
+      "reason": "Existing opt-in Modern theme catalog preview. Registered at 2200 2026-12-10 (measured 2181) because the Astryx-style catalog keeps every live specimen, caption, and token reference explicit in one auditable source file; splitting into per-category files remains follow-up."
     }
   ],
   "data": [

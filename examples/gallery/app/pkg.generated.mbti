@@ -2,15 +2,31 @@
 package "examples/gallery/app"
 
 import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "wzzc-dev/moui/core",
 }
 
 // Values
+pub fn preview_model(PreviewPreset, Bool, PreviewDensity) -> PreviewModel
+
+pub fn preview_program() -> @core.Program[PreviewModel, PreviewMsg]
+
+pub fn preview_program_with_model(PreviewModel) -> @core.Program[PreviewModel, PreviewMsg]
+
+pub fn preview_program_with_size(PreviewModel, Double, Double) -> @core.Program[PreviewModel, PreviewMsg]
+
+pub fn preview_view(PreviewModel) -> @core.View[PreviewMsg]
+
+pub fn preview_view_for_size(PreviewModel, Double, Double) -> @core.View[PreviewMsg]
+
 pub fn program() -> @core.Program[Model, Msg]
 
 pub fn program_with_model(Model) -> @core.Program[Model, Msg]
 
 pub fn update(Model, Msg) -> Model
+
+pub fn update_preview(PreviewModel, PreviewMsg) -> PreviewModel
 
 pub fn view(Model) -> @core.View[Msg]
 
@@ -32,6 +48,58 @@ pub(all) enum Msg {
   SetNotifications(Bool)
   SetVolume(Double)
 }
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum PreviewDensity {
+  Compact
+  Standard
+  Comfortable
+}
+pub fn PreviewDensity::equal(Self, Self) -> Bool
+pub fn PreviewDensity::label(Self) -> String
+pub fn PreviewDensity::not_equal(Self, Self) -> Bool
+pub fn PreviewDensity::to_json(Self) -> @json.Json
+pub fn PreviewDensity::to_repr(Self) -> @debug.Repr
+
+pub struct PreviewModel {
+  preset : PreviewPreset
+  dark : Bool
+  density : PreviewDensity
+  selected_tab : String
+  service_name : String
+  notifications : Bool
+  channel : String
+  volume : Double
+  picker_selected : String
+  picker_expanded : Bool
+}
+pub fn PreviewModel::new() -> Self
+pub fn PreviewModel::update(Self, PreviewMsg) -> Self
+
+pub(all) enum PreviewMsg {
+  SetPreset(PreviewPreset)
+  SetDark(Bool)
+  SetDensity(PreviewDensity)
+  SetTab(String)
+  SetServiceName(String)
+  SetNotifications(Bool)
+  SetChannel(String)
+  SetVolume(Double)
+  SetPicker(String)
+  SetPickerExpanded(Bool)
+  Noop
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum PreviewPreset {
+  Desktop
+  Modern
+}
+pub fn PreviewPreset::equal(Self, Self) -> Bool
+pub fn PreviewPreset::label(Self) -> String
+pub fn PreviewPreset::not_equal(Self, Self) -> Bool
+pub fn PreviewPreset::to_json(Self) -> @json.Json
+pub fn PreviewPreset::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

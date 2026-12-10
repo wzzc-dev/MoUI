@@ -33,6 +33,18 @@ fn arg_value(args : Array[String], flag : String) -> String? {
 }
 
 ///|
+fn has_arg(args : Array[String], flag : String) -> Bool {
+  let mut index = 0
+  while index < args.length() {
+    if args[index] == flag {
+      return true
+    }
+    index = index + 1
+  }
+  false
+}
+
+///|
 fn shot_commands(dark~ : Bool) -> Array[@core.DrawCommand] {
   let model = if dark {
     @gallery.update(@gallery.Model::new(), @gallery.SetDark(true))
@@ -50,6 +62,42 @@ fn shot_commands(dark~ : Bool) -> Array[@core.DrawCommand] {
     program=@gallery.program_with_model(model),
     width=1080.0,
     height=820.0,
+    environment~,
+  )
+  runtime.draw_commands()
+}
+
+///|
+fn preview_shot_commands(
+  preset : @gallery.PreviewPreset,
+  dark~ : Bool,
+  density~ : @gallery.PreviewDensity,
+) -> Array[@core.DrawCommand] {
+  preview_shot_commands_for_size(
+    preset,
+    dark~,
+    density~,
+    width=1080.0,
+    height=820.0,
+  )
+}
+
+///|
+fn preview_shot_commands_for_size(
+  preset : @gallery.PreviewPreset,
+  dark~ : Bool,
+  density~ : @gallery.PreviewDensity,
+  width~ : Double,
+  height~ : Double,
+) -> Array[@core.DrawCommand] {
+  let model = @gallery.preview_model(preset, dark, density)
+  let environment = @core.Environment::neutral().with_theme_spec(
+    @views.desktop_theme_spec(),
+  )
+  let runtime = @runtime.new_program_with_dimensions(
+    program=@gallery.preview_program_with_size(model, width, height),
+    width~,
+    height~,
     environment~,
   )
   runtime.draw_commands()
@@ -134,30 +182,112 @@ fn shot_write(out_dir : String, frame : ShotFrame) -> Unit raise {
 }
 
 ///|
+fn shot_named(
+  out_dir : String,
+  name : String,
+  commands : Array[@core.DrawCommand],
+) -> ShotFrame raise {
+  shot_named_sized(out_dir, name, commands, width=1080.0, height=820.0)
+}
+
+///|
+fn shot_named_sized(
+  out_dir : String,
+  name : String,
+  commands : Array[@core.DrawCommand],
+  width~ : Double,
+  height~ : Double,
+) -> ShotFrame raise {
+  let raw = shot_render(commands, width, height)
+  let frame : ShotFrame = { ..raw, name, file: name + ".rgba", }
+  shot_write(out_dir, frame)
+  frame
+}
+
+///|
 fn run() -> Unit raise {
   let args = @env.args()
   let out_dir = match arg_value(args, "--out") {
     Some(value) => value
     None => abort("usage: gallery_screenshots --out DIR")
   }
-  let light = shot_render(shot_commands(dark=false), 1080.0, 820.0)
-  let dark = shot_render(shot_commands(dark=true), 1080.0, 820.0)
-  let light_frame : ShotFrame = {
-    ..light,
-    name: "gallery-light",
-    file: "gallery-light.rgba",
+  let frames : Array[ShotFrame] = if has_arg(args, "--preview") {
+    [
+      shot_named(
+        out_dir,
+        "desktop-light",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Desktop,
+          dark=false,
+          density=@gallery.PreviewDensity::Standard,
+        ),
+      ),
+      shot_named(
+        out_dir,
+        "desktop-dark",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Desktop,
+          dark=true,
+          density=@gallery.PreviewDensity::Standard,
+        ),
+      ),
+      shot_named(
+        out_dir,
+        "modern-light",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Modern,
+          dark=false,
+          density=@gallery.PreviewDensity::Standard,
+        ),
+      ),
+      shot_named(
+        out_dir,
+        "modern-dark",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Modern,
+          dark=true,
+          density=@gallery.PreviewDensity::Standard,
+        ),
+      ),
+      shot_named(
+        out_dir,
+        "modern-compact-light",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Modern,
+          dark=false,
+          density=@gallery.PreviewDensity::Compact,
+        ),
+      ),
+      shot_named(
+        out_dir,
+        "modern-comfortable-light",
+        preview_shot_commands(
+          @gallery.PreviewPreset::Modern,
+          dark=false,
+          density=@gallery.PreviewDensity::Comfortable,
+        ),
+      ),
+      shot_named_sized(
+        out_dir,
+        "modern-catalog-light",
+        preview_shot_commands_for_size(
+          @gallery.PreviewPreset::Modern,
+          dark=false,
+          density=@gallery.PreviewDensity::Standard,
+          width=1080.0,
+          height=3200.0,
+        ),
+        width=1080.0,
+        height=3200.0,
+      ),
+    ]
+  } else {
+    [
+      shot_named(out_dir, "gallery-light", shot_commands(dark=false)),
+      shot_named(out_dir, "gallery-dark", shot_commands(dark=true)),
+    ]
   }
-  let dark_frame : ShotFrame = {
-    ..dark,
-    name: "gallery-dark",
-    file: "gallery-dark.rgba",
-  }
-  shot_write(out_dir, light_frame)
-  shot_write(out_dir, dark_frame)
-  @fs.write_string_to_file(
-    out_dir + "/manifest.json",
-    shot_manifest([light_frame, dark_frame]),
-  )
+  @fs.write_string_to_file(out_dir + "/manifest.json", shot_manifest(frames))
 }
 
 ///|

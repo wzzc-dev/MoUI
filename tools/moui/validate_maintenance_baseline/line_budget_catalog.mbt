@@ -192,7 +192,8 @@ fn file_budgets() -> Array[FileBudget] {
       // 448 -> 452 (Phase 2C): the image lifecycle reset note above.
       // 452 -> 465 (2026-12-02, agent describe): the runtime DTO field and
       // accessor ratchet notes above, including this note.
-      max_lines: 465,
+      // 465 -> 472 (2026-12-10): the gallery Modern preview entry above.
+      max_lines: 472,
     },
     {
       path: "tools/moui/validate_maintenance_baseline/line_budget_checks.mbt",
@@ -219,6 +220,10 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "examples/pdf_workbench/app/view_sidebar.mbt", max_lines: 285, },
     { path: "examples/pdf_workbench/app/view_inspector.mbt", max_lines: 470, },
     { path: "examples/excel/sheet/sheet.mbt", max_lines: 1878, },
+    // The opt-in Modern preview keeps one deliberately explicit catalog
+    // module: every specimen, caption, and token reference is visible in
+    // source so the Astryx visual comparison stays auditable.
+    { path: "examples/gallery/app/modern_preview.mbt", max_lines: 2250, },
     { path: "moui_skia_renderer/skia_renderer_wbtest.mbt", max_lines: 75, },
     // 205 -> 260: the shared PlanScopeKind scope vocabulary moved here from the
     // deleted draw_plan.mbt lowering, so this file stays the single home of

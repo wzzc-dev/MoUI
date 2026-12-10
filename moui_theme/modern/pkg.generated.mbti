@@ -1,0 +1,54 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_theme/modern"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "wzzc-dev/moui/core",
+}
+
+// Values
+pub fn accent_muted(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn control_border(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn dark_theme(density? : ModernDensity) -> @core.Theme
+
+pub fn disabled_text(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn emphasized_border(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn error_muted(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn light_theme(density? : ModernDensity) -> @core.Theme
+
+pub fn muted_fill(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn neutral_fill(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn page_radius() -> Double
+
+pub fn palette(scheme? : @core.ColorScheme) -> @core.ColorPalette
+
+pub fn popover_surface(scheme? : @core.ColorScheme) -> @core.Color
+
+pub fn theme(scheme? : @core.ColorScheme, density? : ModernDensity) -> @core.Theme
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum ModernDensity {
+  Compact
+  Standard
+  Comfortable
+}
+pub fn ModernDensity::equal(Self, Self) -> Bool
+pub fn ModernDensity::label(Self) -> String
+pub fn ModernDensity::not_equal(Self, Self) -> Bool
+pub fn ModernDensity::to_json(Self) -> @json.Json
+pub fn ModernDensity::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

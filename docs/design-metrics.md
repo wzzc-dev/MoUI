@@ -1,16 +1,8 @@
 # Design Metrics
 
-> Single source for the default control and surface metrics. The numbers here
-> are the contract: `moui/core/theme_desktop_test.mbt`,
-> `moui/views/style/control_theme_set_test.mbt`, and
-> `moui/views/button/button_test.mbt` assert them, and the gallery screenshots
-> are judged against them. Change a number here only together with the tests
-> and an ADR note.
+> Single source for the default control and surface metrics. The numbers here are the contract: `moui/core/theme_desktop_test.mbt`, `moui/views/style/control_theme_set_test.mbt`, and `moui/views/button/button_test.mbt` assert them, and the gallery screenshots are judged against them. Change a number here only together with the tests and an ADR note.
 
-Related: [visual-theme-system.md](visual-theme-system.md),
-[button-styling-guide.md](button-styling-guide.md),
-[plans/done/visual-quality.md](plans/done/visual-quality.md),
-ADR 0071 (Desktop preset).
+Related: [visual-theme-system.md](visual-theme-system.md), [button-styling-guide.md](button-styling-guide.md), [plans/done/visual-quality.md](plans/done/visual-quality.md), ADR 0071 (Desktop preset).
 
 ## Where metrics live
 
@@ -25,11 +17,7 @@ Density (`ThemeSpec.density`) multiplies spacing and layout metrics:
 
 ## Type scale
 
-`Minimal` (existing default, unchanged from 0.6.x) and `Desktop` (new
-opt-in preset). Each tier is a `FontSpec` (size / weight / line height);
-`FontSpec` also carries optional `letter_spacing` and OpenType `features`
-(tag → value). The desktop tier sets line heights today; tracking stays unset
-until the Skia text path honors it (see [Known gaps](#known-gaps)).
+`Minimal` (existing default, unchanged from 0.6.x) and `Desktop` (new opt-in preset). Each tier is a `FontSpec` (size / weight / line height); `FontSpec` also carries optional `letter_spacing` and OpenType `features` (tag → value). The desktop tier sets line heights today; tracking stays unset until the Skia text path honors it (see [Known gaps](#known-gaps)).
 
 | Role | Minimal | Desktop | Use |
 |---|---|---|---|
@@ -43,11 +31,7 @@ until the Skia text path honors it (see [Known gaps](#known-gaps)).
 | caption | 13 / 400 | 12 / 400 | metadata, status bar |
 | overline | 11 / 600 | 11 / 600 | eyebrows, table headers |
 
-Desktop line heights: display 35.8, headline 28.8, title 23.4, subtitle/body
-20.3 (1.45× for body), label 16.9, caption 16.2, overline 14.3. `FontSpec`
-carries an optional `line_height`; the read-only `text` view re-flows line
-boxes onto it (provider leading stays the fallback when unset), so prose gets
-1.45× without touching text providers.
+Desktop line heights: display 35.8, headline 28.8, title 23.4, subtitle/body 20.3 (1.45× for body), label 16.9, caption 16.2, overline 14.3. `FontSpec` carries an optional `line_height`; the read-only `text` view re-flows line boxes onto it (provider leading stays the fallback when unset), so prose gets 1.45× without touching text providers.
 
 ## Radii
 
@@ -130,15 +114,20 @@ empty and land on the fallback, so behavior there is unchanged. The value is
 kept as an environment input instead of being written into `ThemeSpec`, which
 keeps theme specs reproducible and lets a spec pinned by an app ignore the OS.
 
+## Modern preview
+
+`moui_theme/modern` is an opt-in addon preview, not a default preset. It keeps the `ThemeSpec` pipeline and overrides reusable `@core.Theme` tokens from the Astryx neutral ramp: light accent `#0064E0`, background `#F1F4F7`, surface white, primary text `#0A1317`, secondary text `#445564`, outline `#05365919`; dark accent `#0171E3`, background `#111112`, surface `#1F1F22`, popover `#28292C`, primary text `#DFE2E5`, secondary text `#B0B5BB`. Control-specific helpers carry the darker input border `#878D95` / `#666A70`, emphasized border `#CCD3DB` / `#494D53`, muted and neutral fills, disabled text, and pale error-muted fills.
+Typography is display 42/600/52, headline 20/600/28, body 14/400/20, label and control 14/500/20, caption 12/400/16; radii are 6/10/12 with a 28 px page radius. Density changes layout while keeping the same type: compact 28/28/10/6/8, standard 32/32/12/8/12, comfortable 36/36/16/10/16 (control height, row height, card padding, overlay padding, dialog padding). The preview uses a compact site header, centered “Browse the library” hero, primary/secondary actions, a hero divider, and nine catalog categories in a responsive 300 px-minimum card grid with 12 px gaps. Cards are white on the cool body background, with a muted specimen stage above a compact left-aligned caption; buttons, inputs, segmented controls, tabs, cards, overlays, tables, progress, sliders, and tooltips are live specimens.
+
+Astryx is a visual, token, and interaction reference only: no Astryx or JavaScript dependency is added, no component source is copied, shadcn is not mixed in, and this is not official Astryx parity. Cards use the palette outline hairline while inputs use the explicit control-border token, so the two neutral tiers coexist without changing built-in adapters.
+
+Enable with `moon run examples/gallery/macos_skia --target native -- --modern` (add `--dark`, `--compact`, or `--comfortable`). Pass `--preview` to `moui_tests/gallery_screenshots` or run `node scripts/generate-modern-theme-preview.mjs` for ignored A/B evidence; defaults, scaffold, Showcase, and committed gallery images stay unchanged. Rollback removes `moui_theme/modern`, the preview wiring/dependency, the screenshot script, and this section; no core change is required.
+
+The preview also exposed a Skia shadow-path defect: `saveLayer` with a `MaskFilter` produced an unblurred, offset slab on the locked prebuild. `moui_skia_renderer` now draws soft shadows through a blurred `ImageFilter`, with a native pixel test pinning the falloff outside the source rect. Desktop and Modern both consume that renderer path.
+
 ## Frame background
 
-The runtime clears each frame to the root view's scoped theme background
-(`theme.palette.background`), falling back to the runtime environment's theme
-when the root does not scope one. A root view that paints no background still
-lands on the theme backdrop: `.theme(dark_theme())` on the root keeps dark
-themes from showing a white page, and the offscreen gallery screenshots render
-the runtime's commands unchanged. Frames stay transparent when a platform view
-owns the surface.
+The runtime clears each frame to the root view's scoped theme background (`theme.palette.background`), falling back to the runtime environment's theme when the root does not scope one. A root view that paints no background still lands on the theme backdrop: `.theme(dark_theme())` on the root keeps dark themes from showing a white page, and the offscreen gallery screenshots render the runtime's commands unchanged. Frames stay transparent when a platform view owns the surface.
 
 ## Motion
 
