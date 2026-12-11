@@ -11,16 +11,16 @@ test "checkbox exposes role value and checked on the control node" {
 }
 
 ///|
-test "toggle and radio wrap checkbox with public semantics roles" {
-  let switch : @core.View[Unit] = @checkbox.toggle("Dark mode", true, on_change=_value => {
+test "toggle and radio expose public semantics roles" {
+  let toggle : @core.View[Unit] = @checkbox.toggle("Dark mode", true, on_change=_value => {
     ()
   })
-  assert_true(switch.semantics().role == Some(Switch))
-  assert_true(switch.identity().kind.contains("SemanticsRole"))
-  assert_true(switch.children().length() == 1)
-  let switch_child = switch.children()[0].semantics()
-  assert_true(switch_child.role == Some(Checkbox))
-  assert_true(switch_child.checked is Some(Checked))
+  let switch_info = toggle.semantics()
+  assert_true(switch_info.role == Some(Switch))
+  assert_true(switch_info.checked is Some(Checked))
+  // `toggle` is a leaf switch node, not a checkbox with a replaced role.
+  assert_eq(toggle.identity().kind, "Switch")
+  assert_eq(toggle.children().length(), 0)
 
   let option : @core.View[Unit] = @checkbox.radio("Option A", true, on_change=_value => {
     ()

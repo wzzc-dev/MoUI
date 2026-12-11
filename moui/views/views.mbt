@@ -16,7 +16,7 @@ pub using @canvas {canvas, animated_canvas, measured_canvas}
 pub using @container {container, card, center, empty, spacer, material}
 
 ///|
-pub using @checkbox {checkbox, checkbox_control}
+pub using @checkbox {checkbox, checkbox_control, switch, switch_control}
 
 ///|
 pub using @divider {divider}

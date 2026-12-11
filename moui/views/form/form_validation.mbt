@@ -102,6 +102,7 @@ fn[Msg] form_validation_error_summary(
   )
   .border(
     @core.BorderStyle::new(brush=@core.Brush::solid(style.border), width=1.0),
+    radius=style.radius,
   )
   .semantics_role(Group)
   .semantics_invalid()
@@ -162,6 +163,7 @@ fn[Msg] form_validation_success(
           brush=@core.Brush::solid(value.border),
           width=1.0,
         ),
+        radius=value.radius,
       )
     None =>
       @container.container(

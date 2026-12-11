@@ -55,3 +55,75 @@ test "desktop dark control set keeps the same metrics" {
   assert_eq(dark.button.primary.radius, light.button.primary.radius)
   assert_true(dark.surface.overlay_shadow is Some(_))
 }
+
+///|
+test "desktop tonal and disabled paint different tones" {
+  let theme = desktop_theme_test_light()
+  let set = @style.views_ambient_control_theme(theme)
+  let tonal = set.button.resolve(@style.Tonal, @core.InteractionState::Normal)
+  let disabled = set.button.resolve(
+    @style.Tonal,
+    @core.InteractionState::Disabled,
+  )
+  // Tonal keeps a brand-tinted fill and a deepened label; Disabled resolves to
+  // the neutral pair, so the two swatches differ in tone rather than in alpha.
+  assert_true(tonal.foreground == theme.palette.primary.darken(0.14))
+  assert_true(
+    match tonal.background {
+      @core.Brush::Solid(color) =>
+        color == theme.palette.surface.lerp(theme.palette.primary, 0.16)
+      _ => false
+    },
+  )
+  assert_true(disabled.foreground == theme.palette.foreground)
+  assert_true(
+    match disabled.background {
+      @core.Brush::Solid(color) => color == theme.palette.surface_variant
+      _ => false
+    },
+  )
+  assert_true(disabled.shadow is None)
+}
+
+///|
+test "desktop borders carry the sampled outline ramp" {
+  let theme = desktop_theme_test_light()
+  let set = @style.views_ambient_control_theme(theme)
+  let outline = set.button.resolve(
+    @style.Outline,
+    @core.InteractionState::Normal,
+  )
+  assert_true(
+    match outline.border {
+      Some(border) => border.brush == @core.Brush::Solid(theme.palette.outline)
+      None => false
+    },
+  )
+  assert_true(set.text_field.normal.border == theme.palette.outline)
+  assert_true(set.text_field.disabled.border == theme.palette.outline_variant)
+  assert_true(set.button.subtle.background == theme.palette.surface_variant)
+}
+
+///|
+test "a state layer without a disabled pair keeps its resting tokens" {
+  let theme = desktop_theme_test_light()
+  let set = @style.views_ambient_control_theme(theme)
+  let button = {
+    ..set.button,
+    state_layer: {
+      ..set.button.state_layer,
+      disabled_foreground: None,
+      disabled_background: None,
+    },
+  }
+  let normal = button.resolve(@style.Primary, @core.InteractionState::Normal)
+  let disabled = button.resolve(
+    @style.Primary,
+    @core.InteractionState::Disabled,
+  )
+  // Adapters that build their own state layer keep the look they shipped with:
+  // only the shadow drops, the resting foreground and fill survive.
+  assert_true(disabled.foreground == normal.foreground)
+  assert_true(disabled.background == normal.background)
+  assert_true(disabled.shadow is None)
+}

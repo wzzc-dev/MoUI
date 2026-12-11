@@ -137,6 +137,7 @@ pub fn[Msg] inline_error(
       brush=@core.Brush::solid(@controls.feedback_border(Danger, style)),
       width=1.0,
     ),
+    radius=style.radius,
   )
   .semantics_role(Group)
   .semantics_invalid()

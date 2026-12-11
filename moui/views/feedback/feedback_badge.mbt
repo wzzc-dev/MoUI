@@ -66,48 +66,48 @@ pub fn[Msg] stat_card(
   tone~ : @style.FeedbackTone = Neutral,
   theme? : @core.Theme,
   style? : @style.FeedbackStyle,
-  width~ : Double = 180.0,
-  height~ : Double = 116.0,
+  width? : Double,
+  height? : Double,
 ) -> @core.View[Msg] {
   let resolved_theme = @common.views_ambient_theme(theme)
   let style = style.unwrap_or_else(() => {
     @style.FeedbackStyle::default(theme=resolved_theme)
   })
+  // Content-sized rows: the old 180 × 116 box pinned each line to
+  // `width - 24` and 22/34/22, so a longer metric was clipped by the run frame
+  // instead of growing the tile. `Center` keeps the metric-tile look — every
+  // row centers on the widest one — without a fixed box.
   let rows : Array[@core.View[Msg]] = [
-    @text.text(
-      label,
-      role=Caption,
-      theme=resolved_theme,
-      width=width - 24.0,
-      height=22.0,
+    @text.text(label, role=Caption, theme=resolved_theme),
+    @text.text(value, role=Title, theme=resolved_theme).foreground(
+      stat_value_color(tone, style, resolved_theme),
     ),
-    @text.text(
-      value,
-      role=Title,
-      theme=resolved_theme,
-      width=width - 24.0,
-      height=34.0,
-    ).foreground(@controls.feedback_accent(tone, style)),
   ]
   if caption != "" {
-    rows.push(
-      @text.text(
-        caption,
-        role=Caption,
-        theme=resolved_theme,
-        width=width - 24.0,
-        height=22.0,
-      ),
-    )
+    rows.push(@text.text(caption, role=Caption, theme=resolved_theme))
   }
   @container.container(
-    @layout.column(rows, spacing=resolved_theme.spacing_scale.xs, align=Start),
-    width~,
-    height~,
+    @layout.column(rows, spacing=resolved_theme.spacing_scale.xs, align=Center),
+    width?,
+    height?,
     variant=Raised,
     theme=resolved_theme,
     padding=resolved_theme.spacing_scale.md,
   )
+}
+
+///|
+/// Neutral metrics use the body foreground; a tone's accent is only for cards
+/// that carry a semantic reading (success / warning / error).
+fn stat_value_color(
+  tone : @style.FeedbackTone,
+  style : @style.FeedbackStyle,
+  theme : @core.Theme,
+) -> @core.Color {
+  match tone {
+    Neutral => theme.palette.foreground
+    _ => @controls.feedback_accent(tone, style)
+  }
 }
 
 ///|

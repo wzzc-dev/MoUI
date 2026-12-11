@@ -195,7 +195,9 @@ fn file_budgets() -> Array[FileBudget] {
       // accessor ratchet notes above, including this note.
       // 465 -> 472 (2026-12-10): the gallery Modern preview entry above.
       // 472 -> 474 (2026-12-11): the BadgeStyle.padding_x note above.
-      max_lines: 474,
+      // 474 -> 481 (2026-12-11): the raised-card and toggle-delegation ratchet
+      // notes above, including this one.
+      max_lines: 481,
     },
     {
       path: "tools/moui/validate_maintenance_baseline/line_budget_checks.mbt",
@@ -274,7 +276,10 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui_wgpu_renderer/native_text_rendering.mbt", max_lines: 320, },
     // 641 -> 644 (2026-12-11): `BadgeStyle.padding_x` carries the hugging
     // label inset so the pill does not sit flush against its text.
-    { path: "moui/views/style/control_style.mbt", max_lines: 644, },
+    // 644 -> 646 (2026-12-11): `SurfaceStyle::raised` binds the preset's
+    // `raised_shadow` and swaps the card edge to `outline_variant`, so a card
+    // lifts off the page instead of drawing the control hairline.
+    { path: "moui/views/style/control_style.mbt", max_lines: 646, },
     { path: "moui/views/style/control_style_text.mbt", max_lines: 40, },
     { path: "moui/views/style/control_style_surface.mbt", max_lines: 105, },
     { path: "moui/views/style/control_style_button.mbt", max_lines: 70, },
@@ -314,7 +319,9 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui/views/controls/toolbar.mbt", max_lines: 130, },
     { path: "moui/views/layout/layout_state.mbt", max_lines: 40, },
     { path: "moui/views/layout/grid_list.mbt", max_lines: 25, },
-    { path: "moui/views/checkbox/choice.mbt", max_lines: 45, },
+    // 45 -> 46 (2026-12-11): `toggle` forwards `check_color?` to the switch's
+    // optional `track_color`, so the published signature survives the switch.
+    { path: "moui/views/checkbox/choice.mbt", max_lines: 46, },
     { path: "moui/views/progress/progress.mbt", max_lines: 158, },
     // Slider exposes localized labels, range metadata, and typed numeric
     // actions as part of the neutral accessibility contract.

@@ -1105,7 +1105,7 @@
         "pub fn[Msg] View::aspect_ratio(Self[Msg], Double) -> Self[Msg]",
         "pub fn[Msg] View::background(Self[Msg], Color) -> Self[Msg]",
         "pub fn[Msg] View::background_brush(Self[Msg], Brush) -> Self[Msg]",
-        "pub fn[Msg] View::border(Self[Msg], BorderStyle) -> Self[Msg]",
+        "pub fn[Msg] View::border(Self[Msg], BorderStyle, radius? : Double) -> Self[Msg]",
         "pub fn[Msg] View::caption(Self[Msg]) -> Self[Msg]",
         "pub fn[Msg] View::child_constraints(Self[Msg], Constraints) -> Constraints",
         "pub fn[Msg] View::child_environment(Self[Msg], Environment) -> Environment",
@@ -1561,7 +1561,7 @@
         "pub fn[Msg] button_group(Array[@controls.ActionItem[Msg]], selected? : String, theme? : @core.Theme, button_width? : Double, height? : Double) -> @core.View[Msg]",
         "pub fn[Msg] callout(String, String, tone? : @style.FeedbackTone, theme? : @core.Theme, style? : @style.FeedbackStyle, width? : Double) -> @core.View[Msg]",
         "pub fn[Msg] canvas(measure~ : (@core.Constraints) -> @core.Size, draw~ : (@common.PaintContext, @core.Rect) -> Unit, semantics_label? : String) -> @core.View[Msg]",
-        "pub fn[Msg] card(@core.View[Msg], width? : Double, height? : Double, padding? : Double, theme? : @core.Theme) -> @core.View[Msg]",
+        "pub fn[Msg] card(@core.View[Msg], width? : Double, height? : Double, padding? : Double, theme? : @core.Theme, fill? : Bool) -> @core.View[Msg]",
         "pub fn[Msg] carousel(Int32, Int32, on_page_change~ : (Int32) -> Msg, builder~ : (Int32) -> @core.View[Msg], theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]",
         "pub fn[Msg] center(@core.View[Msg], width? : Double, height? : Double, background? : @core.Color, theme? : @core.Theme) -> @core.View[Msg]",
         "pub fn[Msg] checkbox(String, checked~ : Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, check_color? : @core.Color, box_size? : Double, box_shape? : @style.ChoiceControlShape, check_style? : @style.CheckMarkStyle, height? : Double) -> @core.View[Msg]",
@@ -1582,7 +1582,7 @@
         "pub fn[Msg] command_menu(Array[@controls.CommandMenuSection], on_select~ : (@core.CommandIntent) -> Msg, theme? : @core.Theme, width? : Double, max_height? : Double, active? : Int32, on_hover? : ((Int32, Bool) -> Msg)?, on_select_command? : ((@core.ActionCommand) -> Msg)?) -> @core.View[Msg]",
         "pub fn command_menu_section(title~ : String, commands~ : Array[@core.ActionCommand]) -> @controls.CommandMenuSection",
         "pub fn[Msg] command_palette(Array[@core.ActionCommand], query? : String, on_select~ : (@core.CommandIntent) -> Msg, theme? : @core.Theme, width? : Double, max_height? : Double) -> @core.View[Msg]",
-        "pub fn[Msg] container(@core.View[Msg], width? : Double, height? : Double, background? : @core.Color, corner_radius? : Double, border? : @core.BorderStyle?, variant? : @style.ContainerVariant, theme? : @core.Theme, padding? : Double) -> @core.View[Msg]",
+        "pub fn[Msg] container(@core.View[Msg], width? : Double, height? : Double, background? : @core.Color, corner_radius? : Double, border? : @core.BorderStyle?, variant? : @style.ContainerVariant, theme? : @core.Theme, padding? : Double, fill? : Bool) -> @core.View[Msg]",
         "pub fn[Msg] context_menu_region(child~ : @core.View[Msg], menu~ : @core.View[Msg], visible~ : Bool, anchor? : @core.Point?, dismiss? : Msg?, theme? : @core.Theme) -> @core.View[Msg]",
         "pub fn[Msg] custom_children_layout(children~ : Array[@core.View[Msg]], measure~ : (@core.CustomLayoutContext) -> @core.Size, place~ : (@core.CustomPlacementContext) -> Array[@core.Rect], paint~ : (@common.PaintContext, @core.Rect) -> Unit, semantics_role? : @core.SemanticsRole, semantics_label? : String) -> @core.View[Msg]",
         "pub fn[Msg] custom_layout(measure~ : (@core.Constraints) -> @core.Size, paint~ : (@common.PaintContext, @core.Rect) -> Unit, semantics_role? : @core.SemanticsRole, semantics_label? : String) -> @core.View[Msg]",
@@ -1740,6 +1740,8 @@
         "pub fn[Msg] stepper(on_decrement~ : Msg, on_increment~ : Msg, label? : String, theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]",
         "pub fn stroke_rect(@common.PaintContext, @core.Rect, @core.Color, Double) -> Unit",
         "pub fn stroke_rounded_rect(@common.PaintContext, @core.RoundedRect, @core.Brush, Double) -> Unit",
+        "pub fn[Msg] switch(String, checked~ : Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double) -> @core.View[Msg]",
+        "pub fn[Msg] switch_control(label~ : String, checked~ : @core.ControlledValue[Bool, Msg], theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double, kind? : String, key? : String?) -> @core.View[Msg]",
         "pub fn[Msg] tab_item(route~ : String, label~ : String, view~ : @core.View[Msg], closable? : Bool, dirty? : Bool, icon? : @style.IconName?, pinned? : Bool) -> @navigation.TabItem[Msg]",
         "pub fn[Msg] tab_view(String, Array[@navigation.TabItem[Msg]], spacing? : Double, on_select~ : (String) -> Msg) -> @core.View[Msg]",
         "pub fn[Msg] table(Array[@data.TableColumn], Array[Array[String]], selected_row? : Int32?, on_row_select? : ((Int32) -> Msg)?, sort_column? : String, sort_ascending? : Bool, on_sort? : ((String) -> Msg)?, sortable_columns? : Array[String], cell? : ((Int32, @data.TableColumn, String) -> @core.View[Msg])?, empty? : @core.View[Msg]?, theme? : @core.Theme, row_height? : Double) -> @core.View[Msg]",
@@ -6303,6 +6305,42 @@
       ],
       "removed": [],
       "declarationCount": 3083
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.10.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/views"
+      ],
+      "added": [
+        "moui/views!fn:switch",
+        "moui/views!fn:switch_control"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3085
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.10.x",
+      "release": "0.11.0",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/core",
+        "moui/views"
+      ],
+      "added": [],
+      "changed": [
+        "moui/core!fn:View::border",
+        "moui/views!fn:card",
+        "moui/views!fn:container"
+      ],
+      "removed": [],
+      "declarationCount": 3085
     }
   ]
 }

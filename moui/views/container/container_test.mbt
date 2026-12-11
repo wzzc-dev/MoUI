@@ -313,9 +313,13 @@ test "ambient container paints the environment theme's surface" {
   let dark = @style.dark_theme()
   let frame = @core.Rect::new(x=0.0, y=0.0, width=100.0, height=40.0)
   let plan = view.paint(themed_paint_context(frame~, theme=dark))
-  assert_eq(plan.commands.length(), 2)
+  // Raised carries elevation: the two shadow passes (ambient + key) land
+  // before the fill, then the border.
+  assert_eq(plan.commands.length(), 4)
+  assert_true(plan.commands[0] is @core.DrawCommand::DrawShadow(_))
+  assert_true(plan.commands[1] is @core.DrawCommand::DrawShadow(_))
   assert_true(
-    plan.commands[0] ==
+    plan.commands[2] ==
     @core.DrawCommand::FillRoundedRectBrush(
       @core.RoundedRect::new(rect=frame, radius=dark.radius_scale.lg),
       dark.surface_brush(@core.SurfaceLevel::Raised),
@@ -323,7 +327,7 @@ test "ambient container paints the environment theme's surface" {
   )
   // The dark raised border is the faint white edge from the theme rule.
   assert_true(
-    plan.commands[1] is @core.DrawCommand::StrokeRoundedRectBrush(_, _, 1.0),
+    plan.commands[3] is @core.DrawCommand::StrokeRoundedRectBrush(_, _, 1.0),
   )
 }
 
@@ -338,7 +342,7 @@ test "ambient container tracks a light environment without rebuild" {
   let frame = @core.Rect::new(x=0.0, y=0.0, width=100.0, height=40.0)
   let plan = view.paint(themed_paint_context(frame~, theme=light))
   assert_true(
-    plan.commands[0] ==
+    plan.commands[2] ==
     @core.DrawCommand::FillRoundedRectBrush(
       @core.RoundedRect::new(rect=frame, radius=light.radius_scale.lg),
       light.surface_brush(@core.SurfaceLevel::Raised),

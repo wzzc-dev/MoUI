@@ -395,12 +395,16 @@ pub fn ColorPalette::dark() -> ColorPalette {
 ///|
 /// Desktop's neutral ramp, shared by every Desktop palette branch.
 ///
-/// Light sits one step deeper than Minimal's `from_seed` defaults so a raised
-/// container reads as a solid panel rather than a hairline box: page 1.00,
-/// surface 0.969, surface variant 0.945, outline 0.878 (1.25:1 against the
-/// page — enough to bound a card, quiet enough to stay behind its content).
-/// Dark already separates at 8.6% (0.090 page / 0.145 surface) and is left
-/// alone.
+/// Light runs one step *lighter* than the page on the card tier, so a raised
+/// container reads as a panel lifted off the page instead of a grey hole:
+/// page 0.969, surface 1.000, surface variant 0.937, outline 0.580. The
+/// outline is the hairline tier (Fluent `colorNeutralStroke1`): 0.580 is the
+/// channel value that clears WCAG's 3:1 non-text target against the white
+/// surface (`L = 0.296`, `1.05 / 0.346 = 3.03`), while `outline_variant`
+/// (`outline.lerp(surface, 0.55)` = 0.811) carries separators and card edges.
+/// Dark already separates at 5.5% (0.090 page / 0.145 surface) with a
+/// 0.290 outline and is deliberately left alone: the audit never sampled a
+/// dark ramp, and moving it blind would be a regression risk, not a fix.
 ///
 /// The overrides are applied here, not only in `ColorPalette::desktop`, so the
 /// resolver's seed and host-accent branches (`resolve_preset_theme`) get the
@@ -412,9 +416,10 @@ fn desktop_palette(primary : Color, scheme : ColorScheme) -> ColorPalette {
       ColorPalette::from_seed(
         primary~,
         Light,
-        surface=Color::rgba(r=0.969, g=0.969, b=0.973),
-        surface_variant=Color::rgba(r=0.945, g=0.945, b=0.953),
-        outline=Color::rgba(r=0.878, g=0.878, b=0.894),
+        background=Color::rgba(r=0.969, g=0.969, b=0.973),
+        surface=Color::rgba(r=1.000, g=1.000, b=1.000),
+        surface_variant=Color::rgba(r=0.937, g=0.937, b=0.943),
+        outline=Color::rgba(r=0.580, g=0.580, b=0.600),
       )
     Dark => ColorPalette::from_seed(primary~, Dark)
   }

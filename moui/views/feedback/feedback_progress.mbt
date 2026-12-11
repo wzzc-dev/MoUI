@@ -110,6 +110,7 @@ pub fn[Msg] progress_status(
       ),
       width=1.0,
     ),
+    radius=style.radius,
   )
   .semantics_role(Group)
   .semantics_description(status_text)

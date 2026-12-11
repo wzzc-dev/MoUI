@@ -2630,7 +2630,7 @@ pub fn[Msg] View::align(Self[Msg], alignment? : Alignment) -> Self[Msg]
 pub fn[Msg] View::aspect_ratio(Self[Msg], Double) -> Self[Msg]
 pub fn[Msg] View::background(Self[Msg], Color) -> Self[Msg]
 pub fn[Msg] View::background_brush(Self[Msg], Brush) -> Self[Msg]
-pub fn[Msg] View::border(Self[Msg], BorderStyle) -> Self[Msg]
+pub fn[Msg] View::border(Self[Msg], BorderStyle, radius? : Double) -> Self[Msg]
 pub fn[Msg] View::caption(Self[Msg]) -> Self[Msg]
 pub fn[Msg] View::child_constraints(Self[Msg], Constraints) -> Constraints
 pub fn[Msg] View::child_environment(Self[Msg], Environment) -> Environment

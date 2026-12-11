@@ -839,6 +839,11 @@ pub fn DesignStateLayerTokens::core_tokens(
     dragged_alpha: self.dragged_alpha,
     selected_alpha: self.selected_alpha,
     disabled_alpha: self.disabled_alpha,
+    // These design-system sets carry no neutral disabled pair, so a disabled
+    // control keeps its variant's resting foreground/fill instead of inventing
+    // a gray the source tokens never sampled.
+    disabled_foreground: None,
+    disabled_background: None,
   }
 }
 
@@ -1153,6 +1158,10 @@ fn self_button_state_layer(
     dragged_alpha: 0.16,
     selected_alpha: 0.10,
     disabled_alpha: 0.38,
+    // No neutral disabled pair in the bare-component fallback either: keep the
+    // variant's resting look rather than guessing a gray.
+    disabled_foreground: None,
+    disabled_background: None,
   }
 }
 

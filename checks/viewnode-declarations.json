@@ -851,10 +851,19 @@
       "declaration": {
         "layout": {
           "kind": "exact",
-          "bare": {
-            "enc": "size_option",
-            "path": "size"
-          }
+          "record": "ContainerBox.layout",
+          "fields": [
+            {
+              "name": "size",
+              "enc": "size_option",
+              "path": "size"
+            },
+            {
+              "name": "fill",
+              "enc": "bool",
+              "path": "fill"
+            }
+          ]
         },
         "paint": {
           "kind": "exact",

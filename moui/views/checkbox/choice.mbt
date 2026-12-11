@@ -7,9 +7,21 @@ pub fn[Msg] toggle(
   foreground? : @core.Color,
   check_color? : @core.Color,
 ) -> @core.View[Msg] {
-  checkbox(label, checked~, on_change~, theme?, foreground?, check_color?).semantics_role(
-    Switch,
-  )
+  // `toggle` used to be a checkbox wearing a `Switch` role, which still painted
+  // a checkmark box. It delegates to the real track-and-thumb switch now, and an
+  // absent `check_color?` stays absent so the theme primary fills the on state.
+  match check_color {
+    Some(color) =>
+      switch(
+        label,
+        checked~,
+        on_change~,
+        theme?,
+        foreground?,
+        track_color=color,
+      )
+    None => switch(label, checked~, on_change~, theme?, foreground?)
+  }
 }
 
 ///|

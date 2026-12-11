@@ -644,8 +644,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // 755 -> 757 / 361 -> 362: `inline_edit` joins the facade (0.9.1).
       // 757 -> 759 / 362 -> 363: `button(size=...)` adds a `ButtonSize`
       // parameter and the facade re-exports `type ButtonSize` for apps.
-      max_lines: 759,
-      max_pub_lines: 363,
+      // 759 -> 763 / 363 -> 365: `switch` and `switch_control` join the
+      // facade — `toggle` now delegates to the real track-and-thumb switch, and
+      // apps can name it directly instead of inheriting a checkbox look.
+      max_lines: 763,
+      max_pub_lines: 365,
       max_pub_all_lines: 21,
       required_tokens: views_facade_required_tokens(),
       forbidden_tokens: [

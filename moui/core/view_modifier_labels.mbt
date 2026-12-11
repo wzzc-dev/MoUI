@@ -148,9 +148,13 @@ fn declaration_shadow(style : ShadowStyle, radius : Double?) -> DeclarationKey {
 }
 
 ///|
-fn declaration_border(style : BorderStyle) -> DeclarationKey {
+fn declaration_border(style : BorderStyle, radius : Double?) -> DeclarationKey {
   DeclarationKey::record(type_tag="BorderStyle", fields=[
     ("brush", declaration_brush(style.brush)),
     ("width", DeclarationKey::double(style.width)),
+    (
+      "radius",
+      DeclarationKey::option(radius.map(value => DeclarationKey::double(value))),
+    ),
   ])
 }

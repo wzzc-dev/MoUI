@@ -686,6 +686,8 @@ pub(all) struct StateLayerTokens {
   dragged_alpha : Double
   selected_alpha : Double
   disabled_alpha : Double
+  disabled_foreground : @core.Color?
+  disabled_background : @core.Color?
 }
 pub fn StateLayerTokens::equal(Self, Self) -> Bool
 pub fn StateLayerTokens::not_equal(Self, Self) -> Bool

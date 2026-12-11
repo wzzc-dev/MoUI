@@ -139,6 +139,7 @@ are still readable — find the stem here.
 
 | `modern-theme-preview` | Opt-in Modern addon in `moui_theme/modern` plus a component-catalog A/B preview over Desktop/Modern, light/dark, and three densities; category order, control coverage, density metrics, caption completeness, and the removed dashboard copy are pinned by tests, and framework defaults are untouched. | `a6278b0aa` 2026-12-10 |
 | `visual-craft-fixes` | Declared-but-inert visual gaps closed: `View::shadow(style, radius?)` paints and keys its radius, images/avatars emit `PushRoundedClip`, badges paint the tone border, `Filled` is a real fill with `text_field` defaulting to `Outline`, `button(size=...)` exposes Small/Medium/Large, and branded sets document as opt-in. | `8fc34674a` 2026-12-10 |
+| `desktop-visual-hierarchy` | Declared-but-unpainted tokens connected: Desktop-only light surface layering across all three palette branches, a four-instance weight ladder (700/600/600/500/400/500/400/600), container-tinted badge tones, badges that hug their label with their own padding token, a tonal selected segment that stops competing with the primary action, and a compact gallery header control. | `0336e5a9a` 2026-12-11 |
 
 ## Tooling, CI, and repo hygiene
 

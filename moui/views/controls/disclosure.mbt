@@ -121,6 +121,7 @@ pub fn[Msg] collapsible_panel(
       ),
       width=1.0,
     ),
+    radius=resolved_theme.radius_scale.md,
   )
 }
 

@@ -77,6 +77,7 @@ fn[Msg] feedback_panel(
       brush=@core.Brush::solid(@controls.feedback_border(tone, style)),
       width=1.0,
     ),
+    radius=style.radius,
   )
 }
 

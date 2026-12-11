@@ -252,6 +252,50 @@ test "border modifier identity" {
 }
 
 ///|
+fn border_test_radius(
+  view : @core.View[Unit],
+  style~ : @core.ViewStyle = @core.ViewStyle::empty(),
+) -> Double {
+  let base = paint_ctx(
+    frame=@core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0),
+  )
+  let plan = view.paint({ ..base, style, })
+  let mut radius = -1.0
+  for command in plan.commands {
+    match command {
+      @core.StrokeRoundedRectBrush(rounded, _, _) => radius = rounded.radius
+      _ => ()
+    }
+  }
+  radius
+}
+
+///|
+test "border modifier rounds to its requested radius" {
+  let style = @core.BorderStyle::new(brush=@core.Brush::solid(black()))
+  assert_eq(border_test_radius(test_leaf().border(style, radius=12.0)), 12.0)
+}
+
+///|
+test "border modifier falls back to the ambient corner radius" {
+  let style = @core.BorderStyle::new(brush=@core.Brush::solid(black()))
+  let ambient = @core.ViewStyle::empty()
+  let ambient = { ..ambient, corner_radius: Some(10.0), }
+  assert_eq(border_test_radius(test_leaf().border(style), style=ambient), 10.0)
+}
+
+///|
+test "border declaration key carries the radius" {
+  let style = @core.BorderStyle::new(brush=@core.Brush::solid(black()))
+  let with_radius = test_leaf().border(style, radius=12.0).declaration()
+  let without_radius = test_leaf().border(style).declaration()
+  match (with_radius.paint, without_radius.paint) {
+    (@core.Exact(a), @core.Exact(b)) => assert_true(a != b)
+    _ => abort("expected exact border paint declarations")
+  }
+}
+
+///|
 test "corner_radius modifier identity" {
   assert_true(
     test_leaf().corner_radius(8.0).identity().kind.contains("CornerRadius"),

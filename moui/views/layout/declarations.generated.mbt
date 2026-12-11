@@ -26,7 +26,12 @@ impl @core.ViewNode for FrameLayout with fn declaration(self) {
 ///|
 impl @core.ViewNode for ContainerBox with fn declaration(self) {
   @common.view_declaration(
-    layout=@common.view_exact_channel(@common.view_size_option_key(self.size)),
+    layout=@common.view_exact_channel(
+      @common.view_record_key("ContainerBox.layout", [
+        ("size", @common.view_size_option_key(self.size)),
+        ("fill", @core.DeclarationKey::bool(self.fill)),
+      ]),
+    ),
     paint=@common.view_exact_channel(
       @common.view_record_key("ContainerBox.paint", [
         ("background", @common.view_brush_option_key(self.background)),

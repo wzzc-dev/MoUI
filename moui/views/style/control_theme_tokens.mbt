@@ -191,6 +191,14 @@ pub(all) struct StateLayerTokens {
   dragged_alpha : Double
   selected_alpha : Double
   disabled_alpha : Double
+  // Neutral disabled pair. A disabled control must read as "off" rather than
+  // as a dimmer copy of its brand fill; resolving Disabled through these two
+  // colors is what separates it from Tonal. `None` means "this preset never
+  // sampled a neutral disabled treatment", and the variant keeps its resting
+  // foreground/fill — the pre-existing behaviour for design-system adapters
+  // that build their own state layer.
+  disabled_foreground : @core.Color?
+  disabled_background : @core.Color?
 }
 
 ///|
@@ -252,12 +260,21 @@ pub fn ButtonTheme::resolve(
     Disabled =>
       {
         ..normal,
-        foreground: normal.foreground.multiply_alpha(
-          self.state_layer.disabled_alpha,
-        ),
-        background: normal.background.multiply_alpha(
-          self.state_layer.disabled_alpha,
-        ),
+        foreground: match self.state_layer.disabled_foreground {
+          Some(color) => color
+          None => normal.foreground
+        },
+        // Filled variants fall back to the neutral surface. Outline, ghost and
+        // subtle keep their own (transparent or resting-neutral) background so
+        // a disabled ghost button does not grow a grey box.
+        background: match variant {
+          Primary | Tonal =>
+            match self.state_layer.disabled_background {
+              Some(color) => Solid(color)
+              None => normal.background
+            }
+          _ => normal.background
+        },
         border: control_state_disabled_border(normal.border, self.state_layer),
         shadow: None,
       }
@@ -285,12 +302,19 @@ fn control_state_disabled_border(
   border : @core.BorderStyle?,
   state_layer : StateLayerTokens,
 ) -> @core.BorderStyle? {
+  let disabled_background = state_layer.disabled_background
   match border {
     Some(value) =>
-      Some({
-        ..value,
-        brush: value.brush.multiply_alpha(state_layer.disabled_alpha),
-      })
+      match disabled_background {
+        Some(color) =>
+          Some({
+            ..value,
+            // Same neutral tier as the disabled fill: a hairline that still
+            // bounds the control without competing with an enabled border.
+            brush: Solid(color),
+          })
+        None => Some(value)
+      }
     None => None
   }
 }

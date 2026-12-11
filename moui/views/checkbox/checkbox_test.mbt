@@ -22,14 +22,16 @@ test "unchecked checkbox reports checked false" {
 }
 
 ///|
-test "toggle wraps checkbox with switch semantics" {
-  let switch : @core.View[Unit] = @checkbox.toggle("Dark mode", true, on_change=_value => {
+test "toggle paints a switch leaf with checked semantics" {
+  let toggle : @core.View[Unit] = @checkbox.toggle("Dark mode", true, on_change=_value => {
     ()
   })
-  assert_true(switch.semantics().role == Some(Switch))
-  // Toggle wraps a checkbox as its child
-  assert_true(switch.children().length() >= 1)
-  let child = switch.children()[0].semantics()
-  assert_true(child.role == Some(Checkbox))
-  assert_true(child.checked is Some(Checked))
+  let info = toggle.semantics()
+  assert_true(info.role == Some(Switch))
+  assert_true(info.checked is Some(Checked))
+  assert_eq(info.value, Some("true"))
+  assert_eq(info.label, Some("Dark mode"))
+  // The state lives on the switch node itself: nothing wraps a checkbox, so
+  // assistive tech reads one switch rather than a switch around a checkbox.
+  assert_eq(toggle.children().length(), 0)
 }

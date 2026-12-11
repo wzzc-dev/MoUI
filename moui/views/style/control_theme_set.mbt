@@ -50,8 +50,17 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
       radius=radius.md,
     ),
     tonal: ControlStateTokens::new(
-      foreground=palette.primary,
-      background=palette.surface.lerp(palette.primary, 0.12),
+      // Light deepens the accent label and the tint so Tonal cannot be
+      // mistaken for the neutral Disabled swatch; dark keeps the accent
+      // legible on its own dark tint.
+      foreground=match scheme {
+        Light => palette.primary.darken(0.14)
+        Dark => palette.primary
+      },
+      background=match scheme {
+        Light => palette.surface.lerp(palette.primary, 0.16)
+        Dark => palette.surface.lerp(palette.primary, 0.12)
+      },
       border=palette.surface_variant,
       border_width=0.0,
       radius=radius.md,
@@ -59,7 +68,9 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
     outline: ControlStateTokens::new(
       foreground=palette.foreground,
       background=transparent,
-      border=palette.outline.multiply_alpha(0.8),
+      // Full-strength `outline`: an 0.8 alpha on top of the 0.580 stroke lands
+      // at 2.5:1 against white, under the 3:1 non-text target.
+      border=palette.outline,
       border_width=1.0,
       radius=radius.md,
     ),
@@ -71,8 +82,11 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
       radius=radius.md,
     ),
     subtle: ControlStateTokens::new(
+      // `subtle` carries a resting neutral fill (shadcn "secondary"); `ghost`
+      // stays transparent until hover. Byte-identical tokens made the two
+      // declared variants paint as one control.
       foreground=palette.foreground,
-      background=transparent,
+      background=palette.surface_variant,
       border=transparent,
       border_width=0.0,
       radius=radius.md,
@@ -90,7 +104,9 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
     normal: ControlStateTokens::new(
       foreground=palette.foreground,
       background=palette.surface,
-      border=palette.outline.multiply_alpha(0.85),
+      // Full-strength `outline`; the former 0.85 alpha pushed the hairline to
+      // 2.5:1 against white.
+      border=palette.outline,
       border_width=1.0,
       radius=radius.md,
     ),
@@ -104,7 +120,7 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
     disabled: ControlStateTokens::new(
       foreground=palette.muted,
       background=palette.surface_variant,
-      border=palette.outline.multiply_alpha(0.38),
+      border=palette.outline_variant,
       border_width=1.0,
       radius=radius.md,
     ),
@@ -242,6 +258,14 @@ fn minimal_state_layer(palette : @core.ColorPalette) -> StateLayerTokens {
     dragged_alpha: 0.14,
     selected_alpha: 0.10,
     disabled_alpha: 0.38,
+    // A disabled control reads as "off": neutral surface, muted-to-foreground
+    // label. The former "brand fill at 0.38 alpha" is what made Disabled and
+    // Tonal indistinguishable. The foreground stays at full strength here
+    // because `.disabled(true)` already wraps the subtree in `PushOpacity(0.42)`
+    // (`moui/core/modifier_env.mbt`); fading the token as well put the label at
+    // 1.5:1 against its own pill, which is unreadable rather than disabled.
+    disabled_foreground: Some(palette.foreground),
+    disabled_background: Some(palette.surface_variant),
   }
 }
 

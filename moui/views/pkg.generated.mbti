@@ -54,7 +54,7 @@ pub fn[Msg] callout(String, String, tone? : @style.FeedbackTone, theme? : @core.
 
 pub fn[Msg] canvas(measure~ : (@core.Constraints) -> @core.Size, draw~ : (@common.PaintContext, @core.Rect) -> Unit, semantics_label? : String) -> @core.View[Msg]
 
-pub fn[Msg] card(@core.View[Msg], width? : Double, height? : Double, padding? : Double, theme? : @core.Theme) -> @core.View[Msg]
+pub fn[Msg] card(@core.View[Msg], width? : Double, height? : Double, padding? : Double, theme? : @core.Theme, fill? : Bool) -> @core.View[Msg]
 
 pub fn[Msg] carousel(Int32, Int32, on_page_change~ : (Int32) -> Msg, builder~ : (Int32) -> @core.View[Msg], theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]
 
@@ -96,7 +96,7 @@ pub fn command_menu_section(title~ : String, commands~ : Array[@core.ActionComma
 
 pub fn[Msg] command_palette(Array[@core.ActionCommand], query? : String, on_select~ : (@core.CommandIntent) -> Msg, theme? : @core.Theme, width? : Double, max_height? : Double) -> @core.View[Msg]
 
-pub fn[Msg] container(@core.View[Msg], width? : Double, height? : Double, background? : @core.Color, corner_radius? : Double, border? : @core.BorderStyle?, variant? : @style.ContainerVariant, theme? : @core.Theme, padding? : Double) -> @core.View[Msg]
+pub fn[Msg] container(@core.View[Msg], width? : Double, height? : Double, background? : @core.Color, corner_radius? : Double, border? : @core.BorderStyle?, variant? : @style.ContainerVariant, theme? : @core.Theme, padding? : Double, fill? : Bool) -> @core.View[Msg]
 
 pub fn[Msg] context_menu_region(child~ : @core.View[Msg], menu~ : @core.View[Msg], visible~ : Bool, anchor? : @core.Point?, dismiss? : Msg?, theme? : @core.Theme) -> @core.View[Msg]
 
@@ -411,6 +411,10 @@ pub fn[Msg] stepper(on_decrement~ : Msg, on_increment~ : Msg, label? : String, t
 pub fn stroke_rect(@common.PaintContext, @core.Rect, @core.Color, Double) -> Unit
 
 pub fn stroke_rounded_rect(@common.PaintContext, @core.RoundedRect, @core.Brush, Double) -> Unit
+
+pub fn[Msg] switch(String, checked~ : Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double) -> @core.View[Msg]
+
+pub fn[Msg] switch_control(label~ : String, checked~ : @core.ControlledValue[Bool, Msg], theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double, kind? : String, key? : String?) -> @core.View[Msg]
 
 pub fn[Msg] tab_item(route~ : String, label~ : String, view~ : @core.View[Msg], closable? : Bool, dirty? : Bool, icon? : @style.IconName?, pinned? : Bool) -> @navigation.TabItem[Msg]
 

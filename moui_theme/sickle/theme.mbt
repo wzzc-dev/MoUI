@@ -370,6 +370,10 @@ fn sickle_components(
         dragged_alpha: 0.18,
         selected_alpha: 0.12,
         disabled_alpha: 0.38,
+        // Sickle has no sampled neutral disabled tier; a disabled control keeps
+        // its variant's resting foreground/fill.
+        disabled_foreground: None,
+        disabled_background: None,
       },
     },
     text_field: {

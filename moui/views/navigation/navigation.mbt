@@ -216,10 +216,11 @@ fn[Msg] tab_chip(
       theme.palette.background
     },
   )
+  let chip_radius = 6.0
   let chip = @layout.container_box(
       child=Some(inner),
       background=Some(background),
-      corner_radius=6.0,
+      corner_radius=chip_radius,
     )
     .frame(height~)
     .on_tap(on_select(tab.route))
@@ -236,6 +237,7 @@ fn[Msg] tab_chip(
         brush=@core.Brush::solid(theme.palette.primary),
         width=1.0,
       ),
+      radius=chip_radius,
     )
   } else {
     chip

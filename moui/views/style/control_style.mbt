@@ -274,20 +274,22 @@ pub fn SurfaceStyle::default(theme? : @core.Theme) -> SurfaceStyle {
 ///|
 pub fn SurfaceStyle::raised(theme? : @core.Theme) -> SurfaceStyle {
   let resolved_theme = @common.views_ambient_theme(theme)
-  // shadcn/minimal: raised surfaces are flat with a border, no shadow. Layer
-  // separation comes from the outline tone. Dark mode uses a faint white edge
-  // since the outline token alone is too subtle against dark surfaces.
-  let border_color = match resolved_theme.scheme {
-    Light => resolved_theme.palette.outline
-    Dark => @core.Color::white().multiply_alpha(0.06)
-  }
+  let set = views_ambient_control_theme(resolved_theme)
+  // One shadow per layer, taken from the theme's elevation scale: the preset
+  // declares `surface.raised_shadow` and hard-coding `None` here meant the
+  // declared elevation never reached a card. The edge uses `outline_variant`
+  // (the separator tier) rather than the stronger `outline`, which is now a
+  // control-border stroke and too loud for a card edge.
   {
     brush: resolved_theme.surface_brush(Raised),
     border: Some(
-      @core.BorderStyle::new(brush=@core.Brush::solid(border_color), width=1.0),
+      @core.BorderStyle::new(
+        brush=@core.Brush::solid(resolved_theme.palette.outline_variant),
+        width=1.0,
+      ),
     ),
     radius: resolved_theme.radius_scale.lg,
-    shadow: None,
+    shadow: set.surface.raised_shadow,
     padding: @core.Insets::all(resolved_theme.spacing_scale.lg),
     level: Raised,
   }

@@ -138,22 +138,29 @@ The runtime clears each frame to the root view's scoped theme background (`theme
 
 ## Surface layering
 
-Desktop's light neutrals sit one step apart so a raised container reads as a
-solid panel and not a hairline box:
+Desktop's light neutrals run *upward* on the card tier so a raised container
+reads as a panel lifted off a quieter page, not a grey hole punched into white:
 
 | Token | Light value | Role |
 |---|---|---|
-| `background` | 1.000 | page |
-| `surface` | 0.969 | cards, raised containers, inputs |
-| `surface_variant` | 0.945 | track fills, neutral badge, hover wash |
-| `outline` | 0.878 | hairline border, 1.25:1 against the page |
+| `background` | 0.969 | page |
+| `surface` | 1.000 | cards, raised containers, inputs |
+| `surface_variant` | 0.937 | track fills, neutral badge, hover wash, `subtle` fill |
+| `outline` | 0.580 | hairline border, 3.03:1 against `surface` |
+
+`outline` is the hairline tier, not a divider: `0.580` is the channel value that
+clears WCAG's 3:1 non-text target against the white surface (`L = 0.296`,
+`1.05 / 0.346 = 3.03`). Separators and card edges take `outline_variant`
+(`outline.lerp(surface, 0.55)` = 0.811), so a card can be bounded without every
+rule turning into a 3:1 line.
 
 The ramp is applied by one `desktop_palette` helper
 (`moui/core/theme.mbt`), which both `ColorPalette::desktop` and the resolver's
 seed / host-accent branches call — otherwise panels would flatten on macOS,
 which always reports an accent. Dark already separates (`0.090` page against
-`0.145` surface) and is unchanged. Minimal keeps its `0.984 / 0.957 / 0.898`
-ramp; the deeper one is Desktop-only.
+`0.145` surface, `0.290` outline) and is deliberately unchanged: the audit never
+sampled a dark ramp. Minimal keeps its `0.984 / 0.957 / 0.898` ramp; the
+white-card one is Desktop-only.
 
 ## Badge metrics
 

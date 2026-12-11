@@ -169,6 +169,7 @@ fn[Msg] ShadowModifier::to_any_modifier(
 ///|
 priv struct BorderModifier {
   style : BorderStyle
+  radius : Double?
 }
 
 ///|
@@ -176,21 +177,24 @@ fn[Msg] BorderModifier::to_any_modifier(
   self : BorderModifier,
 ) -> AnyModifier[Msg] {
   let style = self.style
+  let radius = self.radius
   {
     ..noop_modifier(),
     identity_kind: "Border",
     declaration: ViewDeclaration::channels(
       layout=Constant,
-      paint=Exact(declaration_border(style)),
+      paint=Exact(declaration_border(style, radius)),
       semantics=Constant,
       platform=Constant,
     ),
     paint: fn(ctx) {
       if style.width > 0.0 {
-        let radius = ctx.style.corner_radius.unwrap_or(0.0)
+        let resolved_radius = radius.unwrap_or(
+          ctx.style.corner_radius.unwrap_or(0.0),
+        )
         ViewPaintPlan::commands([
           StrokeRoundedRectBrush(
-            RoundedRect::new(rect=ctx.frame, radius~),
+            RoundedRect::new(rect=ctx.frame, radius=resolved_radius),
             style.brush,
             style.width,
           ),

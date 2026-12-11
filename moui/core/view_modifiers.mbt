@@ -75,8 +75,16 @@ pub fn[Msg] View::shadow(
 }
 
 ///|
-pub fn[Msg] View::border(self : View[Msg], style : BorderStyle) -> View[Msg] {
-  self.apply_modifier(BorderModifier::{ style, }.to_any_modifier())
+/// Strokes this node's own frame. `radius` shapes the stroke so a border on a
+/// rounded surface (dialog, toast, pill) follows that surface's corners;
+/// omitted, the paint pass falls back to the ambient `corner_radius` style,
+/// which only a `.corner_radius()` on the same node sets.
+pub fn[Msg] View::border(
+  self : View[Msg],
+  style : BorderStyle,
+  radius? : Double,
+) -> View[Msg] {
+  self.apply_modifier(BorderModifier::{ style, radius, }.to_any_modifier())
 }
 
 ///|

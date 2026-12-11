@@ -269,6 +269,7 @@ fn form_section(model : Model, theme : @moui.Theme) -> @moui.View[Msg] {
     theme~,
     width=976.0,
     padding=20.0,
+    fill=true,
   )
 }
 
@@ -433,7 +434,7 @@ pub fn view(model : Model) -> @moui.View[Msg] {
       icons_section(theme),
     ],
     spacing=24.0,
-    align=Start,
+    align=Stretch,
   )
   scroll_view(padding(page, 32.0), width=1040.0, height=780.0).theme(theme)
 }

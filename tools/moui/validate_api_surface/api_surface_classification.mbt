@@ -134,7 +134,9 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // material + scroll_edge：V3 材质/滚动边缘的 app-facing 构造面。
       // inline_edit +1：0.9.1 的行内编辑器（label 与单行框共用一套状态），
       // 与 text_field 同属 app-facing 视图构造词汇。
-      max_count: 146,
+      // switch / switch_control +2：`toggle` 改为委托真正的轨道+滑块开关，
+      // 应用也能直接命名该控件，与 checkbox 同属 app-facing 构造词汇。
+      max_count: 148,
     },
     {
       path: "moui/views/pkg.generated.mbti",

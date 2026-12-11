@@ -203,11 +203,12 @@ let theme = @views.theme(palette~, scheme=@core.ColorScheme::Light)
 
 ## Picking a Gray
 
-The Minimal light palette: `foreground=0.145`, `surface=0.984`,
-`surface_variant=0.957`, `outline=0.898`. Desktop resolves its own, deeper ramp
-(`surface=0.969`, `surface_variant=0.945`, `outline=0.878`) so a raised panel
-separates from the white page; the ratios below hold on either. Reference
-points for "gray":
+The Minimal light palette: `foreground=0.145`, `background=1.000`,
+`surface=0.984`, `surface_variant=0.957`, `outline=0.898`. Desktop resolves its
+own ramp, which runs the other way on the card tier — page `0.969`, surface
+`1.000`, `surface_variant=0.937`, `outline=0.580` — so a raised panel is
+brighter than the page and its hairline actually clears 3:1; the ratios below
+hold on either. Reference points for "gray":
 
 | Expression                                  | Light value | Reads as            |
 |---------------------------------------------|-------------|---------------------|

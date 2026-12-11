@@ -72,8 +72,8 @@ test "desktop light layering survives the seed and accent branches" {
     @core.ThemeSpec::desktop_light(),
     @core.Light,
   )
-  assert_true(plain.palette.surface.r < plain.palette.background.r)
-  assert_true(plain.palette.surface_variant.r < plain.palette.surface.r)
+  assert_true(plain.palette.surface.r > plain.palette.background.r)
+  assert_true(plain.palette.surface_variant.r < plain.palette.background.r)
   assert_true(plain.palette.outline.r < plain.palette.surface_variant.r)
   let seeded = @core.resolve_desktop_theme(
     @core.ThemeSpec::desktop_light().with_seed(
@@ -92,12 +92,13 @@ test "desktop light layering survives the seed and accent branches" {
   assert_true(accented.palette.surface == plain.palette.surface)
   assert_true(accented.palette.surface_variant == plain.palette.surface_variant)
   assert_true(accented.palette.outline == plain.palette.outline)
-  // Minimal keeps the 0.6.x neutrals: the deeper ramp is Desktop-only.
+  // Minimal keeps the 0.6.x neutrals: the white-card ramp is Desktop-only, so
+  // Desktop's surface is now the brightest of the two.
   let minimal = @core.resolve_minimal_theme(
     @core.ThemeSpec::minimal_light(),
     @core.Light,
   )
-  assert_true(minimal.palette.surface.r > plain.palette.surface.r)
+  assert_true(minimal.palette.surface.r < plain.palette.surface.r)
 }
 
 ///|

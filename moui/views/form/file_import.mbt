@@ -59,6 +59,7 @@ pub fn[Msg] drop_zone(
         ),
         width=1.0,
       ),
+      radius=resolved_theme.radius_scale.md,
     )
     .semantics_role(Button)
     .semantics_description("File drop target")

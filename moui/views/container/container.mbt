@@ -20,6 +20,7 @@ pub fn[Msg] container(
   variant~ : @style.ContainerVariant = Base,
   theme? : @core.Theme,
   padding? : Double,
+  fill~ : Bool = false,
 ) -> @core.View[Msg] {
   let resolved_theme = @common.views_ambient_theme(theme)
   let style = variant.style(resolved_theme)
@@ -54,6 +55,10 @@ pub fn[Msg] container(
     }
     (bg, resolved_border, radius, style.shadow)
   }
+  // `fill` hands the padded content the container's own extent. Without it a
+  // pinned container centres its narrower child (`ContainerBox` centres
+  // whatever it wraps), so the content would start half a leftover inside the
+  // padding line instead of on it.
   let container = @layout.container_box(
     child=Some(@layout.padding_layout(child~, insets=child_padding)),
     size=framed_size,
@@ -62,6 +67,7 @@ pub fn[Msg] container(
     corner_radius=boxed_radius,
     shadow=boxed_shadow,
     ambient~,
+    fill~,
   )
   match (width, height) {
     (None, None) => container
@@ -76,10 +82,11 @@ pub fn[Msg] card(
   height? : Double,
   padding~ : Double = 24.0,
   theme? : @core.Theme,
+  fill~ : Bool = false,
 ) -> @core.View[Msg] {
   // `theme` 保持 Option 原样转发:不显式指定时表面 chrome 在 paint 期取
   // `ctx.environment.theme`,跟随宿主主题,不钉死调用时的中性配色。
-  container(child, width?, height?, variant=Raised, theme?, padding~)
+  container(child, width?, height?, variant=Raised, theme?, padding~, fill~)
 }
 
 ///|

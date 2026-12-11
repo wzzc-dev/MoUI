@@ -13,6 +13,10 @@ pub fn[Msg] checkbox_control(label~ : String, checked~ : @core.ControlledValue[B
 
 pub fn[Msg] radio(String, Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, foreground? : @core.Color, check_color? : @core.Color) -> @core.View[Msg]
 
+pub fn[Msg] switch(String, checked~ : Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double) -> @core.View[Msg]
+
+pub fn[Msg] switch_control(label~ : String, checked~ : @core.ControlledValue[Bool, Msg], theme? : @core.Theme, font? : @core.FontSpec, foreground? : @core.Color, track_color? : @core.Color, height? : Double, kind? : String, key? : String?) -> @core.View[Msg]
+
 pub fn[Msg] toggle(String, Bool, on_change~ : (Bool) -> Msg, theme? : @core.Theme, foreground? : @core.Color, check_color? : @core.Color) -> @core.View[Msg]
 
 // Errors

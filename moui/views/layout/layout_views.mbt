@@ -147,6 +147,7 @@ pub fn[Msg] container_box(
   corner_radius~ : Double = 0.0,
   shadow~ : @core.ShadowStyle? = None,
   ambient~ : @style.ContainerVariant? = None,
+  fill~ : Bool = false,
   kind~ : String = "Container",
   key~ : String? = None,
 ) -> @core.View[Msg] {
@@ -158,6 +159,7 @@ pub fn[Msg] container_box(
       corner_radius,
       shadow,
       ambient,
+      fill,
       kind,
       key,
     },
@@ -178,6 +180,7 @@ priv struct ContainerBox {
   corner_radius : Double
   shadow : @core.ShadowStyle?
   ambient : @style.ContainerVariant?
+  fill : Bool
   kind : String
   key : String?
 }
@@ -194,21 +197,50 @@ impl @core.ViewNode for ContainerBox with fn layout(self, ctx) {
     None => first_child_size(ctx.child_sizes)
   }
   let measured = ctx.constraints.constrain(measured)
+  // `fill` hands the child the box's own placed rect instead of centring it.
+  // A container that pins or inherits an extent would otherwise place a
+  // narrower child half a leftover inside itself — content inset mid-box
+  // rather than on the padding line. The rect is the box's measured extent,
+  // which on a hugging axis equals the child's, so fill only moves content
+  // where the parent already settled the size. `child_frames_tight` makes the
+  // child re-measure into that rect, so its own children wrap to it (ADR 0035).
   let frames = if ctx.child_sizes.length() > 0 {
     let child_size = ctx.child_sizes[0]
-    let x = @common.view_max_double(
-      0.0,
-      (measured.width - child_size.width) / 2.0,
-    )
-    let y = @common.view_max_double(
-      0.0,
-      (measured.height - child_size.height) / 2.0,
-    )
-    [@core.Rect::new(x~, y~, width=child_size.width, height=child_size.height)]
+    if self.fill {
+      [
+        @core.Rect::new(
+          x=0.0,
+          y=0.0,
+          width=measured.width,
+          height=measured.height,
+        ),
+      ]
+    } else {
+      let x = @common.view_max_double(
+        0.0,
+        (measured.width - child_size.width) / 2.0,
+      )
+      let y = @common.view_max_double(
+        0.0,
+        (measured.height - child_size.height) / 2.0,
+      )
+      [
+        @core.Rect::new(
+          x~,
+          y~,
+          width=child_size.width,
+          height=child_size.height,
+        ),
+      ]
+    }
   } else {
     []
   }
-  @core.ViewLayoutResult::new(size=measured, child_frames=frames)
+  @core.ViewLayoutResult::new(
+    size=measured,
+    child_frames=frames,
+    child_frames_tight=self.fill,
+  )
 }
 
 ///|

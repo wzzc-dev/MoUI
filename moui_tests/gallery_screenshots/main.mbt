@@ -45,6 +45,15 @@ fn has_arg(args : Array[String], flag : String) -> Bool {
 }
 
 ///|
+/// The Skia renderer's own text system, so measurement and painting read the
+/// same glyph source. The runtime default (`TextSystem::fallback()`) is an
+/// estimator; leaving it in place lets layout frames and painted ink disagree,
+/// which shows up as ragged horizontal centering in the screenshots.
+fn shot_text_system() -> @core.TextSystem {
+  @moui_skia_renderer.skia_text_system()
+}
+
+///|
 fn shot_commands(dark~ : Bool) -> Array[@core.DrawCommand] {
   let model = if dark {
     @gallery.update(@gallery.Model::new(), @gallery.SetDark(true))
@@ -64,6 +73,7 @@ fn shot_commands(dark~ : Bool) -> Array[@core.DrawCommand] {
     height=820.0,
     environment~,
   )
+  runtime.set_text_system(shot_text_system())
   runtime.draw_commands()
 }
 
@@ -100,6 +110,7 @@ fn preview_shot_commands_for_size(
     height~,
     environment~,
   )
+  runtime.set_text_system(shot_text_system())
   runtime.draw_commands()
 }
 
