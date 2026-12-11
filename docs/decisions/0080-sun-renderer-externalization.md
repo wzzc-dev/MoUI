@@ -5,7 +5,8 @@
 - **Deciders**: Repo owner; agent-assisted implementation
 - **Related**: ADR 0023, ADR 0026; Stage 1 PR
   [#106](https://github.com/wzzc-dev/MoUI/pull/106), Stage 2 PR
-  [wzzc-dev/MoUI-Sun#1](https://github.com/wzzc-dev/MoUI-Sun/pull/1)
+  [wzzc-dev/MoUI-Sun#1](https://github.com/wzzc-dev/MoUI-Sun/pull/1), Stage 3
+  PR [#107](https://github.com/wzzc-dev/MoUI/pull/107)
 
 ## Context
 
@@ -42,8 +43,9 @@ The migration is complete in three stages:
    extracted from MoUI's pre-Stage-1 history at
    `7bfa55c263c8ef443a3020bdf8a2dab9dabd33bf`; module names and versions stayed
    `wzzc-dev/moui_sun@0.10.7` and `wzzc-dev/moui_sun_renderer@0.10.7`.
-3. **Stage 3** removes the tracked lab copy and its workflow from MoUI. It does
-   not create a new active plan; the completion record is
+3. **Stage 3** removes the tracked lab copy and its workflow from MoUI in PR
+   [#107](https://github.com/wzzc-dev/MoUI/pull/107). It does not create a new
+   active plan; the completion record is
    [`docs/plans/done/sun-renderer-externalization.md`](../plans/done/sun-renderer-externalization.md).
 
 `wzzc-dev/MoUI-Sun` is the implementation home for Sun. MoUI retains the
@@ -115,6 +117,7 @@ release ambiguity the migration exists to remove.
 - [MoUI-Sun](https://github.com/wzzc-dev/MoUI-Sun)
 - [Stage 1 PR #106](https://github.com/wzzc-dev/MoUI/pull/106)
 - [Stage 2 PR #1](https://github.com/wzzc-dev/MoUI-Sun/pull/1)
+- [Stage 3 PR #107](https://github.com/wzzc-dev/MoUI/pull/107)
 - [ADR 0023](0023-sun-experimental-renderer.md)
 - [ADR 0026](0026-release-module-dependency-closures.md)
 - `checks/api-freeze.json`

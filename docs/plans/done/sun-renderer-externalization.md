@@ -1,6 +1,6 @@
 # Sun Renderer Externalization
 
-- **Status**: done (Stage 3 PR pending merge)
+- **Status**: done (Stage 3 PR open, pending owner merge)
 - **Program**: Item 105, Sun renderer isolation and externalization
 - **Base**: MoUI `origin/main`
   `47f71a7416b986ee7f5413a82f92ee6c88c28a1b`
@@ -24,7 +24,7 @@ surface: `RendererFamily::Sun`, `RendererBackendKind::SunRasterNative`, the
 |---|---|---|
 | 1: isolation | Main workspace became Sun-free; Sun-only assets moved under the tracked `sun/` lab; main golden and visual tests became Skia-only; root dependency guard landed. | [PR #106](https://github.com/wzzc-dev/MoUI/pull/106) merged as `47f71a7416b986ee7f5413a82f92ee6c88c28a1b` |
 | 2: external repository | Public `wzzc-dev/MoUI-Sun` created, core history extracted from pre-Stage-1 MoUI, lab bootstrapped with its own CI and release catalog. | [PR #1](https://github.com/wzzc-dev/MoUI-Sun/pull/1) merged as `b3535f41bb21ec611e3d01a58d7780cc033224e4` |
-| 3: remove local lab | Tracked `sun/` and `.github/workflows/sun-lab.yml` removed; compatibility kept; ADR and documentation updated; unmerged PR opened. | Branch `wzzc-dev/moui-sun-remove-lab`; PR URL recorded on the opened MoUI PR |
+| 3: remove local lab | Tracked `sun/` and `.github/workflows/sun-lab.yml` removed; compatibility kept; ADR and documentation updated; unmerged PR opened. | [PR #107](https://github.com/wzzc-dev/MoUI/pull/107), branch `wzzc-dev/moui-sun-remove-lab`; migration commit `cf63351f0e7ad6d663c0178059fb97f86b884bc4` |
 
 ## History and Bootstrap
 
@@ -67,7 +67,8 @@ Stage 3 evidence:
   Sun module dependency fails closed.
 - Documentation/static validators, `moon fmt --check`, workspace checks, and
   the repository PR profile are run on the Stage 3 branch.
-- The Stage 3 PR is intentionally opened unmerged for owner approval.
+- Stage 3 PR [#107](https://github.com/wzzc-dev/MoUI/pull/107) is intentionally
+  opened unmerged for owner approval.
 
 ## Ownership Boundary
 

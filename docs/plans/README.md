@@ -134,7 +134,7 @@ no checked item and fails when a Release Checklist has an unchecked one.
 | [done/INDEX](done/INDEX.md) | One row per retired plan (2026-07 onward) with its outcome and landing commit; start here before reopening an archived subject |
 | [visual-quality](done/visual-quality.md) | Default-theme visual baseline: Desktop preset metrics/typography, control craft, typography + icon expression, materials/motion defaults, and a `visual` gate with a per-control state matrix, rendered previews, and gallery-derived README/website screenshots. **Complete 2026-11-13**; the human blind-review gate is explicitly waived by the agent and remains available for a later real review |
 | [harness-mechanize-invariants-batch1](done/harness-mechanize-invariants-batch1.md) | Map-style AGENTS/docs + P1/P2/A6/R3/M5/G1/G2 machine checks with agent-facing fix hints |
-| [sun-renderer-externalization](done/sun-renderer-externalization.md) | Three-stage Sun isolation/externalization: the main workspace became Sun-free, the lab moved to `wzzc-dev/MoUI-Sun`, and the temporary tracked copy was removed while the public enum/labels/CLI mapping stayed. Stage 3 PR pending owner approval |
+| [sun-renderer-externalization](done/sun-renderer-externalization.md) | Three-stage Sun isolation/externalization: the main workspace became Sun-free, the lab moved to `wzzc-dev/MoUI-Sun`, and the temporary tracked copy was removed while the public enum/labels/CLI mapping stayed. [PR #107](https://github.com/wzzc-dev/MoUI/pull/107) open, pending owner approval |
 
 Move finished plans out of `active/` in the same PR that closes the work: add one
 row to `done/INDEX.md` and drop the plan file.
