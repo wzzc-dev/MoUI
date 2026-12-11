@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#050816" />
+    <title>Moon Runner · MoonBit Game Kit</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <section class="game-shell" aria-label="Moon Runner 月球跑酷">
+        <canvas
+          id="game"
+          width="960"
+          height="540"
+          tabindex="0"
+          aria-label="Moon Runner。点击、触摸或按空格跳跃；长按或再次点击冲刺。"
+        ></canvas>
+        <div id="loading" class="loading" role="status" aria-live="polite">
+          <span class="loading-mark">◐</span>
+          <span>正在启动 Moon Runner…</span>
+        </div>
+        <div id="failure" class="failure" role="alert" hidden></div>
+      </section>
+      <p class="hint">
+        单指跑酷 · 点击/空格跳跃 · 长按或再次点击冲刺 · P 暂停 · R 重开
+      </p>
+    </main>
+    <script type="module" src="./toy.js"></script>
+  </body>
+</html>

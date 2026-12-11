@@ -178,6 +178,7 @@ renderers consume `DrawCommand` only.
 | Rich text domain (engine) | `moui_richtext` |
 | Markdown chrome addon (find/replace, outline, format palette, document info, HTML export) | `moui_markdown` (not an app default dep) |
 | Design-system addons | `moui_theme` (not an app default dep) |
+| Renderer-neutral 2D game kit | `moui_game` (independent addon; depends on `moui_p5`, no backend/renderer) |
 | Repo validators | `tools/moui/*` via `scripts/*.mjs` shells |
 
 ## Product classification (short)

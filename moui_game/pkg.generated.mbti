@@ -1,0 +1,251 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_game"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn clamp(Double, Double, Double) -> Double
+
+pub fn code_for_key(String, Bool) -> InputCode?
+
+pub fn code_for_pointer(Bool) -> InputCode
+
+pub fn ease_out_cubic(Double) -> Double
+
+pub fn lerp(Double, Double, Double) -> Double
+
+pub fn parallax_offset(Double, Double, Double) -> Double
+
+pub fn smoothstep(Double, Double, Double) -> Double
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Aabb {
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+}
+pub fn Aabb::bottom(Self) -> Double
+pub fn Aabb::center_x(Self) -> Double
+pub fn Aabb::center_y(Self) -> Double
+pub fn Aabb::new(Double, Double, Double, Double) -> Self
+pub fn Aabb::overlaps(Self, Self) -> Bool
+pub fn Aabb::right(Self) -> Double
+
+pub struct Camera {
+  // private fields
+}
+pub fn Camera::new() -> Self
+pub fn Camera::offset(Self) -> Vec2
+pub fn Camera::shake(Self, Double, Double) -> Unit
+pub fn Camera::time(Self) -> Double
+pub fn Camera::update(Self, Double) -> Unit
+
+pub(all) struct Chunk {
+  start_x : Double
+  end_x : Double
+  obstacles : Array[Obstacle]
+  crystals : Array[Crystal]
+}
+
+#derive(Eq)
+pub(all) struct Circle {
+  x : Double
+  y : Double
+  radius : Double
+}
+pub fn Circle::new(Double, Double, Double) -> Self
+pub fn Circle::overlaps(Self, Self) -> Bool
+pub fn Circle::overlaps_aabb(Self, Aabb) -> Bool
+
+pub(all) struct Crystal {
+  x : Double
+  y : Double
+  radius : Double
+}
+
+pub struct FixedStep {
+  // private fields
+}
+pub fn FixedStep::accumulator_ms(Self) -> Double
+pub fn FixedStep::new(steps_per_second? : Double, max_frame_ms? : Double, max_steps? : Int32) -> Self
+pub fn FixedStep::push(Self, Double) -> Int32
+pub fn FixedStep::step_seconds(Self) -> Double
+
+pub struct Game {
+  // private fields
+}
+pub fn Game::base_speed(Self) -> Double
+pub fn Game::camera(Self) -> Camera
+pub fn Game::collision_flash(Self) -> Double
+pub fn Game::config(Self) -> GameConfig
+pub fn Game::crystals(Self) -> Array[Crystal]
+pub fn Game::current_speed(Self) -> Double
+pub fn Game::distance_m(Self) -> Double
+pub fn Game::distance_px(Self) -> Double
+pub fn Game::handle(Self, InputAction) -> Unit
+pub fn Game::last_pickup_points(Self) -> Int32
+pub fn Game::new(config? : GameConfig) -> Self
+pub fn Game::obstacles(Self) -> Array[Obstacle]
+pub fn Game::particles(Self) -> ParticleSystem
+pub fn Game::phase(Self) -> GamePhase
+pub fn Game::phase_time(Self) -> Double
+pub fn Game::pickup_flash(Self) -> Double
+pub fn Game::player(Self) -> Player
+pub fn Game::run_time(Self) -> Double
+pub fn Game::score(Self) -> ScoreState
+pub fn Game::screen_x(Self, Double) -> Double
+pub fn Game::start_playing(Self) -> Unit
+pub fn Game::update(Self, Double) -> Unit
+
+pub(all) struct GameConfig {
+  seed : UInt32
+  width : Double
+  height : Double
+  ground_y : Double
+  player_x : Double
+}
+pub fn GameConfig::new(seed? : UInt32, width? : Double, height? : Double, ground_y? : Double, player_x? : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GamePhase {
+  Attract
+  Playing
+  Paused
+  GameOver
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InputAction {
+  Press
+  Release
+  Dash
+  Restart
+  Pause
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InputCode {
+  PrimaryDown
+  PrimaryUp
+  DashDown
+  DashUp
+  RestartDown
+  PauseDown
+}
+pub fn InputCode::action(Self) -> InputAction?
+
+pub struct LevelGenerator {
+  // private fields
+}
+pub fn LevelGenerator::index(Self) -> Int32
+pub fn LevelGenerator::new(UInt32, ground_y? : Double, first_x? : Double) -> Self
+pub fn LevelGenerator::next_chunk(Self) -> Chunk
+pub fn LevelGenerator::next_x(Self) -> Double
+
+pub(all) struct Obstacle {
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+  kind : ObstacleKind
+}
+pub fn Obstacle::aabb(Self) -> Aabb
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ObstacleKind {
+  LowRock
+  Spire
+  Drone
+}
+
+pub(all) struct Particle {
+  mut x : Double
+  mut y : Double
+  mut vx : Double
+  mut vy : Double
+  mut life : Double
+  max_life : Double
+  size : Double
+  kind : ParticleKind
+}
+
+#derive(Eq)
+pub(all) enum ParticleKind {
+  Dust
+  Spark
+  Crystal
+  Debris
+}
+
+pub struct ParticleSystem {
+  // private fields
+}
+pub fn ParticleSystem::clear(Self) -> Unit
+pub fn ParticleSystem::emit(Self, ParticleKind, Double, Double, Int32, speed? : Double, size? : Double, life? : Double) -> Unit
+pub fn ParticleSystem::live_count(Self) -> Int32
+pub fn ParticleSystem::new(UInt32) -> Self
+pub fn ParticleSystem::particles(Self) -> Array[Particle]
+pub fn ParticleSystem::update(Self, Double) -> Unit
+
+pub(all) struct Player {
+  mut y : Double
+  mut vy : Double
+  mut on_ground : Bool
+  mut dash_time : Double
+  mut dash_cooldown : Double
+  mut run_phase : Double
+  mut lean : Double
+  mut air_dash_used : Bool
+}
+pub fn Player::is_dashing(Self) -> Bool
+pub fn Player::new(Double) -> Self
+
+pub struct Rng {
+  // private fields
+}
+pub fn Rng::chance(Self, Double) -> Bool
+pub fn Rng::int_range(Self, Int32, Int32) -> Int32
+pub fn Rng::new(UInt32) -> Self
+pub fn Rng::next_u32(Self) -> UInt32
+pub fn Rng::range(Self, Double, Double) -> Double
+pub fn Rng::unit(Self) -> Double
+
+pub struct ScoreState {
+  // private fields
+}
+pub fn ScoreState::add_distance(Self, Int32) -> Unit
+pub fn ScoreState::best(Self) -> Int32
+pub fn ScoreState::break_combo(Self) -> Unit
+pub fn ScoreState::combo(Self) -> Int32
+pub fn ScoreState::combo_timer(Self) -> Double
+pub fn ScoreState::crystals(Self) -> Int32
+pub fn ScoreState::finish(Self) -> Unit
+pub fn ScoreState::max_combo(Self) -> Int32
+pub fn ScoreState::multiplier(Self) -> Int32
+pub fn ScoreState::new() -> Self
+pub fn ScoreState::register_crystal(Self, Int32) -> Int32
+pub fn ScoreState::reset_run(Self) -> Unit
+pub fn ScoreState::score(Self) -> Int32
+pub fn ScoreState::update(Self, Double) -> Unit
+
+#derive(Eq)
+pub(all) struct Vec2 {
+  x : Double
+  y : Double
+}
+pub fn Vec2::add(Self, Self) -> Self
+pub fn Vec2::distance(Self, Self) -> Double
+pub fn Vec2::length(Self) -> Double
+pub fn Vec2::new(Double, Double) -> Self
+pub fn Vec2::scale(Self, Double) -> Self
+pub fn Vec2::zero() -> Self
+
+// Type aliases
+
+// Traits

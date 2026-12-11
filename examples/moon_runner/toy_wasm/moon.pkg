@@ -1,0 +1,9 @@
+import {
+  "wzzc-dev/moui_game" @game,
+  "wzzc-dev/moui_game/sketch" @game_sketch,
+  "wzzc-dev/moui_p5" @p5,
+}
+
+supported_targets = "wasm-gc"
+
+pkgtype(kind: "foreign_library")

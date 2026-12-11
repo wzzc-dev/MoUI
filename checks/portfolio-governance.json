@@ -329,6 +329,16 @@
       "retirement": "Remove or merge if no supported example or consumer imports it for two reviews."
     },
     {
+      "name": "wzzc-dev/moui_game",
+      "owner": "addons/game-kit",
+      "intent": "product",
+      "reviewDate": "2026-12-11",
+      "reviewTrigger": "Game loop/API, p5 sketch layer, Toy packaging, or release-stage change; quarterly otherwise.",
+      "evidence": "package tests, wasm-gc Toy build, browser smoke, Toy package report, and release closure validator",
+      "graduation": "Already public for the Moon Runner demo; retain only while a supported game example or addon consumer imports it.",
+      "retirement": "Remove or merge if no supported game example or consumer imports it for two reviews."
+    },
+    {
       "name": "wzzc-dev/moui_theme",
       "owner": "addons/theme",
       "intent": "product",

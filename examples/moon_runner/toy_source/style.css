@@ -1,0 +1,133 @@
+:root {
+  color-scheme: dark;
+  --space: #050816;
+  --ink: #eef6ff;
+  --muted: #93a9c8;
+  --cyan: #78e7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(42, 68, 148, 0.28), transparent 34%),
+    var(--space);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+}
+
+.stage {
+  width: min(100%, calc((100vh - 52px) * 16 / 9));
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+}
+
+.game-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(136, 216, 255, 0.18);
+  border-radius: clamp(10px, 2.2vw, 24px);
+  background: #030712;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(113, 199, 255, 0.06) inset,
+    0 0 56px rgba(74, 136, 255, 0.12);
+  touch-action: none;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas:focus-visible {
+  box-shadow: 0 0 0 3px var(--cyan) inset;
+}
+
+.loading,
+.failure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  justify-items: center;
+  padding: 24px;
+  background: rgba(3, 7, 18, 0.86);
+  color: var(--muted);
+  font-size: clamp(13px, 2.2vw, 17px);
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.loading.is-hidden {
+  opacity: 0;
+}
+
+.loading-mark {
+  color: var(--cyan);
+  font-size: 38px;
+  animation: orbit 1.1s linear infinite;
+}
+
+.failure {
+  color: #ffb3b3;
+  pointer-events: auto;
+}
+
+.failure[hidden] {
+  display: none;
+}
+
+.hint {
+  margin: 0;
+  max-width: 92vw;
+  color: var(--muted);
+  font-size: clamp(10px, 1.55vw, 12px);
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .stage {
+    width: 100%;
+  }
+
+  .hint {
+    font-size: 10px;
+  }
+}

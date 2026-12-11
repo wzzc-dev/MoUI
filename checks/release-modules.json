@@ -135,6 +135,13 @@
       "releaseStage": "addons"
     },
     {
+      "name": "wzzc-dev/moui_game",
+      "directory": "moui_game",
+      "publication": "public",
+      "role": "addon",
+      "releaseStage": "addons"
+    },
+    {
       "name": "wzzc-dev/moui_theme",
       "directory": "moui_theme",
       "publication": "public",

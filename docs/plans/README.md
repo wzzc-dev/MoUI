@@ -78,6 +78,7 @@ no checked item and fails when a Release Checklist has an unchecked one.
 
 | Plan | Summary |
 |------|---------|
+| [game-kit-bili](active/game-kit-bili.md) | MoonBit Game Kit addon (`moui_game`) plus a deterministic wasm-gc Moon Runner Toy for the Bilibili S2 demo: fixed-step simulation, input/collision/score/particles, p5 paint layer, minimal Canvas2D host, and a validated 50 MB Toy package |
 | [titlebar-controls-polish](active/titlebar-controls-polish.md) | Titlebar controls polish on top of the chrome work: policy-driven, theme-sized CSD buttons with hover/pressed feedback and state icons, titlebar insets exposed to apps, host event timestamps enabling double-click zoom, and matching-host Wayland evidence via nested weston |
 | [sun-visual-parity](active/sun-visual-parity.md) | Drive the Sun CPU renderer's perceived Linux output to Skia parity (60-cell matrix avg ≤3%, worst ≤10%, Showcase first screen clean) with a reproducible `scripts/visual-parity-gate.mjs` gate, registered report-only first and blocking in stage 5; Sun stays experimental |
 | [cursor-and-window-chrome](active/cursor-and-window-chrome.md) | Issue #25 cursor style API and issue #24 window chrome controls: view-declared pointer shapes resolved through the runtime hit chain and pushed to the host once per change; maximize/restore/fullscreen/decorations requests plus honest per-host capability reporting and interactive Linux CSD |

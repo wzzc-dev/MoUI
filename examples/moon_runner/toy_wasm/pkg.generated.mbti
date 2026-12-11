@@ -1,0 +1,36 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/moon_runner/toy_wasm"
+
+import {
+  "moonbitlang/core/debug",
+  "wzzc-dev/moui_p5",
+}
+
+// Values
+pub fn dash() -> Unit
+
+pub fn pause() -> Unit
+
+pub fn primary(Int32) -> Unit
+
+pub fn restart() -> Unit
+
+pub fn start() -> Unit
+
+pub fn tick(Double) -> Unit
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ToyCanvasSurface {
+  marker : Bool
+}
+pub fn ToyCanvasSurface::begin_frame(Self) -> Unit
+pub fn ToyCanvasSurface::end_frame(Self) -> Unit
+pub fn ToyCanvasSurface::new() -> Self
+pub impl @moui_p5.Surface for ToyCanvasSurface
+
+// Type aliases
+
+// Traits

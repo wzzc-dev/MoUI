@@ -79,6 +79,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | Doc | Status | Use when |
 |---|---|---|
 | [examples.md](examples.md) | `canonical` | Example commands and coverage |
+| [bilibili-s2-submission.md](bilibili-s2-submission.md) | `canonical` | MoonBit Game Kit / Moon Runner B站 S2 Toy submission, recording, and exclusivity checklist |
 | [moui-studio.md](moui-studio.md) | `canonical` | External MoUI Studio IDE positioning, dual-track semantics, market comparison |
 | [showcases.md](showcases.md) | `canonical` | Showcase routes |
 | [app-templates.md](app-templates.md) | `canonical` | Templates |

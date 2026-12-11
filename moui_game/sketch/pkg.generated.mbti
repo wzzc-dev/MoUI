@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_game/sketch"
+
+import {
+  "wzzc-dev/moui_game",
+  "wzzc-dev/moui_p5",
+}
+
+// Values
+pub fn paint(@moui_p5.Sketch, @moui_game.Game) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct Runner {
+  // private fields
+}
+pub fn Runner::advance(Self, Double) -> Unit
+pub fn Runner::frames(Self) -> Int32
+pub fn Runner::game(Self) -> @moui_game.Game
+pub fn Runner::handle(Self, @moui_game.InputCode) -> Unit
+pub fn Runner::handle_action(Self, @moui_game.InputAction) -> Unit
+pub fn Runner::handle_key(Self, String, Bool) -> Unit
+pub fn Runner::new(seed? : UInt32) -> Self
+
+// Type aliases
+
+// Traits
