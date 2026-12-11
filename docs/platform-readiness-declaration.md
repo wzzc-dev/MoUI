@@ -10,7 +10,7 @@
 |---|---|---|
 | Tier 1 | `macOS Skia`, `Web wasm-gc WebGPU (Canvas2D fallback)` | Blocking: PR build/test, daily presentation, and release evidence |
 | Tier 2 | `Windows Skia`, `Linux Skia` | Blocking: L0-L2 and first frame; complete L3 may remain partial |
-| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `macOS Sun`, `Windows Sun`, `Linux Sun`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
+| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
 
 Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `checks/platform-matrix.json`; actual observations remain in `checks/platforms/*.json`.
 <!-- END GENERATED PLATFORM TIER MATRIX -->
@@ -38,9 +38,6 @@ Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `chec
 | `android-skia` | product | `committed` | yes | `platform/android` | 2026-11-08 | `checks/platforms/android.json` |
 | `ios-skia` | product | `committed` | yes | `platform/ios` | 2026-11-08 | `checks/platforms/ios.json` |
 | `harmonyos-skia` | product | `committed` | yes | `platform/harmonyos` | 2026-11-05 | `checks/platforms/harmonyos.json` |
-| `macos-sun` | lab | `experimental` | no | `renderers/sun` | 2026-11-05 | `checks/platforms/macos.json` |
-| `windows-sun` | lab | `experimental` | no | `renderers/sun` | 2026-11-05 | `checks/platforms/windows.json` |
-| `linux-sun` | lab | `experimental` | no | `renderers/sun` | 2026-11-05 | `checks/platforms/linux.json` |
 | `wechat-canvas2d` | lab | `experimental` | no | `platform/wechat` | 2026-11-05 | `checks/platforms/wechat.json` |
 | `linux-skia-riscv64` (architecture variant) | lab | `experimental` | no | `platform/linux-riscv64` | 2026-11-05 | `checks/architecture-evidence/linux-skia-riscv64.json` |
 

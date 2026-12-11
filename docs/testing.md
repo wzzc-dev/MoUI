@@ -10,7 +10,7 @@ real platform, browser, or renderer must be observed. Do not commit generated
 |---|---|---|
 | Tier 1 | `macOS Skia`, `Web wasm-gc WebGPU (Canvas2D fallback)` | Blocking: PR build/test, daily presentation, and release evidence |
 | Tier 2 | `Windows Skia`, `Linux Skia` | Blocking: L0-L2 and first frame; complete L3 may remain partial |
-| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `macOS Sun`, `Windows Sun`, `Linux Sun`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
+| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
 
 Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `checks/platform-matrix.json`; actual observations remain in `checks/platforms/*.json`.
 <!-- END GENERATED PLATFORM TIER MATRIX -->
@@ -107,7 +107,7 @@ moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-moon test moui_sun_renderer --target native
+(cd sun && moon test moui_sun_renderer --target native)
 moon test moui/backend --target native
 moon test moui_tests/tester --target native
 moon test moui_devtools --target native
@@ -336,11 +336,11 @@ differences. Hosts without a Skia build (the `visual` profile disables the
 immutable prebuild) print `control previews: skipped` and keep the matrix gate
 as the hard check; a Skia-capable developer machine verifies the sheets.
 
-### Sun/Skia visual parity (`scripts/visual-parity-gate.mjs`)
+### Sun/Skia visual parity (`sun/scripts/visual-parity-gate.mjs`)
 
 ```sh
-node scripts/visual-parity-gate.mjs --sun artifacts/vm-sun --skia artifacts/vm-skia
-node scripts/visual-parity-gate.mjs --self-test
+(cd sun && node scripts/visual-parity-gate.mjs --sun artifacts/vm-sun --skia artifacts/vm-skia)
+(cd sun && node scripts/visual-parity-gate.mjs --self-test)
 ```
 
 Compares the Sun and Skia control-state matrices cell by cell: for every pixel
@@ -358,9 +358,9 @@ skipping. The blocking step opts into the locked release prebuild for its two
 matrix children (the rest of the `visual` profile keeps its default
 prebuild-disabled environment, so host-pinned preview/gallery checks still
 skip). `--report-only` keeps the old skip-and-exit-0 behavior for in-flight
-work. The step is a blocking Linux step in the `visual` profile, thresholds
-3%/10%, and the `visual-profile` CI job runs the whole profile on Ubuntu (see
-[plans/active/sun-visual-parity.md](plans/active/sun-visual-parity.md)).
+work. The step is a blocking Linux step in the `sun/` lab workflow, thresholds
+3%/10%, and the `sun-lab` CI job runs it on Ubuntu (see
+[Sun visual parity plan](../sun/docs/plans/active/sun-visual-parity.md)).
 
 ### Gallery screenshots (`moui_tests/gallery_screenshots`)
 
@@ -394,7 +394,7 @@ moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_wgpu_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-moon test moui_sun_renderer --target native
+(cd sun && moon test moui_sun_renderer --target native)
 moon test moui_web_renderer --target wasm-gc
 moon check moui_web_renderer/canvas2d --target wasm-gc
 moon test moui/backend/wechat --target wasm-gc

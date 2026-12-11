@@ -28,9 +28,9 @@
    `docs/design-metrics.md` currently claims Skia/Web ignore line height —
    that claim is wrong and gets corrected here.
 2. `letter_spacing` is consumed by nobody. Sun is the only renderer that maps
-   it: `moui_sun_renderer/renderer_text_draw.mbt:357`
+   it: `sun/moui_sun_renderer/renderer_text_draw.mbt:357`
    `letter_spacing=font.letter_spacing.unwrap_or(0.0)` → `LayoutConfig`, then
-   `moui_sun/text/layout.mbt:563` widens a line by
+   `sun/moui_sun/text/layout.mbt:563` widens a line by
    `letter_spacing * (glyph_count - 1)`. That is the convention to adopt:
    **spacing goes between glyphs, not after the last one.**
 3. Skia measures and paints from one `SkiaGlyphRun`
@@ -92,7 +92,7 @@
 4. Docs and guards — **landed**. The `docs/design-metrics.md` typography note
    and Known gaps #1 are rewritten. Provider capability notes stay unchanged:
    they never claimed tracking coverage, and the one that mentions Sun lives in
-   `moui_sun_renderer/capabilities.mbt`. `validate-api-surface.mjs` (after
+   `sun/moui_sun_renderer/capabilities.mbt`. `validate-api-surface.mjs` (after
    `moon info moui_skia/native`), the doc/guidance validators and
    `sh scripts/check.sh --profile pr` all pass; the earlier `pr` failures were
    the text-test line budget and two files the formatter wanted to reflow, both

@@ -40,7 +40,7 @@ pub fn agent_inspect_usage() -> String {
     #|  --height N          Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR      Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME     light, dark, or system. Defaults to light.
-    #|  --renderer NAME     skia (default) or sun.
+    #|  --renderer NAME     skia (default) or sun (external/lab).
     #|  --only SECTIONS     Comma-separated report sections: runtime, view_tree,
     #|                      layout, render, semantics. Defaults to all.
     #|  --compact           Keep section summaries; drop node arrays except
@@ -133,7 +133,7 @@ pub fn parse_agent_inspect_args(
           "--renderer" => {
             let normalized = value.to_lower()
             if normalized != "skia" && normalized != "sun" {
-              return Err("--renderer must be skia or sun")
+              return Err("--renderer must be skia or sun (sun is external/lab)")
             }
             renderer.val = normalized
           }

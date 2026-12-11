@@ -260,12 +260,19 @@ function AssertKinds([string]$Line) {
   } else {
     Fail "frame trace has no kinds= field: $Line"
   }
-  foreach ($kind in @("draw_text", "draw_image", "draw_shadow", "push_clip", "pop_clip", "fill_rect",
-      "fill_rounded_rect", "fill_rounded_rect_brush", "stroke_rounded_rect_brush",
-      "push_rounded_clip", "pop_rounded_clip")) {
+  foreach ($kind in @("draw_text", "draw_image", "draw_shadow", "fill_rect",
+      "fill_rounded_rect", "fill_rounded_rect_brush", "stroke_rounded_rect_brush")) {
     if (",$kinds," -notlike "*,$kind,*") {
       Fail "frame trace is missing command kind: $kind (line: $Line)"
     }
+  }
+  # The probe's card chrome can resolve to either a rectangular or a rounded
+  # clip pair depending on the current theme/container paint. Require one pair,
+  # but do not require a rectangular clip once the card has rounded corners.
+  $has_rect_clip = (",$kinds," -like "*,push_clip,*") -and (",$kinds," -like "*,pop_clip,*")
+  $has_rounded_clip = (",$kinds," -like "*,push_rounded_clip,*") -and (",$kinds," -like "*,pop_rounded_clip,*")
+  if (-not $has_rect_clip -and -not $has_rounded_clip) {
+    Fail "frame trace is missing a clip pair (line: $Line)"
   }
 }
 

@@ -17,7 +17,7 @@ MoUI 是一个原创的 MoonBit 跨平台声明式 GUI 框架，面向桌面应�
 5. 工程化验证：提供 CI、API surface 检查、smoke gates、平台 smoke、示例应用和核心路径测试。
 
 ## 技术实现计划
-项目管线为 `View -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer`。核心包 `moui` 负责公共 API、视图、运行时、后端合约和渲染抽象；`moui_skia` 负责 Skia 绑定与原生绘制；`moui_sun` 负责 CPU raster、像素画布和软件渲染验证；WGPU / WebGPU 路径负责 GPU 渲染实验与浏览器运行；示例项目以 `examples/<name>/app` 保存共享逻辑，各平台入口保持轻量。
+项目管线为 `View -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer`。核心包 `moui` 负责公共 API、视图、运行时、后端合约和渲染抽象；`moui_skia` 负责 Skia 绑定与原生绘制；实验性的 `sun/moui_sun` lab 负责 CPU raster、像素画布和软件渲染验证；WGPU / WebGPU 路径负责 GPU 渲染实验与浏览器运行；示例项目以 `examples/<name>/app` 保存共享逻辑，各平台入口保持轻量。
 
 ## 预期交付物
 完整 MoonBit 源码、根目录 README 与 Apache-2.0 LICENSE、可运行示例、核心测试、GitHub Actions CI、mooncakes.io 发布包、GitHub 与 Gitlink 同步仓库，以及面向使用者的开发文档和平台 smoke 证据。

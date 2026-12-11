@@ -141,8 +141,7 @@ fn validate_base_closure(repo_root : String, failures : Array[String]) -> Unit {
   }
   for
     stale in [
-      "moui/render/skia", "moui/render/webgpu_adapter", "moui/render/wgpu", "moui/render/sun",
-      "moui/tests",
+      "moui/render/skia", "moui/render/webgpu_adapter", "moui/render/wgpu", "moui/tests",
     ] {
     if @tools.directory_exists(@tools.resolve_path(repo_root, stale)) {
       failures.push("base archive still contains extracted directory: " + stale)

@@ -222,69 +222,6 @@
       ]
     },
     {
-      "id": "macos-sun",
-      "label": "macOS Sun",
-      "tier": 3,
-      "platform": "macos",
-      "renderer": "sun",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/macos_sun",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/macos.json",
-      "productClass": "experimental",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
-      "id": "windows-sun",
-      "label": "Windows Sun",
-      "tier": 3,
-      "platform": "windows",
-      "renderer": "sun",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/windows_sun",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/windows.json",
-      "productClass": "experimental",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
-      "id": "linux-sun",
-      "label": "Linux Sun",
-      "tier": 3,
-      "platform": "linux",
-      "renderer": "sun",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/linux_sun",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/linux.json",
-      "productClass": "experimental",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
       "id": "wechat-canvas2d",
       "label": "WeChat Skyline Canvas2D",
       "tier": 3,

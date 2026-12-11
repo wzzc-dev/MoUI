@@ -5,6 +5,13 @@
 /// still pending are collected into one report so a first run fills every
 /// constant in a single pass.
 test "golden scenes match the checked-in pixel baselines" {
+  let host = match @env.get_env_var("MOUI_GOLDEN_HOST") {
+    Some("macos") => "macos"
+    Some("linux") => "linux"
+    Some(other) =>
+      abort("unknown MOUI_GOLDEN_HOST=\{other}; expected macos or linux")
+    None => abort("MOUI_GOLDEN_HOST is required; expected macos or linux")
+  }
   let mut pending = ""
   for scene in @golden.golden_scenes() {
     let frame = @golden.golden_render_frame(scene.1)
@@ -16,7 +23,7 @@ test "golden scenes match the checked-in pixel baselines" {
     )
     let mut expected : UInt64 = 0UL
     let mut found = false
-    for baseline in @golden.golden_baselines() {
+    for baseline in @golden.golden_baselines(host) {
       if baseline.0 == scene.0 {
         expected = baseline.1
         found = true

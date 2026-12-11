@@ -2,7 +2,7 @@
 /// Offscreen control-state matrix.
 ///
 /// Renders every interactive control at every visual state in both schemes
-/// through the Sun CPU raster renderer, writes one raw RGBA frame per cell plus
+/// through the native Skia raster renderer, writes one raw RGBA frame per cell plus
 /// `report.json`, and reports expected states that paint exactly like the
 /// resting state (`missing_states`). `scripts/visual-control-matrix.mjs` adds
 /// PNGs and the profile gate on top.
@@ -206,7 +206,6 @@ fn matrix_paint_context(
 enum MatrixRenderer {
   Auto
   Skia
-  Sun
 }
 
 ///|
@@ -271,39 +270,9 @@ fn matrix_render_skia(
 }
 
 ///|
-fn matrix_render_sun(
-  commands : Array[@core.DrawCommand],
-  width : Double,
-  height : Double,
-) -> MatrixFrame raise {
-  let frames : Array[@moui_sun_renderer.SunPixelFrame] = []
-  let renderer = @moui_sun_renderer.create_with_present_target(
-    @core.SurfaceMetrics::from_logical(
-      size=@core.Size::new(width~, height~),
-      scale_factor=2.0,
-    ),
-    @moui_sun_renderer.SunPresentTarget::new(description="moui-visual-matrix", present=frame => {
-      frames.push(frame)
-      true
-    }),
-  )
-  renderer.render(commands)
-  match frames.last() {
-    Some(frame) =>
-      {
-        width: frame.width(),
-        height: frame.height(),
-        row_bytes: frame.row_bytes(),
-        pixels: frame.bytes(),
-      }
-    None => abort("visual matrix renderer never presented a frame")
-  }
-}
-
-///|
-/// Render with Skia when the host has it (real glyphs for the doc previews),
-/// and fall back to the Sun CPU raster when it does not. State detection never
-/// depends on pixels, so the renderer choice only changes artifact quality.
+/// Render with the native Skia raster renderer. State detection never depends
+/// on pixels, so a missing Skia host is a hard failure rather than a silent
+/// fallback to another renderer.
 fn matrix_render(
   commands : Array[@core.DrawCommand],
   width : Double,
@@ -320,7 +289,6 @@ fn matrix_render(
     render_commands.push(command)
   }
   match renderer {
-    Sun => matrix_render_sun(render_commands, width, height)
     Skia =>
       match matrix_render_skia(render_commands, width, height) {
         Some(frame) => frame
@@ -332,7 +300,10 @@ fn matrix_render(
     Auto =>
       match matrix_render_skia(render_commands, width, height) {
         Some(frame) => frame
-        None => matrix_render_sun(render_commands, width, height)
+        None =>
+          abort(
+            "skia renderer unavailable: the visual matrix requires a Skia-capable host",
+          )
       }
   }
 }
@@ -598,7 +569,6 @@ fn matrix_run(out_dir : String, renderer~ : MatrixRenderer) -> Int32 raise {
     .map(control => "\"" + control.id + "\"")
     .join(",")
   let renderer_label = match renderer {
-    Sun => "sun"
     Skia => "skia"
     Auto => "auto"
   }
@@ -674,7 +644,10 @@ fn matrix_renderer(args : Array[String]) -> MatrixRenderer {
   while index < args.length() {
     if args[index] == "--renderer" && index + 1 < args.length() {
       renderer = match args[index + 1] {
-        "sun" => Sun
+        "sun" =>
+          abort(
+            "the Sun renderer is an external/lab renderer; run its visual matrix from sun/ (or the MoUI-Sun lab) instead of the main repository",
+          )
         "skia" => Skia
         _ => Auto
       }

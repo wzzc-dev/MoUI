@@ -114,13 +114,6 @@
       "pub_all_declarations": 8
     },
     {
-      "label": "sun renderer",
-      "path": "moui_sun_renderer/pkg.generated.mbti",
-      "lines": 284,
-      "public_declarations": 175,
-      "pub_all_declarations": 1
-    },
-    {
       "label": "webgpu adapter",
       "path": "moui_web_renderer/pkg.generated.mbti",
       "lines": 190,

@@ -9,7 +9,7 @@ updating the project.
 MoonBit package dependencies are declared in the relevant `moon.mod` files.
 Notable dependencies include `moonbitlang/async`, `moonbitlang/x`,
 `moonbitlang/quickcheck`, `wzzc-dev/window`, `wzzc-dev/moui_skia`,
-`wzzc-dev/moui_sun`, `Milky2018/*` graphics/text packages, and small utility
+`wzzc-dev/moui_sun` (the separate `sun/` lab), `Milky2018/*` graphics/text packages, and small utility
 packages such as `mizchi/image`, `mizchi/pixelmatch`, and `mizchi/svg`.
 
 Every dependency this repository resolves declares `Apache-2.0` or `MIT` in its

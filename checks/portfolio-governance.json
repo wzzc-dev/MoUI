@@ -102,33 +102,6 @@
       "retirement": "Demote or remove if matching-device evidence cannot be reproduced or an approved successor route replaces it."
     },
     {
-      "id": "macos-sun",
-      "owner": "renderers/sun",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Sun renderer capability, conformance evidence, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only after the capability report, conformance suite, and matching-host evidence justify a product route by ADR.",
-      "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
-    },
-    {
-      "id": "windows-sun",
-      "owner": "renderers/sun",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Sun renderer capability, conformance evidence, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only after the capability report, conformance suite, and matching-host evidence justify a product route by ADR.",
-      "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
-    },
-    {
-      "id": "linux-sun",
-      "owner": "renderers/sun",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Sun renderer capability, conformance evidence, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only after the capability report, conformance suite, and matching-host evidence justify a product route by ADR.",
-      "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
-    },
-    {
       "id": "wechat-canvas2d",
       "owner": "platform/wechat",
       "intent": "lab",
@@ -167,16 +140,6 @@
       "evidence": "package manifest, binding smoke tests, native prebuild checks, and release closure validator",
       "graduation": "Already public; retain only while the mainline Skia route depends on it and its native/build gates pass.",
       "retirement": "Remove if the binding is replaced by an approved successor or no product renderer imports it."
-    },
-    {
-      "name": "wzzc-dev/moui_sun",
-      "owner": "bindings/sun",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Sun raster experiment, native build, or mainline renderer change; at least quarterly.",
-      "evidence": "package manifest, Sun raster tests, and experimental renderer evidence",
-      "graduation": "Promote only as part of an approved Sun renderer product route.",
-      "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
     },
     {
       "name": "wzzc-dev/moui_terminal",
@@ -237,16 +200,6 @@
       "evidence": "provider manifest, direct-GPU contract tests, and capability report",
       "graduation": "Promote only with a new product route ADR and full matching-device renderer evidence.",
       "retirement": "Retire if parked for two reviews with no product path or if the mainline renderer covers the experiment."
-    },
-    {
-      "name": "wzzc-dev/moui_sun_renderer",
-      "owner": "renderers/sun",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Sun renderer provider, conformance suite, or release-stage change; at least quarterly.",
-      "evidence": "provider manifest, Sun renderer tests, and capability report",
-      "graduation": "Promote only as part of an approved Sun product route.",
-      "retirement": "Retire if unused for two reviews or if the experiment no longer informs the mainline renderer."
     },
     {
       "name": "wzzc-dev/moui_tui_renderer",

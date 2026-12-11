@@ -21,7 +21,6 @@
     "diagnostic": [
       "moui_wgpu_renderer",
       "moui_metal_renderer",
-      "moui_sun_renderer",
       "moui_theme"
     ]
   },

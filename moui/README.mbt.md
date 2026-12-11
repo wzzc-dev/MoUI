@@ -82,20 +82,21 @@ surface, written in MoUI itself.
   source-mapped design-system models, package-local Material/Fluent
   entrypoints, and custom theme builders; core MoUI apps do not need it.
 - `moui_skia/` (`wzzc-dev/moui_skia@0.1.10` in this checkout) is the native
-  Skia binding workspace; `moui_sun/` (`wzzc-dev/moui_sun@0.1.10`) is an
-  experimental native raster stack. Their `moui_{skia,sun}_renderer` modules own the
-  corresponding MoUI renderer implementation; base `moui` depends on neither.
+  Skia binding workspace. The experimental native raster stack and its
+  `moui_sun_renderer` live in the separate `sun/` lab workspace; base `moui`
+  depends on neither.
 - `backend/` defines shared host contracts; platform backends normalize
   window and input events into `Event`.
   - `backend/<platform>/` owns only the neutral host surface and lifecycle;
     composition roots select renderer providers from `moui_*_renderer`.
   - Host-core packages do not import concrete renderer implementations.
 - `render/` provides only the neutral renderer facade and shared algorithms;
-  native Skia, WebGPU/Canvas2D, WGPU, and Sun implementations live in separate
-  `wzzc-dev/moui_*_renderer` publication modules.
+  native Skia, WebGPU/Canvas2D, and WGPU implementations live in separate
+  `wzzc-dev/moui_*_renderer` publication modules; Sun lives in the `sun/` lab.
 - `examples/*/app/` contains shared app logic, while platform subpackages are
   thin entrypoints. Featured examples: `examples/showcase` (visual catalog,
-  Skia mainline + WGPU/Sun diagnostics), `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
+  Skia mainline + WGPU diagnostics; Sun lab entrypoints live under `sun/`),
+  `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
   (`mbtexcel` workbook renderer), `examples/pdf_workbench` (native PDF
   read/edit). `examples/showcase` stays independent of `moui_theme`;
   `examples/design_systems` is the dedicated addon diagnostic example that
@@ -268,13 +269,13 @@ Build and run the visual showcase on the Skia mainline:
 moon run examples/showcase/macos_skia --target native
 ```
 
-The `examples/showcase/macos_wgpu` and `examples/showcase/macos_sun`
-entrypoints remain available as native diagnostics. The WGPU route uses
-CoreText with Cosmic as an internal fallback:
+The `examples/showcase/macos_wgpu` entrypoint remains available as a native
+diagnostic. The Sun lab entrypoint lives in `sun/examples/showcase/macos_sun`.
+The WGPU route uses CoreText with Cosmic as an internal fallback:
 
 ```sh
 moon build examples/showcase/macos_wgpu --target native
-moon build examples/showcase/macos_sun --target native
+(cd sun && moon build examples/showcase/macos_sun --target native)
 ```
 
 Build and run Excel Viewer on the Skia mainline:
@@ -344,7 +345,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps
   -Package examples/showcase/windows_wgpu `
   -BuildOnly
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps1 `
-  -Package examples/showcase/windows_sun `
+  -Package sun/examples/showcase/windows_sun `
   -BuildOnly
 ```
 
@@ -397,9 +398,9 @@ Wayland compositor and configured real Skia link flags:
 moon run examples/showcase/linux_skia --target native
 ```
 
-The `examples/showcase/linux_wgpu` and `examples/showcase/linux_sun`
-entrypoints remain available as native WGPU / Sun diagnostics when a
-Vulkan/WGPU stack is configured.
+The `examples/showcase/linux_wgpu` entrypoint remains available as a native
+WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun lab entrypoint
+lives in `sun/examples/showcase/linux_sun` and is built from `sun/`.
 
 For headless validation, use a compositor such as Weston headless and set
 `WAYLAND_DISPLAY` to its socket before running the examples. The WGPU Linux

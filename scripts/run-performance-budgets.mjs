@@ -14,7 +14,7 @@ let provider = process.env.MOUI_PERFORMANCE_PROVIDER || "skia";
 let surfaceRoute = process.env.MOUI_PERFORMANCE_SURFACE_ROUTE || "raster";
 let structuralOnly = false;
 const routes = ["raster", "metal-gpu", "metal-gpu-host", "metal-gpu-host-rotating"];
-const providers = ["skia", "skia-neutral", "sun"];
+const providers = ["skia", "skia-neutral"];
 const args = process.argv.slice(2);
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
@@ -68,6 +68,12 @@ for (let index = 0; index < args.length; index += 1) {
     console.error("unknown argument: " + arg);
     process.exit(2);
   }
+}
+if (provider === "sun") {
+  console.error(
+    "the Sun performance provider is external/lab-only; run it from sun/ (or the MoUI-Sun lab), not the main repository",
+  );
+  process.exit(2);
 }
 if (!providers.includes(provider)) {
   console.error("unknown provider: " + provider);

@@ -19,7 +19,7 @@ pub fn agent_describe_usage() -> String {
     #|  --height N          Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR      Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME     light, dark, or system. Defaults to light.
-    #|  --renderer NAME     skia (default) or sun.
+    #|  --renderer NAME     skia (default) or sun (external/lab).
     #|  --limit N           Maximum nodes and targets to return. Defaults to 200.
     #|  --json              Emit the stable agent JSON envelope.
     #|  -h, --help          Show this help.

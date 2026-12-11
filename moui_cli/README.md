@@ -71,7 +71,7 @@ environment is respected).
 ## Capture A Screenshot
 
 `moui screenshot` mounts the app package's `program()` in an offscreen runtime,
-paints one frame through Skia (or Sun), and writes a PNG. It never opens a
+paints one frame through Skia (or the external/lab Sun renderer), and writes a PNG. It never opens a
 window, so it works over SSH and in CI on a host that can build the project.
 
 ```sh
@@ -84,7 +84,7 @@ The project's app package must expose
 `pub fn program() -> @moui.Program[Model, Msg]` (the `moui new` templates do).
 The renderer dependency must already be in the project module: `moui new`
 desktop projects include `wzzc-dev/moui_skia_renderer`; `--renderer sun` needs
-`wzzc-dev/moui_sun_renderer`.
+`wzzc-dev/moui_sun_renderer` from the external `sun/`/MoUI-Sun lab.
 
 Options: `--app PACKAGE` (default `app`), `--out PATH` (default
 `moui-screenshot.png`), `--width`/`--height` (logical DIPs, default 1080x720),

@@ -1,0 +1,10 @@
+import {
+  "wzzc-dev/moui_sun/graphics",
+}
+
+supported_targets = "native"
+
+options(
+  "native-stub": [ "native_renderer.c" ],
+  targets: { "ffi.mbt": [ "native" ] },
+)

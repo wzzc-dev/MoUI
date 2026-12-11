@@ -8,7 +8,6 @@ import {
   "examples/excel@0.1.0",
   "wzzc-dev/moui_skia@0.10.7",
   "wzzc-dev/moui_skia_renderer@0.10.7",
-  "wzzc-dev/moui_sun_renderer@0.10.7",
 }
 
 preferred_target = "native"

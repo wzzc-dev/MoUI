@@ -289,8 +289,7 @@ fn unique_route_keys(routes : Array[PlatformRoute]) -> Array[String] {
 fn expected_route_keys() -> Array[String] {
   [
     "macos/skia", "web/webgpu", "windows/skia", "linux/skia", "macos/wgpu", "windows/wgpu",
-    "linux/wgpu", "android/skia", "ios/skia", "harmonyos/skia", "macos/sun", "windows/sun",
-    "linux/sun", "wechat/canvas2d",
+    "linux/wgpu", "android/skia", "ios/skia", "harmonyos/skia", "wechat/canvas2d",
   ]
 }
 
@@ -615,10 +614,6 @@ fn validate_route_policy(
       if route.product_class != "diagnostic" {
         failures.push(label + ": WGPU routes must remain diagnostic")
       }
-    "sun" =>
-      if route.product_class != "experimental" {
-        failures.push(label + ": Sun routes must remain experimental")
-      }
     _ => ()
   }
 }
@@ -629,8 +624,8 @@ fn validate_platform_matrix(
   matrix : PlatformMatrix,
 ) -> Array[String] {
   let failures : Array[String] = []
-  if matrix.routes.length() != 14 {
-    failures.push("platform matrix must contain exactly 14 routes")
+  if matrix.routes.length() != 11 {
+    failures.push("platform matrix must contain exactly 11 routes")
   }
   let tier1_count = count_tier(matrix.routes, 1)
   let tier2_count = count_tier(matrix.routes, 2)
@@ -645,9 +640,9 @@ fn validate_platform_matrix(
       "Tier 2 route count is " + tier2_count.to_string() + "; expected 2",
     )
   }
-  if tier3_count != 10 {
+  if tier3_count != 7 {
     failures.push(
-      "Tier 3 route count is " + tier3_count.to_string() + "; expected 10",
+      "Tier 3 route count is " + tier3_count.to_string() + "; expected 7",
     )
   }
   let ids : Array[String] = []

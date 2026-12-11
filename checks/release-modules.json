@@ -23,13 +23,6 @@
       "releaseStage": "base-bindings"
     },
     {
-      "name": "wzzc-dev/moui_sun",
-      "directory": "moui_sun",
-      "publication": "public",
-      "role": "binding",
-      "releaseStage": "base-bindings"
-    },
-    {
       "name": "wzzc-dev/moui_terminal",
       "directory": "moui_terminal",
       "publication": "public",
@@ -67,13 +60,6 @@
     {
       "name": "wzzc-dev/moui_metal_renderer",
       "directory": "moui_metal_renderer",
-      "publication": "public",
-      "role": "renderer",
-      "releaseStage": "renderers"
-    },
-    {
-      "name": "wzzc-dev/moui_sun_renderer",
-      "directory": "moui_sun_renderer",
       "publication": "public",
       "role": "renderer",
       "releaseStage": "renderers"

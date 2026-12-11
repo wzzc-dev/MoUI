@@ -7,8 +7,8 @@ shapes are no longer part of the framework contract.
 Native Skia is the recommended native renderer/text route, Web uses browser
 WebGPU plus browser text integration, and the native WGPU provider stack below
 remains an explicit diagnostic route for comparing provider behavior.
-The Sun CPU raster backend now exposes a renderer-backed `TextSystem` over
-`moui_sun/text`, including font registration, fallback-face resolution,
+The experimental Sun CPU raster backend in the `sun/` lab exposes a
+renderer-backed `TextSystem` over `sun/moui_sun/text`, including font registration, fallback-face resolution,
 single-line measurement adapted to core grapheme-stable caret arrays, and
 paragraph geometry driven by the same Sun fallback line plan while preserving
 the shared core paragraph result contract.

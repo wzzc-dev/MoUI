@@ -1,8 +1,8 @@
 ///|
 /// Golden image regression harness for the MoUI draw-command pipeline.
 ///
-/// The harness renders small deterministic scenes through the Sun CPU raster
-/// renderer in-process — no GPU, no native Skia, no host font provider — and
+/// The harness renders small deterministic scenes through the native Skia
+/// raster renderer in-process and
 /// gates the RGBA pixels two ways:
 ///
 /// 1. a perceptual gate: two independent presentations of the same scene
@@ -13,10 +13,10 @@
 ///    checked-in baseline constant in `baselines.mbt`.
 ///
 /// The scenes are geometric only (rects, rounded rects, linear gradients,
-/// clips, transforms, opacity, paths). Rasterizing them is pure arithmetic, so
-/// the hashes are host-independent; text is deliberately excluded until glyph
-/// rasterization is proven font-source-stable across hosts. A shadow scene
-/// waits for the same proof.
+/// clips, transforms, opacity, paths). The renderer is host-sensitive, so the
+/// checked-in baselines are keyed by `MOUI_GOLDEN_HOST`; an unknown host fails
+/// closed. Text is deliberately excluded until glyph rasterization is proven
+/// font-source-stable across hosts. A shadow scene waits for the same proof.
 ///
 /// When an intentional renderer or draw-command change moves a hash, read the
 /// actual value from the failing test's diff, paste it into `baselines.mbt`,
@@ -135,7 +135,7 @@ pub fn golden_frame_hash(
   width~ : Int32,
   height~ : Int32,
   row_bytes~ : Int32,
-  pixels~ : FixedArray[Byte],
+  pixels~ : Bytes,
 ) -> UInt64 {
   let mut hash : UInt64 = 14695981039346656037UL
   let mut offset = 0
@@ -151,11 +151,11 @@ pub fn golden_frame_hash(
 }
 
 ///|
-/// Render one scene through a fresh Sun raster renderer and capture the RGBA
+/// Render one scene through a fresh Skia raster renderer and capture the RGBA
 /// frame the present target receives.
 pub fn golden_render_frame(
   commands : Array[@core.DrawCommand],
-) -> @moui_sun_renderer.SunPixelFrame raise {
+) -> @moui_skia_renderer.SkiaPixelFrame raise {
   match golden_render_frames(commands, passes=1).last() {
     Some(frame) => frame
     None => abort("golden renderer never presented a frame")
@@ -163,26 +163,36 @@ pub fn golden_render_frame(
 }
 
 ///|
-/// Render one scene `passes` times through a single Sun raster renderer —
+/// Render one scene `passes` times through a single Skia raster renderer —
 /// pass 2+ exercises the renderer's cached-layer paths — and capture every
 /// RGBA frame the present target receives.
 pub fn golden_render_frames(
   commands : Array[@core.DrawCommand],
   passes~ : Int32,
-) -> Array[@moui_sun_renderer.SunPixelFrame] raise {
-  let frames : Array[@moui_sun_renderer.SunPixelFrame] = []
-  let renderer = @moui_sun_renderer.create_with_present_target(
-    @core.SurfaceMetrics::from_logical(
-      size=@core.Size::new(
-        width=golden_scene_size.to_double(),
-        height=golden_scene_size.to_double(),
-      ),
-    ),
-    @moui_sun_renderer.SunPresentTarget::new(description="moui-golden", present=frame => {
+) -> Array[@moui_skia_renderer.SkiaPixelFrame] raise {
+  let frames : Array[@moui_skia_renderer.SkiaPixelFrame] = []
+  let target = @moui_skia_renderer.SkiaPresentTarget::new(
+    description="moui-golden",
+    present=frame => {
       frames.push(frame)
       true
-    }),
+    },
   )
+  let renderer = try
+    @moui_skia_renderer.create_with_present_target(
+      @core.SurfaceMetrics::from_logical(
+        size=@core.Size::new(
+          width=golden_scene_size.to_double(),
+          height=golden_scene_size.to_double(),
+        ),
+      ),
+      target,
+    )
+  catch {
+    _ => abort("golden suite requires a Skia-capable host")
+  } noraise {
+    renderer => renderer
+  }
   for _pass in 0..<passes {
     renderer.render(commands)
   }
@@ -195,7 +205,7 @@ pub fn golden_render_frames(
 ///|
 /// Convert a captured RGBA frame into a `pixelmatch` image.
 pub fn golden_frame_image(
-  frame : @moui_sun_renderer.SunPixelFrame,
+  frame : @moui_skia_renderer.SkiaPixelFrame,
 ) -> @pixelmatch.Image {
   let width = frame.width()
   let height = frame.height()

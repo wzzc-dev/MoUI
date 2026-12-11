@@ -48,11 +48,25 @@ if (packages.length === 0) {
   console.error("no package directories found under the workspace members");
   process.exit(1);
 }
+
+// The golden package is host-keyed and must use the real Skia provider. Keep
+// it out of the parallel package sweep and run it serially through its
+// dedicated wrapper, which pins MOUI_GOLDEN_HOST and removes stub overrides.
+const goldenPackage = join("moui_tests", "golden");
+const runGoldenSeparately = packages.includes(goldenPackage);
+const sweepPackages = runGoldenSeparately
+  ? packages.filter(pkg => pkg !== goldenPackage)
+  : packages;
+if (sweepPackages.length === 0) {
+  console.error("no packages remain after separating the golden package");
+  process.exit(1);
+}
 console.log(
-  `workspace tests: ${packages.length} packages in ${targets.length} members`,
+  `workspace tests: ${sweepPackages.length} packages in ${targets.length} members` +
+    (runGoldenSeparately ? " (golden runs separately with real Skia)" : ""),
 );
 
-const result = spawnSync("moon", ["test", ...packages, ...process.argv.slice(2)], {
+const result = spawnSync("moon", ["test", ...sweepPackages, ...process.argv.slice(2)], {
   cwd: repoRoot,
   stdio: "inherit",
 });
@@ -60,4 +74,22 @@ if (result.error) {
   console.error(result.error.message);
   process.exit(1);
 }
-process.exit(result.status ?? 0);
+if (result.status !== 0) {
+  process.exit(result.status ?? 1);
+}
+
+if (runGoldenSeparately) {
+  console.log("workspace golden: running serially with real Skia");
+  const golden = spawnSync(
+    process.execPath,
+    [resolve(repoRoot, "scripts/run-golden-skia.mjs")],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
+  if (golden.error) {
+    console.error(golden.error.message);
+    process.exit(1);
+  }
+  process.exit(golden.status ?? 1);
+}
+
+process.exit(0);

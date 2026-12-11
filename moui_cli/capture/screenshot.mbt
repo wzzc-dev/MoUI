@@ -58,7 +58,7 @@ pub fn screenshot_usage() -> String {
     #|  --scheme SCHEME     Runtime environment scheme: light, dark, or system.
     #|                      Defaults to light. Apps that pin their own theme
     #|                      ignore this; it only feeds environment-aware views.
-    #|  --renderer NAME     Renderer: skia (default) or sun.
+    #|  --renderer NAME     Renderer: skia (default) or sun (external/lab).
     #|  --keep-temp         Keep the generated render package for debugging.
     #|  --json              Emit machine-readable output.
     #|  -h, --help          Show this help.
@@ -160,7 +160,7 @@ pub fn parse_screenshot_args(
           "--renderer" => {
             let normalized = value.to_lower()
             if normalized != "skia" && normalized != "sun" {
-              return Err("--renderer must be skia or sun")
+              return Err("--renderer must be skia or sun (sun is external/lab)")
             }
             renderer.val = normalized
           }

@@ -4,7 +4,7 @@ MoUI 将文本测量保留在平台中立的运行时中，同时允许原生和
 渲染器支撑文本系统。公共边界是 `@core.TextSystem`；仅测量的旧形状不再属于框架契约。
 原生 Skia 是推荐的原生渲染器/文本路线，Web 使用浏览器 WebGPU 加浏览器文本集成，
 下面的原生 WGPU provider 栈仍是用于比较 provider 行为的显式诊断路线。
-Sun CPU 栅格后端现在通过 `moui_sun/text` 暴露一个渲染器支撑的 `TextSystem`，
+实验性的 Sun CPU 栅格后端位于 `sun/` lab，通过 `sun/moui_sun/text` 暴露一个渲染器支撑的 `TextSystem`，
 包含字体注册、fallback-face 解析、适配到 core 字素稳定 caret 数组的单行测量，
 以及由同一个 Sun fallback 行计划驱动的段落几何，同时保留共享 core 段落结果契约。
 Sun 先解析请求的字体族，然后将剩余已注册 face 追加为 fallback 链，因此在存在已注册字体覆盖时，

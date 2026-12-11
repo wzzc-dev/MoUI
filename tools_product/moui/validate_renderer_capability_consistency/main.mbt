@@ -4,7 +4,7 @@
 ///
 /// The capability self-report (`RendererProvider.capabilities`) is the single
 /// source of truth. This validator parses the report's grouped table and
-/// checks, per feature row, that the Skia / native WGPU / Sun / terminal ANSI
+/// checks, per feature row, that the Skia / native WGPU / terminal ANSI
 /// columns match the status returned by the corresponding `*_capabilities`
 /// functions:
 ///
@@ -12,8 +12,6 @@
 ///   (provider `skia-raster`, `SkiaRasterNative`)
 /// - "Native wgpu diagnostic"   <- `@render_wgpu.wgpu_provider_capabilities`
 ///   (provider `wgpu`, `NativeWgpu`)
-/// - "Sun CPU raster"           <- `@render_sun.sun_feature_capabilities()`
-///   (provider `sun-raster`)
 /// - "Terminal cell ANSI"       <- `@render_tui.tui_feature_capabilities()`
 ///   (provider `tui-ansi`, `TerminalAnsiNative`)
 ///
@@ -39,7 +37,7 @@ fn usage() -> String {
     #|Usage: tools/moui/validate_renderer_capability_consistency [--repo-root PATH]
     #|
     #|Checks that docs/renderer-capability-report.md table statuses match the
-    #|renderer capability self-reports in moui/render/{skia,wgpu,sun} and the
+    #|renderer capability self-reports in moui/render/{skia,wgpu} and the
     #|terminal cell projector in moui_tui_renderer.
     #|
   )
@@ -120,7 +118,6 @@ struct ReportRow {
   feature_name : String
   skia : String
   wgpu : String
-  sun : String
   tui : String
   metal : String
 }
@@ -132,23 +129,41 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
   let rows : Array[ReportRow] = []
   let mut header_line = 0
   let mut line_no = 0
+  let mut skia_col = -1
+  let mut wgpu_col = -1
+  let mut tui_col = -1
+  let mut metal_col = -1
   for line in text.split("\n") {
     line_no += 1
     if line.trim().has_prefix("| Feature |") {
       header_line = line_no
+      let header = split_cells(line.to_owned())
+      for i = 0; i < header.length(); i = i + 1 {
+        match header[i] {
+          "Skia raster native" => skia_col = i
+          "Native wgpu diagnostic" => wgpu_col = i
+          "Terminal cell ANSI" => tui_col = i
+          "Native direct GPU" => metal_col = i
+          _ => ()
+        }
+      }
       continue
     }
     if header_line > 0 && line.trim().has_prefix("|") {
       let cells = split_cells(line.to_owned())
-      if cells.length() >= 7 && cells[0] != "---" {
+      if cells[0] != "---" &&
+        skia_col >= 0 &&
+        wgpu_col >= 0 &&
+        tui_col >= 0 &&
+        metal_col >= 0 &&
+        cells.length() > metal_col {
         rows.push({
           line_no,
           feature_name: cells[0],
-          skia: cells[1],
-          wgpu: cells[3],
-          sun: cells[4],
-          tui: cells[5],
-          metal: cells[6],
+          skia: cells[skia_col],
+          wgpu: cells[wgpu_col],
+          tui: cells[tui_col],
+          metal: cells[metal_col],
         })
       }
     }
@@ -193,7 +208,6 @@ fn code_statuses() -> Array[ColumnRule] {
     provider_id="wgpu",
     backend=@render.RendererBackendKind::NativeWgpu,
   )
-  let sun_caps = @render_sun.sun_feature_capabilities()
   let tui_caps = @render_tui.tui_feature_capabilities()
   let metal_caps = @render_metal.metal_feature_capabilities()
   [
@@ -206,11 +220,6 @@ fn code_statuses() -> Array[ColumnRule] {
       column_label: "Native wgpu diagnostic",
       provider_id: "wgpu",
       status_of: status_by_feature(wgpu_caps),
-    },
-    {
-      column_label: "Sun CPU raster",
-      provider_id: "sun-raster",
-      status_of: status_by_feature(sun_caps),
     },
     {
       column_label: "Terminal cell ANSI",
@@ -231,7 +240,6 @@ fn report_cell(row : ReportRow, label : String) -> String {
   match label {
     "Skia raster native" => row.skia
     "Native wgpu diagnostic" => row.wgpu
-    "Sun CPU raster" => row.sun
     "Terminal cell ANSI" => row.tui
     "Native direct GPU" => row.metal
     _ => row.skia

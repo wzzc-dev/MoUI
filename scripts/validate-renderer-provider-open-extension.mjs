@@ -64,7 +64,6 @@ function walkMbtFiles(dir, relativeTo = REPO_ROOT) {
 const SELECTION_ALLOWLIST_PREFIXES = [
   "moui_skia_renderer",
   "moui_wgpu_renderer",
-  "moui_sun_renderer",
   "moui_web_renderer/canvas2d",
   "moui/render",
 ];

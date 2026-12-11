@@ -12,7 +12,7 @@ fn usage() -> String {
     #|Usage: node scripts/validate-platform-matrix.mjs [options]
     #|       moon run moui/validate_platform_matrix --target native -- [options]
     #|
-    #|Validates the canonical 14-route platform matrix and generated Tier tables.
+    #|Validates the canonical 11-route platform matrix and generated Tier tables.
     #|
     #|Options:
     #|  --repo-root PATH   Repository root. Defaults to cwd.
@@ -90,7 +90,7 @@ fn run(options : CliOptions) -> Int32 {
   if failures.is_empty() {
     let action = if options.write_docs { "synced" } else { "current" }
     println(
-      "platform matrix: 14 canonical routes valid; generated docs " + action,
+      "platform matrix: 11 canonical routes valid; generated docs " + action,
     )
     0
   } else {

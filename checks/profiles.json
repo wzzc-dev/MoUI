@@ -344,6 +344,21 @@
           ]
         },
         {
+          "name": "Sun isolation dependency guard",
+          "argv": [
+            "node",
+            "scripts/validate-sun-isolation.mjs"
+          ]
+        },
+        {
+          "name": "Sun isolation guard tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/validate-sun-isolation.test.mjs"
+          ]
+        },
+        {
           "name": "release module dependency closures",
           "argv": [
             "node",
@@ -707,12 +722,10 @@
         },
         {
           "name": "golden image regression",
+          "host": "darwin",
           "argv": [
-            "moon",
-            "test",
-            "moui_tests/golden",
-            "--target",
-            "native"
+            "node",
+            "scripts/run-golden-skia.mjs"
           ]
         },
         {
@@ -1079,16 +1092,6 @@
             "moon",
             "test",
             "moui_skia_renderer",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "Sun renderer tests",
-          "argv": [
-            "moon",
-            "test",
-            "moui_sun_renderer",
             "--target",
             "native"
           ]
@@ -1496,20 +1499,9 @@
           "name": "control state matrix",
           "argv": [
             "node",
-            "scripts/visual-control-matrix.mjs"
-          ]
-        },
-        {
-          "name": "sun/skia visual parity (blocking)",
-          "host": "linux",
-          "argv": [
-            "node",
-            "scripts/visual-parity-gate.mjs",
-            "--generate",
-            "--max-avg",
-            "3",
-            "--max-worst",
-            "10"
+            "scripts/visual-control-matrix.mjs",
+            "--renderer",
+            "skia"
           ]
         },
         {
@@ -1526,16 +1518,6 @@
             "node",
             "scripts/generate-gallery-screenshots.mjs",
             "--check"
-          ]
-        },
-        {
-          "name": "golden image regression",
-          "argv": [
-            "moon",
-            "test",
-            "moui_tests/golden",
-            "--target",
-            "native"
           ]
         },
         {

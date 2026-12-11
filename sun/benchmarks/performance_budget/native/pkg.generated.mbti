@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "benchmarks/performance_budget/native"
+
+// Values
+
+// Errors
+
+// Types and methods
+type CacheCounterSnapshot
+
+type LeafMemoCounters
+
+type LeafUpdateModel
+
+type LeafUpdateResult
+
+type LeafUpdateSamples
+
+type PerfFramePump
+
+type ResourceSamples
+
+type RuntimeCacheCounters
+
+type ScenarioResult
+
+type TimingSamples
+
+// Type aliases
+
+// Traits
