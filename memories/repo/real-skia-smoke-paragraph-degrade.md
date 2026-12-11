@@ -47,10 +47,14 @@
 
 ## sun 路线体积基线与 base 包链接开关(moui/build.mbtx)
 
+The Sun implementation and examples referenced in this historical memory now
+live in the external `wzzc-dev/MoUI-Sun` lab; the measurements below describe
+the pre-Stage-3 checkout.
+
 - `examples/showcase` 同 app `--release --target native`:`macos_skia` 20.35 MB(`__text` 9.09 / `__const` 11.39 MB)、`macos_sun` 4.06 MB(`__text` 3.70 / `__const` 0.34 MB,`strings` 里 skia/icudt/harfbuzz 命中 0)≈ 5.0x。sun 不加链接开关是 4.98 MB/11,875 符号。
 - `moui_skia/build.mbtx` 的 flags 只随 Skia 依赖进链接;要覆盖 sun/wgpu 等非 Skia Apple 产物,必须加在 `moui/build.mbtx` 的 `macosBackendHostFlags`(它经 `pushLinkConfig` 挂到 `wzzc-dev/moui/backend/macos`,是所有 Apple 链接的公共上游)。`MOUI_MACOS_BACKEND_HOST_LINK_FLAGS` 这个 vars 出口在本仓无消费者,改它无副作用。
-- sun 侧验证:`moui_sun/{graphics 615,text 149,renderer 149,softbuffer 61}` + `moui_sun_renderer` 105 + `moui/backend/macos` 49 全绿,`sh scripts/check.sh --profile pr` 198 步 / 1,992 测试全绿;真机 `MOUI_MACOS_SUN_EXIT_AFTER_FIRST_PRESENT=1 examples/.../macos_sun.exe` 退出 0 且 `presented first frame`。仍未覆盖:菜单/拖放/UTType 这类只靠 ObjC 运行时按名查找的路径(dead_strip 对它们是理论裁剪风险),上真机点一遍才算清。
-- 治理边界:Sun 是 experimental renderer(ADR 0023),不进 `auto`、不注册默认 composition root、不做可用性/性能承诺;`TextShaping`/`EmojiText` = Partial,图片只 PNG/JPEG/BMP;sun 入口目前只有 `examples/showcase/{macos,windows,linux}_sun`。
+- sun 侧验证（现在位于外部 MoUI-Sun lab）:`moui_sun/{graphics 615,text 149,renderer 149,softbuffer 61}` + `moui_sun_renderer` 105 + `moui/backend/macos` 49 全绿,`sh scripts/check.sh --profile pr` 198 步 / 1,992 测试全绿;真机 `MOUI_MACOS_SUN_EXIT_AFTER_FIRST_PRESENT=1 examples/.../macos_sun.exe` 退出 0 且 `presented first frame`。仍未覆盖:菜单/拖放/UTType 这类只靠 ObjC 运行时按名查找的路径(dead_strip 对它们是理论裁剪风险),上真机点一遍才算清。
+- 治理边界:Sun 是 external experimental renderer (ADR 0023/0080),不进 `auto`、不注册默认 composition root、不做可用性/性能承诺;`TextShaping`/`EmojiText` = Partial,图片只 PNG/JPEG/BMP;sun 入口现在位于 external `wzzc-dev/MoUI-Sun` lab。
 
 ## 三条渲染路线的实测体积带 + "新增后端"的真实成本面（Metal 直连评估基线）
 

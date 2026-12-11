@@ -32,8 +32,10 @@ module.
 | `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_tui_renderer` | lab | `wzzc-dev/moui@0.10.7` | renderers |
 
-`wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` are maintained in the
-isolated `sun/` lab workspace and are not part of the main release catalog.
+`wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` are maintained in
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) and are not part of
+this repository's release catalog. MoUI keeps only the public enum, label,
+CLI-registry, and target-suffix compatibility surface (ADR 0080).
 
 ## Addons
 

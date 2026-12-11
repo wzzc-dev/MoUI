@@ -41,10 +41,10 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0005–0006 | [Mobile host and GPU](0005-mobile-host-and-gpu.md) | 2026-07-11 | Accepted |
 | 0003–0014 | [Core package and API](0003-core-package-and-api.md) | 2026-07-04 | Accepted |
 | 0001–0002 | [Editor and rich text](0001-editor-and-richtext.md) | 2026-06-28 | Accepted |
-| 0023 | [Sun CPU raster is an experimental renderer](0023-sun-experimental-renderer.md) | 2026-08-02 | Accepted |
+| 0023 | [Sun CPU raster is an experimental renderer](0023-sun-experimental-renderer.md) | 2026-08-02 (amended 2026-12-11: externalized) | Accepted |
 | 0024 | [Unified MoUI window-host lifecycle owner](0024-unified-window-host-lifecycle.md) | 2026-08-05 | Accepted |
 | 0025 | [Backend and render package convergence](0025-backend-render-package-convergence.md) | 2026-08-05 | Accepted |
-| 0026 | [Release module dependency closures](0026-release-module-dependency-closures.md) | 2026-08-07 | Accepted |
+| 0026 | [Release module dependency closures](0026-release-module-dependency-closures.md) | 2026-08-07 (amended 2026-12-11: Sun externalized) | Accepted |
 | 0027 | [Backend ownership and renderer lifecycle convergence](0027-backend-renderer-lifecycle-convergence.md) | 2026-08-07 | Accepted |
 | 0028 | [Runtime neutrality, state ownership, and render resources](0028-runtime-state-render-ownership-convergence.md) | 2026-08-07 | Accepted |
 | 0032 | [Linux promoted to committed product class](0032-linux-committed-product-class.md) | 2026-08-30 | Accepted |
@@ -91,6 +91,7 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0077 | [Dev hot reload resets source-keyed host renderer caches on swap](0077-dev-hot-reload-renderer-cache-reset.md) | 2026-11-25 | Accepted |
 | 0078 | [Web dev hot reload keeps the page and hands state across a refresh](0078-web-dev-state-preserving-hot-reload.md) | 2026-11-25 | Accepted |
 | 0079 | [Pre-1.0 public API freeze for tier entry packages](0079-pre-1.0-api-freeze.md) | 2026-12-04 | Accepted |
+| 0080 | [Sun renderer externalization](0080-sun-renderer-externalization.md) | 2026-12-11 | Accepted |
 
 <!-- Add new entries here: -->
 <!-- | 0001 | [View generic parameter](0001-view-generic-parameter-default.md) | 2026-06-25 | Accepted | -->

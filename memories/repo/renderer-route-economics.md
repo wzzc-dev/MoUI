@@ -126,7 +126,8 @@ Durable facts for deciding between rendering routes. Full record: ADR 0043
   `scripts/macos-skia-renderer-smoke.sh:120,362-367` defaults to the `jetbrains`
   provider at `m148-8967a2e80c`, so real-Skia *evidence* can come from a different
   build than the product links (both verified inventory-identical on macOS arm64).
-- Hand-written FFI band, verified by `grep -c '^extern "C" fn '`: `moui_sun` 0,
+- Hand-written FFI band, verified by `grep -c '^extern "C" fn '`: `moui_sun` 0
+  (the module now lives in the external `wzzc-dev/MoUI-Sun` lab) and
   `moui_wgpu_renderer` 14 (API surface outsourced to `Milky2018/wgpu_mbt`),
   `moui_skia/native` 292. The shim, not the drawing logic, is the cost driver.
 - **`presentMs` history: fixed 2026-10-27, still headless.** Before L0.4 every

@@ -17,7 +17,7 @@ MoNexus 侧要求 Agent 只使用既有 `skill.import/allow/enable/list/doctor` 
 现状底座已经足够：
 
 - `moui_cli` 已有 `new/doctor/test/build/run/dev/inspect/screenshot` 与 `--json`；
-  `moui screenshot` 已能用临时包 + 离屏 Skia/Sun 渲染一帧 PNG。
+  `moui screenshot` 已能用临时包 + 离屏 Skia（以及外部 Sun lab provider）渲染一帧 PNG。
 - `AppRuntime::inspector_snapshot()`（`moui/runtime/runtime.mbt:426`）返回
   `InspectorSnapshot`，包含 `runtime/view_tree/layout/render/semantics`，且
   `ToJson` 已可用；`AppRuntime::diagnostics_sink()` + `DiagnosticSink::snapshot()`

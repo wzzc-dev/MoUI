@@ -117,8 +117,9 @@ can report hotspots without forcing every 2k-4k line diagnostic/test file into
 the daily baseline or this refactor. Split those files in focused follow-up
 changes and ratchet their full-only budgets down as each split lands.
 
-The experimental Sun CPU raster stack lives in the separate `sun/` lab
-workspace and is not a root `moon.work` member.
+The experimental Sun CPU raster stack lives in the external
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab, not in this
+repository or its root `moon.work`.
 
 ## Diagnostic Routes
 

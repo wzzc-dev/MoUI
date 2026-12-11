@@ -13,7 +13,7 @@
 - **Non-goals**: stacked shadows (one shadow per layer stays), new palette
   roles (`success_container`, `warning_container`, `info_container`), WCAG AA
   text-contrast retuning (body text already passes; the audit is about
-  hairlines and surfaces), and Sun/Web parity.
+  hairlines and surfaces), and external Sun lab/Web parity.
 
 ## Findings that shaped the slice
 

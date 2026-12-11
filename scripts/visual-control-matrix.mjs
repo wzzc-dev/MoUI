@@ -46,7 +46,7 @@ for (let index = 0; index < args.length; index += 1) {
 
 if (renderer === "sun") {
   console.error(
-    "visual-control-matrix: the Sun renderer is an external/lab renderer; run its matrix from sun/ (or the MoUI-Sun lab). This repository supports auto or skia only.",
+    "visual-control-matrix: the Sun renderer is external; run its matrix from https://github.com/wzzc-dev/MoUI-Sun. This repository supports auto or skia only.",
   );
   process.exit(2);
 }

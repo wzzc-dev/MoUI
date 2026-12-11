@@ -13,6 +13,12 @@ The current mainline is native Skia raster plus the Web
 an experimental diagnostic route. Keep new work aligned with this shape unless
 the change intentionally updates the architecture.
 
+The experimental Sun CPU raster renderer is not part of this repository. Its
+implementation and lab live in
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun); MoUI keeps only the
+public enum, label, CLI-registry, and target-suffix compatibility surface
+(ADR 0023, ADR 0080).
+
 The runtime pipeline is explicit:
 
 ```text
@@ -50,8 +56,6 @@ ViewDeclaration -> ElementTree
 | `moui_web_renderer/` | Browser WebGPU host-import adapter for `wasm-gc`. |
 | `moui_wgpu_renderer/` | Experimental native WGPU renderer and native text providers. |
 | `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
-| `sun/moui_sun_renderer/` | Experimental Sun CPU raster renderer over the repo-local `sun/moui_sun` lab workspace (ADR 0023: capability freeze by default, not on default composition roots). |
-| `sun/moui_sun/` | Experimental MoonBit-native CPU raster graphics/text/softbuffer lab workspace (ADR 0023). |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
@@ -353,7 +357,6 @@ moui/render/common/           provider selection, fallback, workers, image lifec
 moui/render/native_text/      neutral native text provider protocol, glyph/layout/raster model, measure/layout cache
 moui_skia_renderer/             native Skia CPU/GPU providers, platform policy, and implementation over moui_skia
 moui_metal_renderer/          experimental direct host-GPU renderer (no Skia, no wgpu)
-sun/moui_sun_renderer/          experimental native Sun CPU raster provider and implementation
 moui_web_renderer/canvas2d/     WeChat Canvas2D provider and implementation
 moui_web_renderer/              browser WebGPU/Canvas2D providers, adapter, and JS renderer runtime
 moui_wgpu_renderer/             experimental native wgpu renderer

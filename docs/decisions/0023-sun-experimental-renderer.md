@@ -1,7 +1,7 @@
 # ADR 0023: Sun CPU Raster is an Experimental Renderer
 
 - **Date**: 2026-08-02
-- **Status**: Accepted (amended 2026-11-20: bounded visual-parity goal; positioning unchanged)
+- **Status**: Accepted (amended 2026-11-20: bounded visual-parity goal; amended 2026-12-11: implementation externalized to `wzzc-dev/MoUI-Sun`, compatibility surface retained)
 - **Deciders**: Agent-assisted (deepseek-v4-flash); positioning decided by repo owner
 - **Related**: ADR 0007 (renderer and Skia, sections on provider open-extension); ADR 0019 (renderer provider plugin); invariants R1/R2; `moui_sun_renderer/provider.mbt`; `moui_sun/` package
 
@@ -143,6 +143,19 @@ open to either promotion (with RFC) or eventual removal (reusing this ADR).
 - **Follow-up**: add the experimental note to
   `docs/renderer-capability-report.md`; register invariant R7; keep `moon.work`
   listing `./moui_sun` while it is exercised by tests.
+
+## Externalization Note (2026-12-11)
+
+The historical decision and its 2026-11-20 addendum above are retained
+unchanged in substance. Stage 1 made the main workspace Sun-free, Stage 2 moved
+the implementation to the public
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) repository, and
+Stage 3 removed the temporary tracked `sun/` copy from MoUI. The module names
+remain `wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer`; MoUI keeps
+`RendererFamily::Sun`, `RendererBackendKind::SunRasterNative`, the
+`sun`/`sun-raster-native` labels, the CLI mapping, and the `sun` desktop target
+suffix as compatibility surface. Future changes to Sun capabilities and
+evidence live with the external lab, not in MoUI's product release catalog.
 
 ## Agent Notes
 

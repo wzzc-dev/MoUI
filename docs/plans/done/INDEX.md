@@ -11,6 +11,8 @@
 Two plans keep their files because live docs link them directly:
 [visual-quality.md](visual-quality.md) and
 [harness-mechanize-invariants-batch1.md](harness-mechanize-invariants-batch1.md).
+The Stage 3 Sun completion record is also kept as a live file:
+[sun-renderer-externalization.md](sun-renderer-externalization.md).
 
 How to read a row: **Plan** is the old filename stem (`done/<stem>.md`, retired);
 **Landed** is the last commit that touched that file, so `git show <sha>` recovers the
@@ -64,6 +66,7 @@ are still readable — find the stem here.
 
 | `sun-cpu-raster-hot-paths` | Sun CPU raster hot paths closed on macOS: tight line-box text masks with an offset-aware cache, per-scanline AA fills, run-level text cache, row-level dirty marking, and an IOSurface-backed CPU presenter; release cold 307.6→31 ms and warm 56.8→11.5 ms. | `8d5565fe0` 2026-11-20 |
 | `sun-interactive-parity` | Skia interaction parity on the macOS Sun route: `ttcf`/`true` sfnt plus lazy CJK glyph decode, carets from real glyph advances (face registration on the measure path), TTC-sized mask caches (360-line thrash 518→30 ms/frame), shared-baseline fallback spans, and the opaque solid-row scratch fix; closed by 12-page sweep captures and a real WeType IME pass. | `ea26ae82c` 2026-12-05 |
+| `sun-renderer-externalization` | Three-stage isolation/externalization: main became Sun-free, the lab moved to `wzzc-dev/MoUI-Sun`, and the temporary local copy was removed while the public enum/labels/CLI mapping stayed. | `47f71a741` + `b3535f41b`; [PR #107](https://github.com/wzzc-dev/MoUI/pull/107) open, unmerged |
 
 ## Platforms, hosting, and developer loop
 

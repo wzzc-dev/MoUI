@@ -16,7 +16,7 @@
 /// providers live in sub-packages:
 /// - `moui_skia_renderer`
 /// - `moui_wgpu_renderer`
-/// - `moui_sun_renderer`
+/// - `moui_sun_renderer` (external MoUI-Sun lab)
 /// - `moui_web_renderer` and `moui_web_renderer/canvas2d`
 /// - `moui_tui_renderer`
 #derive(Eq, Debug, ToJson)

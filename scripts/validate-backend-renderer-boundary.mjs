@@ -8,7 +8,6 @@ import {
 import { basename, dirname, join, relative, sep } from "node:path";
 
 const root = process.cwd();
-const sunLabRoot = join(root, "sun");
 const backendRoot = join(root, "moui", "backend");
 const ownershipConfig = JSON.parse(
   readFileSync(join(root, "checks", "backend-common-ownership.json"), "utf8"),
@@ -106,10 +105,6 @@ function isTestSource(path) {
   return /(?:_test|_wbtest)\.mbt$/.test(path);
 }
 
-function isSunLabPath(path) {
-  return path === sunLabRoot || path.startsWith(`${sunLabRoot}${sep}`);
-}
-
 function productionMoonPkg(content) {
   return content.replace(
     /import\s*\{[\s\S]*?\}\s*for\s+"(?:test|wbtest)"/g,
@@ -193,7 +188,7 @@ for (const path of backendFiles) {
   }
 }
 
-const allFiles = walk(root).filter((path) => !isSunLabPath(path));
+const allFiles = walk(root);
 
 for (const source of allFiles.filter((path) => path.endsWith(".mbt"))) {
   if (isTestSource(source) || source.includes(`${join(root, "docs")}/`)) continue;
