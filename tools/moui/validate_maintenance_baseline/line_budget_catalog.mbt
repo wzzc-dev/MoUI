@@ -194,7 +194,8 @@ fn file_budgets() -> Array[FileBudget] {
       // 452 -> 465 (2026-12-02, agent describe): the runtime DTO field and
       // accessor ratchet notes above, including this note.
       // 465 -> 472 (2026-12-10): the gallery Modern preview entry above.
-      max_lines: 472,
+      // 472 -> 474 (2026-12-11): the BadgeStyle.padding_x note above.
+      max_lines: 474,
     },
     {
       path: "tools/moui/validate_maintenance_baseline/line_budget_checks.mbt",
@@ -271,7 +272,9 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui_wgpu_renderer/native_text_glyph_atlas.mbt", max_lines: 140, },
     { path: "moui_wgpu_renderer/native_text_model.mbt", max_lines: 120, },
     { path: "moui_wgpu_renderer/native_text_rendering.mbt", max_lines: 320, },
-    { path: "moui/views/style/control_style.mbt", max_lines: 641, }, // 636 -> 641: real Filled/Outline text-field split.
+    // 641 -> 644 (2026-12-11): `BadgeStyle.padding_x` carries the hugging
+    // label inset so the pill does not sit flush against its text.
+    { path: "moui/views/style/control_style.mbt", max_lines: 644, },
     { path: "moui/views/style/control_style_text.mbt", max_lines: 40, },
     { path: "moui/views/style/control_style_surface.mbt", max_lines: 105, },
     { path: "moui/views/style/control_style_button.mbt", max_lines: 70, },

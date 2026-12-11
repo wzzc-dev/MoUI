@@ -33,6 +33,7 @@ pub(all) struct DesignBadgeTokens {
   danger : DesignToneTokens
   radius : Double
   padding : Double
+  padding_x : Double
 }
 pub fn DesignBadgeTokens::core_style(Self) -> @style.BadgeStyle
 pub fn DesignBadgeTokens::equal(Self, Self) -> Bool

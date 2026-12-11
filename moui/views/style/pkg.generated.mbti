@@ -48,15 +48,17 @@ pub(all) struct BadgeStyle {
   danger : ToneStyle
   radius : Double
   padding : Double
+  padding_x : Double
 }
 pub fn BadgeStyle::accent(Self) -> ToneStyle
 pub fn BadgeStyle::danger(Self) -> ToneStyle
 pub fn BadgeStyle::default(theme? : @core.Theme) -> Self
 pub fn BadgeStyle::equal(Self, Self) -> Bool
 pub fn BadgeStyle::neutral(Self) -> ToneStyle
-pub fn BadgeStyle::new(neutral~ : ToneStyle, accent~ : ToneStyle, success~ : ToneStyle, warning~ : ToneStyle, danger~ : ToneStyle, radius~ : Double, padding~ : Double) -> Self
+pub fn BadgeStyle::new(neutral~ : ToneStyle, accent~ : ToneStyle, success~ : ToneStyle, warning~ : ToneStyle, danger~ : ToneStyle, radius~ : Double, padding~ : Double, padding_x? : Double) -> Self
 pub fn BadgeStyle::not_equal(Self, Self) -> Bool
 pub fn BadgeStyle::padding(Self) -> Double
+pub fn BadgeStyle::padding_x(Self) -> Double
 pub fn BadgeStyle::radius(Self) -> Double
 pub fn BadgeStyle::success(Self) -> ToneStyle
 pub fn BadgeStyle::to_json(Self) -> @json.Json
@@ -79,6 +81,7 @@ pub(all) struct BadgeTheme {
   danger : ToneTokens
   radius : Double
   padding : Double
+  padding_x : Double
 }
 pub fn BadgeTheme::equal(Self, Self) -> Bool
 pub fn BadgeTheme::not_equal(Self, Self) -> Bool

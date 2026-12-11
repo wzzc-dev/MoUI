@@ -17,19 +17,26 @@ Density (`ThemeSpec.density`) multiplies spacing and layout metrics:
 
 ## Type scale
 
-`Minimal` (existing default, unchanged from 0.6.x) and `Desktop` (new opt-in preset). Each tier is a `FontSpec` (size / weight / line height); `FontSpec` also carries optional `letter_spacing` and OpenType `features` (tag → value). The desktop tier sets line heights today; tracking stays unset until the Skia text path honors it (see [Known gaps](#known-gaps)).
+`Minimal` (existing default, unchanged from 0.6.x) and `Desktop` (new opt-in preset). Each tier is a `FontSpec` (size / weight / line height); `FontSpec` also carries optional `letter_spacing` and OpenType `features` (tag → value). The desktop tier sets line heights today; tracking stays unset because no preset defines a value yet, while Skia, Sun, and Web all apply it (see [Known gaps](#known-gaps)).
 
 | Role | Minimal | Desktop | Use |
 |---|---|---|---|
-| display | 38 / 600 | 32 / 650 | page hero numbers, empty-state art |
-| headline | 27 / 600 | 24 / 650 | page/section headline |
+| display | 38 / 600 | 32 / 700 | page hero numbers, empty-state art |
+| headline | 27 / 600 | 24 / 600 | page/section headline |
 | title | 21 / 600 | 18 / 600 | card/panel title |
-| subtitle | 18 / 600 | 15 / 600 | secondary title |
+| subtitle | 18 / 600 | 15 / 500 | secondary title |
 | body | 16 / 400 | 14 / 400 | default copy |
-| label | 16 / 600 | 13 / 550 | buttons, tabs, form labels |
+| label | 16 / 600 | 13 / 500 | buttons, tabs, form labels |
 | control | = label | = label | control text |
 | caption | 13 / 400 | 12 / 400 | metadata, status bar |
 | overline | 11 / 600 | 11 / 600 | eyebrows, table headers |
+
+Desktop draws every weight from the four instances text faces actually ship
+(`400 / 500 / 600 / 700`); nominal values such as 550 or 650 snap onto a
+neighbour and flatten the ladder, which is why display and headline used to
+read as one weight. Hierarchy comes from size plus instance: display is the only
+700, headline/title/overline share 600 at three sizes, subtitle and label sit on
+500, and body/caption stay at 400.
 
 Desktop line heights: display 35.8, headline 28.8, title 23.4, subtitle/body 20.3 (1.45× for body), label 16.9, caption 16.2, overline 14.3. `FontSpec` carries an optional `line_height`; the read-only `text` view re-flows line boxes onto it (provider leading stays the fallback when unset), so prose gets 1.45× without touching text providers.
 
@@ -129,6 +136,42 @@ The preview also exposed a Skia shadow-path defect: `saveLayer` with a `MaskFilt
 
 The runtime clears each frame to the root view's scoped theme background (`theme.palette.background`), falling back to the runtime environment's theme when the root does not scope one. A root view that paints no background still lands on the theme backdrop: `.theme(dark_theme())` on the root keeps dark themes from showing a white page, and the offscreen gallery screenshots render the runtime's commands unchanged. Frames stay transparent when a platform view owns the surface.
 
+## Surface layering
+
+Desktop's light neutrals sit one step apart so a raised container reads as a
+solid panel and not a hairline box:
+
+| Token | Light value | Role |
+|---|---|---|
+| `background` | 1.000 | page |
+| `surface` | 0.969 | cards, raised containers, inputs |
+| `surface_variant` | 0.945 | track fills, neutral badge, hover wash |
+| `outline` | 0.878 | hairline border, 1.25:1 against the page |
+
+The ramp is applied by one `desktop_palette` helper
+(`moui/core/theme.mbt`), which both `ColorPalette::desktop` and the resolver's
+seed / host-accent branches call — otherwise panels would flatten on macOS,
+which always reports an accent. Dark already separates (`0.090` page against
+`0.145` surface) and is unchanged. Minimal keeps its `0.984 / 0.957 / 0.898`
+ramp; the deeper one is Desktop-only.
+
+## Badge metrics
+
+Badges hug their label. `badge` / `status_badge` take `width? : Double` with no
+default — the old `72.0` stretched an empty box — and the horizontal inset is
+its own token, `BadgeTheme.padding_x` (8), against `padding` (3) vertically on
+a 24 px pill whose radius is `min(height / 2, radius.pill)`. `tag` and `chip`
+already hug; badges now match them.
+
+Tone fills are containers, not raw hues: `tone.lerp(surface, 0.84)` as the
+fill, `tone.lerp(surface, 0.55)` as the 1 px hairline, and the on-color is
+`darken(0.30)` in light and `lighten(0.35)` in dark. The hue therefore survives
+in the text and the border instead of flooding a 24 px block, which is what the
+audit asked for. `ColorPalette` has no `success/warning/info` container roles,
+so the derivation is mirrored locally in `control_theme_set.mbt` rather than
+extending the core palette; `DesignBadgeTokens` carries the same `padding_x`
+so addons keep the hugging contract.
+
 ## Motion
 
 `Theme.motion` carries `fast 120 / normal 180 / slow 280 ms` with
@@ -185,8 +228,22 @@ in the platform readiness declaration but not implemented yet.
 ## Known gaps
 
 1. **Letter-spacing / OpenType features** — tokens and declaration plumbing
-   exist; Sun honors letter spacing and line height, Skia and Web ignore both,
-   so Desktop sets no tracking yet. Feature tags are recorded but unconsumed.
+   exist; no preset sets a tracking value yet. Sun applies tracking in its text
+   layout; Skia applies it to shaped glyph runs and Web to WebGPU glyph runs
+   plus the Canvas2D fallback, all as `(glyph count - 1)` gaps. Skia also
+   forwards the value to SkParagraph for wrapped text, `text_field` and
+   `text_area`; a stub build measured `n` spacings there instead of `n - 1`
+   (`"ABC"` at 16 px, 4 px tracking: 32.898438 → 44.898438), so those lines
+   carry one extra trailing gap in reported width. That path only takes effect
+   once `moui-skia-stub-release.yml` republishes the stub asset. Line height is
+   applied once by the `text` view re-flow. Feature tags are recorded but
+   unconsumed: a feature has to reach the shaper *before* glyph positions
+   exist, so neither renderer can post-process it the way it post-processes
+   tracking. Skia needs a C++-side `TextStyle::addFontFeature` /
+   `SkShaper::shape` overload **plus a new extern parameter**, and a new extern
+   cannot link against the currently pinned prebuilt stub archive — `tnum`
+   therefore waits on the same `moui-skia-stub-release.yml` republication. Web
+   records it as unsupported: Canvas2D exposes no OpenType feature control.
 2. **Stacked shadows** — `ShadowStyle` is one layer; double shadows wait on
    the paint model.
 3. **System accent on other hosts** — macOS reads `controlAccentColor`;

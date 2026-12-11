@@ -104,6 +104,27 @@ fn skia_draw_text_payload_for_resolution(
   text : String,
   resolution : SkiaFontResolution,
 ) -> (@skia_native.Font, SkiaGlyphRun)? {
+  match skia_shaped_text_payload_for_resolution(font_spec, text, resolution) {
+    Some((font, glyph_run)) =>
+      Some(
+        (
+          font,
+          skia_glyph_run_with_letter_spacing(
+            glyph_run,
+            font_spec.letter_spacing.unwrap_or(0.0),
+          ),
+        ),
+      )
+    None => None
+  }
+}
+
+///|
+fn skia_shaped_text_payload_for_resolution(
+  font_spec : @core.FontSpec,
+  text : String,
+  resolution : SkiaFontResolution,
+) -> (@skia_native.Font, SkiaGlyphRun)? {
   match skia_font_with_resolution_for_text(font_spec, text, resolution) {
     Some(font) => {
       let glyph_run = skia_glyph_run_for_resolution(font, text, resolution)
@@ -154,6 +175,7 @@ fn skia_resolved_text_segments(
     return None
   }
   let segments : Array[SkiaTextRunSegment] = []
+  let spacing = font_spec.letter_spacing.unwrap_or(0.0)
   let mut x_offset = 0.0
   let mut baseline = 0.0
   let mut height = 0.0
@@ -169,7 +191,10 @@ fn skia_resolved_text_segments(
         baseline = baseline.max(metrics.baseline)
         height = height.max(metrics.height)
         segments.push({ text: segment_text, font, glyph_run, x_offset, })
-        x_offset = x_offset + glyph_run.width
+        // One spacing between adjacent segments: the segments are arbitrary
+        // splits of a single run, so the gap between them is the same gap the
+        // run's own glyph positions carry.
+        x_offset = x_offset + glyph_run.width + spacing
       }
       None => return None
     }
@@ -179,7 +204,9 @@ fn skia_resolved_text_segments(
   } else {
     Some({
       segments,
-      width: x_offset,
+      // The loop added one trailing spacing after the last segment; the run
+      // width stops at the last glyph.
+      width: x_offset - spacing,
       metrics: { baseline, height: height.max(baseline), },
     })
   }

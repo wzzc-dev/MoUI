@@ -627,7 +627,13 @@ pub(all) struct BadgeTheme {
   warning : ToneTokens
   danger : ToneTokens
   radius : Double
+  /// Vertical inner padding. Badges hug their label now, so horizontal padding
+  /// has its own token (`padding_x`) instead of following this one.
   padding : Double
+  /// Horizontal inner padding, the badge analogue of
+  /// `LayoutScale.control_padding_x`: one value that keeps a hugging label off
+  /// the pill's edge without stretching the badge to a fixed width.
+  padding_x : Double
 }
 
 ///|

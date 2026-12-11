@@ -68,6 +68,35 @@ fn skia_glyph_run_with_shaper(
 }
 
 ///|
+/// Tracking is applied **between** glyphs, never after the last one: the run
+/// widens by `letter_spacing * (glyph_count - 1)`, matching the convention
+/// `moui_sun/text/layout.mbt` uses when it widens a line. Measurement reads
+/// carets from these positions and painting replays them through
+/// `draw_glyphs_checked`, so one definition serves both.
+fn skia_glyph_run_with_letter_spacing(
+  run : SkiaGlyphRun,
+  letter_spacing : Double,
+) -> SkiaGlyphRun {
+  let count = run.positions.length()
+  if letter_spacing == 0.0 || count < 2 {
+    return run
+  }
+  let positions : Array[@moui_skia.Point] = Array(capacity=count)
+  let mut offset = 0.0
+  for _, position in run.positions {
+    positions.push(
+      @moui_skia.Point::new(position.x + Float::from_double(offset), position.y),
+    )
+    offset = offset + letter_spacing
+  }
+  {
+    ..run,
+    positions,
+    width: run.width + letter_spacing * (count - 1).to_double(),
+  }
+}
+
+///|
 fn skia_glyph_run_has_visible_glyphs(run : SkiaGlyphRun) -> Bool {
   if run.glyphs.is_empty() || run.width <= 0.0 {
     return false

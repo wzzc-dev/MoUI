@@ -393,6 +393,34 @@ pub fn ColorPalette::dark() -> ColorPalette {
 }
 
 ///|
+/// Desktop's neutral ramp, shared by every Desktop palette branch.
+///
+/// Light sits one step deeper than Minimal's `from_seed` defaults so a raised
+/// container reads as a solid panel rather than a hairline box: page 1.00,
+/// surface 0.969, surface variant 0.945, outline 0.878 (1.25:1 against the
+/// page — enough to bound a card, quiet enough to stay behind its content).
+/// Dark already separates at 8.6% (0.090 page / 0.145 surface) and is left
+/// alone.
+///
+/// The overrides are applied here, not only in `ColorPalette::desktop`, so the
+/// resolver's seed and host-accent branches (`resolve_preset_theme`) get the
+/// same layering: macOS always reports an accent, and without this the panels
+/// would flatten on exactly the host the preset is tuned for.
+fn desktop_palette(primary : Color, scheme : ColorScheme) -> ColorPalette {
+  match scheme {
+    Light =>
+      ColorPalette::from_seed(
+        primary~,
+        Light,
+        surface=Color::rgba(r=0.969, g=0.969, b=0.973),
+        surface_variant=Color::rgba(r=0.945, g=0.945, b=0.953),
+        outline=Color::rgba(r=0.878, g=0.878, b=0.894),
+      )
+    Dark => ColorPalette::from_seed(primary~, Dark)
+  }
+}
+
+///|
 /// Desktop preset palette: the neutral zinc ramp with a brand accent in place
 /// of the monochrome Minimal primary.
 ///
@@ -403,13 +431,13 @@ pub fn ColorPalette::dark() -> ColorPalette {
 pub fn ColorPalette::desktop(scheme : ColorScheme) -> ColorPalette {
   match scheme {
     Light =>
-      ColorPalette::from_seed(
-        primary=Color::rgba(r=29.0 / 255.0, g=111.0 / 255.0, b=224.0 / 255.0),
+      desktop_palette(
+        Color::rgba(r=29.0 / 255.0, g=111.0 / 255.0, b=224.0 / 255.0),
         Light,
       )
     Dark =>
-      ColorPalette::from_seed(
-        primary=Color::rgba(r=96.0 / 255.0, g=165.0 / 255.0, b=250.0 / 255.0),
+      desktop_palette(
+        Color::rgba(r=96.0 / 255.0, g=165.0 / 255.0, b=250.0 / 255.0),
         Dark,
       )
   }
@@ -468,12 +496,17 @@ pub fn LayoutScale::desktop() -> LayoutScale {
 
 ///|
 pub fn TypographyScale::desktop() -> TypographyScale {
-  let label = FontSpec::new(size=13.0, weight=550, line_height=16.9)
+  // Four real instances, not six nominal ones. Text faces expose 400/500/
+  // 600/700; 550 and 650 snapped onto a neighbour, which is why display and
+  // headline used to read as one weight. Hierarchy now comes from the pairing
+  // of size and instance: display steps up to 700, subtitle and label settle
+  // on 500, headline/title/overline share 600 at three different sizes.
+  let label = FontSpec::new(size=13.0, weight=500, line_height=16.9)
   {
-    display: FontSpec::new(size=32.0, weight=650, line_height=35.8),
-    headline: FontSpec::new(size=24.0, weight=650, line_height=28.8),
+    display: FontSpec::new(size=32.0, weight=700, line_height=35.8),
+    headline: FontSpec::new(size=24.0, weight=600, line_height=28.8),
     title: FontSpec::new(size=18.0, weight=600, line_height=23.4),
-    subtitle: FontSpec::new(size=15.0, weight=600, line_height=20.3),
+    subtitle: FontSpec::new(size=15.0, weight=500, line_height=20.3),
     body: FontSpec::new(size=14.0, weight=400, line_height=20.3),
     label,
     caption: FontSpec::new(size=12.0, weight=400, line_height=16.2),

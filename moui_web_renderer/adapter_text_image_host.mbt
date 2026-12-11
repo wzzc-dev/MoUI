@@ -8,6 +8,7 @@ fn host_measure_text_layout(
     host_string(input.font.css_style()),
     input.font.size,
     input.font.weight,
+    input.font.letter_spacing.unwrap_or(0.0),
   )
   host_text_layout_from_measured_width(input, measured_width)
 }

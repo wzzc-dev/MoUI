@@ -5,6 +5,7 @@
 /// framework's default look. Keep example-local styling to layout only — no
 /// per-control colors, fonts or radii.
 using @views {
+  type SegmentedControlSize,
   badge,
   button,
   card,
@@ -123,7 +124,9 @@ fn page_header(model : Model, theme : @moui.Theme) -> @moui.View[Msg] {
         [choice_item("light", "Light"), choice_item("dark", "Dark")],
         selected=if model.dark { "dark" } else { "light" },
         on_select=id => SetDark(id == "dark"),
+        size=SegmentedControlSize::Compact,
         theme~,
+        width=180.0,
       ),
       button("Primary action", on_click=SetDark(model.dark), theme~),
     ],
@@ -138,11 +141,11 @@ fn typography_section(theme : @moui.Theme) -> @moui.View[Msg] {
     [
       text("Typography", role=Headline, theme~),
       text(
-        "Display 32 / 650 — Ship interfaces that read as native",
+        "Display 32 / 700 — Ship interfaces that read as native",
         role=Display,
         theme~,
       ),
-      text("Headline 24 / 650 — Section heading", role=Headline, theme~),
+      text("Headline 24 / 600 — Section heading", role=Headline, theme~),
       text("Title 18 / 600 — Card and panel title", role=Title, theme~),
       text(
         "Body 14 / 400 — The default copy size. Dense enough for desktop, still comfortable across a full-width paragraph.",

@@ -469,7 +469,7 @@ pub(all) struct Paragraph {
 pub fn Paragraph::height(Self) -> Float
 pub fn Paragraph::hit_test_utf8(Self, Float, Float) -> ParagraphHitTestResult
 pub fn Paragraph::is_available(Self) -> Bool
-pub fn Paragraph::layout_utf8(Bytes, family_name? : Bytes, size? : Float, weight? : Int32, width? : Int32, slant? : Int32, max_width? : Float, left_to_right? : Bool) -> Self?
+pub fn Paragraph::layout_utf8(Bytes, family_name? : Bytes, size? : Float, weight? : Int32, width? : Int32, slant? : Int32, max_width? : Float, left_to_right? : Bool, letter_spacing? : Float) -> Self?
 pub fn Paragraph::line_count(Self) -> Int32
 pub fn Paragraph::line_metrics(Self) -> Array[ParagraphLineMetric]
 pub fn Paragraph::text_box_directions_utf8(Self, Int32, Int32) -> Array[Int32]

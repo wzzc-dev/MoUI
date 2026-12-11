@@ -80,11 +80,16 @@ fn resolve_preset_theme(
   let scheme = spec.resolve_scheme(system_scheme)
   let palette = match spec.seed {
     // An app-pinned seed is a deliberate brand choice and wins over the host.
-    Some(seed) => ColorPalette::from_seed(primary=seed, scheme)
+    // It replaces the hue only: Desktop keeps its own neutral ramp either way,
+    // so a branded app still gets the same panel layering on a white page.
+    Some(seed) =>
+      match preset {
+        Desktop => desktop_palette(seed, scheme)
+        _ => ColorPalette::from_seed(primary=seed, scheme)
+      }
     None =>
       match (preset, system_accent) {
-        (Desktop, Some(accent)) =>
-          ColorPalette::from_seed(primary=accent, scheme)
+        (Desktop, Some(accent)) => desktop_palette(accent, scheme)
         (Desktop, None) => ColorPalette::desktop(scheme)
         _ =>
           match scheme {

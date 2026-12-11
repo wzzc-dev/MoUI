@@ -25,11 +25,79 @@ test "desktop preset resolves brand accent and compact metrics" {
   assert_eq(theme.radius_scale.lg, 12.0)
   assert_eq(theme.typography.body.size, 14.0)
   assert_eq(theme.typography.title.size, 18.0)
-  assert_eq(theme.typography.label.weight, 550)
+  assert_eq(theme.typography.label.weight, 500)
   assert_eq(theme.typography.body.line_height, Some(20.3))
   assert_eq(theme.typography.title.line_height, Some(23.4))
   assert_eq(theme.shadow_scale.sm.blur_radius, 2.0)
   assert_eq(theme.shadow_scale.lg.blur_radius, 32.0)
+}
+
+///|
+test "desktop weights stay on the four real instances" {
+  // Text faces ship 400/500/600/700. Nominal values like 550 or 650 snap onto
+  // a neighbour, which flattens the ladder; assert the contract instead of a
+  // per-tier literal so retuning sizes stays cheap.
+  let theme = @core.resolve_desktop_theme(
+    @core.ThemeSpec::desktop_light(),
+    @core.Light,
+  )
+  let ladder = [
+    theme.typography.display.weight,
+    theme.typography.headline.weight,
+    theme.typography.title.weight,
+    theme.typography.subtitle.weight,
+    theme.typography.body.weight,
+    theme.typography.label.weight,
+    theme.typography.caption.weight,
+    theme.typography.overline.weight,
+  ]
+  for weight in ladder {
+    assert_true(
+      weight == 400 || weight == 500 || weight == 600 || weight == 700,
+    )
+  }
+  assert_true(
+    theme.typography.display.weight > theme.typography.headline.weight,
+  )
+  assert_true(theme.typography.title.weight > theme.typography.subtitle.weight)
+  assert_true(theme.typography.label.weight > theme.typography.body.weight)
+}
+
+///|
+test "desktop light layering survives the seed and accent branches" {
+  // `resolve_preset_theme` reaches `ColorPalette::desktop` only when neither a
+  // seed nor a host accent is present. macOS always reports an accent, so the
+  // deeper ramp has to arrive through the other two branches as well.
+  let plain = @core.resolve_desktop_theme(
+    @core.ThemeSpec::desktop_light(),
+    @core.Light,
+  )
+  assert_true(plain.palette.surface.r < plain.palette.background.r)
+  assert_true(plain.palette.surface_variant.r < plain.palette.surface.r)
+  assert_true(plain.palette.outline.r < plain.palette.surface_variant.r)
+  let seeded = @core.resolve_desktop_theme(
+    @core.ThemeSpec::desktop_light().with_seed(
+      Some(@core.Color::rgba(r=0.1, g=0.6, b=0.3)),
+    ),
+    @core.Light,
+  )
+  assert_true(seeded.palette.surface == plain.palette.surface)
+  assert_true(seeded.palette.surface_variant == plain.palette.surface_variant)
+  assert_true(seeded.palette.outline == plain.palette.outline)
+  let accented = @core.resolve_desktop_theme(
+    @core.ThemeSpec::desktop_light(),
+    @core.Light,
+    system_accent=@core.Color::rgba(r=0.9, g=0.2, b=0.1),
+  )
+  assert_true(accented.palette.surface == plain.palette.surface)
+  assert_true(accented.palette.surface_variant == plain.palette.surface_variant)
+  assert_true(accented.palette.outline == plain.palette.outline)
+  // Minimal keeps the 0.6.x neutrals: the deeper ramp is Desktop-only.
+  let minimal = @core.resolve_minimal_theme(
+    @core.ThemeSpec::minimal_light(),
+    @core.Light,
+  )
+  assert_true(minimal.palette.surface.r > plain.palette.surface.r)
 }
 
 ///|

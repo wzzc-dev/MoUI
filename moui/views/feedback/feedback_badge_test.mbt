@@ -71,3 +71,81 @@ test "badge paints the tone border" {
   assert_eq(border_width, 1.0)
   assert_true(border_color == style.neutral.border)
 }
+
+///|
+fn feedback_test_layout_context(
+  constraints~ : @core.Constraints,
+  child_size~ : @core.Size,
+) -> @core.ViewLayoutContext {
+  {
+    constraints,
+    child_sizes: [child_size],
+    child_flex_weights: [0.0],
+    state: {
+      focused: false,
+      hovered: false,
+      pressed: false,
+      selected: false,
+      checked: false,
+      expanded: false,
+      disabled: false,
+      slots: @core.ViewStateSlots::empty(),
+    },
+    text_system: @core.TextSystem::fallback(),
+    environment: @core.Environment::neutral(),
+    style: @core.ViewStyle::empty(),
+  }
+}
+
+///|
+/// Walk past the semantics/frame decorators to the node that measures the pill.
+fn feedback_test_badge_container(root : @core.View[Unit]) -> @core.View[Unit] {
+  let mut node = root
+  while node.identity().kind != "Container" {
+    let children = node.children()
+    if children.length() == 0 {
+      abort("badge did not wrap a container node")
+    }
+    node = children[0]
+  }
+  node
+}
+
+///|
+test "badge hugs its label instead of a fixed default width" {
+  // A 40 pt label plus the 8 pt horizontal inset on each side measures 56.
+  // The pill must report that width — the old default pinned it to 72.
+  let label_size = @core.Size::new(width=56.0, height=24.0)
+  let hug = feedback_test_badge_container(
+    @feedback.badge("Stable", tone=@style.BadgeTone::Success),
+  )
+  let hug_result = hug.layout(
+    feedback_test_layout_context(
+      constraints=@core.Constraints::loose(
+        @core.Size::new(width=400.0, height=200.0),
+      ),
+      child_size=label_size,
+    ),
+  )
+  assert_true(hug_result.size == label_size)
+  // An explicit width still wins over the measured label.
+  let pinned = feedback_test_badge_container(
+    @feedback.badge("Stable", tone=@style.BadgeTone::Success, width=72.0),
+  )
+  let pinned_result = pinned.layout(
+    feedback_test_layout_context(
+      constraints=@core.Constraints::loose(
+        @core.Size::new(width=400.0, height=200.0),
+      ),
+      child_size=label_size,
+    ),
+  )
+  assert_true(pinned_result.size == @core.Size::new(width=72.0, height=24.0))
+}
+
+///|
+test "badge horizontal inset is an 8 pt token" {
+  let style = @style.BadgeStyle::default()
+  assert_eq(style.padding_x, 8.0)
+  assert_eq(style.padding, 3.0)
+}

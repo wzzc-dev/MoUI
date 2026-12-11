@@ -113,6 +113,13 @@
   `fetch-release-skia.ps1`; `build.mbtx`'s `normalize_stub_lib` now also resolves
   a directory-valued path to the archive inside it and bails when the directory
   holds none, and `scripts/test-moui-prebuild.mjs` covers both shapes.
+- Verify a stub C change before publishing: `MOUI_SKIA_STUB_MODE=build moon test
+  moui_skia/native --target native` compiles `native/*.cpp` into
+  `.skia-cache/stub-build/<platform>-<variant>-<stamp>-<flags>`, where `stamp`
+  is the sum of the C++ byte counts. `auto` keeps preferring the published
+  archive, so a test asserting new stub behavior fails until the release
+  workflow republishes; probe under `build` and land the assertion only after
+  the lock points at a rebuilt asset.
 - Publish plumbing detail: `publish-stub-library.sh --print-env` output is
   sourced with `set -a` in the publish job, because the `gh`, `curl`, and
   `python3` children read `MOUI_SKIA_STUB_*` from the environment. Without

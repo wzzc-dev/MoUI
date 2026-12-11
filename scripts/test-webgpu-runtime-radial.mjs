@@ -648,4 +648,113 @@ assert(
   "selection layer must leave pointer and wheel routing to the host capture router",
 );
 
+// Tracking adds one gap between adjacent grapheme clusters: `ABC` gains two
+// gaps, a single cluster gains none, and the selectable span keeps the same
+// spacing so highlight rectangles stay on top of the drawn glyphs.
+const trackingFamily = stringHandle("system-ui");
+const trackingStyle = stringHandle("normal");
+const plainWidth = imports.measure_text_width(
+  stringHandle("ABC"),
+  trackingFamily,
+  trackingStyle,
+  16,
+  400,
+  0,
+);
+assert(plainWidth === 24, `expected 24 plain width, got ${plainWidth}`);
+const trackedWidth = imports.measure_text_width(
+  stringHandle("ABC"),
+  trackingFamily,
+  trackingStyle,
+  16,
+  400,
+  4,
+);
+assert(trackedWidth === plainWidth + 8, `expected two tracking gaps, got ${trackedWidth}`);
+assert(
+  imports.measure_text_width(stringHandle("A"), trackingFamily, trackingStyle, 16, 400, 4) === 8,
+  "a single cluster must not gain tracking",
+);
+// A combining sequence is one grapheme cluster, so measurement must count it as
+// one and gain no tracking; paint segments the same cluster list, so the two
+// stay aligned.
+const combiningPlain = imports.measure_text_width(
+  stringHandle("a\u0301"),
+  stringHandle("system-ui"),
+  stringHandle("normal"),
+  16,
+  400,
+  0,
+);
+const combiningTracked = imports.measure_text_width(
+  stringHandle("a\u0301"),
+  stringHandle("system-ui"),
+  stringHandle("normal"),
+  16,
+  400,
+  4,
+);
+assert(
+  combiningTracked === combiningPlain,
+  `a combining sequence is one cluster and must not gain tracking, got ${combiningTracked} vs ${combiningPlain}`,
+);
+
+assert(imports.begin_frame(renderer, 100, 60) === 0, "begin_frame for tracking failed");
+assert(
+  imports.draw_text(
+    renderer,
+    stringHandle("ABC"),
+    2,
+    2,
+    60,
+    24,
+    trackingFamily,
+    trackingStyle,
+    16,
+    500,
+    0,
+    0,
+    0,
+    1,
+    0,
+    4,
+  ) === 0,
+  "draw_text with tracking failed",
+);
+assert(imports.present(renderer) === 0, "present for tracking failed");
+const trackedSpan = textSelectionLayer.children.find(child => child.textContent === "ABC");
+assert(trackedSpan, "tracked text should create a selectable span");
+assert(
+  trackedSpan.style.letterSpacing === "4px",
+  `expected 4px letter spacing, got ${trackedSpan.style.letterSpacing}`,
+);
+
+assert(imports.begin_frame(renderer, 100, 60) === 0, "begin_frame for tracking reset failed");
+assert(
+  imports.draw_text(
+    renderer,
+    stringHandle("ABC"),
+    2,
+    2,
+    60,
+    24,
+    trackingFamily,
+    trackingStyle,
+    16,
+    500,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+  ) === 0,
+  "draw_text without tracking failed",
+);
+assert(imports.present(renderer) === 0, "present for tracking reset failed");
+assert(
+  trackedSpan.style.letterSpacing === "0px",
+  `tracking change must refresh the span, got ${trackedSpan.style.letterSpacing}`,
+);
+
 console.log("webgpu runtime radial brush tests: ok");

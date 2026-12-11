@@ -481,6 +481,8 @@ pub(all) struct DesignBadgeTokens {
   danger : DesignToneTokens
   radius : Double
   padding : Double
+  /// Horizontal inner padding, used when the label hugs its content.
+  padding_x : Double
 }
 
 ///|
@@ -1003,6 +1005,7 @@ pub fn DesignBadgeTokens::core_style(
     danger=self.danger.core_style(),
     radius=self.radius,
     padding=self.padding,
+    padding_x=self.padding_x,
   )
 }
 
@@ -1108,6 +1111,7 @@ pub fn DesignComponentTokens::core_themes(
     danger: core_tone(self.badge.danger),
     radius: self.badge.radius,
     padding: self.badge.padding,
+    padding_x: self.badge.padding_x,
   }
   let form_validation : @views.FormValidationTheme = {
     foreground: self.form_validation.foreground,
@@ -2163,6 +2167,7 @@ fn component_tokens(
       danger: badge_tone_tokens(palette.danger),
       radius: radius.pill,
       padding: 3.0,
+      padding_x: 8.0,
     },
     form_validation: {
       foreground: palette.danger,

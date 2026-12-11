@@ -90,7 +90,8 @@ moonbit_skia_paragraph_layout_utf8(
   int32_t width,
   int32_t slant,
   float max_width,
-  int32_t left_to_right
+  int32_t left_to_right,
+  float letter_spacing
 ) {
   if (
     text == nullptr ||
@@ -120,6 +121,10 @@ moonbit_skia_paragraph_layout_utf8(
 
   TextStyle text_style;
   text_style.setFontSize(size);
+  // Tracking reaches line widths, break points and text boxes here, so the
+  // paragraph path (wrapped text, text_field, text_area) and the glyph-run
+  // paint path describe the same run.
+  text_style.setLetterSpacing(letter_spacing);
   text_style.setColor(SK_ColorBLACK);
   text_style.setFontStyle(SkFontStyle(
     std::max(1, std::min(1000, weight)),

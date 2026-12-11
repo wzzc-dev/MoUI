@@ -204,7 +204,10 @@ let theme = @views.theme(palette~, scheme=@core.ColorScheme::Light)
 ## Picking a Gray
 
 The Minimal light palette: `foreground=0.145`, `surface=0.984`,
-`surface_variant=0.957`, `outline=0.898`. Reference points for "gray":
+`surface_variant=0.957`, `outline=0.898`. Desktop resolves its own, deeper ramp
+(`surface=0.969`, `surface_variant=0.945`, `outline=0.878`) so a raised panel
+separates from the white page; the ratios below hold on either. Reference
+points for "gray":
 
 | Expression                                  | Light value | Reads as            |
 |---------------------------------------------|-------------|---------------------|

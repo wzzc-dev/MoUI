@@ -511,6 +511,7 @@ fn badge_theme(
     danger: filled_tone(palette.danger),
     radius: radius.pill,
     padding: 4.0,
+    padding_x: 8.0,
   }
 }
 

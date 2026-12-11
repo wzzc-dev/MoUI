@@ -58,6 +58,7 @@ fn host_measure_text_width(
   style : HostWebGpuString,
   size : Double,
   weight : Int32,
+  letter_spacing : Double,
 ) -> Double = "webgpu" "measure_text_width"
 
 ///|
@@ -297,6 +298,7 @@ fn host_draw_text(
   b : Double,
   a : Double,
   align : Int32,
+  letter_spacing : Double,
 ) -> Int32 = "webgpu" "draw_text"
 
 ///|

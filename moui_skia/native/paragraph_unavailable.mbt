@@ -8,6 +8,7 @@ pub fn Paragraph::layout_utf8(
   slant~ : Int32 = 0,
   max_width~ : Float = 1000000000.0,
   left_to_right~ : Bool = true,
+  letter_spacing~ : Float = 0.0,
 ) -> Paragraph? {
   ignore(text)
   ignore(family_name)
@@ -17,6 +18,7 @@ pub fn Paragraph::layout_utf8(
   ignore(slant)
   ignore(max_width)
   ignore(left_to_right)
+  ignore(letter_spacing)
   None
 }
 

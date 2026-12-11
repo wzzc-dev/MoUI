@@ -111,14 +111,39 @@ export function createCanvas2dImports(options = {}) {
   const measureCanvas = document.createElement("canvas");
   const measureCtx = measureCanvas.getContext("2d");
 
-  const measureTextWidth = (text, family, style, size, weight) => {
+  // Tracking follows the same rule as the WebGPU and Skia renderers: gaps go
+  // between grapheme clusters, so an n-cluster run gains (n - 1) spacings.
+  const textClusterCount = value => {
+    if (!value) return 0;
+    try {
+      if (typeof globalThis.Intl?.Segmenter === "function") {
+        const segmenter = new globalThis.Intl.Segmenter(undefined, { granularity: "grapheme" });
+        let count = 0;
+        for (const _ of segmenter.segment(value)) count += 1;
+        if (count > 0) return count;
+      }
+    } catch {
+      // Fall through to code-point counting.
+    }
+    return Array.from(value).length;
+  };
+
+  const textTrackingWidth = (value, letterSpacing) => {
+    const spacing = Number(letterSpacing) || 0;
+    if (spacing === 0) return 0;
+    const clusters = textClusterCount(value);
+    return clusters > 1 ? spacing * (clusters - 1) : 0;
+  };
+
+  const measureTextWidth = (text, family, style, size, weight, letterSpacing) => {
     const value = `${text ?? ""}`;
+    const tracking = textTrackingWidth(value, letterSpacing);
     if (measureCtx) {
       measureCtx.font = cssFont(family, style, size, weight);
       const metrics = measureCtx.measureText(value);
-      if (metrics.width > 0 || value.length === 0) return metrics.width;
+      if (metrics.width > 0 || value.length === 0) return metrics.width + tracking;
     }
-    return value.length * Math.max(1, Number(size) || 14) * 0.55;
+    return value.length * Math.max(1, Number(size) || 14) * 0.55 + tracking;
   };
 
   // Build a Path2D for a rounded rectangle
@@ -357,6 +382,7 @@ export function createCanvas2dImports(options = {}) {
         style: font.style || "normal",
         size: Math.max(1, Number(font.size) || 14),
         weight: Number(font.weight) || 400,
+        letterSpacing: Number(font.letterSpacing) || 0,
       },
       align: Number(align) || 0,
     });
@@ -405,7 +431,7 @@ export function createCanvas2dImports(options = {}) {
       textRendering: "geometricPrecision",
       lineHeight: cssPixels(Math.max(run.font.size, run.frame.height)),
       textAlign: cssTextAlign(run.align),
-      letterSpacing: "0",
+      letterSpacing: cssPixels(Number(run.font.letterSpacing) || 0),
     });
     const clipPath = textSelectionClipPath(run);
     span.style.clipPath = clipPath;
@@ -426,6 +452,7 @@ export function createCanvas2dImports(options = {}) {
     run.font.style,
     run.font.size,
     run.font.weight,
+    run.font.letterSpacing,
     run.align,
   ].join("\u0000");
 
@@ -759,8 +786,8 @@ export function createCanvas2dImports(options = {}) {
     adapter_ready() { return true; },
     can_render() { return true; },
 
-    measure_text_width(text, family, style, size, weight) {
-      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight);
+    measure_text_width(text, family, style, size, weight, letterSpacing) {
+      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight, letterSpacing);
     },
 
     register_font_data(family, base64Data) {
@@ -1026,7 +1053,7 @@ export function createCanvas2dImports(options = {}) {
       return ok();
     },
 
-    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align) {
+    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return invalidResource();
       const ctx = rendererCtx(renderer);
@@ -1045,6 +1072,9 @@ export function createCanvas2dImports(options = {}) {
       const scaleY = getRendererScaleY(renderer);
       const scaledFontSize = fontSize * scaleX;
       ctx.font = cssFont(fontFamily, fontStyle, scaledFontSize, fontWeight);
+      // Native canvas tracking keeps shaping and bidi intact. It is assigned on
+      // every draw so a stale value cannot leak into the next text run.
+      ctx.letterSpacing = `${(Number(letterSpacing) || 0) * scaleX}px`;
       ctx.textBaseline = "alphabetic";
       const physX = scx(renderer, x);
       const physW = scx(renderer, width);
@@ -1074,7 +1104,13 @@ export function createCanvas2dImports(options = {}) {
         renderer,
         value,
         { x: Number(x), y: Number(y), width: Number(width), height: Number(height) },
-        { family: fontFamily, style: fontStyle, size: fontSize, weight: fontWeight },
+        {
+          family: fontFamily,
+          style: fontStyle,
+          size: fontSize,
+          weight: fontWeight,
+          letterSpacing: Number(letterSpacing) || 0,
+        },
         alignCode,
         Number(a),
       );

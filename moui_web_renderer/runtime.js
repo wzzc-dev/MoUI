@@ -309,6 +309,7 @@ export function createWebGpuImports(options = {}) {
         style: font.style || "normal",
         size: Math.max(1, Number(font.size) || 14),
         weight: Number(font.weight) || 400,
+        letterSpacing: Number(font.letterSpacing) || 0,
       },
       align: Number(align) || 0,
     });
@@ -349,7 +350,8 @@ export function createWebGpuImports(options = {}) {
 
   const selectableClusterKind = cluster => /^\s+$/.test(`${cluster ?? ""}`) ? "space" : "text";
 
-  const buildSelectableTextSegments = (glyphs, startX) => {
+  const buildSelectableTextSegments = (glyphs, startX, letterSpacing = 0) => {
+    const spacing = Number(letterSpacing) || 0;
     const segments = [];
     let current = null;
     let cursor = startX;
@@ -359,8 +361,10 @@ export function createWebGpuImports(options = {}) {
       }
       current = null;
     };
-    for (const { cluster, glyph } of glyphs) {
-      const width = Math.max(0, Number(glyph?.advance) || 0);
+    for (let index = 0; index < glyphs.length; index += 1) {
+      const { cluster, glyph } = glyphs[index];
+      const advance = Math.max(0, Number(glyph?.advance) || 0);
+      const width = advance + (index < glyphs.length - 1 ? spacing : 0);
       const kind = selectableClusterKind(cluster);
       if (!current || current.kind !== kind) {
         flush();
@@ -404,7 +408,7 @@ export function createWebGpuImports(options = {}) {
       textRendering: "geometricPrecision",
       lineHeight: cssPixels(Math.max(run.font.size, run.frame.height)),
       textAlign: cssTextAlign(run.align),
-      letterSpacing: "0",
+      letterSpacing: cssPixels(run.font.letterSpacing),
     });
     const clipPath = textSelectionClipPath(run);
     span.style.clipPath = clipPath;
@@ -425,6 +429,7 @@ export function createWebGpuImports(options = {}) {
     run.font.style,
     run.font.size,
     run.font.weight,
+    run.font.letterSpacing,
     run.align,
   ].join("\u0000");
 
@@ -1684,7 +1689,17 @@ export function createWebGpuImports(options = {}) {
     return fontSize * 0.6;
   };
 
-  const measureTextWidth = (text, family, style, size, weight) => {
+  // Tracking is added between grapheme clusters, matching the Skia and Sun
+  // renderers: an n-cluster run gains (n - 1) gaps and keeps its natural width
+  // otherwise. Measuring and drawing share this rule so layout stays aligned.
+  const textTrackingWidth = (value, letterSpacing) => {
+    const spacing = Number(letterSpacing) || 0;
+    if (spacing === 0) return 0;
+    const clusters = segmentTextClusters(value).length;
+    return clusters > 1 ? spacing * (clusters - 1) : 0;
+  };
+
+  const measureTextWidth = (text, family, style, size, weight, letterSpacing) => {
     const font = {
       family: family || WEB_FONT_STACK,
       style: style || "normal",
@@ -1692,14 +1707,15 @@ export function createWebGpuImports(options = {}) {
       weight: Number(weight) || 400,
     };
     const value = `${text ?? ""}`;
+    const tracking = textTrackingWidth(value, letterSpacing);
     if (measureContext) {
       measureContext.font = `${font.style} ${font.weight} ${font.size}px ${font.family}`;
       const metrics = measureContext.measureText(value);
-      if (metrics.width > 0 || value.length === 0) return metrics.width;
+      if (metrics.width > 0 || value.length === 0) return metrics.width + tracking;
     }
     let width = 0;
     for (const char of value) width += textLayoutAdvance(char, font.size);
-    return width;
+    return width + tracking;
   };
 
   const registerFontData = (family, base64Data) => {
@@ -1720,7 +1736,7 @@ export function createWebGpuImports(options = {}) {
     }
   };
 
-  const pushTextRun = (renderer, text, x, y, width, height, family, style, size, weight, color, align) => {
+  const pushTextRun = (renderer, text, x, y, width, height, family, style, size, weight, color, align, letterSpacing) => {
     const font = {
       family: family || WEB_FONT_STACK,
       style: style || "normal",
@@ -1728,6 +1744,7 @@ export function createWebGpuImports(options = {}) {
       weight: Number(weight) || 400,
     };
     const value = `${text ?? ""}`;
+    const spacing = Number(letterSpacing) || 0;
     const logicalClusters = segmentTextClusters(value);
     const visualClusters = visualTextClusters(logicalClusters);
     const smokeRole = smokeRoleForText(value);
@@ -1739,10 +1756,11 @@ export function createWebGpuImports(options = {}) {
       glyphs.push({ cluster, glyph });
       total += glyph.advance;
     }
+    if (spacing !== 0 && glyphs.length > 1) total += spacing * (glyphs.length - 1);
     const scope = rendererScope(renderer);
     const startIndex = scope.textVertices.length / TEXT_STRIDE_FLOATS;
     let cursor = Number(x) + textAlignExtra(align, width, total);
-    const selectableSegments = buildSelectableTextSegments(glyphs, cursor);
+    const selectableSegments = buildSelectableTextSegments(glyphs, cursor, spacing);
     const baseline = Number(y) + Math.max(font.size, (Number(height) + font.size * 0.72) / 2);
     const state = rendererState(renderer);
     const drawColor = multiplyColorAlpha(color, state.opacity);
@@ -1755,17 +1773,18 @@ export function createWebGpuImports(options = {}) {
         width: Number(width),
         height: Number(height),
       },
-      font,
+      { ...font, letterSpacing: spacing },
       align,
       drawColor.a,
       selectableSegments,
     );
-    for (const { glyph } of glyphs) {
+    for (let index = 0; index < glyphs.length; index += 1) {
+      const { glyph } = glyphs[index];
       const glyphColor = glyph.colorGlyph
         ? { r: -1, g: 0, b: 0, a: drawColor.a }
         : drawColor;
       pushTextQuad(renderer, cursor + glyph.offsetX, baseline + glyph.offsetY, glyph, glyphColor);
-      cursor += glyph.advance;
+      cursor += glyph.advance + (index < glyphs.length - 1 ? spacing : 0);
     }
     const count = scope.textVertices.length / TEXT_STRIDE_FLOATS - startIndex;
     if (count > 0) pushRendererItem(renderer, { type: "text", start: startIndex, count });
@@ -2301,8 +2320,8 @@ export function createWebGpuImports(options = {}) {
     three_d_available() {
       return true;
     },
-    measure_text_width(text, family, style, size, weight) {
-      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight);
+    measure_text_width(text, family, style, size, weight, letterSpacing) {
+      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight, letterSpacing);
     },
     register_font_data(family, base64Data) {
       return registerFontData(stringValue(family), stringValue(base64Data));
@@ -2661,10 +2680,10 @@ export function createWebGpuImports(options = {}) {
       pushVisualQuad(renderer, rect, Number(radius) + grow, 2, 0, blur, { x: rect.x, y: rect.y }, { x: rect.x + 1, y: rect.y }, { r, g, b, a }, { r, g, b, a });
       return ok();
     },
-    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align) {
+    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return invalidResource();
-      pushTextRun(renderer, stringValue(text), x, y, width, height, stringValue(family), stringValue(style), size, weight, { r, g, b, a }, align);
+      pushTextRun(renderer, stringValue(text), x, y, width, height, stringValue(family), stringValue(style), size, weight, { r, g, b, a }, align, letterSpacing);
       return ok();
     },
     draw_image(rendererHandle, source, x, y, width, height, opacity, fit) {

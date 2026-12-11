@@ -1371,6 +1371,8 @@ fn skia_test_carets_are_monotonic(carets : Array[Double]) -> Bool {
 /// and the run paints blank on GPU canvases even though the run reports
 /// complete coverage. The payload font must map every character through its
 /// own cmap.
+
+///|
 test "skia cjk text payload draws with a typeface covering that text" {
   guard skia_test_native_text_available() else { return () }
   let font_spec = @core.FontSpec::new(size=16.0, weight=400)

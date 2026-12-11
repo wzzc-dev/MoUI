@@ -207,6 +207,8 @@ pub(all) struct BadgeStyle {
   danger : ToneStyle
   radius : Double
   padding : Double
+  /// Horizontal inner padding, used when the label hugs its content.
+  padding_x : Double
 }
 
 ///|
@@ -582,6 +584,7 @@ pub fn BadgeStyle::default(theme? : @core.Theme) -> BadgeStyle {
     danger: tone_style_from_tokens(set.badge.danger),
     radius: set.badge.radius,
     padding: set.badge.padding,
+    padding_x: set.badge.padding_x,
   }
 }
 

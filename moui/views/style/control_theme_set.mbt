@@ -179,32 +179,33 @@ pub fn minimal_control_theme_set(theme : @core.Theme) -> ControlThemeSet {
     background: palette.surface_variant,
     border: palette.outline.multiply_alpha(0.42),
   }
+  // Badge tones follow the palette's container rule instead of filling with the
+  // raw semantic hue: a saturated success/warning pill beside a neutral gray
+  // ramp is what made the badges read as web tags. The fill is the tone lerped
+  // toward the surface; the label is the tone pushed away from it, so the hue
+  // stays legible at caption size (light scheme: 6.5:1 success, 5.2:1 warning)
+  // without shouting. `ColorPalette` derives containers for
+  // primary/secondary/tertiary/error only — there is no `success_container` —
+  // so the rule is mirrored here; keep it in step with `ColorPalette::from_seed`.
+  fn badge_tone(tone : @core.Color) -> ToneTokens {
+    {
+      foreground: match scheme {
+        Light => tone.darken(0.30)
+        Dark => tone.lighten(0.35)
+      },
+      background: tone.lerp(palette.surface, 0.84),
+      border: tone.lerp(palette.surface, 0.55),
+    }
+  }
   let badge : BadgeTheme = {
     neutral: badge_neutral,
-    // Foreground stays white (legacy `badge_tone` semantics) so unifying the
-    // two sources keeps the badge control's current rendered look.
-    accent: {
-      foreground: @core.Color::white(),
-      background: palette.info,
-      border: palette.info,
-    },
-    success: {
-      foreground: @core.Color::white(),
-      background: palette.success,
-      border: palette.success,
-    },
-    warning: {
-      foreground: @core.Color::white(),
-      background: palette.warning,
-      border: palette.warning,
-    },
-    danger: {
-      foreground: @core.Color::white(),
-      background: palette.danger,
-      border: palette.danger,
-    },
+    accent: badge_tone(palette.info),
+    success: badge_tone(palette.success),
+    warning: badge_tone(palette.warning),
+    danger: badge_tone(palette.danger),
     radius: radius.pill,
     padding: 3.0,
+    padding_x: 8.0,
   }
   let form_validation : FormValidationTheme = {
     foreground: palette.danger,

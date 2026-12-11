@@ -158,6 +158,9 @@ fn skia_native_paragraph_layout_result(
       slant=skia_font_slant(input.font.style),
       max_width=Float::from_double(max_width),
       left_to_right=true,
+      letter_spacing=Float::from_double(
+        input.font.letter_spacing.unwrap_or(0.0),
+      ),
     ) {
     None => None
     Some(paragraph) => {

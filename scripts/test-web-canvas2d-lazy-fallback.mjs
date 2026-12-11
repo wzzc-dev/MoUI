@@ -23,13 +23,19 @@ class FakeCanvas {
 
   getContext(kind) {
     if (kind === "2d") {
-      return {
+      const context = {
         imageSmoothingEnabled: false,
         imageSmoothingQuality: "low",
+        letterSpacing: "0px",
+        font: "",
         measureText(value) {
           return { width: `${value ?? ""}`.length * 8 };
         },
+        setTransform() {},
+        fillText() {},
       };
+      this.last2d = context;
+      return context;
     }
     if (kind === "webgpu") {
       return {
@@ -212,6 +218,71 @@ try {
     "Canvas2D string handles should be consumed after one host call",
   );
   assert(canvas.width === 640 && canvas.height === 480, "Canvas2D fallback should size canvas with host DPR");
+  const renderer = fallback.create_renderer(surface);
+  assert(renderer > 0, "Canvas2D fallback should create a renderer for the surface");
+  assert(
+    fallback.begin_frame(renderer, 160, 120) === 0,
+    "Canvas2D fallback should begin a frame at the logical size",
+  );
+  const textHandle = value => {
+    const handle = fallback.begin_create_string();
+    for (const ch of value) fallback.string_append_char(handle, ch.codePointAt(0));
+    return fallback.finish_create_string(handle);
+  };
+  const measure = (text, spacing) =>
+    fallback.measure_text_width(
+      textHandle(text),
+      textHandle("system-ui"),
+      textHandle("normal"),
+      16,
+      400,
+      spacing,
+    );
+  const plainTextWidth = measure("ABC", 0);
+  assert(plainTextWidth === 24, `Canvas2D fallback plain width changed: ${plainTextWidth}`);
+  assert(
+    measure("ABC", 4) === plainTextWidth + 8,
+    "Canvas2D fallback should add one tracking gap per cluster boundary",
+  );
+  assert(measure("A", 4) === 8, "Canvas2D fallback must not track a single cluster");
+  const draw = (text, spacing) =>
+    fallback.draw_text(
+      renderer,
+      textHandle(text),
+      0,
+      0,
+      100,
+      20,
+      textHandle("system-ui"),
+      textHandle("normal"),
+      16,
+      400,
+      0,
+      0,
+      0,
+      255,
+      0,
+      spacing,
+    );
+  const drawnFontPx = () => {
+    const match = /([\d.]+)px/.exec(canvas.last2d.font ?? "");
+    return match ? Number(match[1]) : NaN;
+  };
+  const drawStatus = draw("ABC", 4);
+  assert(drawStatus === 0, `Canvas2D fallback should draw tracked text, got ${drawStatus}`);
+  // The canvas is a physical-pixel buffer, so tracking has to be multiplied by
+  // the same factor the font size gets; comparing against the drawn font keeps
+  // this true whatever the renderer scale turns out to be.
+  const expectedTracking = 4 * (drawnFontPx() / 16);
+  assert(
+    canvas.last2d.letterSpacing === `${expectedTracking}px`,
+    `Canvas2D tracking should scale with the font (font=${canvas.last2d.font}, tracking=${canvas.last2d.letterSpacing})`,
+  );
+  assert(draw("ABC", 0) === 0, "Canvas2D fallback should redraw untracked text");
+  assert(
+    canvas.last2d.letterSpacing === "0px",
+    `Canvas2D fallback must reset tracking on the next run, got ${canvas.last2d.letterSpacing}`,
+  );
 } finally {
   restoreGlobal("document", previousDocument);
   restoreGlobal("window", previousWindow);

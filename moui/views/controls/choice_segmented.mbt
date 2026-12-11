@@ -24,7 +24,7 @@ pub fn[Msg] segmented_control(
       @button.button(
         item.label,
         on_click=on_select(item.id),
-        variant=if active { Primary } else { Ghost },
+        variant=if active { Tonal } else { Ghost },
         theme=resolved_theme,
         width=item_width,
         height~,

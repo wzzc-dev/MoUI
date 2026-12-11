@@ -9,6 +9,7 @@ extern "C" fn native_paragraph_layout_utf8(
   slant : Int32,
   max_width : Float,
   left_to_right : Bool,
+  letter_spacing : Float,
 ) -> ParagraphHandle = "moonbit_skia_paragraph_layout_utf8"
 
 ///|
@@ -207,6 +208,7 @@ pub fn Paragraph::layout_utf8(
   slant~ : Int32 = 0,
   max_width~ : Float = 1000000000.0,
   left_to_right~ : Bool = true,
+  letter_spacing~ : Float = 0.0,
 ) -> Paragraph? {
   if text.is_empty() ||
     !native_paragraph_scalar_is_positive(size) ||
@@ -222,6 +224,7 @@ pub fn Paragraph::layout_utf8(
     slant.clamp(min=0, max=2),
     max_width,
     left_to_right,
+    letter_spacing,
   )
   if native_paragraph_is_null(handle) {
     None

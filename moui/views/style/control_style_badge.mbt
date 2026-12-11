@@ -9,8 +9,9 @@ pub fn BadgeStyle::new(
   danger~ : ToneStyle,
   radius~ : Double,
   padding~ : Double,
+  padding_x~ : Double = 8.0,
 ) -> BadgeStyle {
-  { neutral, accent, success, warning, danger, radius, padding, }
+  { neutral, accent, success, warning, danger, radius, padding, padding_x, }
 }
 
 ///|
@@ -46,6 +47,12 @@ pub fn BadgeStyle::radius(self : BadgeStyle) -> Double {
 ///|
 pub fn BadgeStyle::padding(self : BadgeStyle) -> Double {
   self.padding
+}
+
+///|
+/// Horizontal inner padding for a hugging label.
+pub fn BadgeStyle::padding_x(self : BadgeStyle) -> Double {
+  self.padding_x
 }
 
 ///|

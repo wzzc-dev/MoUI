@@ -925,3 +925,48 @@ fn test_port(
     dispose=on_dispose,
   )
 }
+
+///|
+test "wgpu web adapter keeps font tracking on the text host call" {
+  let last_calls : Array[@moui_web_renderer.WebGpuHostCall] = []
+  let renderer = @moui_web_renderer.create_renderer(
+    canvas_id="moui-web-tracking",
+    logical_size=@core.Size::new(width=320.0, height=200.0),
+    port=test_port(created=Ref(0), on_submit=calls => {
+      last_calls.clear()
+      for call in calls {
+        last_calls.push(call)
+      }
+    }),
+  )
+  let frame = @core.Rect::new(x=8.0, y=20.0, width=200.0, height=20.0)
+  ignore(
+    renderer.render_frame(
+      @core.DrawFrame::new(
+        commands=[
+          DrawText(
+            @core.TextRun::new(
+              text="Tracked",
+              frame~,
+              font=@core.FontSpec::new(size=13.0).with_letter_spacing(Some(4.0)),
+              color=@core.Color::black(),
+            ),
+          ),
+        ],
+        damage=@core.DamageRegion::full("tracking"),
+        clear_color=@core.Color::white(),
+      ),
+    ),
+  )
+  let mut spacing : Double? = None
+  for call in last_calls {
+    match call {
+      DrawText(run) => spacing = run.font.letter_spacing
+      _ => ()
+    }
+  }
+  guard spacing is Some(value) else {
+    fail("expected DrawText carrying font tracking")
+  }
+  inspect(value, content="4")
+}
