@@ -396,7 +396,7 @@ The app package must expose `pub fn program() -> @moui.Program[Model, Msg]`
 (generated projects and Gallery do) and the project module must already depend
 on the selected renderer (`moui new` desktop projects include
 `wzzc-dev/moui_skia_renderer`; `--renderer sun` also needs
-`wzzc-dev/moui_sun_renderer`). `--width`/`--height` are logical DIPs,
+the external lab provider `wzzc-dev/moui_sun_renderer`). `--width`/`--height` are logical DIPs,
 `--scale` controls pixel density, and `--scheme` only changes the runtime
 environment for apps that read it — an app that pins its own theme ignores it.
 

@@ -353,7 +353,7 @@ moui/render/common/           provider selection, fallback, workers, image lifec
 moui/render/native_text/      neutral native text provider protocol, glyph/layout/raster model, measure/layout cache
 moui_skia_renderer/             native Skia CPU/GPU providers, platform policy, and implementation over moui_skia
 moui_metal_renderer/          experimental direct host-GPU renderer (no Skia, no wgpu)
-moui_sun_renderer/              experimental native Sun CPU raster provider and implementation
+sun/moui_sun_renderer/          experimental native Sun CPU raster provider and implementation
 moui_web_renderer/canvas2d/     WeChat Canvas2D provider and implementation
 moui_web_renderer/              browser WebGPU/Canvas2D providers, adapter, and JS renderer runtime
 moui_wgpu_renderer/             experimental native wgpu renderer

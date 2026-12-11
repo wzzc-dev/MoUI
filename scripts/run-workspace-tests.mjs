@@ -52,8 +52,23 @@ console.log(
   `workspace tests: ${packages.length} packages in ${targets.length} members`,
 );
 
+// The golden package is host-keyed so a Skia baseline can never silently fall
+// back to another host or renderer. The sweep runs the same checked-in
+// baselines as the native profile, so pass the key it would use there. An
+// unknown host keeps the variable unset and the golden test still fails closed.
+const goldenHost =
+  process.platform === "darwin"
+    ? "macos"
+    : process.platform === "linux"
+    ? "linux"
+    : null;
+const env = goldenHost
+  ? { ...process.env, MOUI_GOLDEN_HOST: goldenHost }
+  : process.env;
+
 const result = spawnSync("moon", ["test", ...packages, ...process.argv.slice(2)], {
   cwd: repoRoot,
+  env,
   stdio: "inherit",
 });
 if (result.error) {

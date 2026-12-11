@@ -269,13 +269,13 @@ Build and run the visual showcase on the Skia mainline:
 moon run examples/showcase/macos_skia --target native
 ```
 
-The `examples/showcase/macos_wgpu` and `examples/showcase/macos_sun`
-entrypoints remain available as native diagnostics. The WGPU route uses
-CoreText with Cosmic as an internal fallback:
+The `examples/showcase/macos_wgpu` entrypoint remains available as a native
+diagnostic. The Sun lab entrypoint lives in `sun/examples/showcase/macos_sun`.
+The WGPU route uses CoreText with Cosmic as an internal fallback:
 
 ```sh
 moon build examples/showcase/macos_wgpu --target native
-moon build examples/showcase/macos_sun --target native
+(cd sun && moon build examples/showcase/macos_sun --target native)
 ```
 
 Build and run Excel Viewer on the Skia mainline:
@@ -345,7 +345,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps
   -Package examples/showcase/windows_wgpu `
   -BuildOnly
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps1 `
-  -Package examples/showcase/windows_sun `
+  -Package sun/examples/showcase/windows_sun `
   -BuildOnly
 ```
 
@@ -398,9 +398,9 @@ Wayland compositor and configured real Skia link flags:
 moon run examples/showcase/linux_skia --target native
 ```
 
-The `examples/showcase/linux_wgpu` and `examples/showcase/linux_sun`
-entrypoints remain available as native WGPU / Sun diagnostics when a
-Vulkan/WGPU stack is configured.
+The `examples/showcase/linux_wgpu` entrypoint remains available as a native
+WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun lab entrypoint
+lives in `sun/examples/showcase/linux_sun` and is built from `sun/`.
 
 For headless validation, use a compositor such as Weston headless and set
 `WAYLAND_DISPLAY` to its socket before running the examples. The WGPU Linux

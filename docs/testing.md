@@ -107,7 +107,7 @@ moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-moon test moui_sun_renderer --target native
+(cd sun && moon test moui_sun_renderer --target native)
 moon test moui/backend --target native
 moon test moui_tests/tester --target native
 moon test moui_devtools --target native
@@ -394,7 +394,7 @@ moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_wgpu_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-moon test moui_sun_renderer --target native
+(cd sun && moon test moui_sun_renderer --target native)
 moon test moui_web_renderer --target wasm-gc
 moon check moui_web_renderer/canvas2d --target wasm-gc
 moon test moui/backend/wechat --target wasm-gc
