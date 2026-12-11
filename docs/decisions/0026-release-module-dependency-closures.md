@@ -1,7 +1,7 @@
 # ADR 0026: Release module dependency closures
 
 - **Date**: 2026-08-07
-- **Status**: Accepted
+- **Status**: Accepted (amended 2026-12-11: Sun implementation and release catalog moved to `wzzc-dev/MoUI-Sun`)
 
 ## Decision
 
@@ -42,3 +42,14 @@ without enforcing equal versions.
 Package imports in composition roots change to the new renderer namespaces.
 Renderer provider protocols, runtime behavior, and readiness classifications
 do not change.
+
+## Externalization Note (2026-12-11)
+
+The closure rule above remains the historical decision for the repository
+split. Stage 2 subsequently moved the Sun implementation and its release
+catalog to the public
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) repository, and
+Stage 3 removed the local `sun/` copy from MoUI. `wzzc-dev/moui_sun_renderer`
+is therefore an external lab module, not a module owned by MoUI's release
+catalog. `wzzc-dev/moui` must not depend on it, and the public enum, labels,
+CLI mapping, and target suffix remain compatible.

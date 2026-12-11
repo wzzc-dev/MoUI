@@ -107,7 +107,6 @@ moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-(cd sun && moon test moui_sun_renderer --target native)
 moon test moui/backend --target native
 moon test moui_tests/tester --target native
 moon test moui_devtools --target native
@@ -271,23 +270,24 @@ moon test moui_tests/golden --target native
 ```
 
 The golden suite renders small deterministic scenes (solid/rounded rects,
-linear gradient, clip+transform+opacity, path fill) through the Sun CPU raster
-renderer in-process — no GPU, no native Skia, no host font provider — and gates
-the RGBA pixels three ways: a perceptual gate (two presentations through
-independent renderer instances diff at zero through `pixelmatch`), a cache gate
-(a second render through the same renderer stays pixel-identical), and the
-golden gate itself (each scene's FNV-1a hash of its RGBA bytes equals a
-checked-in constant in `moui_tests/golden/baselines.mbt`). A content probe
-verifies known scene pixels directly so an opaque hash cannot hide a silently
-dropped command.
+linear gradient, clip+transform+opacity, path fill) through the real Skia
+raster provider in-process and gates the RGBA pixels three ways: a perceptual
+gate (two presentations through independent renderer instances diff at zero
+through `pixelmatch`), a cache gate (a second render through the same renderer
+stays pixel-identical), and the golden gate itself (each scene's FNV-1a hash of
+its RGBA bytes equals a checked-in, host-keyed constant in
+`moui_tests/golden/baselines.mbt`). A content probe verifies known scene pixels
+directly so an opaque hash cannot hide a silently dropped command.
 
-The scenes are geometric only because rasterizing them is pure arithmetic and
-the hashes are host-independent; text and shadow scenes wait for glyph/source
-stability across hosts before their hashes can be checked in. The suite runs in
-the `pr` profile as `moon test moui_tests/golden --target native`. When an
-intentional renderer or draw-command change moves a hash, read the actual value
-from the failing test's diff, paste it over the constant in `baselines.mbt`, and
-record the reason in the commit message — the same ratchet flow the maintenance
+The wrapper `node scripts/run-golden-skia.mjs` removes the generic stub override
+and sets `MOUI_GOLDEN_HOST` from the real host. Baselines are separate for macOS
+and Linux; the test fails closed when that variable is missing or names an
+unknown host instead of falling back to another renderer. The profile step is
+gated to macOS in `pr-native`; the `visual` profile does not run this
+macOS-only pixel baseline. When an intentional renderer or draw-command change
+moves a hash, read the actual value from the failing test's diff, paste it over
+the matching host constant in `baselines.mbt`, and record the reason in the
+commit message — the same ratchet flow the maintenance
 baselines
 use.
 
@@ -316,7 +316,7 @@ The gate fails on three conditions:
 
 State detection compares draw commands, not pixels, so a color-only change
 counts even though the bare test host has no glyphs (the matrix PNGs use the
-Sun fallback face). Expected states and transitions live in the tool's
+matrix renderer's fallback face). Expected states and transitions live in the tool's
 `matrix_controls()` manifest next to each control's design intent. The script
 runs in the `visual` profile.
 
@@ -336,31 +336,18 @@ differences. Hosts without a Skia build (the `visual` profile disables the
 immutable prebuild) print `control previews: skipped` and keep the matrix gate
 as the hard check; a Skia-capable developer machine verifies the sheets.
 
-### Sun/Skia visual parity (`sun/scripts/visual-parity-gate.mjs`)
+### External Sun lab
 
 ```sh
-(cd sun && node scripts/visual-parity-gate.mjs --sun artifacts/vm-sun --skia artifacts/vm-skia)
-(cd sun && node scripts/visual-parity-gate.mjs --self-test)
+git clone https://github.com/wzzc-dev/MoUI-Sun
 ```
 
-Compares the Sun and Skia control-state matrices cell by cell: for every pixel
-take the maximum absolute difference over the R/G/B channels, average it over
-the cell, and normalize by 255 into a percentage. The gate requires all 60
-cells with matching names and sizes and fails on `blank`/`missing` cells, on
-threshold breaches (`--max-avg` defaults to 3, `--max-worst` to 10), or when a
-matrix report is inconsistent. A second column reports the share of pixels with
-any non-zero channel difference as a diagnostic only. `--generate` renders both
-matrices first (Skia first, so a host without Skia fails fast), `--report-only`
-prints every number without blocking, and `--self-test` exercises the metric
-and invalidity paths without renderers. A blocking run needs a Skia reference:
-without `--report-only`, a host without a Skia build exits 1 instead of
-skipping. The blocking step opts into the locked release prebuild for its two
-matrix children (the rest of the `visual` profile keeps its default
-prebuild-disabled environment, so host-pinned preview/gallery checks still
-skip). `--report-only` keeps the old skip-and-exit-0 behavior for in-flight
-work. The step is a blocking Linux step in the `sun/` lab workflow, thresholds
-3%/10%, and the `sun-lab` CI job runs it on Ubuntu (see
-[Sun visual parity plan](../sun/docs/plans/active/sun-visual-parity.md)).
+Sun implementation tests, Showcase entrypoints, control matrices, and the
+Sun/Skia visual-parity gate live in
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun), including its
+sibling-MoUI setup and CI instructions. They are not gates or dependencies of
+this repository. Headless/Xvfb/CI results there are behavior evidence, not
+physical-desktop L3 evidence.
 
 ### Gallery screenshots (`moui_tests/gallery_screenshots`)
 
@@ -394,7 +381,6 @@ moon test moui/render --target native
 moon test moui_skia_renderer --target native
 moon test moui_wgpu_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-(cd sun && moon test moui_sun_renderer --target native)
 moon test moui_web_renderer --target wasm-gc
 moon check moui_web_renderer/canvas2d --target wasm-gc
 moon test moui/backend/wechat --target wasm-gc
@@ -656,14 +642,16 @@ even when their spread is at most 15%; multiple output paths do not substitute
 for runner identity. Structural counters must match exactly. The
 approval/reason requirements live in `checks/performance-budgets.json`.
 
-`--provider skia-neutral|sun` re-runs the same five scenarios through the
+`--provider skia-neutral` re-runs the same five scenarios through the
 renderer-neutral `RendererProvider` contract instead of the concrete Skia
-renderer, and emits its own runner identity (`native-skia-raster-via-provider`,
-`native-sun-raster`). Those are control runs: the script writes
+renderer, and emits its own runner identity
+(`native-skia-raster-via-provider`). Those are control runs: the script writes
 `artifacts/performance/result-<provider>-<route>.json` and skips budget
 validation, because only `--provider skia --surface-route raster` produces the
 runner the committed budgets were reviewed against. Never quote a control-run
-number as a budget result.
+number as a budget result. A `sun` request is rejected with a pointer to the
+external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab; the
+main repository has no Sun performance provider.
 
 Capture scaffolds write local manifests under ignored `artifacts/` paths for
 screenshot or benchmark handoff. They are not checked-in capability

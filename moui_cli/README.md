@@ -84,7 +84,8 @@ The project's app package must expose
 `pub fn program() -> @moui.Program[Model, Msg]` (the `moui new` templates do).
 The renderer dependency must already be in the project module: `moui new`
 desktop projects include `wzzc-dev/moui_skia_renderer`; `--renderer sun` needs
-`wzzc-dev/moui_sun_renderer` from the external `sun/`/MoUI-Sun lab.
+`wzzc-dev/moui_sun_renderer` from the external
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab.
 
 Options: `--app PACKAGE` (default `app`), `--out PATH` (default
 `moui-screenshot.png`), `--width`/`--height` (logical DIPs, default 1080x720),

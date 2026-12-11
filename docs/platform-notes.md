@@ -106,7 +106,7 @@ constructors and platform event conversion.
   navigation emits `WebViewEvent::NavigationRequested`, and the app commits by
   updating the view `url` or sending `WebViewCommand::LoadUrl` through the host
   command queue.
-- The Sun provider forwards offscreen platform-view pixels through the neutral
+- The external lab's Sun provider forwards offscreen platform-view pixels through the neutral
   `RendererSession` capability. This is renderer composition wiring;
   matching-host runtime smoke is still required before making a broader
   platform runtime readiness claim.

@@ -592,14 +592,14 @@ moon check examples/p5_sketch/app --target native
 | `moon test moui/runtime` | 250 passed, 0 failed（含 pointer→focus→key/text 路由） |
 | `moon test moui/backend/common/input` | 35 passed, 0 failed（含 PhysicalKey→code 解码） |
 | `moon test moui_skia_renderer` | 153 passed, 0 failed（含三角形路径裁剪、描边文字、Difference 合成像素断言） |
-| `(cd sun && moon test moui_sun_renderer)` | 113 passed, 0 failed（含高级 blend 映射） |
+| `MoUI-Sun`：`moon test moui_sun_renderer` | 113 passed, 0 failed（含高级 blend 映射） |
 | `moon test moui_p5` | 41 passed, 0 failed（含 stroke-only、RGB/HSB alpha 范围、圆角图元路由与 replay） |
 | `moon test moui_p5/http` | 2 passed, 0 failed |
 | `moon test moui_p5/moui` | 15 passed, 0 failed（含 Difference/Dodge → PushLayer 断言） |
 | `moon test examples/p5_sketch/skia_raster` | 3 passed, 0 failed |
 | `moon test examples/p5_sketch/web_raster` | 2 passed, 0 failed（JSON 序列化） |
 | Web `?debug=1` 启动日志 | `p5 web readback self-test: left=(255,0,0) right=(0,255,0)`（JSON → 离屏 2D → getImageData → 像素回传闭环） |
-| `(cd sun && moon test moui_sun_renderer)` / `moui_tui_renderer` / `moui_web_renderer` / `moui_wgpu_renderer` / `moui_metal_renderer` | 112 / 43 / 33 / 61 / 91 passed，路径 clip fallback 通过 |
+| `MoUI-Sun` 的 `moon test moui_sun_renderer`；主仓 `moui_tui_renderer` / `moui_web_renderer` / `moui_wgpu_renderer` / `moui_metal_renderer` | 112 / 43 / 33 / 61 / 91 passed，路径 clip fallback 通过 |
 | `moon check`（moui_p5 / moui_p5/http / moui_p5/moui / skia_raster / app） | 0 warning, 0 error |
 | `moon build examples/p5_sketch/macos_skia --target native` | 成功，async entry + `RemoteImageLoader` 链接通过，产物 `_build/native/debug/build/examples/p5_sketch/macos_skia/macos_skia.exe` |
 | `moon build examples/p5_sketch/web_wasm --target wasm-gc` | 成功，产物约 1.6 MB |

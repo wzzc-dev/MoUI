@@ -12,7 +12,7 @@
 ///
 /// The resolver lives in a registry rather than a decoder parameter because
 /// renderer providers must stay mutually independent: one provider's font
-/// stack (for example the pure-MoonBit outline extractor in `sun/moui_sun/text`)
+/// stack (for example the pure-MoonBit outline extractor in `MoUI-Sun:moui_sun/text`)
 /// registers the implementation at application startup, and every backend's
 /// decoder picks it up without importing another provider.
 

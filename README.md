@@ -176,8 +176,9 @@ addressing model.
 | HarmonyOS | **committed** | Window-hosted Skia (matching device) |
 | WeChat Mini Program | **experimental** | Skyline Canvas 2D; no product commitment |
 
-Native WGPU, Sun, and the terminal output route are diagnostic/lab surfaces, not
-product defaults. Tier, L0–L3 evidence, and `product_class` are separate
+Native WGPU and the terminal output route are diagnostic surfaces; Sun lives in
+the external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab,
+not in this repository. None of them is a product default. Tier, L0–L3 evidence, and `product_class` are separate
 dimensions; the canonical definitions and evidence live in the
 [platform readiness declaration](docs/platform-readiness-declaration.md) and
 [platform notes](docs/platform-notes.md). The Linux platform-evidence gate

@@ -9,8 +9,12 @@ updating the project.
 MoonBit package dependencies are declared in the relevant `moon.mod` files.
 Notable dependencies include `moonbitlang/async`, `moonbitlang/x`,
 `moonbitlang/quickcheck`, `wzzc-dev/window`, `wzzc-dev/moui_skia`,
-`wzzc-dev/moui_sun` (the separate `sun/` lab), `Milky2018/*` graphics/text packages, and small utility
+`Milky2018/*` graphics/text packages, and small utility
 packages such as `mizchi/image`, `mizchi/pixelmatch`, and `mizchi/svg`.
+The external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab
+maintains `wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` with its own
+dependency and notice inventory; those modules are not main-repository
+dependencies.
 
 Every dependency this repository resolves declares `Apache-2.0` or `MIT` in its
 own manifest, and `wzzc-dev/window` ships a `LICENSE` file alongside that

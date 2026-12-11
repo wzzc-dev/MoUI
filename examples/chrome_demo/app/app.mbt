@@ -7,8 +7,8 @@
 ///   `services.WindowControlSource`, plus the live observed state in the
 ///   status line.
 ///
-/// The platform host (`sun/examples/chrome_demo/linux_sun`) wires the source into
-/// the Linux entry and provides the `WindowRequestQueue` port.
+/// The external MoUI-Sun lab's `examples/chrome_demo/linux_sun` host wires the
+/// source into the Linux entry and provides the `WindowRequestQueue` port.
 
 ///|
 pub(all) enum Msg {

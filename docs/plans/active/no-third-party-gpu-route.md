@@ -379,7 +379,7 @@ Three limits that keep this from being read as more than it is:
   (`moui/render/renderer_session.mbt:212-251`) but no unsupported-command counter,
   so the pump can prove every frame *reached* the presenter, not that every
   `DrawCommand` was drawn. Both renderers keep that counter privately
-  (`moui_skia_renderer/renderer.mbt:678`, `moui_sun_renderer/renderer.mbt:222`) and
+  (`moui_skia_renderer/renderer.mbt:678`, `MoUI-Sun:moui_sun_renderer/renderer.mbt:222`) and
   the concrete Skia pump asserts on it; the neutral pump cannot. The direction of
   the error is known though: a silently-skipped command *removes* work, so an
   incomplete sun would be understating its own cost, which makes the 15–233× a
@@ -532,14 +532,14 @@ clean that package's own imports are. Decision: a new module
 **`wzzc-dev/moui_text_providers`** (directory `moui_text_providers`) holding the five
 packages, registered `publication: "public"`, `role: "binding"`,
 `releaseStage: "base-bindings"`, `version = "0.2.2"` — the topology `moui_skia` and
-`moui_sun` already use for native bindings that live outside a `moui_*_renderer`. An
+the external lab's `moui_sun` already use for native bindings that live outside a `moui_*_renderer`. An
 alternative that gives the new module `role: "renderer"` is not merely worse: it makes
 `moui_wgpu_renderer` itself the P14 violator.
 
 - **Wording tension recorded rather than quietly resolved.** P6's clause "native
   bindings live in `moui_*_renderer` modules" (`docs/invariants.md:20`) has no
   detector and is already contradicted in practice by `moui_skia` (292 hand-written
-  externs) and `moui_sun`. This plan reads P6 as scoping *renderer-specific* bindings;
+  externs) and the external `moui_sun`. This plan reads P6 as scoping *renderer-specific* bindings;
   that reading belongs in an ADR note, and the invariant table is not edited
   unilaterally here.
 - **Registration blast radius, checked against the gates before moving.** `moon.work`
@@ -620,7 +620,7 @@ alternative that gives the new module `role: "renderer"` is not merely worse: it
   the `Milky2018/moon_cosmic` / `moon_swash` pins. `checks/compatibility-policy.json`
   `apiTiers` gains no row: the key has no reader anywhere in the repo (only its
   own definition and the 2026-10-25 session note match `apiTiers`), and the
-  sibling binding modules `moui_skia` / `moui_sun` carry no tier row either.
+  sibling binding modules `moui_skia` / external `moui_sun` carry no tier row either.
 - **A pre-existing red surfaced by running the gate, not caused by this move.**
   `scripts/test-moui-prebuild.mjs`'s assertion "Skia binding prebuild must leave
   link ownership to moon.pkg" has been failing since `af9bafa6c` (2026-08-12),
@@ -934,7 +934,7 @@ refuted it: 698 inked pixels, none of them anything but the run colour.
   `moui_tests/text_conformance/native`'s 10 pass unchanged, and the wgpu claim is
   L4 work with a number attached to it now.
 - Editing the matrices turned up a second truth gap: the Chinese mirror listed Sun
-  as `supported` for the emoji row where `moui_sun_renderer/capabilities.mbt:24`
+  as `supported` for the emoji row where `MoUI-Sun:moui_sun_renderer/capabilities.mbt:24`
   reports `Partial`. The mirror is not machine-checked, so the divergence sat there
   silently; corrected on the same line as the Metal cell.
 - With `EmojiText` no longer `Gap`, the compiler reported the catch-alls in

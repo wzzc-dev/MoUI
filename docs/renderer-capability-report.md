@@ -8,13 +8,17 @@ below remains a readable product summary, not a central selection matrix.
 Showcase receives the composition root's provider list and renderer support
 claims still require this report plus provider tests. The current product order
 is native Skia, WebGPU with Canvas2D fallback, native WGPU diagnostics, then
-Sun CPU raster.
+the external Sun CPU raster lab.
 
-**Sun CPU raster is an experimental renderer (ADR 0023).** It is not part of
+**Sun CPU raster is an external experimental renderer (ADR 0023, ADR 0080).**
+Its implementation and tests live in
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun). It is not part of
 the product `auto` selection, is not registered in default composition roots,
-and makes no usability/performance claim. New draw-command capabilities are
-not required to be implemented in sun; it only needs to keep compiling and
-passing its renderer-local and neutral host-binding tests.
+and makes no usability/performance claim. MoUI does not compile or test the
+implementation; this repository retains only the public enum, label,
+CLI-registry, and target-suffix compatibility surface. Capability rows below
+record the external lab's evidence; `sun/...` path shorthand in those rows means
+the corresponding path under MoUI-Sun, not this checkout.
 
 Platform readiness is tracked separately from renderer capability. A macOS
 Skia smoke log can support a macOS-only runtime note, but it does not upgrade

@@ -60,20 +60,24 @@ semantics                input/service protocols   protocols and DTOs
                          ordered provider binding
                                       │
         │
-        ├───────────────┬───────────────┬───────────────┬───────────────┬───────────────┐
-        ▼               ▼               ▼               ▼               ▼
-moui_skia_renderer  moui_wgpu_renderer  sun/moui_sun_renderer  moui_web_renderer  moui_tui_renderer
-        │               │                    │                  │               │
-        ▼               ▼                    ▼                  ├─ root:        ▼
-   moui_skia        wgpu_mbt          sun/moui_sun             │  WebGPU host  moui_terminal
-                    (diagnostic)    (experimental)      └─ canvas2d:    (VT cell model)
-                                                        fallback
+        ├───────────────┬───────────────┬───────────────┬───────────────┐
+        ▼               ▼               ▼               ▼
+moui_skia_renderer  moui_wgpu_renderer  moui_web_renderer  moui_tui_renderer
+        │               │                 │               │
+        ▼               ▼                 ├─ root:         ▼
+   moui_skia        wgpu_mbt             │  WebGPU host  moui_terminal
+                    (diagnostic)         └─ canvas2d:    (VT cell model)
+                                          fallback
 ```
 
 The direct-GPU route (`moui_metal_renderer`, ADR 0045) binds the same
 `RendererProvider` contract to the host `CAMetalLayer` and links no second-party
 graphics library; it is not drawn above because it adds no dependency edge — its
 only non-`moui` imports are Apple frameworks.
+
+The experimental Sun CPU raster implementation is outside this repository in
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun), so it adds no edge
+to the MoUI workspace graph. MoUI retains only the public compatibility surface.
 
 Composition: an executable entrypoint builds an `AppBuilder` with
 `@apphost.run_app`, supplies ordered `RendererProvider` values with
@@ -167,13 +171,13 @@ renderers consume `DrawCommand` only.
 | Web host backend | `moui/backend/web` |
 | Opaque HostSurface/NativeSurface + RendererProvider/RendererSession/image protocols | `moui/render` |
 | Provider selection, fallback, workers, image lifecycle, shared drawing algorithms | `moui/render/common` |
-| Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,web,tui}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); Sun is `sun/moui_sun_renderer` in the lab workspace |
+| Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,web,tui}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); Sun is external in `wzzc-dev/MoUI-Sun` |
 | Renderer-neutral native text providers and their shared payload protocol | `moui_text_providers` (`coretext`, `directwrite`, `fontconfig`, `cosmic_text`, `text_protocol`) |
 | Renderer-independent terminal domain (cell buffer, VT/ANSI parser, damage, selection, CJK double width) | `moui_terminal` |
 | TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | `moui_tui_host` (experimental) |
 | Application/platform composition | `examples/*/<platform>/main.mbt` through `@apphost.run_app` |
 | Skia FFI / native capability | `moui_skia` |
-| CPU raster stack (experimental, lab) | `sun/moui_sun` |
+| CPU raster stack (experimental, external) | `wzzc-dev/MoUI-Sun` (`moui_sun`) |
 | Embedded-runtime templates, native payload adapters, and nominal event loops/windows | `wzzc-dev/window/{android,ios,harmonyos}` |
 | Rich text domain (engine) | `moui_richtext` |
 | Markdown chrome addon (find/replace, outline, format palette, document info, HTML export) | `moui_markdown` (not an app default dep) |
@@ -187,7 +191,7 @@ renderers consume `DrawCommand` only.
 | Native Skia | **Mainline** |
 | Native WGPU | **Experimental** (engineering gate: `diagnostic` — runnable and testable, no product commitment) |
 | Native direct GPU (`moui_metal_renderer`) | **Experimental** (ADR 0045) — the no-Skia, no-wgpu route. All 26 `DrawCommand` variants carry a draw arm (a new variant is a compile error here, not a silent gap): rects, rounded rects and strokes, gradient brushes, shadows, tessellated paths, glyph runs through the injected platform text engine, decoded images with the async request/completion lifecycle, and layer, filter, retained-layer and shader-effect scopes. Text fidelity, Overlay blending, Gaussian-quality blur and retained-layer caching stay `Partial` in the capability report. No product commitment, not on default composition roots |
-| Sun CPU raster (`sun/moui_sun_renderer` + `sun/moui_sun`, lab) | **Experimental** (ADR 0023) — no product commitment, not on default composition roots, capability freeze by default |
+| Sun CPU raster (`moui_sun_renderer` + `moui_sun`, external MoUI-Sun lab) | **Experimental** (ADR 0023, ADR 0080) — no product commitment, not on default composition roots, capability freeze by default |
 | Terminal cell ANSI (`moui_terminal` + `moui_tui_renderer` + `moui_tui_host`) | **Experimental** (`ready=false`) — no pixel claim; semantics-only projection, non-projectable controls degrade to named placeholders; interaction proof is the PTY smoke gate, not a host-window route |
 | Web `wasm-gc` + browser WebGPU imports | Main web path, with Canvas2D provider fallback |
 | Embedded runtime backend routes | Android/iOS/HarmonyOS are `committed` on recorded matching-target R6 evidence (ADR 0066 / ADR 0067 / ADR 0046); iOS records device rotation as an evidence limitation, not an R6 gap |

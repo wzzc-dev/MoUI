@@ -178,7 +178,7 @@ node scripts/generate-icon-set.mjs --check
 ## 已知缺口
 
 1. **字距 / OpenType feature** — token 与 declaration key 已就位
-   (`FontSpec.letter_spacing`、`FontSpec.features`)。Sun CPU 文本路径已支持
+   (`FontSpec.letter_spacing`、`FontSpec.features`)。外部 Sun lab 的文本路径已支持
    字距与行高;主线 Skia 文本路径与 Web 渲染器目前忽略这两个字段,因此
    Desktop preset 暂不设置 tracking。feature tag 已记录,但还没有 provider
    消费。

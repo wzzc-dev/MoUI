@@ -184,9 +184,9 @@ samples. `StopsGradientSpec::color_at(t)` samples the gradient in app code, and
 
 `@views.material(width, height, blur_radius=16, corner_radius=12, tint?)`
 paints a frosted backdrop panel. It emits the `backdrop-blur` shader effect:
-renderers that can read their own pixels (Skia raster, Sun CPU) blur what was
-already painted and tone it; the others paint the tint alone as the documented
-degradation. `tint` defaults to the theme surface at 65%.
+renderers that can read their own pixels (Skia raster and the external Sun CPU
+lab) blur what was already painted and tone it; the others paint the tint alone
+as the documented degradation. `tint` defaults to the theme surface at 65%.
 
 ```moonbit
 // A floating glass toolbar over a scrolling list.

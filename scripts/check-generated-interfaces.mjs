@@ -66,7 +66,6 @@ const trackedInterfaces = run(
 )
   .split("\0")
   .filter(Boolean)
-  .filter(path => !path.startsWith("sun/"))
   .sort();
 
 if (trackedInterfaces.length === 0) {
@@ -146,7 +145,6 @@ for (let index = 0; index < statusEntries.length; index += 1) {
     index += 1;
     continue;
   }
-  if (entry.slice(3).startsWith("sun/")) continue;
   if (status === "??" && !trackedInterfaces.includes(entry.slice(3))) {
     untracked.push(entry.slice(3));
   }

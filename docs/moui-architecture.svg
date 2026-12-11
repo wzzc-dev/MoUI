@@ -199,10 +199,9 @@
       <text x="665" y="22" text-anchor="middle" fill="white" font-size="11" font-weight="500">moui_wgpu_renderer</text>
       <text x="665" y="38" text-anchor="middle" fill="#fecdd3" font-size="9">⚠ Experimental</text>
 
-      <!-- Sun (experimental) -->
-      <rect x="750" y="0" width="130" height="48" rx="8" fill="#e11d48" opacity="0.2"/>
-      <text x="815" y="22" text-anchor="middle" fill="white" font-size="10" font-weight="500">sun/moui_sun_renderer</text>
-      <text x="815" y="38" text-anchor="middle" fill="#fecdd3" font-size="9">⚠ Experimental</text>
+      <!-- Sun is external; retained here only as an ownership note. -->
+      <text x="815" y="22" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="500">MoUI-Sun</text>
+      <text x="815" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">External lab ↗</text>
     </g>
 
     <!-- Down arrow -->
@@ -219,10 +218,9 @@
       <text x="160" y="22" text-anchor="middle" fill="white" font-size="12" font-weight="600">moui_skia</text>
       <text x="160" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">Skia FFI Binding</text>
 
-      <!-- moui_sun -->
-      <rect x="260" y="0" width="140" height="52" rx="10" fill="url(#nativeGrad)" filter="url(#shadow)" opacity="0.5"/>
-      <text x="330" y="22" text-anchor="middle" fill="white" font-size="11" font-weight="500">sun/moui_sun</text>
-      <text x="330" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">CPU Raster ⚠</text>
+      <!-- Sun is external; retained here only as an ownership note. -->
+      <text x="330" y="22" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="500">MoUI-Sun</text>
+      <text x="330" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">External lab ↗</text>
 
       <!-- wgpu_mbt -->
       <rect x="420" y="0" width="120" height="52" rx="10" fill="url(#nativeGrad)" filter="url(#shadow)" opacity="0.5"/>

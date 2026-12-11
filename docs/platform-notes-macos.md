@@ -5,7 +5,8 @@ events, services, text-input session synchronization, renderer resize calls, and
 redraw requests. It creates an opaque `HostSurface` with an `NSImageView` CPU
 presenter, opaque native surface/display handles, and a `HostImageSource`. The
 application supplies ordered providers from
-`moui_skia_renderer`, `moui_metal_renderer`, `sun/moui_sun_renderer`, or
+`moui_skia_renderer`, `moui_metal_renderer`, the external
+`MoUI-Sun:moui_sun_renderer`, or
 `moui_wgpu_renderer`; `backend/macos` never imports or constructs those
 renderers.
 macOS native WebView support uses `WKWebView` as a host platform view attached
@@ -181,8 +182,8 @@ GPU route as of 2026-11-21: composition preedit renders inline with underline,
 the candidate window anchors at the caret rect, committed Chinese text lands in
 the model (`Value:` mirror updates), and `cmd+A`/forward-delete/arrow-caret
 motion behave identically. The IME runtime smoke fixtures
-(`moui_tests/tester/macos_skia_ime_smoke` and
-`sun/moui_tests/tester/macos_sun_ime_smoke`, 8 markers each) cover the same
+(`moui_tests/tester/macos_skia_ime_smoke` and the external lab's
+`MoUI-Sun:moui_tests/tester/macos_sun_ime_smoke`, 8 markers each) cover the same
 pipeline deterministically.
 
 Known limitations (shared across routes, not renderer-specific):

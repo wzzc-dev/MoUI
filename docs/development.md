@@ -40,8 +40,9 @@ Shared app logic belongs in `examples/<name>/app`. Platform entrypoints should
 stay thin and live under names such as `web_wasm`, `macos_skia`,
 `windows_skia`, or `linux_skia`. Showcase follows the same convention for
 native-host and embedded-runtime (`android_window_hosted`, `ios_window_hosted`,
-`harmonyos_window_hosted`), while its WGPU and Sun directories remain explicit
-diagnostic renderer routes.
+`harmonyos_window_hosted`), while its WGPU directories remain explicit
+diagnostic renderer routes. Sun entrypoints are maintained in the external
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab.
 
 Use the smallest useful loop:
 
@@ -923,13 +924,8 @@ Useful focused commands:
 moon test moui_wgpu_renderer --target native
 moon test moui_skia_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
-(cd sun && moon test moui_sun_renderer --target native)
 moon test moui_skia --target native
 sh scripts/check.sh --profile theme
-(cd sun && moon test moui_sun/graphics --target native)
-(cd sun && moon test moui_sun/text --target native)
-(cd sun && moon test moui_sun/renderer --target native)
-(cd sun && moon test moui_sun/softbuffer --target native)
 moon build moui_tests/skia_renderer_smoke/native --target native
 moon test moui_web_renderer --target wasm-gc
 moon test moui_tests/tooling --target native
@@ -951,10 +947,11 @@ moon build examples/showcase/macos_skia --target native
 moon build examples/design_systems/macos_skia --target native
 moon build examples/showcase/windows_skia --target native
 moon build examples/pdf_workbench/macos_skia --target native
-(cd sun && moon build examples/showcase/macos_sun --target native)
-(cd sun && moon build examples/showcase/windows_sun --target native)
 moon build examples/showcase/linux_skia --target native
-(cd sun && moon build examples/showcase/linux_sun --target native)
+# Sun entrypoints, after cloning wzzc-dev/MoUI-Sun as ../MoUI-Sun:
+(cd ../MoUI-Sun && moon build examples/showcase/macos_sun --target native)
+(cd ../MoUI-Sun && moon build examples/showcase/windows_sun --target native)
+(cd ../MoUI-Sun && moon build examples/showcase/linux_sun --target native)
 ```
 
 PDF Workbench app-only and `pdflite_adapter` checks no longer download PDFium by

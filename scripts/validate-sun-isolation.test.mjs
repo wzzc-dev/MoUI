@@ -78,6 +78,16 @@ test("lab workspace rejects absolute and missing members", () => {
   });
 });
 
+test("main repository guard rejects a reintroduced local Sun lab", () => {
+  withTempRoot(root => {
+    writeFileSync(join(root, "moon.work"), 'members = [\n  "./moui",\n]\n');
+    writeModule(root, "moui");
+    mkdirSync(join(root, "sun"), { recursive: true });
+    const failures = findIsolationFailures(root);
+    assert.ok(failures.some(value => value.includes("stale main-workspace Sun path")));
+  });
+});
+
 test("the checked-in repository passes the isolation guard", () => {
   assert.deepEqual(findIsolationFailures(), []);
 });

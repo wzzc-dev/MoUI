@@ -17,7 +17,7 @@ View[Msg] -> internal view tree -> ElementTree -> LayoutTree -> RenderTree -> Dr
 Current P0/P1 foundations include stable `Feature::scope` lifecycle keys,
 explicit `ViewMemo` construction caches, an advanced custom child layout
 delegate, environment accessibility signals, gesture/action command primitives,
-a typed host-service bridge, native Skia and experimental Sun raster providers,
+a typed host-service bridge, native Skia and external experimental Sun raster providers,
 Linux backend readiness tracking, app-owned snapshot DTOs, and app-framework
 helpers for routing, forms, and devtool snapshots.
 
@@ -82,8 +82,9 @@ surface, written in MoUI itself.
   source-mapped design-system models, package-local Material/Fluent
   entrypoints, and custom theme builders; core MoUI apps do not need it.
 - `moui_skia/` (`wzzc-dev/moui_skia@0.1.10` in this checkout) is the native
-  Skia binding workspace. The experimental native raster stack and its
-  `moui_sun_renderer` live in the separate `sun/` lab workspace; base `moui`
+  Skia binding workspace. The experimental Sun CPU raster stack and its
+  `moui_sun_renderer` live in the external
+  [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab; base `moui`
   depends on neither.
 - `backend/` defines shared host contracts; platform backends normalize
   window and input events into `Event`.
@@ -92,10 +93,11 @@ surface, written in MoUI itself.
   - Host-core packages do not import concrete renderer implementations.
 - `render/` provides only the neutral renderer facade and shared algorithms;
   native Skia, WebGPU/Canvas2D, and WGPU implementations live in separate
-  `wzzc-dev/moui_*_renderer` publication modules; Sun lives in the `sun/` lab.
+  `wzzc-dev/moui_*_renderer` publication modules; Sun lives in the external
+  MoUI-Sun lab.
 - `examples/*/app/` contains shared app logic, while platform subpackages are
   thin entrypoints. Featured examples: `examples/showcase` (visual catalog,
-  Skia mainline + WGPU diagnostics; Sun lab entrypoints live under `sun/`),
+  Skia mainline + WGPU diagnostics; Sun entrypoints are external in MoUI-Sun),
   `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
   (`mbtexcel` workbook renderer), `examples/pdf_workbench` (native PDF
   read/edit). `examples/showcase` stays independent of `moui_theme`;
@@ -270,12 +272,12 @@ moon run examples/showcase/macos_skia --target native
 ```
 
 The `examples/showcase/macos_wgpu` entrypoint remains available as a native
-diagnostic. The Sun lab entrypoint lives in `sun/examples/showcase/macos_sun`.
-The WGPU route uses CoreText with Cosmic as an internal fallback:
+diagnostic. The Sun entrypoint lives in the external
+[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab. The WGPU route
+uses CoreText with Cosmic as an internal fallback:
 
 ```sh
 moon build examples/showcase/macos_wgpu --target native
-(cd sun && moon build examples/showcase/macos_sun --target native)
 ```
 
 Build and run Excel Viewer on the Skia mainline:
@@ -337,15 +339,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\package_windows_app_m
   -Version 0.1.0
 ```
 
-The Showcase also has one Windows WGPU route and a Sun diagnostic route. WGPU
-uses DirectWrite with Cosmic as an internal fallback:
+The Showcase also has one Windows WGPU route. WGPU uses DirectWrite with Cosmic
+as an internal fallback; the Sun diagnostic route is built from the external
+MoUI-Sun checkout:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps1 `
   -Package examples/showcase/windows_wgpu `
-  -BuildOnly
-powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps1 `
-  -Package sun/examples/showcase/windows_sun `
   -BuildOnly
 ```
 
@@ -399,8 +399,9 @@ moon run examples/showcase/linux_skia --target native
 ```
 
 The `examples/showcase/linux_wgpu` entrypoint remains available as a native
-WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun lab entrypoint
-lives in `sun/examples/showcase/linux_sun` and is built from `sun/`.
+WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun entrypoint lives
+in the external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab
+and is built from that checkout.
 
 For headless validation, use a compositor such as Weston headless and set
 `WAYLAND_DISPLAY` to its socket before running the examples. The WGPU Linux

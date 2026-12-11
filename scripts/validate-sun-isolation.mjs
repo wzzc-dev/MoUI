@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
-// Fail-closed guard for the Stage 1 Sun isolation boundary.
+// Fail-closed guard for the Sun isolation boundary.
 //
 // The main workspace must not depend on the experimental Sun renderer. The
-// renderer and its lab-only packages live under `sun/`, with a relative-only
-// workspace manifest. This is a structural check, not a string mention check:
-// it parses workspace members and module/package dependency declarations.
+// renderer implementation and lab-only packages live in the external
+// wzzc-dev/MoUI-Sun repository; this repository retains only the public
+// compatibility surface. This is a structural check, not a string mention
+// check: it parses workspace members and module/package dependency
+// declarations, and fails if a local `sun/` copy reappears.
 
 import {
   existsSync,
@@ -99,6 +101,7 @@ export const findMainSunDependencies = (root = repoRoot) => {
 export const findStaleSunPaths = (root = repoRoot) => {
   const failures = [];
   const stalePaths = [
+    "sun",
     "moui_sun",
     "moui_sun_renderer",
     "examples/showcase/macos_sun",
@@ -109,6 +112,7 @@ export const findStaleSunPaths = (root = repoRoot) => {
     "moui_tests/tester/macos_sun_ime_smoke",
     "scripts/visual-parity-gate.mjs",
     "scripts/capture-showcase-sun.sh",
+    ".github/workflows/sun-lab.yml",
   ];
   for (const rel of stalePaths) {
     if (existsSync(join(root, rel))) {
@@ -177,7 +181,6 @@ export const findIsolationFailures = (root = repoRoot) => {
   const failures = [];
   failures.push(...findMainSunDependencies(root));
   failures.push(...findStaleSunPaths(root));
-  failures.push(...findLabWorkspaceProblems(root));
   return failures;
 };
 
@@ -188,5 +191,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const failure of failures) console.error(`  - ${failure}`);
     process.exit(1);
   }
-  console.log("Sun isolation guard: main workspace is Sun-free and sun/ is a relative-only lab workspace");
+  console.log("Sun isolation guard: main workspace is Sun-free and the external Sun lab is not checked in");
 }
