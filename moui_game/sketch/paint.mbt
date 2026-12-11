@@ -139,11 +139,7 @@ fn draw_sky(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   sketch.no_stroke()
   for band in 0..<18 {
     let t = band.to_double() / 17.0
-    let color = @p5.Color::lerp(
-      rgb(3.0, 5.0, 18.0),
-      rgb(20.0, 32.0, 66.0),
-      t,
-    )
+    let color = @p5.Color::lerp(rgb(3.0, 5.0, 18.0), rgb(20.0, 32.0, 66.0), t)
     sketch.fill(color)
     sketch.rect(
       0.0,
@@ -177,7 +173,12 @@ fn draw_sky(sketch : @p5.Sketch, game : @game.Game) -> Unit {
 }
 
 ///|
-fn draw_earth(sketch : @p5.Sketch, x : Double, y : Double, radius : Double) -> Unit {
+fn draw_earth(
+  sketch : @p5.Sketch,
+  x : Double,
+  y : Double,
+  radius : Double,
+) -> Unit {
   sketch.no_stroke()
   sketch.fill(rgba(70.0, 160.0, 255.0, 14.0))
   sketch.circle(x, y, radius * 3.4)
@@ -200,7 +201,12 @@ fn draw_moon_ground(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   let scroll = game.distance_px()
   sketch.no_stroke()
   sketch.fill(rgb(31.0, 37.0, 55.0))
-  sketch.rect(0.0, config.ground_y, config.width, config.height - config.ground_y)
+  sketch.rect(
+    0.0,
+    config.ground_y,
+    config.width,
+    config.height - config.ground_y,
+  )
   sketch.fill(rgb(54.0, 63.0, 86.0))
   sketch.rect(0.0, config.ground_y, config.width, 5.0)
   sketch.fill(rgba(112.0, 122.0, 152.0, 120.0))
@@ -228,10 +234,31 @@ fn draw_world(sketch : @p5.Sketch, game : @game.Game, time : Double) -> Unit {
     let x = game.screen_x(obstacle.x)
     if x > -120.0 && x < game.config().width + 160.0 {
       match obstacle.kind {
-        @game.LowRock => draw_low_rock(sketch, obstacle.x - game.distance_px(), obstacle.y, obstacle.width, obstacle.height)
-        @game.Spire => draw_spire(sketch, obstacle.x - game.distance_px(), obstacle.y, obstacle.width, obstacle.height)
+        @game.LowRock =>
+          draw_low_rock(
+            sketch,
+            obstacle.x - game.distance_px(),
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+          )
+        @game.Spire =>
+          draw_spire(
+            sketch,
+            obstacle.x - game.distance_px(),
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+          )
         @game.Drone =>
-          draw_drone(sketch, obstacle.x - game.distance_px(), obstacle.y, obstacle.width, obstacle.height, time)
+          draw_drone(
+            sketch,
+            obstacle.x - game.distance_px(),
+            obstacle.y,
+            obstacle.width,
+            obstacle.height,
+            time,
+          )
       }
     }
   }
@@ -255,7 +282,12 @@ fn draw_low_rock(
   sketch.fill(rgba(255.0, 110.0, 80.0, 18.0))
   sketch.circle(x + width * 0.5, y + height * 0.65, width * 2.0)
   sketch.fill(rgba(15.0, 18.0, 28.0, 100.0))
-  sketch.ellipse(x + width * 0.52, y + height + 6.0, width * 1.35, height=width * 0.18)
+  sketch.ellipse(
+    x + width * 0.52,
+    y + height + 6.0,
+    width * 1.35,
+    height=width * 0.18,
+  )
   sketch.fill(rgb(92.0, 86.0, 100.0))
   sketch.begin_shape()
   sketch.vertex(x, y + height)
@@ -281,11 +313,30 @@ fn draw_spire(
   sketch.fill(rgba(255.0, 90.0, 90.0, 22.0))
   sketch.circle(x + width * 0.5, y + height * 0.45, width * 2.6)
   sketch.fill(rgba(15.0, 18.0, 30.0, 110.0))
-  sketch.ellipse(x + width * 0.5, y + height + 6.0, width * 1.4, height=width * 0.16)
+  sketch.ellipse(
+    x + width * 0.5,
+    y + height + 6.0,
+    width * 1.4,
+    height=width * 0.16,
+  )
   sketch.fill(rgb(58.0, 52.0, 78.0))
-  sketch.triangle(x, y + height, x + width * 0.22, y + height * 0.12, x + width * 0.48, y + height)
+  sketch.triangle(
+    x,
+    y + height,
+    x + width * 0.22,
+    y + height * 0.12,
+    x + width * 0.48,
+    y + height,
+  )
   sketch.fill(rgb(104.0, 84.0, 132.0))
-  sketch.triangle(x + width * 0.24, y + height, x + width * 0.58, y, x + width * 0.82, y + height)
+  sketch.triangle(
+    x + width * 0.24,
+    y + height,
+    x + width * 0.58,
+    y,
+    x + width * 0.82,
+    y + height,
+  )
   sketch.fill(rgb(236.0, 128.0, 210.0))
   sketch.rect(x + width * 0.38, y + height * 0.18, 3.0, height * 0.66)
   sketch.fill(rgba(255.0, 196.0, 238.0, 180.0))
@@ -306,9 +357,23 @@ fn draw_drone(
   sketch.fill(rgba(255.0, 92.0, 92.0, 22.0))
   sketch.circle(x + width * 0.5, y + height * 0.5 + bob, width * 1.8)
   sketch.fill(rgba(10.0, 14.0, 24.0, 100.0))
-  sketch.ellipse(x + width * 0.48, y + height + 18.0, width * 0.9, height=width * 0.16)
+  sketch.ellipse(
+    x + width * 0.48,
+    y + height + 18.0,
+    width * 0.9,
+    height=width * 0.16,
+  )
   sketch.fill(rgb(65.0, 74.0, 96.0))
-  sketch.rect(x + width * 0.18, y + bob, width * 0.64, height * 0.72, tl=12.0, tr=12.0, br=18.0, bl=18.0)
+  sketch.rect(
+    x + width * 0.18,
+    y + bob,
+    width * 0.64,
+    height * 0.72,
+    tl=12.0,
+    tr=12.0,
+    br=18.0,
+    bl=18.0,
+  )
   sketch.fill(rgb(255.0, 86.0, 82.0))
   sketch.circle(x + width * 0.5, y + height * 0.26 + bob, 10.0)
   sketch.fill(rgba(255.0, 255.0, 255.0, 190.0))
@@ -339,7 +404,16 @@ fn draw_crystal(
   sketch.fill(rgb(78.0, 222.0, 255.0))
   sketch.quad(x, y - r * 1.7, x + r, y, x, y + r * 1.7, x - r, y)
   sketch.fill(rgba(216.0, 255.0, 255.0, 225.0))
-  sketch.quad(x, y - r * 1.25, x + r * 0.42, y, x, y + r * 0.25, x - r * 0.42, y)
+  sketch.quad(
+    x,
+    y - r * 1.25,
+    x + r * 0.42,
+    y,
+    x,
+    y + r * 0.25,
+    x - r * 0.42,
+    y,
+  )
   sketch.fill(rgb(255.0, 255.0, 255.0))
   sketch.rect(x - 1.0, y - r * 1.9, 2.0, 2.0)
 }
@@ -414,7 +488,11 @@ fn draw_player(sketch : @p5.Sketch, game : @game.Game) -> Unit {
 fn draw_particles(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   sketch.no_stroke()
   for particle in game.particles().particles() {
-    let alpha = @p5.constrain(particle.life / particle.max_life.max(0.001), 0.0, 1.0)
+    let alpha = @p5.constrain(
+      particle.life / particle.max_life.max(0.001),
+      0.0,
+      1.0,
+    )
     let color = match particle.kind {
       @game.Dust => rgba(180.0, 194.0, 220.0, alpha * 130.0)
       @game.Spark => rgba(255.0, 168.0, 92.0, alpha * 220.0)
@@ -443,11 +521,7 @@ fn draw_hud(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   sketch.text_style(@p5.TextStyle::Normal)
   sketch.text_size(12.0)
   sketch.fill(rgba(154.0, 202.0, 255.0, 215.0))
-  sketch.text(
-    pad((game.distance_m().floor()).to_int(), 5) + " M",
-    38.0,
-    96.0,
-  )
+  sketch.text(pad(game.distance_m().floor().to_int(), 5) + " M", 38.0, 96.0)
   sketch.fill(rgba(255.0, 255.0, 255.0, 100.0))
   sketch.text("SEED " + hex_seed(config.seed), 38.0, 118.0)
   // Speed bar.
@@ -469,12 +543,34 @@ fn draw_hud(sketch : @p5.Sketch, game : @game.Game) -> Unit {
     sketch.text_style(@p5.TextStyle::Normal)
     sketch.fill(rgb(128.0, 246.0, 255.0))
     sketch.text_size(14.0)
-    sketch.text(score.combo().to_string() + " CRYSTALS", config.width - 38.0, 84.0)
+    sketch.text(
+      score.combo().to_string() + " CRYSTALS",
+      config.width - 38.0,
+      84.0,
+    )
     let combo_t = @p5.constrain(score.combo_timer() / 2.4, 0.0, 1.0)
     sketch.fill(rgba(255.0, 255.0, 255.0, 42.0))
-    sketch.rect(config.width - 152.0, 112.0, 114.0, 3.0, tl=2.0, tr=2.0, br=2.0, bl=2.0)
+    sketch.rect(
+      config.width - 152.0,
+      112.0,
+      114.0,
+      3.0,
+      tl=2.0,
+      tr=2.0,
+      br=2.0,
+      bl=2.0,
+    )
     sketch.fill(rgba(255.0, 220.0, 96.0, 210.0))
-    sketch.rect(config.width - 152.0, 112.0, 114.0 * combo_t, 3.0, tl=2.0, tr=2.0, br=2.0, bl=2.0)
+    sketch.rect(
+      config.width - 152.0,
+      112.0,
+      114.0 * combo_t,
+      3.0,
+      tl=2.0,
+      tr=2.0,
+      br=2.0,
+      bl=2.0,
+    )
   }
   if game.pickup_flash() > 0.0 {
     sketch.text_align(@p5.HAlign::HCenter, vertical=@p5.VAlign::Top)
@@ -520,15 +616,17 @@ fn draw_attract_overlay(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   sketch.fill(rgba(255.0, 255.0, 255.0, 135.0))
   sketch.text_size(13.0)
   sketch.text(
-    "TAP = JUMP     HOLD / SECOND TAP = DASH     P = PAUSE",
-    72.0,
-    430.0,
+    "TAP = JUMP     HOLD / SECOND TAP = DASH     P = PAUSE", 72.0, 430.0,
   )
   sketch.text_align(@p5.HAlign::Right, vertical=@p5.VAlign::Top)
   sketch.fill(rgba(255.0, 255.0, 255.0, 95.0))
   sketch.text_size(11.0)
   sketch.text("BILIBILI AI 创造公开赛 S2", config.width - 42.0, 26.0)
-  sketch.text("DETERMINISTIC RUN · SEED " + hex_seed(config.seed), config.width - 42.0, 46.0)
+  sketch.text(
+    "DETERMINISTIC RUN · SEED " + hex_seed(config.seed),
+    config.width - 42.0,
+    46.0,
+  )
   sketch.text_align(@p5.HAlign::Left, vertical=@p5.VAlign::Baseline)
 }
 
@@ -589,7 +687,11 @@ fn draw_game_over_overlay(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   sketch.fill(rgb(126.0, 240.0, 255.0))
   sketch.text_size(18.0)
   sketch.text(
-    pad((game.distance_m().floor()).to_int(), 4) + " M     " + score.crystals().to_string() + " CRYSTALS     BEST " + pad(score.best(), 6),
+    pad(game.distance_m().floor().to_int(), 4) +
+    " M     " +
+    score.crystals().to_string() +
+    " CRYSTALS     BEST " +
+    pad(score.best(), 6),
     config.width / 2.0,
     272.0,
   )
@@ -608,7 +710,10 @@ fn draw_game_over_overlay(sketch : @p5.Sketch, game : @game.Game) -> Unit {
   )
   sketch.fill(rgba(255.0, 255.0, 255.0, 90.0))
   sketch.text_size(10.0)
-  sketch.text("MOONBIT GAME KIT · BILIBILI AI 创造公开赛 S2", config.width / 2.0, 466.0)
+  sketch.text(
+    "MOONBIT GAME KIT · BILIBILI AI 创造公开赛 S2",
+    config.width / 2.0,
+    466.0,
+  )
   sketch.text_align(@p5.HAlign::Left, vertical=@p5.VAlign::Baseline)
 }
-

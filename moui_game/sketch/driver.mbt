@@ -27,11 +27,7 @@ pub fn Runner::new(seed~ : UInt32 = 0xB11B) -> Runner {
 /// Advances the simulation to `now_ms`. The first call establishes the clock
 /// origin; later calls consume at most four fixed steps per paint frame.
 pub fn Runner::advance(self : Runner, now_ms : Double) -> Unit {
-  let delta = if self.started {
-    now_ms - self.last_ms
-  } else {
-    0.0
-  }
+  let delta = if self.started { now_ms - self.last_ms } else { 0.0 }
   self.started = true
   self.last_ms = now_ms
   let steps = self.step.push(delta)
