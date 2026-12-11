@@ -29,6 +29,7 @@ This file is generated from repository manifests and validator reports.
 | ./moui_richtext |
 | ./moui_markdown |
 | ./moui_p5 |
+| ./moui_game |
 | ./moui_webview |
 | ./moui_devtools |
 | ./moui_agent |
@@ -53,6 +54,7 @@ This file is generated from repository manifests and validator reports.
 | ./examples/button_freeze_probe |
 | ./examples/showcase |
 | ./examples/p5_sketch |
+| ./examples/moon_runner |
 | ./examples/disabled_input_demo |
 | ./examples/design_systems |
 | ./examples/excel |
@@ -122,6 +124,7 @@ This file is generated from repository manifests and validator reports.
 | Button Freeze Probe | examples/button_freeze_probe | no |
 | Showcase | examples/showcase | yes |
 | p5 Sketch | examples/p5_sketch | no |
+| Moon Runner | examples/moon_runner | yes |
 | Disabled Input Demo | examples/disabled_input_demo | no |
 | Design Systems | examples/design_systems | no |
 | Excel Viewer | examples/excel | yes |

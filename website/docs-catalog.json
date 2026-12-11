@@ -348,6 +348,10 @@
       "reason": "Competition proposal material is not part of the public framework documentation set."
     },
     {
+      "path": "docs/bilibili-s2-submission.md",
+      "reason": "Competition submission operations, recording, and exclusivity guidance is kept in the repo for the owner and is not part of the public framework documentation set."
+    },
+    {
       "path": "docs/api-surface-audit.md",
       "reason": "Internal API audit and maintenance budgets are intentionally not published."
     },

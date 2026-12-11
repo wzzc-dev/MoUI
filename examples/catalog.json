@@ -38,6 +38,12 @@
       "featured": false
     },
     {
+      "id": "moon_runner",
+      "path": "examples/moon_runner",
+      "title": "Moon Runner",
+      "featured": true
+    },
+    {
       "id": "custom_control",
       "path": "examples/custom_control",
       "title": "Custom Control",
