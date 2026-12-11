@@ -21,19 +21,19 @@
 ///|
 /// Scene `solid_and_rounded_rects`: clear + fill rect + fill/stroke rounded
 /// rects.
-pub let golden_macos_solid_and_rounded_rects : UInt64 = 0UL
+pub let golden_macos_solid_and_rounded_rects : UInt64 = 10093332250945136903UL
 
 ///|
 /// Scene `linear_gradient`: diagonal linear gradient inside a rounded rect.
-pub let golden_macos_linear_gradient : UInt64 = 0UL
+pub let golden_macos_linear_gradient : UInt64 = 6839346102098228059UL
 
 ///|
 /// Scene `clip_transform_opacity`: clipped, sheared, 60%-opacity rect.
-pub let golden_macos_clip_transform_opacity : UInt64 = 0UL
+pub let golden_macos_clip_transform_opacity : UInt64 = 921590340549752225UL
 
 ///|
 /// Scene `path_fill`: filled triangle path.
-pub let golden_macos_path_fill : UInt64 = 0UL
+pub let golden_macos_path_fill : UInt64 = 6313018663960264693UL
 
 ///|
 pub let golden_linux_solid_and_rounded_rects : UInt64 = 17341385027292048275UL
