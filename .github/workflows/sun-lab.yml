@@ -136,7 +136,7 @@ jobs:
       - name: Test Sun module
         shell: pwsh
         run: |
-          . ..\scripts\windows\msvc_env.ps1
+          . ..\scripts\windows\msvc_env.ps1 -VcpkgRoot ..\.tools\vcpkg-msvc
           Enable-MsvcC11Atomics
           moon test moui_sun/graphics moui_sun/text moui_sun/renderer moui_sun/softbuffer --target native
           moon test moui_sun_renderer --target native
