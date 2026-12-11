@@ -129,6 +129,10 @@ jobs:
         shell: bash
         run: sh ../scripts/ci-moon-update.sh
 
+      - name: Set up vcpkg zlib
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File ..\scripts\windows\setup_msvc_deps.ps1 -InstallZlib
+
       - name: Test Sun module
         shell: pwsh
         run: |
