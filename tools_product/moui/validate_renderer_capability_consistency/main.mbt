@@ -129,22 +129,41 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
   let rows : Array[ReportRow] = []
   let mut header_line = 0
   let mut line_no = 0
+  let mut skia_col = -1
+  let mut wgpu_col = -1
+  let mut tui_col = -1
+  let mut metal_col = -1
   for line in text.split("\n") {
     line_no += 1
     if line.trim().has_prefix("| Feature |") {
       header_line = line_no
+      let header = split_cells(line.to_owned())
+      for i = 0; i < header.length(); i = i + 1 {
+        match header[i] {
+          "Skia raster native" => skia_col = i
+          "Native wgpu diagnostic" => wgpu_col = i
+          "Terminal cell ANSI" => tui_col = i
+          "Native direct GPU" => metal_col = i
+          _ => ()
+        }
+      }
       continue
     }
     if header_line > 0 && line.trim().has_prefix("|") {
       let cells = split_cells(line.to_owned())
-      if cells.length() >= 7 && cells[0] != "---" {
+      if cells[0] != "---" &&
+        skia_col >= 0 &&
+        wgpu_col >= 0 &&
+        tui_col >= 0 &&
+        metal_col >= 0 &&
+        cells.length() > metal_col {
         rows.push({
           line_no,
           feature_name: cells[0],
-          skia: cells[1],
-          wgpu: cells[3],
-          tui: cells[4],
-          metal: cells[5],
+          skia: cells[skia_col],
+          wgpu: cells[wgpu_col],
+          tui: cells[tui_col],
+          metal: cells[metal_col],
         })
       }
     }

@@ -85,6 +85,23 @@ test "parse_table finds the header and all data rows" {
 }
 
 ///|
+test "parse_table follows header labels with an unvalidated extra column" {
+  let text =
+    #|# Title
+    #|
+    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Sun CPU raster | Terminal cell ANSI | Native direct GPU | Follow-up |
+    #|| --- | --- | --- | --- | --- | --- | --- | --- |
+    #|| Rect | supported | supported | supported | partial | gap | supported | note |
+    #|| Text shaping | supported | supported | supported | partial | partial | host-forwarded | note |
+  let (_, rows) = parse_table(text)
+  assert_eq(rows.length(), 2)
+  assert_eq(rows[0].tui, "gap")
+  assert_eq(rows[0].metal, "supported")
+  assert_eq(rows[1].tui, "partial")
+  assert_eq(rows[1].metal, "host-forwarded")
+}
+
+///|
 test "parse_table ignores tables without the capability header" {
   let (header_line, rows) = parse_table("| A | B |\n| --- | --- |\n| x | y |")
   assert_eq(header_line, 0)
