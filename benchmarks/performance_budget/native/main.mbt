@@ -222,7 +222,6 @@ fn perf_rotates_host_surface(mode : String) -> Bool {
 /// runner they were measured on.
 fn perf_runner_label(provider : String, mode : String) -> String {
   match provider {
-    "sun" => "native-sun-raster"
     "skia-neutral" => "native-skia-raster-via-provider"
     _ =>
       match mode {
@@ -259,13 +258,10 @@ struct PerfFramePump {
 ///   (`moui_skia_renderer/binding_factory.mbt:26`) while the gated concrete path
 ///   leaves it `false`, so adopting it would re-baseline every committed number
 ///   as a side effect of switching construction paths.
-/// - `sun`: the Sun CPU raster provider through that same neutral contract. ADR
-///   0023 declares Sun experimental, so its numbers are evidence for the kill
-///   gate, not a gate of their own.
 fn perf_provider_choice() -> String {
   let provider = perf_env_string("MOUI_PERFORMANCE_PROVIDER", "skia")
   match provider {
-    "skia" | "skia-neutral" | "sun" => provider
+    "skia" | "skia-neutral" => provider
     other => perf_fail("unknown MOUI_PERFORMANCE_PROVIDER: \{other}")
   }
 }
@@ -468,14 +464,7 @@ fn perf_pump(label : String, width : Double, height : Double) -> PerfFramePump {
         provider_id="skia-raster",
         provider=@skia_renderer.raster(),
       )
-    _ =>
-      perf_neutral_pump(
-        label,
-        width,
-        height,
-        provider_id="sun-raster",
-        provider=@render_sun.raster(),
-      )
+    _ => perf_fail("unsupported performance provider")
   }
 }
 
@@ -1317,11 +1306,7 @@ fn main {
   let provider = perf_provider_choice()
   let mode = perf_present_mode()
   perf_assert_provider_mode(provider, mode)
-  // The Sun provider links no Skia at all, so requiring the locked Skia
-  // artifact here would make a non-Skia number impossible to produce on a
-  // machine that has never downloaded one — which is the dependency this
-  // harness is supposed to be able to drop.
-  if provider != "sun" && !@skia_renderer.skia_available() {
+  if !@skia_renderer.skia_available() {
     perf_fail(
       "Skia is unavailable; configure the locked real Skia provider before running performance budgets",
     )

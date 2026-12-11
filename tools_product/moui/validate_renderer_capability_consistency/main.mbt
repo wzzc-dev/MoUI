@@ -4,7 +4,7 @@
 ///
 /// The capability self-report (`RendererProvider.capabilities`) is the single
 /// source of truth. This validator parses the report's grouped table and
-/// checks, per feature row, that the Skia / native WGPU / Sun / terminal ANSI
+/// checks, per feature row, that the Skia / native WGPU / terminal ANSI
 /// columns match the status returned by the corresponding `*_capabilities`
 /// functions:
 ///
@@ -12,8 +12,6 @@
 ///   (provider `skia-raster`, `SkiaRasterNative`)
 /// - "Native wgpu diagnostic"   <- `@render_wgpu.wgpu_provider_capabilities`
 ///   (provider `wgpu`, `NativeWgpu`)
-/// - "Sun CPU raster"           <- `@render_sun.sun_feature_capabilities()`
-///   (provider `sun-raster`)
 /// - "Terminal cell ANSI"       <- `@render_tui.tui_feature_capabilities()`
 ///   (provider `tui-ansi`, `TerminalAnsiNative`)
 ///
@@ -39,7 +37,7 @@ fn usage() -> String {
     #|Usage: tools/moui/validate_renderer_capability_consistency [--repo-root PATH]
     #|
     #|Checks that docs/renderer-capability-report.md table statuses match the
-    #|renderer capability self-reports in moui/render/{skia,wgpu,sun} and the
+    #|renderer capability self-reports in moui/render/{skia,wgpu} and the
     #|terminal cell projector in moui_tui_renderer.
     #|
   )
@@ -120,7 +118,6 @@ struct ReportRow {
   feature_name : String
   skia : String
   wgpu : String
-  sun : String
   tui : String
   metal : String
 }
@@ -146,9 +143,8 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
           feature_name: cells[0],
           skia: cells[1],
           wgpu: cells[3],
-          sun: cells[4],
-          tui: cells[5],
-          metal: cells[6],
+          tui: cells[4],
+          metal: cells[5],
         })
       }
     }
@@ -193,7 +189,6 @@ fn code_statuses() -> Array[ColumnRule] {
     provider_id="wgpu",
     backend=@render.RendererBackendKind::NativeWgpu,
   )
-  let sun_caps = @render_sun.sun_feature_capabilities()
   let tui_caps = @render_tui.tui_feature_capabilities()
   let metal_caps = @render_metal.metal_feature_capabilities()
   [
@@ -206,11 +201,6 @@ fn code_statuses() -> Array[ColumnRule] {
       column_label: "Native wgpu diagnostic",
       provider_id: "wgpu",
       status_of: status_by_feature(wgpu_caps),
-    },
-    {
-      column_label: "Sun CPU raster",
-      provider_id: "sun-raster",
-      status_of: status_by_feature(sun_caps),
     },
     {
       column_label: "Terminal cell ANSI",
@@ -231,7 +221,6 @@ fn report_cell(row : ReportRow, label : String) -> String {
   match label {
     "Skia raster native" => row.skia
     "Native wgpu diagnostic" => row.wgpu
-    "Sun CPU raster" => row.sun
     "Terminal cell ANSI" => row.tui
     "Native direct GPU" => row.metal
     _ => row.skia

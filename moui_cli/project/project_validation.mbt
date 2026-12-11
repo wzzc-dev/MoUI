@@ -82,11 +82,7 @@ pub fn stage_local_moui_validation_override(
         Err(message) => return Err(message)
       }
       let parent = parent_dir(root)
-      for
-        entry in [
-          ("MOUI_SKIA_ROOT", "moui_skia", "moui_skia"),
-          ("MOUI_SUN_ROOT", "moui_sun", "moui_sun"),
-        ] {
+      for entry in [("MOUI_SKIA_ROOT", "moui_skia", "moui_skia")] {
         let (environment, sibling, package_name) = entry
         let candidate = @env.get_env_var(environment).unwrap_or(
           join_path(parent, sibling),

@@ -23,7 +23,7 @@ import { repoRoot } from "./lib/window-dependency.mjs";
 
 const usage = () => {
   console.error(
-    "Usage: node scripts/generate-control-previews.mjs [--check] [--out DIR] [--matrix-out DIR] [--renderer skia|sun]",
+    "Usage: node scripts/generate-control-previews.mjs [--check] [--out DIR] [--matrix-out DIR] [--renderer auto|skia]",
   );
 };
 
@@ -52,6 +52,19 @@ for (let index = 0; index < args.length; index += 1) {
     usage();
     process.exit(2);
   }
+}
+
+if (renderer === "sun") {
+  console.error(
+    "generate-control-previews: the Sun renderer is an external/lab renderer; run its previews from sun/ (or the MoUI-Sun lab). This repository supports auto or skia only.",
+  );
+  process.exit(2);
+}
+if (renderer !== "auto" && renderer !== "skia") {
+  console.error(
+    `generate-control-previews: unsupported renderer "${renderer}"; expected auto or skia`,
+  );
+  process.exit(2);
 }
 
 const matrix = spawnSync(

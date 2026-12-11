@@ -95,7 +95,8 @@ Read only what the task needs:
 - `moui_web_renderer`: browser WebGPU host-import adapter for
   `wasm-gc`.
 - `moui_wgpu_renderer`: experimental native WGPU renderer.
-- `moui_sun_renderer`: experimental Sun CPU raster renderer over `moui_sun`.
+- `sun/moui_sun_renderer`: experimental Sun CPU raster renderer over the
+  external `sun/` lab workspace.
 - `moui_tests`: unpublished integration tests, benchmarks, renderer smokes,
   and tester smokes. Production unit tests remain with their owning module.
 - `moui_skia`: Skia binding, native capability manifests, fallback parity, FFI
@@ -136,10 +137,10 @@ focused checks below:
 - **Theme layering (ADR 0017)**: `moui/core` carries no control vocabulary;
   control theme tokens live in `moui/views` as `ControlThemeSet`. Gate:
   `node scripts/validate-core-theme-no-control-surface.mjs`.
-- **Sun CPU raster (ADR 0023)**: `moui_sun` + `moui_sun_renderer` is an
-  experimental renderer — no product commitment, not on default composition
-  roots, capability freeze by default. New sun capabilities are exceptions
-  requiring an ADR note.
+- **Sun CPU raster (ADR 0023)**: `sun/moui_sun` + `sun/moui_sun_renderer` live
+  in the isolated `sun/` lab — no product commitment, not on default
+  composition roots, capability freeze by default. New sun capabilities are
+  exceptions requiring an ADR note.
 
 ## Public API Workflow
 
@@ -298,8 +299,8 @@ owning-package boundaries clear.
   remain outside `moui_skia_renderer`.
 - `moui_wgpu_renderer`: experimental native wgpu renderer, including a renderer-owned
   byte decoder used by provider-created image loader hooks.
-- `moui_sun_renderer`: **experimental** Sun CPU raster renderer over the
-  repo-local `moui_sun` workspace (ADR 0023: experimental, capability freeze
+- `sun/moui_sun_renderer`: **experimental** Sun CPU raster renderer over the
+  external `sun/moui_sun` lab workspace (ADR 0023: experimental, capability freeze
   by default, not on default composition roots). It renders rects, rounded
   rects, paths, gradients, text (via moui_sun/text FontFace), images
   (PNG/BMP data URIs), shadows, layers, filters, and shader effects.
@@ -388,9 +389,10 @@ package regressions are plausible causes for otherwise surprising failures.
 Treat those window smoke helpers as dependency-level matching-host evidence,
 not as a replacement for MoUI Showcase/Markdown Editor platform entrypoint
 validation.
-`moui_sun` is a repo-local editable workspace member under the single
+`sun/moui_sun` is the editable lab workspace member under the single
 `wzzc-dev/moui_sun` module. Keep Sun graphics/text/softbuffer surface area and
-its provider in `moui_sun_renderer`; platform presentation stays renderer-neutral.
+its provider in `sun/moui_sun_renderer`; platform presentation stays
+renderer-neutral.
 The daily profile also runs `moon test moui_skia --target native`. The binding
 status/capability files and `verify-platform-status.sh` /
 `verify-native-capability-contract.sh` are validated by the dedicated

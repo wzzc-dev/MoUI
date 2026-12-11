@@ -82,20 +82,21 @@ surface, written in MoUI itself.
   source-mapped design-system models, package-local Material/Fluent
   entrypoints, and custom theme builders; core MoUI apps do not need it.
 - `moui_skia/` (`wzzc-dev/moui_skia@0.1.10` in this checkout) is the native
-  Skia binding workspace; `moui_sun/` (`wzzc-dev/moui_sun@0.1.10`) is an
-  experimental native raster stack. Their `moui_{skia,sun}_renderer` modules own the
-  corresponding MoUI renderer implementation; base `moui` depends on neither.
+  Skia binding workspace. The experimental native raster stack and its
+  `moui_sun_renderer` live in the separate `sun/` lab workspace; base `moui`
+  depends on neither.
 - `backend/` defines shared host contracts; platform backends normalize
   window and input events into `Event`.
   - `backend/<platform>/` owns only the neutral host surface and lifecycle;
     composition roots select renderer providers from `moui_*_renderer`.
   - Host-core packages do not import concrete renderer implementations.
 - `render/` provides only the neutral renderer facade and shared algorithms;
-  native Skia, WebGPU/Canvas2D, WGPU, and Sun implementations live in separate
-  `wzzc-dev/moui_*_renderer` publication modules.
+  native Skia, WebGPU/Canvas2D, and WGPU implementations live in separate
+  `wzzc-dev/moui_*_renderer` publication modules; Sun lives in the `sun/` lab.
 - `examples/*/app/` contains shared app logic, while platform subpackages are
   thin entrypoints. Featured examples: `examples/showcase` (visual catalog,
-  Skia mainline + WGPU/Sun diagnostics), `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
+  Skia mainline + WGPU diagnostics; Sun lab entrypoints live under `sun/`),
+  `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
   (`mbtexcel` workbook renderer), `examples/pdf_workbench` (native PDF
   read/edit). `examples/showcase` stays independent of `moui_theme`;
   `examples/design_systems` is the dedicated addon diagnostic example that

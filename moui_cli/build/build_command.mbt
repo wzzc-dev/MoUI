@@ -67,7 +67,7 @@ pub fn build_usage() -> String {
     #|  --skia-root PATH            Skia package root. Defaults from `moui config`.
     #|  --build-dir PATH            Build output directory. Defaults to ./artifacts/<platform>.
     #|  --output PATH                Output artifact path. Defaults to <build-dir>/<app-id>.<ext>.
-    #|  --renderer NAME             Renderer override (auto / skia / wgpu / sun for
+    #|  --renderer NAME             Renderer override (auto / skia / wgpu / sun external/lab for
     #|                              desktop/web; auto / skia / wgpu for mobile).
     #|  --release                   Desktop/web: build in release mode with --strip.
     #|  --fallback-skia             Allow Skia fallback when primary renderer fails.

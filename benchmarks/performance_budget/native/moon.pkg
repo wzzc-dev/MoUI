@@ -9,7 +9,6 @@ import {
   "wzzc-dev/moui_skia",
   "wzzc-dev/moui_skia/native" @skia_native,
   "wzzc-dev/moui_skia_renderer" @skia_renderer,
-  "wzzc-dev/moui_sun_renderer" @render_sun,
 }
 
 supported_targets = "native"

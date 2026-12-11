@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
+      sun_only: ${{ steps.scope.outputs.sun_only }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -47,8 +48,10 @@ jobs:
 
       # A docs-only change cannot break a native build, so the compile jobs are
       # skipped rather than paying a workspace compile for a typo fix. The
-      # documented validator steps still run in pr-static. Keep this path list in
-      # sync with docs/testing.md.
+      # documented validator steps still run in pr-static. A sun/-only change is
+      # handled by the isolated Sun lab workflow; root jobs are skipped so the
+      # lab does not pay for the full workspace compile. Mixed changes always
+      # run the root jobs. Keep this path list in sync with docs/testing.md.
       - name: Detect docs-only change
         id: scope
         shell: bash
@@ -68,11 +71,13 @@ jobs:
           echo "changed files in $range:"
           printf '%s\n' "$files" | sed 's/^/  /'
           docs_only=true
+          sun_only=true
           # An empty diff (a dispatch run on an already-landed commit) is not a
           # docs-only change; keep the compile jobs so the run still proves the
           # tree it was asked to prove.
           if [ -z "$files" ]; then
             docs_only=false
+            sun_only=false
           fi
           while IFS= read -r file; do
             [ -z "$file" ] && continue
@@ -80,13 +85,20 @@ jobs:
               docs/*|memories/*|website/web_wasm/docs/*|*.md) ;;
               *) docs_only=false ;;
             esac
+            case "$file" in
+              sun/*) ;;
+              *) sun_only=false ;;
+            esac
           done <<EOF
           $files
           EOF
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "sun_only=$sun_only" >> "$GITHUB_OUTPUT"
 
   pr-static:
     name: PR static guards
+    needs: changes
+    if: ${{ needs.changes.outputs.sun_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -120,7 +132,7 @@ jobs:
   pr-profile:
     name: PR profile gate
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -166,7 +178,7 @@ jobs:
   linux-platform:
     name: Linux platform contracts
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     runs-on: ubuntu-24.04
     # The dependency install alone is a cold apt run over a shared mirror; two
     # runs hit the old 20 minute cap inside it before any MoonBit work started.
@@ -214,7 +226,9 @@ jobs:
           moon build examples/showcase/linux_skia --target native
 
   visual-profile:
-    name: Sun/Skia visual profile
+    name: Skia visual profile
+    needs: changes
+    if: ${{ needs.changes.outputs.sun_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -243,18 +257,17 @@ jobs:
 
       # check.mjs keeps MOUI_SKIA_DISABLE_PREBUILD_SKIA=1 by default: the
       # committed docs previews and gallery shots are host-pinned and skip on
-      # this Linux job. The parity step opts into the locked release prebuild
-      # itself, so this profile genuinely compares Sun against Skia.
-      - name: Run visual profile (blocking Sun/Skia parity)
+      # this Linux job. The control matrix runs offscreen Skia, which resolves
+      # the locked release provider.
+      - name: Run visual profile (Skia control matrix)
         run: sh scripts/check.sh --profile visual
 
-      - name: Upload visual parity reports
+      - name: Upload visual matrix reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
         with:
-          name: sun-visual-parity
+          name: skia-visual-matrix
           path: |
-            artifacts/vm-sun/report.json
             artifacts/vm-skia/report.json
             artifacts/visual-matrix/report.json
           if-no-files-found: warn
@@ -268,7 +281,7 @@ jobs:
     # macOS-minute-heavy step per unit of signal and its failure mode (bundle
     # layout) is not something a code review changes. It runs on main/dev
     # landings and on an explicit dispatch, never on a pull request.
-    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -325,7 +338,7 @@ jobs:
     # alone. It stays on main/dev landings and dispatch runs; pull requests get
     # the structural budgets through scripts/run-performance-budgets.mjs only
     # when a reviewer asks for it.
-    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -381,7 +394,7 @@ jobs:
   agent-protocol-smoke:
     name: Agent MCP protocol smoke
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -419,7 +432,7 @@ jobs:
   scaffold-smoke:
     name: Scaffold version smoke (${{ matrix.os }})
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_scaffold_smoke && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_scaffold_smoke && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -479,7 +492,7 @@ jobs:
   windows-native:
     name: Windows MSVC native smoke
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true' }}
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -583,7 +596,7 @@ jobs:
   windows-hot-reload-offscreen:
     name: Windows native hot reload (offscreen)
     needs: changes
-    if: ${{ (github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.docs_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.run_windows_hot_reload_offscreen) }}
+    if: ${{ (github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.docs_only != 'true' && needs.changes.outputs.sun_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.run_windows_hot_reload_offscreen) }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:

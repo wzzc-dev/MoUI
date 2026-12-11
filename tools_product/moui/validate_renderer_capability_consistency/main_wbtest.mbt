@@ -7,7 +7,7 @@
 
 ///|
 test "split_cells strips leading/trailing pipes and whitespace" {
-  let cells = split_cells("| Rect | supported | partial | gap | sun | note |")
+  let cells = split_cells("| Rect | supported | partial | gap | note |")
   assert_eq(cells[0], "Rect")
   assert_eq(cells[1], "supported")
   assert_eq(cells[3], "gap")
@@ -16,7 +16,7 @@ test "split_cells strips leading/trailing pipes and whitespace" {
 
 ///|
 test "split_cells handles rows without leading pipe" {
-  let cells = split_cells("Rect | supported | partial | gap | sun")
+  let cells = split_cells("Rect | supported | partial | gap")
   assert_eq(cells[0], "Rect")
   assert_eq(cells.length(), 5)
 }
@@ -68,7 +68,7 @@ test "parse_table finds the header and all data rows" {
   let text =
     #|# Title
     #|
-    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Sun CPU raster | Terminal cell ANSI | Native direct GPU | Follow-up |
+    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Terminal cell ANSI | Native direct GPU | Follow-up |
     #|| --- | --- | --- | --- | --- | --- | --- |
     #|| Rect | supported | supported | supported | supported | supported | supported | note |
     #|| Gradient | supported | partial | partial | supported | partial | supported | note |
@@ -81,7 +81,7 @@ test "parse_table finds the header and all data rows" {
   assert_eq(rows[0].tui, "supported")
   assert_eq(rows[0].metal, "supported")
   assert_eq(rows[1].wgpu, "partial")
-  assert_eq(rows[2].sun, "partial")
+  assert_eq(rows[2].tui, "partial")
 }
 
 ///|

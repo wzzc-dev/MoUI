@@ -65,8 +65,14 @@ impl @core.ViewNode for SingleLineTextInput with fn paint(self, ctx) {
             ctx,
             control="text_field",
             normal=@common.pressable_state_color(value.brush),
-            hovered=resolved_theme.palette.outline,
-            pressed=resolved_theme.palette.outline,
+            hovered=resolved_theme.palette.outline.lerp(
+              resolved_theme.palette.foreground,
+              0.35,
+            ),
+            pressed=resolved_theme.palette.outline.lerp(
+              resolved_theme.palette.foreground,
+              0.55,
+            ),
           )
         }
         animating = border_animating

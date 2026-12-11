@@ -111,10 +111,6 @@ fn guidance_include_rules() -> Array[TextRule] {
     },
     {
       path: "docs/testing.md",
-      token: "moon test moui_sun_renderer --target native",
-    },
-    {
-      path: "docs/testing.md",
       token: "node scripts/validate-window-dependency.mjs",
     },
     {

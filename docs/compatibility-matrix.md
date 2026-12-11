@@ -19,7 +19,6 @@ module.
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
 | `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.10.7` | base-bindings |
-| `wzzc-dev/moui_sun` | lab | `wzzc-dev/moui@0.10.7` | base-bindings |
 | `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.10.7` | base-bindings |
 | `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.10.7` | base-bindings |
 
@@ -31,8 +30,10 @@ module.
 | `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_wgpu_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
-| `wzzc-dev/moui_sun_renderer` | lab | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_tui_renderer` | lab | `wzzc-dev/moui@0.10.7` | renderers |
+
+`wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` are maintained in the
+isolated `sun/` lab workspace and are not part of the main release catalog.
 
 ## Addons
 

@@ -7,7 +7,6 @@ import {
   "wzzc-dev/moui@0.10.7",
   "wzzc-dev/moui_tools@0.2.2",
   "wzzc-dev/moui_skia_renderer@0.10.7",
-  "wzzc-dev/moui_sun_renderer@0.10.7",
   "wzzc-dev/moui_tui_renderer@0.10.7",
   "wzzc-dev/moui_wgpu_renderer@0.10.7",
   "wzzc-dev/moui_metal_renderer@0.10.7",

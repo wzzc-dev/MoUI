@@ -18,7 +18,7 @@ pub fn agent_screenshot_usage() -> String {
     #|  --height N             Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR         Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME        light, dark, or system. Defaults to light.
-    #|  --renderer NAME        skia (default) or sun.
+    #|  --renderer NAME        skia (default) or sun (external/lab).
     #|  --baseline PATH        Compare the rendered PNG with this RGBA PNG.
     #|                         Requires --json; mismatch exits 1.
     #|  --max-diff-pixels N    Allow up to N changed pixels (default 0).

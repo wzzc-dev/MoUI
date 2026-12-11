@@ -7,7 +7,6 @@
     "moui_wgpu_renderer",
     "moui_metal_renderer",
     "moui_text_providers",
-    "moui_sun_renderer",
     "moui_tests",
     "moui_i18n",
     "moui_cli",
@@ -17,7 +16,6 @@
     "moui_devtools",
     "moui_agent",
     "moui_webview",
-    "moui_sun",
     "moui_theme",
     "moui_skia",
     "examples",
@@ -41,29 +39,9 @@
   },
   "ratchets": [
     {
-      "path": "moui_sun/text/text_system_test.mbt",
-      "maxLines": 3525,
-      "reason": "Existing comprehensive text-system logic test."
-    },
-    {
       "path": "moui_skia/native/skia_stub_surface_image_data.cpp",
       "maxLines": 3875,
       "reason": "Existing native Skia surface and image bridge implementation. Raised 3525->3675 2026-10-31 (six 25-line quanta, measured 3667) for the Surface::egl_resize_window C stub (EGL window back-buffer re-wrap) landed with the HarmonyOS window-hosted route. Raised 3675->3750 2026-11-03 (three 25-line quanta, measured 3732) for the HarmonyOS frame-diagnostics instrumentation landed with the scroll/drag frame-starvation fix. Raised 3750->3875 2026-11-08 (five 25-line quanta, measured 3860) for the per-HWND D3D12 swap chain reuse across GPU surface resizes."
-    },
-    {
-      "path": "moui_sun/graphics/render_frame_test.mbt",
-      "maxLines": 3350,
-      "reason": "Existing comprehensive render-frame logic test."
-    },
-    {
-      "path": "moui_sun/graphics/layer_tree_test.mbt",
-      "maxLines": 3175,
-      "reason": "Existing comprehensive layer-tree logic test."
-    },
-    {
-      "path": "moui_sun/graphics/canvas_shape_test.mbt",
-      "maxLines": 3375,
-      "reason": "Existing comprehensive canvas shape logic test."
     },
     {
       "path": "moui_skia/native/skia_native_test.mbt",
@@ -81,19 +59,9 @@
       "reason": "Existing GPU worker bridge implementation."
     },
     {
-      "path": "moui_sun/renderer/render_pipeline_resource_replay.mbt",
-      "maxLines": 2175,
-      "reason": "Existing renderer resource replay pipeline."
-    },
-    {
       "path": "tools/moui/validate_api_surface/main.mbt",
       "maxLines": 2050,
       "reason": "Existing API validator with explicit declaration and expanded neutral semantics contract audits. Raised 1664->1669 for View::on_secondary_tap_with_frame (the blocks context menu needs the pointer position, which the fixed-message on_secondary_tap cannot provide). Raised 1669->1680 2026-10-16 to settle the decision-B SemanticsFramePayload contract-audit entries (tui-output-path carrier; remedy chosen over splitting the audit into a sibling module, per tui-hardening owner decision). Raised 1680->1685 with the 2026-10-20 views-facade budget bump (flow/wrap layout primitives): the facade entry carries the bump justification comments. Raised 1685->1700 2026-10-23 for the pointer-input-parity core budget note (+2 lines, +1 pub: text_word_range_at, TextControlStateContext.reveal, PointerEvent.time_ms removed); 8 of those lines were drift already past 1685 before the change, so this registration also clears that standing finding. Raised 1700->1704 2026-10-23 for the §4 multi-pointer transport note in the same budget comment (+2 lines, +0 pub: PointerEvent.id and pressure are defaulted fields of an existing pub(all) struct). Raised 1704->1710 2026-10-23 for the §9 RTL budget note in the same comment (core +3 lines, +2 pub: Rect::mirrored_x and Insets::mirrored are the single mirror formula, layout_mirror_x deleted). Raised 1725->1750 2026-10-27 (one 25-line quantum) for the `moui/render/native_text` PackageBudget entry (+19 logic lines) that L0.2 extraction required, and the `moui_wgpu_renderer` ceiling retarget 154/77/3 -> 116/55/2 with its rationale comments. Raised 1750->1775 2026-10-27 (one 25-line quantum, measured 1764) for the `moui_metal_renderer` PackageBudget entry that ADR 0045 registering a new renderer requires, plus the `moui/render` 606->608 comment recording why the neutral `NativeDirectGpu`/`DirectGpu` identity replaced the literal `Metal` name the platform-surface guard rejected. Raised 1775->1800 2026-10-31 (one 25-line quantum, measured 1783) for the harmonyos-pasteboard budget comments: runtime facade `HostRuntimeDriver::keyboard_command_intent` (+1 line, +1 pub) and core clipboard shortcut predicates `is_copy_shortcut`/`is_cut_shortcut`/`is_paste_shortcut` (+6 lines, +3 pub). Raised 1800->1825 2026-11-05 (one 25-line quantum, measured 1804) for the N1 ViewBuilderCache core budget comment in the same validator. Raised 1825->1850 2026-11-06 (one 25-line quantum, measured 1844) for the ADR 0059 `moui/apphost` and `moui/core/diagnostics` PackageBudget entries. Raised 1850->1900 2026-11-08 (two 25-line quanta, measured 1895): the 2026-11-07 maturity-arc facade audit entries (Gesture contract audit for 7c25279a8, carousel, refresh_indicator, route transitions, range_slider, RTL TextLayoutInput.direction, PinchGestureEvent for b386e5460, and the color_picker facade for 14e8b526e) grew the declaration/contract audits cumulatively past 1850 before a pr-profile run caught the drift; this registration clears that standing finding. Raised 1900->1925 2026-11-10 (one 25-line quantum, measured 1901) for the ADR 0068 transient-handoff budget notes in the same validator. Raised 1925->1950 2026-11-13 (one 25-line quantum, measured 1931) for the system-accent budget notes: core `Environment.system_accent`/`with_system_accent`/`Color::from_argb`/`resolve_theme_with_accent` (+1 line, +4 pub) and backend `Event::AccentColorChanged(UInt32)` (+1 line). Raised 1950->1975 2026-11-17 (one 25-line quantum, measured 1951) for the issue #24 follow-up notes in the same validator: backend `WindowRequests::is_unavailable` (+1 line, +1 pub) with its rationale comment, the backend-common/lifecycle `effective_window_requests` budget note, and the chrome-demo core-import allowlist entry documenting the cursor-demo's direct `@core` consumption. Raised 1975->2000 2026-11-19 (one 25-line quantum, measured 1979) for the p5 budget re-accounting note in the core PackageBudget comment: the ceilings moved 3058/1293/158 and the advanced_core_protocol classification to 1305, because the p5 canvas slice shipped its additive API without the raise while dev had no CI. Raised 2000->2025 2026-11-24 (one 25-line quantum, measured 2009) for the declarative drag-and-drop core budget note in the same PackageBudget comment (DragPayload/DragSource/DropTarget/DragDeclaration/DragPhase/ViewDragContext/ViewDragResult/DragEnd and the View channels; measured 3134/1310/166). Raised 2025->2050 2026-12-02 (one 25-line quantum, measured 2028) for the runtime InspectorSnapshot accessor notes and the Agent CLI package-split audit entries in the same PackageBudget comment."
-    },
-    {
-      "path": "moui_sun/graphics/path.mbt",
-      "maxLines": 1975,
-      "reason": "Existing path model and algorithms."
     },
     {
       "path": "moui_tests/skia_renderer_smoke/native/main.mbt",
@@ -101,19 +69,9 @@
       "reason": "Existing end-to-end renderer smoke harness. Raised 1698->1704 2026-10-25 for src_rect atlas extraction pixel assertions; quantized 1704->1725 to the 25-line budget step in the same day so the ceiling sits on the quantum while still covering the file's 1704 lines."
     },
     {
-      "path": "moui_sun/graphics/pixmap.mbt",
-      "maxLines": 2150,
-      "reason": "Existing pixmap implementation and codecs. Raised 1925->2150 2026-11-21 (nine 25-line quanta, measured 2146): pre-0.7.0 standing drift from the Sun/Skia parity merge (CJK fallback, image data, scratch reuse), unmasked after earlier static-guard failures cleared."
-    },
-    {
       "path": "examples/excel/sheet/sheet.mbt",
       "maxLines": 1900,
       "reason": "Existing spreadsheet domain implementation. Quantized 1875->1900 2026-11-06 (measured 1878) for the formatting-only `#derive` migration to MoonBit 0.10.20."
-    },
-    {
-      "path": "moui_sun_renderer/renderer_test.mbt",
-      "maxLines": 1725,
-      "reason": "Existing Sun renderer integration test."
     },
     {
       "path": "moui_skia/native/skia_stub_canvas.cpp",
@@ -124,11 +82,6 @@
       "path": "moui_skia/native/skia_stub_common.cpp",
       "maxLines": 1800,
       "reason": "Existing shared native Skia bridge implementation. Raised 1725->1800 2026-11-03 (three 25-line quanta, measured 1799) for the one-shot Android font-resolution diagnostics (typeface requested/resolved, font-mgr health) added with the Android paragraph font-family fix."
-    },
-    {
-      "path": "moui_sun/graphics/surface_test.mbt",
-      "maxLines": 1800,
-      "reason": "Existing comprehensive surface logic test."
     },
     {
       "path": "moui_richtext/editor_source_mapping.mbt",
@@ -151,29 +104,9 @@
       "reason": "Existing native text and font bridge implementation."
     },
     {
-      "path": "moui_sun/graphics/canvas_image_test.mbt",
-      "maxLines": 1600,
-      "reason": "Existing comprehensive canvas image logic test."
-    },
-    {
       "path": "moui_skia/native/surface_image_data_native.mbt",
       "maxLines": 1625,
       "reason": "Existing native surface/image bindings. Raised 1525->1575 2026-10-31 (two 25-line quanta, measured 1565) for the Surface::egl_resize_window binding (EGL window back-buffer re-wrap for the HarmonyOS window-hosted route) and its surface-image-data capability contract. Raised 1575->1625 2026-11-08 (two 25-line quanta, measured 1618) for the per-HWND D3D12 swap chain resize bindings."
-    },
-    {
-      "path": "moui_sun/graphics/surface.mbt",
-      "maxLines": 1475,
-      "reason": "Existing surface implementation."
-    },
-    {
-      "path": "moui_sun/text/rasterizer.mbt",
-      "maxLines": 1825,
-      "reason": "Existing text rasterizer implementation. Raised 1475->1825 2026-11-21 (fourteen 25-line quanta, measured 1808): pre-0.7.0 standing drift from the Sun text-parity merge, unmasked after earlier static-guard failures cleared."
-    },
-    {
-      "path": "moui_sun/graphics/path_test.mbt",
-      "maxLines": 1475,
-      "reason": "Existing comprehensive path logic test."
     },
     {
       "path": "examples/mo_workbench/app/workbench_wbtest.mbt",
@@ -231,34 +164,9 @@
       "reason": "Existing runtime virtual-view integration regression suite after typed semantics migration. Raised 1366->1441 2026-10-23 for pointer-input-parity evidence: long-press timed wake, caret reveal resolved against the placed tree, and the targeted-dispatch ancestor re-place regression. Raised 1441->1600 2026-11-12 for the popup press-latch regression suite: a real Down/Move/Up gesture through a picker popup host inside a controlled scroll view."
     },
     {
-      "path": "moui_sun/text/parser_test.mbt",
-      "maxLines": 1325,
-      "reason": "Existing comprehensive text parser test. Raised 1275->1325 2026-11-21 (two 25-line quanta, measured 1309): pre-0.7.0 standing drift from the Sun text-parity merge, unmasked after earlier static-guard failures cleared."
-    },
-    {
       "path": "moui_wgpu_renderer/native_smoke.mbt",
       "maxLines": 1250,
       "reason": "Existing native WGPU diagnostic smoke."
-    },
-    {
-      "path": "moui_sun/renderer/renderer_text.mbt",
-      "maxLines": 1250,
-      "reason": "Existing Sun text renderer (glyph runs, fallback faces, atlas replay) registered at 1250 2026-11-21 (measured 1245) as an existing ratchet after the pre-0.7.0 Sun parity merge pushed it past the 1200 new-file hard limit."
-    },
-    {
-      "path": "moui_sun/renderer/renderer_image_sampling_cache.mbt",
-      "maxLines": 1250,
-      "reason": "Existing renderer image sampling cache."
-    },
-    {
-      "path": "moui_sun/text/parser.mbt",
-      "maxLines": 1225,
-      "reason": "Existing text parser implementation."
-    },
-    {
-      "path": "moui_sun/renderer/render_pipeline_image_diff_test.mbt",
-      "maxLines": 1250,
-      "reason": "Existing renderer image diff integration test."
     },
     {
       "path": "moui_richtext/rich_text_editor_helpers.mbt",
@@ -279,11 +187,6 @@
       "path": "moui_richtext/editor_selection.mbt",
       "maxLines": 1250,
       "reason": "Existing selection, hit-test, and block-context helpers."
-    },
-    {
-      "path": "moui_sun/graphics/shader_test.mbt",
-      "maxLines": 1375,
-      "reason": "MoonBit toolchain upgrade required cross-package qualification in black-box tests, which wraps long lines under moon fmt."
     },
     {
       "path": "moui_richtext/markdown_model.mbt",

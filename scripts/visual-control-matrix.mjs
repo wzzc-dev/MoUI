@@ -17,7 +17,7 @@ import { repoRoot } from "./lib/window-dependency.mjs";
 
 const usage = () => {
   console.error(
-    "Usage: node scripts/visual-control-matrix.mjs [--out DIR] [--keep-rgba] [--renderer auto|sun|skia]",
+    "Usage: node scripts/visual-control-matrix.mjs [--out DIR] [--keep-rgba] [--renderer auto|skia]",
   );
 };
 
@@ -44,6 +44,19 @@ for (let index = 0; index < args.length; index += 1) {
   }
 }
 
+if (renderer === "sun") {
+  console.error(
+    "visual-control-matrix: the Sun renderer is an external/lab renderer; run its matrix from sun/ (or the MoUI-Sun lab). This repository supports auto or skia only.",
+  );
+  process.exit(2);
+}
+if (renderer !== "auto" && renderer !== "skia") {
+  console.error(
+    `visual-control-matrix: unsupported renderer "${renderer}"; expected auto or skia`,
+  );
+  process.exit(2);
+}
+
 mkdirSync(outDir, { recursive: true });
 for (const entry of ["report.json"]) {
   try {
@@ -68,7 +81,12 @@ const run = spawnSync(
     "--renderer",
     renderer,
   ],
-  { cwd: repoRoot, stdio: "inherit", shell: false },
+  {
+    cwd: repoRoot,
+    env: matrixEnv(),
+    stdio: "inherit",
+    shell: false,
+  },
 );
 if (run.error) {
   console.error(`visual-control-matrix: ${run.error.message}`);
@@ -80,6 +98,19 @@ if (run.status !== 0) {
   if (!readFileSafe()) {
     process.exit(run.status ?? 1);
   }
+}
+
+function matrixEnv() {
+  const env = { ...process.env };
+  if (renderer === "auto" || renderer === "skia") {
+    // check.mjs defaults to the Skia stub so unrelated gates stay cheap. The
+    // control matrix needs real pixels, so opt into the locked release provider
+    // for the renderer choices this repository still owns.
+    delete env.MOUI_SKIA_DISABLE_PREBUILD_SKIA;
+    delete env.MOUI_SKIA_STUB_LIB;
+    delete env.MOUI_SKIA_STUB_MODE;
+  }
+  return env;
 }
 
 function readFileSafe() {

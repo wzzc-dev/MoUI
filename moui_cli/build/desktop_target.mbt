@@ -39,7 +39,7 @@ pub fn desktop_entrypoint_candidates(
       return Err(
         "unknown renderer for desktop targets: " +
         other +
-        " (expected auto / skia / wgpu / sun)",
+        " (expected auto / skia / wgpu / sun external/lab)",
       )
   }
   let primary = platform + suffix

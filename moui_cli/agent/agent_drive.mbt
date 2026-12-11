@@ -57,7 +57,7 @@ pub fn agent_drive_usage() -> String {
     #|  --height N          Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR      Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME     light, dark, or system. Defaults to light.
-    #|  --renderer NAME     skia (default) or sun.
+    #|  --renderer NAME     skia (default) or sun (external/lab).
     #|  --keep-temp         Keep the generated drive package and probe output.
     #|  --json              Emit the stable agent JSON envelope.
     #|  -h, --help          Show this help.
@@ -151,7 +151,7 @@ pub fn parse_agent_drive_args(
           "--renderer" => {
             let normalized = value.to_lower()
             if normalized != "skia" && normalized != "sun" {
-              return Err("--renderer must be skia or sun")
+              return Err("--renderer must be skia or sun (sun is external/lab)")
             }
             renderer.val = normalized
           }

@@ -44,7 +44,11 @@ test "agent inspect parser takes project and rendering options" {
 ///|
 test "agent inspect parser rejects bad options" {
   match parse_agent_inspect_args(["--renderer", "metal"], "/workspace") {
-    Err(message) => inspect(message, content="--renderer must be skia or sun")
+    Err(message) =>
+      inspect(
+        message,
+        content="--renderer must be skia or sun (sun is external/lab)",
+      )
     Ok(_) => fail("expected an unknown renderer to be rejected")
   }
   match parse_agent_inspect_args(["--width", "0"], "/workspace") {

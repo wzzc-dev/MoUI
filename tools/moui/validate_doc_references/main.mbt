@@ -41,6 +41,7 @@ fn looks_like_repo_path(token : String) -> Bool {
     "scripts/", "tools/", "moui/", "moui_skia/", "moui_cli/", "moui_theme/", "moui_webview/",
     "moui_devtools/", "moui_i18n/", "moui_richtext/", "moui_markdown/", "moui_sun/",
     "moui_agent", "examples/", "docs/", "checks/", "smoke/", ".github/", "window/",
+    "sun/",
   ]
   let mut result = false
   for prefix in prefixes {

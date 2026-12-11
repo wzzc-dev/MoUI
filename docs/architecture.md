@@ -50,8 +50,8 @@ ViewDeclaration -> ElementTree
 | `moui_web_renderer/` | Browser WebGPU host-import adapter for `wasm-gc`. |
 | `moui_wgpu_renderer/` | Experimental native WGPU renderer and native text providers. |
 | `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
-| `moui_sun_renderer/` | Experimental Sun CPU raster renderer over the repo-local `moui_sun` workspace (ADR 0023: capability freeze by default, not on default composition roots). |
-| `moui_sun/` | Experimental MoonBit-native CPU raster graphics/text/softbuffer workspace (ADR 0023). |
+| `sun/moui_sun_renderer/` | Experimental Sun CPU raster renderer over the repo-local `sun/moui_sun` lab workspace (ADR 0023: capability freeze by default, not on default composition roots). |
+| `sun/moui_sun/` | Experimental MoonBit-native CPU raster graphics/text/softbuffer lab workspace (ADR 0023). |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
@@ -80,14 +80,12 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 |---|---|---|---|
 | `moui` | `framework/core` | product | `base-bindings` |
 | `moui_skia` | `bindings/skia` | product | `base-bindings` |
-| `moui_sun` | `bindings/sun` | lab | `base-bindings` |
 | `moui_terminal` | `terminal/domain` | lab | `base-bindings` |
 | `moui_text_providers` | `text/providers` | product | `base-bindings` |
 | `moui_skia_renderer` | `renderers/skia` | product | `renderers` |
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
 | `moui_wgpu_renderer` | `renderers/wgpu` | diagnostic | `renderers` |
 | `moui_metal_renderer` | `renderers/metal` | diagnostic | `renderers` |
-| `moui_sun_renderer` | `renderers/sun` | lab | `renderers` |
 | `moui_tui_renderer` | `renderers/tui` | lab | `renderers` |
 | `moui_agent` | `addons/agent` | product | `addons` |
 | `moui_tui_host` | `addons/terminal-host` | lab | `addons` |
