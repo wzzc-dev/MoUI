@@ -259,11 +259,6 @@ pub fn dispatch_linux_platform_channel(
         Ok(item) => item
         Err(message) => return Error(message)
       }
-      if item.actions.length() > 0 {
-        return Unavailable(
-          "Linux StatusNotifierItem tray menus require com.canonical.dbusmenu, which this batch does not implement; retry without actions",
-        )
-      }
       let icon_name = match item.icon {
         Some(value) =>
           if value.has_prefix("/") {

@@ -44,7 +44,7 @@
       "capability": "tray",
       "status": "degraded",
       "phase": "P1",
-      "note": "GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired; com.canonical.dbusmenu action menus are not implemented in this batch, so tray.set with actions fails explicitly. Matching-host evidence on 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1) registered SNI :1.5023@/org/kde/StatusNotifierItem/moui_810252215 with Title=MoUI P5, Id=dev.wzzc.moui.p5, and Menu=/, but there was no visible GNOME top-bar icon (tray-on/off screenshots identical) and no com.canonical.dbusmenu; the row stays degraded."
+      "note": "GDBus org.kde.StatusNotifierItem set/remove plus Activated/SecondaryActivated/MenuOpened events are wired. Entries with actions now publish a com.canonical.dbusmenu object at <SNI object path>/Menu with GetLayout, GetGroupProperties, GetProperty, Event, AboutToShow, AboutToShowGroup, LayoutChanged, and ItemsPropertiesUpdated; root id 0 and leaf ids 1..N follow action order, Event(clicked) publishes the original action id as TrayEventKind::Action through the same idle path, AboutToShow queues MenuOpened, updates rebuild and signal the layout, and remove unregisters both objects. The com.canonical.dbusmenu action menu is L2-verified by an isolated dbus-run-session smoke covering Menu!=/, GetLayout ids/labels, GetGroupProperties, GetProperty, Event action delivery, and object removal. Matching-host evidence on 2026-12-10 on ubunutu2404 (Ubuntu 24.04.3 LTS, GNOME Shell 46.0, Xorg X11 :1) registered SNI :1.5023@/org/kde/StatusNotifierItem/moui_810252215 with Title=MoUI P5, Id=dev.wzzc.moui.p5, and Menu=/ before this implementation, but there was no visible GNOME top-bar icon (tray-on/off screenshots identical); matching-host visibility/click evidence remains missing, so the row stays degraded."
     },
     {
       "platform": "macos",
@@ -317,7 +317,7 @@
       "capability": "system_menu",
       "status": "unsupported",
       "phase": "P5",
-      "note": "No standard Linux application-menu export is implemented in this batch: there is no GTK/GApplication/GMenu bridge and no org.gtk.Menus or com.canonical.dbusmenu application-menu publisher; DesktopHostServices::set_application_menu remains default-unavailable. On 2026-12-10 the ubunutu2404 GNOME X11 session still had no system application-menu publisher and the implementation has no GTK bridge. The in-view menu_bar is not a system menu, so the capability remains unsupported rather than substituting a view-local menu."
+      "note": "No standard Linux application-menu export is implemented in this batch: there is no GTK/GApplication/GMenu bridge and no org.gtk.Menus application-menu publisher; DesktopHostServices::set_application_menu remains default-unavailable. The tray-only com.canonical.dbusmenu implementation is an action-menu transport for StatusNotifierItem entries, not a system application-menu publisher. On 2026-12-10 the ubunutu2404 GNOME X11 session still had no system application-menu publisher and the implementation has no GTK bridge. The in-view menu_bar is not a system menu, so the capability remains unsupported rather than substituting a view-local menu."
     },
     {
       "platform": "macos",

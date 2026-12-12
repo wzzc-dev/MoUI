@@ -411,16 +411,28 @@ test "linux tray channel fails closed on malformed payloads" {
 }
 
 ///|
-test "linux tray channel explicitly degrades menus and absolute icon paths" {
+test "linux tray channel accepts action menus or reports the session tray host unavailable" {
   let with_actions = @host.PlatformChannelRequest::new(
     channel="moui.platform",
     operation="tray.set",
     payload="{\"id\":\"tray\",\"label\":\"MoUI\",\"actions\":[{\"id\":\"open\",\"label\":\"Open\"}]}",
   )
   match @linux.dispatch_linux_platform_channel(with_actions) {
-    Unavailable(message) => assert_true(message.contains("dbusmenu"))
-    _ => fail("expected Linux tray actions to be explicitly unavailable")
+    Ok(_) => ()
+    Unavailable(message) => {
+      assert_true(
+        message.contains("session D-Bus") ||
+        message.contains("StatusNotifierWatcher"),
+      )
+      assert_false(message.contains("dbusmenu"))
+    }
+    Error(message) =>
+      fail("valid Linux tray action payload was rejected: " + message)
   }
+}
+
+///|
+test "linux tray channel keeps absolute icon paths explicitly unavailable" {
   let with_path = @host.PlatformChannelRequest::new(
     channel="moui.platform",
     operation="tray.set",
