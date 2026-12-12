@@ -155,7 +155,8 @@ fn main {
                 println("MOUI_P5_DONE mode=\{mode_key(state.mode)}")
                 // Let service callbacks and the native runloop drain before exit.
                 let grace_ms = match state.mode {
-                  FileDialogOpen | FileDialogSave | FileDialogDirectory => 60_000UL
+                  FileDialogOpen | FileDialogSave | FileDialogDirectory =>
+                    60_000UL
                   SystemMenu => 1000UL
                   _ => 1200UL
                 }
@@ -607,10 +608,7 @@ fn run_clipboard(environment : @services.AppEnvironment) -> Unit {
   ) catch {
     _ => b""
   }
-  let image : @services.ClipboardImage = {
-    mime_type: "image/png",
-    bytes: png,
-  }
+  let image : @services.ClipboardImage = { mime_type: "image/png", bytes: png, }
   ignore(
     clipboard
     .write_image(image)
@@ -717,33 +715,32 @@ fn file_dialog_result(
   result : @services.ServiceTaskResult[String],
 ) -> Unit {
   match result {
-    @services.Success(path) =>
-      {
-        println("MOUI_P5_FILE_DIALOG_\{label}_OK path=\{path}")
-        @env.exit(0)
-      }
-    @services.Failure(error) =>
-      {
-        println(
-          "MOUI_P5_FILE_DIALOG_\{label}_FAILURE code=\{error.code} message=\{error.message}",
-        )
-        @env.exit(0)
-      }
-    @services.Cancelled =>
-      {
-        println("MOUI_P5_FILE_DIALOG_\{label}_CANCELLED")
-        @env.exit(0)
-      }
+    @services.Success(path) => {
+      println("MOUI_P5_FILE_DIALOG_\{label}_OK path=\{path}")
+      @env.exit(0)
+    }
+    @services.Failure(error) => {
+      println(
+        "MOUI_P5_FILE_DIALOG_\{label}_FAILURE code=\{error.code} message=\{error.message}",
+      )
+      @env.exit(0)
+    }
+    @services.Cancelled => {
+      println("MOUI_P5_FILE_DIALOG_\{label}_CANCELLED")
+      @env.exit(0)
+    }
   }
 }
 
 ///|
 fn run_system_menu(environment : @services.AppEnvironment) -> Unit {
-  let command = @core.ActionCommand::new(intent=Activate, label="P5 Menu Action")
-  let menu = @services.ApplicationMenu::new(
-    title="P5Probe",
-    items=[@services.MenuCommand(command)],
+  let command = @core.ActionCommand::new(
+    intent=Activate,
+    label="P5 Menu Action",
   )
+  let menu = @services.ApplicationMenu::new(title="P5Probe", items=[
+    @services.MenuCommand(command),
+  ])
   ignore(
     environment
     .services()
@@ -751,7 +748,8 @@ fn run_system_menu(environment : @services.AppEnvironment) -> Unit {
     .install_application([menu])
     .start(result => {
       match result {
-        @services.Success(_) => println("MOUI_P5_SYSTEM_MENU_INSTALL_OK title=P5Probe")
+        @services.Success(_) =>
+          println("MOUI_P5_SYSTEM_MENU_INSTALL_OK title=P5Probe")
         @services.Failure(error) =>
           println(
             "MOUI_P5_SYSTEM_MENU_INSTALL_FAILURE code=\{error.code} message=\{error.message}",
