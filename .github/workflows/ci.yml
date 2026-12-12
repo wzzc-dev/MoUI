@@ -553,10 +553,14 @@ jobs:
         run: |
           . .\scripts\windows\msvc_env.ps1
           moon test moui/backend/windows --target native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           moon test moui_text_providers/directwrite --target native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           moon test moui_tests/text_conformance/native --target native --filter '*directwrite*'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Enable-MsvcC11Atomics
           moon check examples/showcase/windows_skia --target native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Showcase Windows Skia entrypoint with MSVC
         shell: pwsh
