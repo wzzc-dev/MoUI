@@ -30,19 +30,23 @@ module.
 | `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_wgpu_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
 | `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
-| `wzzc-dev/moui_tui_renderer` | lab | `wzzc-dev/moui@0.10.7` | renderers |
 
 `wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` are maintained in
 [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) and are not part of
 this repository's release catalog. MoUI keeps only the public enum, label,
 CLI-registry, and target-suffix compatibility surface (ADR 0080).
 
+`wzzc-dev/moui_tui_renderer` and `wzzc-dev/moui_tui_host` are maintained in
+[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) and are not part of
+this repository's release catalog (ADR 0081). MoUI keeps only the public
+`TerminalAnsiNative` enum/label surface; `moui_terminal` remains a main-repository
+release module.
+
 ## Addons
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
 | `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_tui_host` | lab | `wzzc-dev/moui@0.10.7` | addons |
 | `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.10.7` | addons |
 | `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.10.7` | addons |
 | `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.10.7` | addons |

@@ -80,25 +80,32 @@ The independent evidence file is
 `checks/architecture-evidence/linux-skia-riscv64.json`. QEMU L2 evidence does
 not promote `checks/platforms/linux.json` or the Linux Wayland runtime claim.
 
-### Terminal Output Route (non-windowed, `experimental`)
+### Terminal Output Route (non-windowed, external `experimental`)
 
-The ANSI cell path (`moui_terminal` + `moui_tui_renderer` + `moui_tui_host`) is
-deliberately **not** added as a fifteenth canonical route in
+The ANSI cell path's output stack
+(`moui_tui_renderer` + `moui_tui_host` + acceptance apps + PTY gate) is
+maintained in
+[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+MoUI keeps the renderer-independent `moui_terminal` domain, the featured
+`examples/terminal` Skia emulator, and the public
+`RendererBackendKind::TerminalAnsiNative` / `terminal-ansi-native` / `tui`
+compatibility surface.
+
+The route is deliberately **not** added as a fifteenth canonical route in
 `checks/platform-matrix.json`. Every column of that matrix describes a host
 window: a Showcase package, a per-platform evidence file, an entrypoint line
-budget, and L3 evidence from a matching device. The terminal route has no
+budget, and L3 evidence from a matching device. The terminal output has no
 window, no pixel surface and no Showcase entry, so a row there would be
-structured evidence about a thing that does not exist. Rejected alternative:
-forcing the route into the matrix, which would also require relaxing the
-"canonical 14 routes" contract asserted by
-`tools/moui/validate_platform_matrix` — a governance change, not a documentation
-one.
+structured evidence about a thing that does not exist. Forcing the route into
+the matrix would also require relaxing the "canonical 14 routes" contract
+asserted by `tools/moui/validate_platform_matrix` — a governance change, not a
+documentation one.
 
 | Claim | Status |
 |---|---|
-| `product_class` | `experimental`, `ready=false` — no development/demonstration usability or product commitment |
-| Proven | Focus traversal, bordered-list selection, tree folding, keypress-without-submit, click/wheel, resize reflow without ghosting, inside a real POSIX PTY (`sh scripts/tui-pty-smoke.sh`) |
-| Not claimed | Pixel fidelity, per-control terminal coverage beyond the two proven examples, Windows console evidence, automated CI coverage |
+| `product_class` | external `experimental`, `ready=false` — no development/demonstration usability or product commitment |
+| Proven externally | Focus traversal, bordered-list selection, tree folding, keypress-without-submit, click/wheel, resize reflow without ghosting, inside a real POSIX PTY in `MoUI-TUI` CI on Linux and macOS |
+| Not claimed | Pixel fidelity, per-control terminal coverage beyond the proven examples, Windows console evidence, physical-device L3 |
 | Selection | Never part of product `auto`; registered only by a composition root that names `tui-ansi` explicitly |
 
 ### Two Prohibited Misstatements

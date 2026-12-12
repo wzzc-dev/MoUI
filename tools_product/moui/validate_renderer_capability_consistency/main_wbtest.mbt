@@ -68,20 +68,19 @@ test "parse_table finds the header and all data rows" {
   let text =
     #|# Title
     #|
-    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Terminal cell ANSI | Native direct GPU | Follow-up |
-    #|| --- | --- | --- | --- | --- | --- | --- |
-    #|| Rect | supported | supported | supported | supported | supported | supported | note |
-    #|| Gradient | supported | partial | partial | supported | partial | supported | note |
-    #|| Text shaping | supported | supported | supported | partial | partial | supported | note |
+    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Native direct GPU | Follow-up |
+    #|| --- | --- | --- | --- | --- | --- |
+    #|| Rect | supported | supported | supported | supported | note |
+    #|| Gradient | supported | partial | partial | partial | note |
+    #|| Text shaping | supported | supported | supported | host-forwarded | note |
   let (header_line, rows) = parse_table(text)
   assert_eq(header_line, 3)
   assert_eq(rows.length(), 3)
   assert_eq(rows[0].feature_name, "Rect")
   assert_eq(rows[0].skia, "supported")
-  assert_eq(rows[0].tui, "supported")
   assert_eq(rows[0].metal, "supported")
   assert_eq(rows[1].wgpu, "partial")
-  assert_eq(rows[2].tui, "partial")
+  assert_eq(rows[2].metal, "host-forwarded")
 }
 
 ///|
@@ -89,15 +88,13 @@ test "parse_table follows header labels with an unvalidated extra column" {
   let text =
     #|# Title
     #|
-    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Sun CPU raster | Terminal cell ANSI | Native direct GPU | Follow-up |
-    #|| --- | --- | --- | --- | --- | --- | --- | --- |
-    #|| Rect | supported | supported | supported | partial | gap | supported | note |
-    #|| Text shaping | supported | supported | supported | partial | partial | host-forwarded | note |
+    #|| Feature | Skia raster native | Web wasm-gc | Native wgpu diagnostic | Sun CPU raster | Native direct GPU | Follow-up |
+    #|| --- | --- | --- | --- | --- | --- | --- |
+    #|| Rect | supported | supported | supported | partial | supported | note |
+    #|| Text shaping | supported | supported | supported | partial | host-forwarded | note |
   let (_, rows) = parse_table(text)
   assert_eq(rows.length(), 2)
-  assert_eq(rows[0].tui, "gap")
   assert_eq(rows[0].metal, "supported")
-  assert_eq(rows[1].tui, "partial")
   assert_eq(rows[1].metal, "host-forwarded")
 }
 

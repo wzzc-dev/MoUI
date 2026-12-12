@@ -730,31 +730,24 @@ The `Agent MCP protocol smoke` job of `.github/workflows/ci.yml` runs the suite
 on every push, pull request, and manual dispatch, and uploads the two frames
 as the `moui-agent-mcp-protocol-smoke` artifact.
 
-### Terminal PTY interaction smoke
+### TUI output stack (external)
 
-`smoke/gates.json` carries `tui.pty-interaction-smoke` (nightly tier,
-`mode: run`): it drives the Counter and `tui_layers` terminal entries in a real
-POSIX PTY and decodes ANSI into a 100x30 cell grid. Assertions cover focus,
-selection, tree folding, submit/click/wheel, resize reflow, and the `tui_layers`
-click-focused text input, visibility, and hovered-pane wheel proofs.
+The TUI renderer, POSIX host, acceptance apps, and real-PTY gate live in
+[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+`moui_terminal` and `examples/terminal` remain main-repository code and keep
+their own PTY helper and tests.
 
-```sh
-sh scripts/tui-pty-smoke.sh
-```
+The external Linux/macOS CI runs the sibling pin check, formatting, workspace
+check, renderer/host tests, the compatibility contract test, and the moved
+[tui-pty-smoke.sh](https://github.com/wzzc-dev/MoUI-TUI/blob/main/scripts/tui-pty-smoke.sh)
+against the moved acceptance apps. That gate is real-POSIX-PTY behavior
+evidence, not physical-device L3 or pixel-fidelity evidence. Windows is outside
+the host boundary.
 
-The suite skips a case only when its `MOUI_TUI_*_BIN` is unset, so the script
-builds all three entrypoints, verifies each binary exists, sets `TERM`, and
-points `MOUI_TUI_SMOKE_LOG` at `artifacts/smoke/tui-pty-smoke/` (raw bytes on
-failure only). Completion is content-anchored: each case waits for its frame
-needle (`await_frame`) or first reply bytes (`await_reply`), then flushes a short
-confirmation window. Sessions stay serialized under one mutex so CPU starvation
-cannot turn that window red (tui-hardening H3).
-
-The gate runs unattended in CI: `.github/workflows/moui-runtime-gates.yml`
-executes `node scripts/smoke-gate.mjs --suite tui.pty-interaction-smoke --run`
-on the nightly schedule and on manual dispatch, on ubuntu-24.04, and uploads the
-raw-stream artifact on failure. The catalog command is `mode: run`; developers
-can still run `sh scripts/tui-pty-smoke.sh` directly for local reproduction.
+The main `pr` profile runs `node scripts/validate-tui-isolation.mjs` and
+`node --test scripts/validate-tui-isolation.test.mjs` to reject a local copy,
+workspace member, implementation import, stale PTY path, or release-catalog
+re-registration.
 
 ### Native hot reload smokes (Linux and macOS)
 

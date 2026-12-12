@@ -21,8 +21,6 @@ This file is generated from repository manifests and validator reports.
 | ./moui_web_renderer |
 | ./moui_wgpu_renderer |
 | ./moui_metal_renderer |
-| ./moui_tui_renderer |
-| ./moui_tui_host |
 | ./moui_tests |
 | ./moui_i18n |
 | ./moui_richtext |
@@ -64,7 +62,6 @@ This file is generated from repository manifests and validator reports.
 | ./examples/code_editor |
 | ./examples/webview_demo |
 | ./examples/terminal |
-| ./examples/tui_layers |
 | ./benchmarks/app_cached_layer |
 | ./benchmarks/full_cycle |
 | ./benchmarks/performance_budget |
@@ -132,7 +129,6 @@ This file is generated from repository manifests and validator reports.
 | Code Editor | examples/code_editor | no |
 | WebView Demo | examples/webview_demo | no |
 | Terminal | examples/terminal | yes |
-| TUI Layers | examples/tui_layers | no |
 
 ## Platform Status
 
