@@ -525,7 +525,7 @@ test "native renderer records image lifecycle diagnostics while planning" {
     Some(record) => assert_true(record.status == ImageLoading)
     None => fail("expected native image loading record")
   }
-  renderer.failed_images["missing.png"] = true
+  renderer.cache_native_failed_image("missing.png")
   renderer.render([
     DrawImage({
       source: "missing.png",

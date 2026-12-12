@@ -391,13 +391,13 @@ fn RendererHandle::ensure_native_image_resource(
       ignore(self.image_lifecycle.mark_loading(source))
       return None
     }
-    self.failed_images[source] = true
     ignore(
       self.image_lifecycle.mark_failed(
         source,
         diagnostic="native image decode failed",
       ),
     )
+    self.cache_native_failed_image(source)
     return None
   }
   match (self.image_bind_group_layout, self.image_sampler) {
@@ -428,8 +428,8 @@ fn RendererHandle::ensure_native_image_resource(
         view,
         bind_group,
       }
-      self.image_cache[source] = resource
       ignore(self.decoded_image_cache.remove(source))
+      self.cache_native_image_resource(source, resource)
       ignore(
         self.image_lifecycle.mark_ready(
           source,
@@ -707,6 +707,87 @@ fn NativeImageResource::release(self : NativeImageResource) -> Unit {
   self.view.release()
   self.texture.destroy()
   self.texture.release()
+}
+
+///|
+/// Admit a decoded RGBA payload into the owner-local byte-budgeted cache.
+fn RendererHandle::cache_decoded_native_image(
+  self : RendererHandle,
+  source : String,
+  image : NativeDecodedImage,
+) -> Unit {
+  ignore(
+    self.decoded_image_cache.store(
+      source,
+      image,
+      native_image_entry_bytes(image.width, image.height),
+    ),
+  )
+}
+
+///|
+/// Admit an uploaded texture into its byte-budgeted cache. Any value leaving
+/// the cache is released here, including an older value for the same source.
+fn RendererHandle::cache_native_image_resource(
+  self : RendererHandle,
+  source : String,
+  resource : NativeImageResource,
+) -> Unit {
+  for
+    evicted in self.image_cache.store(
+      source,
+      resource,
+      native_image_entry_bytes(resource.width, resource.height),
+    ) {
+    evicted.release()
+  }
+}
+
+///|
+/// Retire a failed lifecycle record that is leaving the bounded negative cache
+/// so its source can be retried and the lifecycle map stays bounded too.
+fn RendererHandle::forget_evicted_failed_image_lifecycle(
+  self : RendererHandle,
+  source : String,
+) -> Unit {
+  match self.image_lifecycle.lookup(source) {
+    Some({ status: ImageFailed, .. }) => {
+      ignore(self.image_lifecycle.dispose(source))
+      ignore(self.image_lifecycle.evict_disposed())
+    }
+    _ => ()
+  }
+}
+
+///|
+fn RendererHandle::cache_native_failed_image(
+  self : RendererHandle,
+  source : String,
+) -> Unit {
+  for evicted in self.failed_images.set(source) {
+    self.forget_evicted_failed_image_lifecycle(evicted)
+  }
+}
+
+///|
+fn RendererHandle::remove_native_failed_image(
+  self : RendererHandle,
+  source : String,
+) -> Unit {
+  self.failed_images.remove(source)
+}
+
+///|
+/// Drop every image cache and its LRU/failure bookkeeping. Uploaded textures
+/// are released before their maps are cleared; lifecycle records are reset as
+/// well so dispose leaves no source-level state behind.
+fn RendererHandle::reset_native_image_caches(self : RendererHandle) -> Unit {
+  for resource in self.image_cache.take_all() {
+    resource.release()
+  }
+  ignore(self.decoded_image_cache.take_all())
+  self.failed_images.clear()
+  self.image_lifecycle.reset()
 }
 
 ///|
