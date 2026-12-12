@@ -1,11 +1,8 @@
 ///|
 fn desktop_capabilities_manifest_path() -> String raise {
   let candidates = [
-    "checks/desktop-capabilities.json",
-    "../checks/desktop-capabilities.json",
-    "../../../checks/desktop-capabilities.json",
-    "../../../../checks/desktop-capabilities.json",
-    "../../../../../checks/desktop-capabilities.json",
+    "checks/desktop-capabilities.json", "../checks/desktop-capabilities.json", "../../../checks/desktop-capabilities.json",
+    "../../../../checks/desktop-capabilities.json", "../../../../../checks/desktop-capabilities.json",
     "../../../../../../checks/desktop-capabilities.json",
   ]
   for path in candidates {
@@ -20,10 +17,7 @@ fn desktop_capabilities_manifest_path() -> String raise {
 }
 
 ///|
-fn json_string_field(
-  fields : Map[String, Json],
-  name : String,
-) -> String? {
+fn json_string_field(fields : Map[String, Json], name : String) -> String? {
   match fields.get(name) {
     Some(String(value)) => Some(value)
     _ => None
@@ -33,20 +27,21 @@ fn json_string_field(
 ///|
 test "macos P5 desktop capability matrix matches manifest rows" {
   let matrix = @macos.macos_desktop_capability_matrix()
-  for kind in [
-    @services.DesktopCapabilityKind::SystemVolume,
-    @services.DesktopCapabilityKind::DisplayInfo,
-    @services.DesktopCapabilityKind::PowerManagement,
-  ] {
+  for
+    kind in [
+      @services.DesktopCapabilityKind::SystemVolume,
+      @services.DesktopCapabilityKind::DisplayInfo,
+      @services.DesktopCapabilityKind::PowerManagement,
+    ] {
     let entry = match matrix.get(kind) {
       Some(entry) => entry
       None => fail("macOS capability matrix is missing " + kind.key())
     }
     assert_eq(entry.status, @services.DesktopCapabilityStatus::Available)
     match entry.reason {
-      Some(reason) =>
-        assert_true(reason.contains("docs/evidence/macos-p5-l3/"))
-      None => fail("macOS available capability " + kind.key() + " needs evidence")
+      Some(reason) => assert_true(reason.contains("docs/evidence/macos-p5-l3/"))
+      None =>
+        fail("macOS available capability " + kind.key() + " needs evidence")
     }
   }
 

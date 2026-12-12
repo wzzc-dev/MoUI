@@ -119,10 +119,13 @@ pub async fn run() -> Unit {
   let power = platform.power()
 
   let initial = initial_volume(volume)
-  print_volume("INITIAL", match initial {
-    Some(state) => Success(state)
-    None => Cancelled
-  })
+  print_volume(
+    "INITIAL",
+    match initial {
+      Some(state) => Success(state)
+      None => Cancelled
+    },
+  )
 
   print_volume("SET_LEVEL", take(volume.set_level(55)))
   print_volume("SET_MUTED_FALSE", take(volume.set_muted(false)))

@@ -16,9 +16,7 @@ extern "C" fn macos_display_info_read_bytes() -> Bytes = "moui_macos_display_lis
 extern "C" fn macos_power_status_read_bytes() -> Bytes = "moui_macos_power_status_read"
 
 ///|
-extern "C" fn macos_power_set_sleep_inhibited_bytes(
-  inhibited : Int32,
-) -> Bytes = "moui_macos_power_set_sleep_inhibited"
+extern "C" fn macos_power_set_sleep_inhibited_bytes(inhibited : Int32) -> Bytes = "moui_macos_power_set_sleep_inhibited"
 
 ///|
 fn macos_desktop_native_text(
@@ -67,14 +65,16 @@ fn dispatch_macos_system_volume_operation(
     operation,
     payload,
     () => macos_system_volume_native_text(macos_system_volume_read_bytes()),
-    level_percent =>
+    level_percent => {
       macos_system_volume_native_text(
         macos_system_volume_set_level_bytes(level_percent),
-      ),
-    muted =>
+      )
+    },
+    muted => {
       macos_system_volume_native_text(
         macos_system_volume_set_muted_bytes(if muted { 1 } else { 0 }),
-      ),
+      )
+    },
   )
 }
 
@@ -82,11 +82,9 @@ fn dispatch_macos_system_volume_operation(
 fn dispatch_macos_display_info_operation(
   payload : String,
 ) -> @host.PlatformChannelResponse {
-  @window_services.dispatch_display_info_operation(
-    "display.list",
-    payload,
-    () => macos_display_info_native_text(macos_display_info_read_bytes()),
-  )
+  @window_services.dispatch_display_info_operation("display.list", payload, () => {
+    macos_display_info_native_text(macos_display_info_read_bytes())
+  })
 }
 
 ///|
@@ -98,9 +96,10 @@ fn dispatch_macos_power_operation(
     operation,
     payload,
     () => macos_power_native_text(macos_power_status_read_bytes()),
-    inhibited =>
+    inhibited => {
       macos_power_native_text(
         macos_power_set_sleep_inhibited_bytes(if inhibited { 1 } else { 0 }),
-      ),
+      )
+    },
   )
 }
