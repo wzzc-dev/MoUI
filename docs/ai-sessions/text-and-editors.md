@@ -20,7 +20,7 @@ Outcome: package-level cache/caret hot-path regressions fixed; final native inte
 
 ## 2026-06-29 — editor layout and hit-testing
 
-- File tree: `tree_view` defaults to scroll-unaware; callers wrap it in a `scroll_view` with bounded height (`height - 260`, Recent keeps ~80 px). Large trees can instead pass `viewport_height`, `offset`, and `on_scroll` to opt into fixed-row-height virtualization; omitting those parameters keeps the legacy caller-owned scrolling path.
+- File tree: `tree_view` defaults to scroll-unaware; callers wrap it in a `scroll_view` with bounded height (`height - 260`, Recent keeps ~80 px). Large trees can instead call the additive `tree_view_virtualized` entrypoint with `viewport_height`, `offset`, and `on_scroll` to opt into fixed-row-height virtualization; `tree_view` itself keeps its original signature and caller-owned scrolling path.
 - Table click caret: linear interpolation `(x - cell_x) / column_width` ignored cell padding, alignment and real text width (worst for right-aligned cells). Fixed by measuring `rich_text_width`, applying `cell.align`, and per-grapheme midpoint hit-testing inside text bounds. Header weight 700 / body 400 must stay in sync with the renderer.
 - Typora-style flush layout: `padding_layout` clamps child width to `min(available, child_size)`, which blocks `expanded()`; use `expanded()` directly and center the editor with `spacer(weight=1.0)` on both sides. A `row` with one child and no spacer does not fill, even under `Stretch`. Test helper `editor_content_x` models `left_width + max(0, (available - editor_width) / 2)`.
 

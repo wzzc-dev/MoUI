@@ -1758,7 +1758,8 @@
         "pub fn[Msg] toolbar(Array[@core.View[Msg]], theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]",
         "pub fn[Msg] tooltip(@core.View[Msg], String, visible? : Bool, theme? : @core.Theme) -> @core.View[Msg]",
         "pub fn tree_item(id~ : String, label~ : String, children? : Array[@data.TreeItem], icon? : @style.IconName?, icon_color? : @core.Color?, dimmed? : Bool) -> @data.TreeItem",
-        "pub fn[Msg] tree_view(Array[@data.TreeItem], expanded~ : Array[String], selected? : String, on_select? : ((String) -> Msg)?, on_toggle? : ((String) -> Msg)?, on_secondary_tap? : ((String) -> Msg)?, active? : String, on_activate? : ((String) -> Msg)?, on_secondary_tap_with_frame? : ((String, @core.Point, @core.Rect) -> Msg)?, hovered? : String, on_hover? : ((String, Bool) -> Msg)?, indent_guides? : Bool, theme? : @core.Theme, width? : Double, row_height? : Double, viewport_height? : Double, offset? : @core.Point, overscan? : Int32, on_scroll? : ((@core.Point) -> Msg)?) -> @core.View[Msg]",
+        "pub fn[Msg] tree_view(Array[@data.TreeItem], expanded~ : Array[String], selected? : String, on_select? : ((String) -> Msg)?, on_toggle? : ((String) -> Msg)?, on_secondary_tap? : ((String) -> Msg)?, active? : String, on_activate? : ((String) -> Msg)?, on_secondary_tap_with_frame? : ((String, @core.Point, @core.Rect) -> Msg)?, hovered? : String, on_hover? : ((String, Bool) -> Msg)?, indent_guides? : Bool, theme? : @core.Theme, width? : Double) -> @core.View[Msg]",
+        "pub fn[Msg] tree_view_virtualized(Array[@data.TreeItem], expanded~ : Array[String], selected? : String, on_select? : ((String) -> Msg)?, on_toggle? : ((String) -> Msg)?, on_secondary_tap? : ((String) -> Msg)?, active? : String, on_activate? : ((String) -> Msg)?, on_secondary_tap_with_frame? : ((String, @core.Point, @core.Rect) -> Msg)?, hovered? : String, on_hover? : ((String, Bool) -> Msg)?, indent_guides? : Bool, theme? : @core.Theme, width? : Double, row_height? : Double, viewport_height~ : Double, offset? : @core.Point, overscan? : Int32, on_scroll? : ((@core.Point) -> Msg)?) -> @core.View[Msg]",
         "pub fn update_named_field(Array[@form.FormFieldState], String, @form.FieldAction) -> Array[@form.FormFieldState]",
         "pub fn validate_form(Array[@form.FormFieldState]) -> @form.FormValidationResult",
         "pub fn[T] variable_list_metrics(Array[T], (T) -> String, (T) -> Double, spacing? : Double) -> @data.VariableListMetrics",
@@ -6360,20 +6361,20 @@
       "declarationCount": 3086
     },
     {
-      "kind": "breaking",
+      "kind": "additive",
       "lineAtApproval": "0.10.x",
-      "release": "0.11.0",
+      "release": "",
       "releaseNote": "docs/releases/0.11.0.md",
       "exception": "",
       "packages": [
         "moui/views"
       ],
-      "added": [],
-      "changed": [
-        "moui/views!fn:tree_view"
+      "added": [
+        "moui/views!fn:tree_view_virtualized"
       ],
+      "changed": [],
       "removed": [],
-      "declarationCount": 3086
+      "declarationCount": 3087
     }
   ]
 }

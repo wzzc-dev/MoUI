@@ -1,9 +1,59 @@
 ///|
-/// Builds the keyed windowed children for the fixed-height tree path. The
-/// flattened row list is computed from expanded ids, then only the rows in the
-/// visible range (plus overscan) are turned into views. Spacers keep the scroll
-/// extent equal to the full visible-row list, exactly like `virtual_list`.
-fn[Msg] tree_virtual_rows(
+/// Additive fixed-row-height windowed tree entrypoint.
+///
+/// `tree_view_virtualized` shares `tree_view`'s row rendering, flattened row
+/// list, keyboard navigation, and Tree semantics. It owns a controlled
+/// `scroll_view` and builds only the rows intersecting `viewport_height` plus
+/// `overscan`. Before/after spacers preserve the full scroll extent.
+/// `row_height` is the fixed stride; variable row heights are not supported.
+pub fn[Msg] tree_view_virtualized(
+  items : Array[TreeItem],
+  expanded~ : Array[String],
+  selected~ : String = "",
+  on_select~ : ((String) -> Msg)? = None,
+  on_toggle~ : ((String) -> Msg)? = None,
+  on_secondary_tap~ : ((String) -> Msg)? = None,
+  active~ : String = "",
+  on_activate~ : ((String) -> Msg)? = None,
+  on_secondary_tap_with_frame~ : ((String, @core.Point, @core.Rect) -> Msg)? = None,
+  hovered~ : String = "",
+  on_hover~ : ((String, Bool) -> Msg)? = None,
+  indent_guides~ : Bool = false,
+  theme? : @core.Theme,
+  width~ : Double = 280.0,
+  row_height~ : Double = 26.0,
+  viewport_height~ : Double,
+  offset? : @core.Point,
+  overscan~ : Int32 = 2,
+  on_scroll~ : ((@core.Point) -> Msg)? = None,
+) -> @core.View[Msg] {
+  tree_view_impl(
+    items,
+    expanded~,
+    selected~,
+    on_select~,
+    on_toggle~,
+    on_secondary_tap~,
+    active~,
+    on_activate~,
+    on_secondary_tap_with_frame~,
+    hovered~,
+    on_hover~,
+    indent_guides~,
+    theme?,
+    width~,
+    row_height~,
+    viewport_height~,
+    offset?,
+    overscan~,
+    on_scroll~,
+  )
+}
+
+///|
+/// Shared tree implementation. `viewport_height=None` keeps the original
+/// caller-owned scrolling path; `Some` uses the fixed-height windowed path.
+fn[Msg] tree_view_impl(
   items : Array[TreeItem],
   expanded~ : Array[String],
   selected~ : String,
@@ -16,70 +66,89 @@ fn[Msg] tree_virtual_rows(
   hovered~ : String,
   on_hover~ : ((String, Bool) -> Msg)?,
   indent_guides~ : Bool,
-  theme~ : @core.Theme,
+  theme? : @core.Theme,
   width~ : Double,
   row_height~ : Double,
-  spacing~ : Double,
-  viewport_height~ : Double,
-  offset~ : @core.Point,
-  overscan~ : Int32,
-) -> Array[@core.View[Msg]] {
-  let rows : Array[@core.View[Msg]] = []
-  let visible = tree_visible_rows(items, expanded~)
-  let range = @common.visible_row_window(
-    row_count=visible.length(),
-    scroll_y=offset.y,
-    viewport_extent=viewport_height,
-    row_extent=row_height,
-    row_spacing=spacing,
-    overscan~,
-  )
-  match range {
-    None => ()
-    Some({ first_row, last_row, }) => {
-      let stride = row_height + spacing
-      if first_row > 0 {
-        rows.push(
-          @container.spacer(
-            min_length=first_row.to_double() * stride - spacing,
-            weight=0.0,
-          ).key("tree-window-before"),
+  viewport_height? : Double,
+  offset? : @core.Point,
+  overscan~ : Int32 = 2,
+  on_scroll~ : ((@core.Point) -> Msg)? = None,
+) -> @core.View[Msg] {
+  let resolved_theme = @common.views_ambient_theme(theme)
+  let spacing = resolved_theme.spacing_scale.xs
+  match viewport_height {
+    Some(viewport_height) => {
+      let scroll_offset = offset.unwrap_or(@core.Point::new(x=0.0, y=0.0))
+      let rows = tree_virtual_rows(
+        items,
+        expanded~,
+        selected~,
+        on_select~,
+        on_toggle~,
+        on_secondary_tap~,
+        active~,
+        on_activate~,
+        on_secondary_tap_with_frame~,
+        hovered~,
+        on_hover~,
+        indent_guides~,
+        theme=resolved_theme,
+        width~,
+        row_height~,
+        spacing~,
+        viewport_height~,
+        offset=scroll_offset,
+        overscan~,
+      )
+      let list = @layout.list(rows, spacing~)
+      let with_semantics = tree_semantics(
+        list,
+        items,
+        expanded~,
+        selected~,
+        on_select~,
+        on_toggle~,
+      )
+      @controls.scroll_view(
+        with_semantics,
+        width~,
+        height=viewport_height,
+        offset=scroll_offset,
+        on_scroll~,
+      )
+    }
+    None => {
+      let rows : Array[@core.View[Msg]] = []
+      for item in items {
+        append_tree_rows(
+          rows,
+          item,
+          depth=0,
+          expanded~,
+          selected~,
+          on_select~,
+          on_toggle~,
+          on_secondary_tap~,
+          active~,
+          on_activate~,
+          on_secondary_tap_with_frame~,
+          hovered~,
+          on_hover~,
+          indent_guides~,
+          theme=resolved_theme,
+          width~,
+          row_height~,
         )
       }
-      for index in first_row..<=last_row {
-        let visible_row = visible[index]
-        let item = visible_row.item
-        rows.push(
-          tree_row(
-            item,
-            depth=visible_row.depth,
-            expanded=visible_row.expanded,
-            selected=selected == item.id,
-            active=active == item.id,
-            hovered=hovered == item.id,
-            on_select~,
-            on_toggle~,
-            on_secondary_tap~,
-            on_activate~,
-            on_secondary_tap_with_frame~,
-            on_hover~,
-            indent_guides~,
-            theme~,
-            width~,
-            row_height~,
-          ),
-        )
-      }
-      let hidden_after = visible.length() - 1 - last_row
-      if hidden_after > 0 {
-        rows.push(
-          @container.spacer(
-            min_length=hidden_after.to_double() * stride - spacing,
-            weight=0.0,
-          ).key("tree-window-after"),
-        )
-      }
+      let column = @layout.column(rows, spacing~, align=Start)
+      tree_semantics(
+        column,
+        items,
+        expanded~,
+        selected~,
+        on_select~,
+        on_toggle~,
+      )
     }
   }
-  rows
 }

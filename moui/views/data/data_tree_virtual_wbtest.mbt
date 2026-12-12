@@ -70,7 +70,7 @@ fn tree_virtual_count_role(
 ///|
 test "tree virtualization builds only the viewport window for 10k rows" {
   let items = tree_virtual_big_tree(10000)
-  let view : @core.View[Unit] = tree_view(
+  let view : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=["root"],
     on_select=Some(_ => ()),
@@ -97,7 +97,7 @@ test "tree virtualization builds only the viewport window for 10k rows" {
 ///|
 test "tree virtualization expands and collapses the row window" {
   let items = tree_virtual_big_tree(10000)
-  let collapsed : @core.View[Unit] = tree_view(
+  let collapsed : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=[],
     row_height=26.0,
@@ -109,7 +109,7 @@ test "tree virtualization expands and collapses the row window" {
   assert_eq(collapsed_rows.length(), 1)
   assert_eq(tree_virtual_layout_height(tree_virtual_list(collapsed)), 26.0)
 
-  let expanded : @core.View[Unit] = tree_view(
+  let expanded : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=["root"],
     row_height=26.0,
@@ -121,7 +121,7 @@ test "tree virtualization expands and collapses the row window" {
   assert_eq(expanded_rows.length(), 14)
   assert_eq(tree_virtual_layout_height(tree_virtual_list(expanded)), 300026.0)
 
-  let recollapsed : @core.View[Unit] = tree_view(
+  let recollapsed : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=[],
     row_height=26.0,
@@ -135,7 +135,7 @@ test "tree virtualization expands and collapses the row window" {
 ///|
 test "tree virtualization scrolls the window and keeps row semantics" {
   let items = tree_virtual_big_tree(10000)
-  let view : @core.View[Unit] = tree_view(
+  let view : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=["root"],
     selected="node-5000",
@@ -177,16 +177,12 @@ test "tree virtualization keeps small trees and the legacy path intact" {
     ]),
     tree_item(id="readme", label="README.md"),
   ]
-  let legacy : @core.View[Unit] = tree_view(
-    items,
-    expanded=["src"],
-    row_height=26.0,
-  )
+  let legacy : @core.View[Unit] = tree_view(items, expanded=["src"])
   assert_eq(tree_virtual_count_role(legacy, TreeItem), 4)
   assert_eq(tree_virtual_count_role(legacy, ScrollView), 0)
   assert_eq(legacy.semantics().role, Some(Tree))
 
-  let windowed : @core.View[Unit] = tree_view(
+  let windowed : @core.View[Unit] = tree_view_virtualized(
     items,
     expanded=["src"],
     row_height=26.0,
