@@ -1,0 +1,17 @@
+import {
+  "wzzc-dev/moui/apphost",
+  "wzzc-dev/moui/backend/linux" @linux_backend,
+  "wzzc-dev/moui/services",
+  "wzzc-dev/moui_tests/tester/fixtures/text_input_app" @fixture,
+  "wzzc-dev/moui_skia_renderer" @render_skia,
+  "moonbitlang/async",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "native": { "cc-link-flags": "" } },
+  targets: { "main.mbt": [ "native" ] },
+)

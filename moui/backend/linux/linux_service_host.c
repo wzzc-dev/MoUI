@@ -1416,14 +1416,25 @@ int32_t moui_linux_notification_events_install(
 // ---------------------------------------------------------------------------
 // StatusNotifierItem tray backend.
 //
-// This batch wires SNI icon lifecycle plus Activate/SecondaryActivate/
-// ContextMenu events. The com.canonical.dbusmenu action path is intentionally
-// not claimed: tray.set with actions returns -2 and the platform channel
-// reports Unavailable instead of silently dropping actions.
+// This wires SNI icon lifecycle plus Activate/SecondaryActivate/ContextMenu
+// events. Entries with actions also publish a com.canonical.dbusmenu object;
+// its leaf node ids are derived from action order and Event("clicked") maps
+// back to the original action id through the same idle-path tray event queue.
 
 typedef void (*moui_linux_tray_event_trampoline_t)(
     void *closure, moonbit_bytes_t tray_id, int32_t kind,
     moonbit_bytes_t action_id);
+
+typedef struct MouiLinuxTrayAction {
+  guint32 node_id;
+  gchar *action_id;
+  gchar *label;
+} MouiLinuxTrayAction;
+
+typedef struct MouiLinuxTrayMenu {
+  GPtrArray *actions;
+  guint32 revision;
+} MouiLinuxTrayMenu;
 
 typedef struct MouiLinuxTrayEntry {
   gchar *id;
@@ -1432,8 +1443,10 @@ typedef struct MouiLinuxTrayEntry {
   gchar *tooltip;
   gchar *icon_name;
   gchar *object_path;
+  gchar *menu_object_path;
   guint registration_id;
-  gboolean has_actions;
+  guint menu_registration_id;
+  MouiLinuxTrayMenu menu;
 } MouiLinuxTrayEntry;
 
 typedef struct MouiLinuxTrayEvent {
@@ -1467,9 +1480,61 @@ static const gchar *g_moui_sni_xml =
     "</interface>"
     "</node>";
 
+static const gchar *g_moui_dbusmenu_xml =
+    "<node>"
+    "<interface name='com.canonical.dbusmenu'>"
+    "<method name='GetLayout'>"
+    "<arg name='parentId' type='i' direction='in'/>"
+    "<arg name='recursionDepth' type='i' direction='in'/>"
+    "<arg name='propertyNames' type='as' direction='in'/>"
+    "<arg name='revision' type='u' direction='out'/>"
+    "<arg name='layout' type='(ia{sv}av)' direction='out'/>"
+    "</method>"
+    "<method name='GetGroupProperties'>"
+    "<arg name='ids' type='ai' direction='in'/>"
+    "<arg name='propertyNames' type='as' direction='in'/>"
+    "<arg name='properties' type='a(ia{sv})' direction='out'/>"
+    "</method>"
+    "<method name='GetProperty'>"
+    "<arg name='id' type='i' direction='in'/>"
+    "<arg name='name' type='s' direction='in'/>"
+    "<arg name='value' type='v' direction='out'/>"
+    "</method>"
+    "<method name='Event'>"
+    "<arg name='id' type='i' direction='in'/>"
+    "<arg name='eventId' type='s' direction='in'/>"
+    "<arg name='data' type='v' direction='in'/>"
+    "<arg name='timestamp' type='u' direction='out'/>"
+    "</method>"
+    "<method name='AboutToShow'>"
+    "<arg name='id' type='i' direction='in'/>"
+    "<arg name='needUpdate' type='b' direction='out'/>"
+    "</method>"
+    "<method name='AboutToShowGroup'>"
+    "<arg name='ids' type='ai' direction='in'/>"
+    "<arg name='updatesNeeded' type='ai' direction='out'/>"
+    "<arg name='idErrors' type='ai' direction='out'/>"
+    "</method>"
+    "<signal name='LayoutChanged'>"
+    "<arg name='revision' type='u'/>"
+    "<arg name='parent' type='i'/>"
+    "</signal>"
+    "<signal name='ItemsPropertiesUpdated'>"
+    "<arg name='updated' type='a(ia{sv})'/>"
+    "<arg name='removed' type='a(ias)'/>"
+    "</signal>"
+    "<property name='Version' type='u' access='read'/>"
+    "<property name='TextDirection' type='s' access='read'/>"
+    "<property name='Status' type='s' access='read'/>"
+    "<property name='IconThemePath' type='as' access='read'/>"
+    "</interface>"
+    "</node>";
+
 static GDBusConnection *g_moui_tray_connection = NULL;
 static GDBusNodeInfo *g_moui_sni_node_info = NULL;
 static GDBusInterfaceInfo *g_moui_sni_interface_info = NULL;
+static GDBusNodeInfo *g_moui_dbusmenu_node_info = NULL;
+static GDBusInterfaceInfo *g_moui_dbusmenu_interface_info = NULL;
 static GHashTable *g_moui_trays = NULL;
 static moui_linux_tray_event_trampoline_t g_moui_tray_event_trampoline =
     NULL;
@@ -1485,7 +1550,7 @@ static gchar *moui_linux_tray_dup_bytes(moonbit_bytes_t bytes) {
 
 static gboolean moui_linux_tray_ensure_interface(void) {
   if (g_moui_sni_node_info != NULL) {
-    return TRUE;
+    return g_moui_sni_interface_info != NULL;
   }
   GError *error = NULL;
   g_moui_sni_node_info =
@@ -1500,6 +1565,25 @@ static gboolean moui_linux_tray_ensure_interface(void) {
   g_moui_sni_interface_info = g_dbus_node_info_lookup_interface(
       g_moui_sni_node_info, "org.kde.StatusNotifierItem");
   return g_moui_sni_interface_info != NULL;
+}
+
+static gboolean moui_linux_tray_ensure_menu_interface(void) {
+  if (g_moui_dbusmenu_node_info != NULL) {
+    return g_moui_dbusmenu_interface_info != NULL;
+  }
+  GError *error = NULL;
+  g_moui_dbusmenu_node_info =
+      g_dbus_node_info_new_for_xml(g_moui_dbusmenu_xml, &error);
+  if (error != NULL) {
+    g_error_free(error);
+    return FALSE;
+  }
+  if (g_moui_dbusmenu_node_info == NULL) {
+    return FALSE;
+  }
+  g_moui_dbusmenu_interface_info = g_dbus_node_info_lookup_interface(
+      g_moui_dbusmenu_node_info, "com.canonical.dbusmenu");
+  return g_moui_dbusmenu_interface_info != NULL;
 }
 
 static GDBusConnection *moui_linux_tray_connection(void) {
@@ -1518,6 +1602,10 @@ static GDBusConnection *moui_linux_tray_connection(void) {
 static gchar *moui_linux_tray_object_path(const gchar *id) {
   return g_strdup_printf("/org/kde/StatusNotifierItem/moui_%u",
                          g_str_hash(id));
+}
+
+static gchar *moui_linux_tray_menu_object_path(const gchar *object_path) {
+  return g_strdup_printf("%s/Menu", object_path);
 }
 
 static gboolean moui_linux_tray_fire_event(gpointer data) {
@@ -1561,6 +1649,166 @@ static void moui_linux_tray_queue_event(const gchar *tray_id, int32_t kind,
   event->kind = kind;
   event->action_id = action_id != NULL ? g_strdup(action_id) : NULL;
   g_idle_add(moui_linux_tray_fire_event, event);
+}
+
+static void moui_linux_tray_action_free(gpointer data) {
+  MouiLinuxTrayAction *action = (MouiLinuxTrayAction *)data;
+  if (action == NULL) {
+    return;
+  }
+  g_free(action->action_id);
+  g_free(action->label);
+  g_free(action);
+}
+
+static gboolean moui_linux_tray_read_i32_le(const guint8 **cursor,
+                                            const guint8 *end,
+                                            int32_t *out_value) {
+  if (out_value == NULL || cursor == NULL || *cursor == NULL ||
+      end == NULL || end - *cursor < 4) {
+    return FALSE;
+  }
+  const guint8 *bytes = *cursor;
+  guint32 value = ((guint32)bytes[0]) | ((guint32)bytes[1] << 8) |
+                  ((guint32)bytes[2] << 16) | ((guint32)bytes[3] << 24);
+  if ((value & 0x80000000u) != 0) {
+    return FALSE;
+  }
+  *out_value = (int32_t)value;
+  *cursor += 4;
+  return TRUE;
+}
+
+static gboolean moui_linux_tray_read_blob_string(const guint8 **cursor,
+                                                 const guint8 *end,
+                                                 gchar **out_value) {
+  int32_t length = 0;
+  if (out_value == NULL || !moui_linux_tray_read_i32_le(cursor, end, &length) ||
+      length <= 0 || (size_t)(end - *cursor) < (size_t)length ||
+      memchr(*cursor, '\0', (size_t)length) != NULL ||
+      !g_utf8_validate((const gchar *)*cursor, length, NULL)) {
+    return FALSE;
+  }
+  *out_value = g_strndup((const gchar *)*cursor, (gsize)length);
+  *cursor += length;
+  return *out_value != NULL;
+}
+
+// Parse the platform-channel action blob without touching any live tray
+// object. Node ids are assigned from action order starting at 1; the menu
+// root is always 0. Duplicate action ids are rejected because Event("clicked")
+// must map a node id back to exactly one action id.
+static gboolean moui_linux_tray_parse_actions(moonbit_bytes_t actions_blob,
+                                              GPtrArray **out_actions,
+                                              const gchar **out_error) {
+  if (out_actions == NULL) {
+    return FALSE;
+  }
+  *out_actions = NULL;
+  if (out_error != NULL) {
+    *out_error = NULL;
+  }
+  int32_t blob_length = (int32_t)Moonbit_array_length(actions_blob);
+  if (blob_length < 0) {
+    if (out_error != NULL) {
+      *out_error = "malformed actions blob";
+    }
+    return FALSE;
+  }
+  GPtrArray *actions = g_ptr_array_new_with_free_func(
+      moui_linux_tray_action_free);
+  if (actions == NULL) {
+    if (out_error != NULL) {
+      *out_error = "out of memory";
+    }
+    return FALSE;
+  }
+  const guint8 *cursor = (const guint8 *)actions_blob;
+  const guint8 *end = cursor + (size_t)blob_length;
+  while (cursor < end) {
+    gchar *action_id = NULL;
+    gchar *label = NULL;
+    if (!moui_linux_tray_read_blob_string(&cursor, end, &action_id) ||
+        !moui_linux_tray_read_blob_string(&cursor, end, &label)) {
+      g_free(action_id);
+      g_free(label);
+      g_ptr_array_free(actions, TRUE);
+      if (out_error != NULL) {
+        *out_error = "malformed actions blob";
+      }
+      return FALSE;
+    }
+    for (guint index = 0; index < actions->len; index++) {
+      MouiLinuxTrayAction *existing =
+          (MouiLinuxTrayAction *)g_ptr_array_index(actions, index);
+      if (existing != NULL &&
+          g_strcmp0(existing->action_id, action_id) == 0) {
+        g_free(action_id);
+        g_free(label);
+        g_ptr_array_free(actions, TRUE);
+        if (out_error != NULL) {
+          *out_error = "duplicate action id";
+        }
+        return FALSE;
+      }
+    }
+    if (actions->len >= 0x7fffffffu) {
+      g_free(action_id);
+      g_free(label);
+      g_ptr_array_free(actions, TRUE);
+      if (out_error != NULL) {
+        *out_error = "too many tray actions";
+      }
+      return FALSE;
+    }
+    MouiLinuxTrayAction *action = g_new0(MouiLinuxTrayAction, 1);
+    action->node_id = (guint32)actions->len + 1;
+    action->action_id = action_id;
+    action->label = label;
+    g_ptr_array_add(actions, action);
+  }
+  *out_actions = actions;
+  return TRUE;
+}
+
+static void moui_linux_tray_menu_clear(MouiLinuxTrayMenu *menu) {
+  if (menu == NULL) {
+    return;
+  }
+  if (menu->actions != NULL) {
+    g_ptr_array_free(menu->actions, TRUE);
+    menu->actions = NULL;
+  }
+}
+
+static void moui_linux_tray_menu_replace(MouiLinuxTrayMenu *menu,
+                                         GPtrArray *actions) {
+  if (menu == NULL) {
+    if (actions != NULL) {
+      g_ptr_array_free(actions, TRUE);
+    }
+    return;
+  }
+  if (menu->actions != NULL) {
+    g_ptr_array_free(menu->actions, TRUE);
+  }
+  menu->actions = actions;
+  menu->revision++;
+}
+
+static MouiLinuxTrayAction *moui_linux_tray_action_for_node(
+    MouiLinuxTrayMenu *menu, gint32 node_id) {
+  if (menu == NULL || menu->actions == NULL || node_id <= 0) {
+    return NULL;
+  }
+  for (guint index = 0; index < menu->actions->len; index++) {
+    MouiLinuxTrayAction *action =
+        (MouiLinuxTrayAction *)g_ptr_array_index(menu->actions, index);
+    if (action != NULL && action->node_id == (guint32)node_id) {
+      return action;
+    }
+  }
+  return NULL;
 }
 
 static GVariant *moui_linux_tray_pixmaps_empty(void) {
@@ -1609,7 +1857,9 @@ static GVariant *moui_linux_tray_get_property(
     return moui_linux_tray_tooltip(entry);
   }
   if (g_strcmp0(property_name, "Menu") == 0) {
-    return g_variant_new_object_path("/");
+    return g_variant_new_object_path(entry->menu_object_path != NULL
+                                         ? entry->menu_object_path
+                                         : "/");
   }
   g_set_error(error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
               "unknown StatusNotifierItem property: %s", property_name);
@@ -1645,6 +1895,311 @@ static const GDBusInterfaceVTable g_moui_sni_vtable = {
     NULL,
 };
 
+static GVariant *moui_linux_tray_leaf_properties(
+    MouiLinuxTrayAction *action) {
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
+  g_variant_builder_add(&properties, "{sv}", "label",
+                        g_variant_new_string(action->label));
+  g_variant_builder_add(&properties, "{sv}", "enabled",
+                        g_variant_new_boolean(TRUE));
+  g_variant_builder_add(&properties, "{sv}", "visible",
+                        g_variant_new_boolean(TRUE));
+  return g_variant_builder_end(&properties);
+}
+
+static GVariant *moui_linux_tray_root_properties(void) {
+  GVariantBuilder properties;
+  g_variant_builder_init(&properties, G_VARIANT_TYPE("a{sv}"));
+  g_variant_builder_add(&properties, "{sv}", "children-display",
+                        g_variant_new_string("submenu"));
+  g_variant_builder_add(&properties, "{sv}", "visible",
+                        g_variant_new_boolean(TRUE));
+  return g_variant_builder_end(&properties);
+}
+
+static GVariant *moui_linux_tray_leaf_node(MouiLinuxTrayAction *action) {
+  GVariantBuilder children;
+  g_variant_builder_init(&children, G_VARIANT_TYPE("av"));
+  GVariant *items[3] = {
+      g_variant_new_int32((gint32)action->node_id),
+      moui_linux_tray_leaf_properties(action),
+      g_variant_builder_end(&children),
+  };
+  return g_variant_new_tuple(items, 3);
+}
+
+static GVariant *moui_linux_tray_root_node(MouiLinuxTrayMenu *menu,
+                                           gboolean include_children) {
+  GVariantBuilder children;
+  g_variant_builder_init(&children, G_VARIANT_TYPE("av"));
+  if (include_children && menu != NULL && menu->actions != NULL) {
+    for (guint index = 0; index < menu->actions->len; index++) {
+      MouiLinuxTrayAction *action =
+          (MouiLinuxTrayAction *)g_ptr_array_index(menu->actions, index);
+      if (action != NULL) {
+        g_variant_builder_add(&children, "v",
+                              moui_linux_tray_leaf_node(action));
+      }
+    }
+  }
+  GVariant *items[3] = {
+      g_variant_new_int32(0),
+      moui_linux_tray_root_properties(),
+      g_variant_builder_end(&children),
+  };
+  return g_variant_new_tuple(items, 3);
+}
+
+static GVariant *moui_linux_tray_single_property(
+    MouiLinuxTrayEntry *entry, gint32 node_id, const gchar *property_name) {
+  if (node_id == 0) {
+    if (g_strcmp0(property_name, "visible") == 0) {
+      return g_variant_new_boolean(TRUE);
+    }
+    if (g_strcmp0(property_name, "children-display") == 0) {
+      return g_variant_new_string("submenu");
+    }
+    return NULL;
+  }
+  MouiLinuxTrayAction *action =
+      moui_linux_tray_action_for_node(&entry->menu, node_id);
+  if (action == NULL) {
+    return NULL;
+  }
+  if (g_strcmp0(property_name, "visible") == 0) {
+    return g_variant_new_boolean(TRUE);
+  }
+  if (g_strcmp0(property_name, "label") == 0) {
+    return g_variant_new_string(action->label);
+  }
+  if (g_strcmp0(property_name, "enabled") == 0) {
+    return g_variant_new_boolean(TRUE);
+  }
+  return NULL;
+}
+
+static void moui_linux_tray_menu_method_call(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *method_name, GVariant *parameters,
+    GDBusMethodInvocation *invocation, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  MouiLinuxTrayEntry *entry = (MouiLinuxTrayEntry *)user_data;
+  if (entry == NULL) {
+    g_dbus_method_invocation_return_error(
+        invocation, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+        "tray menu entry is not available");
+    return;
+  }
+  if (g_strcmp0(method_name, "GetLayout") == 0) {
+    gint32 parent_id = 0;
+    gint32 recursion_depth = 0;
+    GVariant *property_names = NULL;
+    g_variant_get(parameters, "(ii@as)", &parent_id, &recursion_depth,
+                  &property_names);
+    if (property_names != NULL) {
+      g_variant_unref(property_names);
+    }
+    GVariant *layout = NULL;
+    if (parent_id == 0) {
+      layout = moui_linux_tray_root_node(&entry->menu,
+                                         recursion_depth != 0);
+    } else {
+      MouiLinuxTrayAction *action =
+          moui_linux_tray_action_for_node(&entry->menu, parent_id);
+      if (action == NULL) {
+        g_dbus_method_invocation_return_error(
+            invocation, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+            "unknown dbusmenu node id %d", parent_id);
+        return;
+      }
+      layout = moui_linux_tray_leaf_node(action);
+    }
+    GVariant *items[2] = {
+        g_variant_new_uint32(entry->menu.revision),
+        layout,
+    };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 2));
+    return;
+  }
+  if (g_strcmp0(method_name, "GetGroupProperties") == 0) {
+    GVariant *ids = NULL;
+    GVariant *property_names = NULL;
+    g_variant_get(parameters, "(@ai@as)", &ids, &property_names);
+    if (property_names != NULL) {
+      g_variant_unref(property_names);
+    }
+    GVariantBuilder properties;
+    g_variant_builder_init(&properties, G_VARIANT_TYPE("a(ia{sv})"));
+    if (ids == NULL || g_variant_n_children(ids) == 0) {
+      g_variant_builder_add(&properties, "(i@a{sv})", 0,
+                            moui_linux_tray_root_properties());
+      if (entry->menu.actions != NULL) {
+        for (guint index = 0; index < entry->menu.actions->len; index++) {
+          MouiLinuxTrayAction *action = (MouiLinuxTrayAction *)
+              g_ptr_array_index(entry->menu.actions, index);
+          if (action != NULL) {
+            g_variant_builder_add(&properties, "(i@a{sv})",
+                                  (gint32)action->node_id,
+                                  moui_linux_tray_leaf_properties(action));
+          }
+        }
+      }
+    } else {
+      GVariantIter iterator;
+      g_variant_iter_init(&iterator, ids);
+      gint32 node_id = 0;
+      while (g_variant_iter_next(&iterator, "i", &node_id)) {
+        if (node_id == 0) {
+          g_variant_builder_add(&properties, "(i@a{sv})", 0,
+                                moui_linux_tray_root_properties());
+          continue;
+        }
+        MouiLinuxTrayAction *action =
+            moui_linux_tray_action_for_node(&entry->menu, node_id);
+        if (action != NULL) {
+          g_variant_builder_add(&properties, "(i@a{sv})",
+                                (gint32)action->node_id,
+                                moui_linux_tray_leaf_properties(action));
+        }
+      }
+    }
+    if (ids != NULL) {
+      g_variant_unref(ids);
+    }
+    GVariant *items[1] = { g_variant_builder_end(&properties) };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 1));
+    return;
+  }
+  if (g_strcmp0(method_name, "GetProperty") == 0) {
+    gint32 node_id = 0;
+    const gchar *property_name = NULL;
+    g_variant_get(parameters, "(i&s)", &node_id, &property_name);
+    GVariant *value = moui_linux_tray_single_property(
+        entry, node_id, property_name);
+    if (value == NULL) {
+      g_dbus_method_invocation_return_error(
+          invocation, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+          "unknown dbusmenu property or node: %s %d", property_name,
+          node_id);
+      return;
+    }
+    GVariant *items[1] = { g_variant_new_variant(value) };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 1));
+    return;
+  }
+  if (g_strcmp0(method_name, "Event") == 0) {
+    gint32 node_id = 0;
+    const gchar *event_id = NULL;
+    GVariant *data = NULL;
+    g_variant_get(parameters, "(i&s@v)", &node_id, &event_id, &data);
+    if (data != NULL) {
+      g_variant_unref(data);
+    }
+    if (g_strcmp0(event_id, "clicked") == 0) {
+      MouiLinuxTrayAction *action =
+          moui_linux_tray_action_for_node(&entry->menu, node_id);
+      if (action != NULL) {
+        moui_linux_tray_queue_event(entry->id, 3, action->action_id);
+      }
+    }
+    guint32 timestamp = (guint32)(g_get_monotonic_time() / 1000);
+    GVariant *items[1] = { g_variant_new_uint32(timestamp) };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 1));
+    return;
+  }
+  if (g_strcmp0(method_name, "AboutToShow") == 0) {
+    gint32 node_id = 0;
+    g_variant_get(parameters, "(i)", &node_id);
+    if (node_id == 0) {
+      moui_linux_tray_queue_event(entry->id, 2, NULL);
+    }
+    GVariant *items[1] = { g_variant_new_boolean(TRUE) };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 1));
+    return;
+  }
+  if (g_strcmp0(method_name, "AboutToShowGroup") == 0) {
+    GVariant *ids = NULL;
+    g_variant_get(parameters, "(@ai)", &ids);
+    GVariantBuilder updates;
+    GVariantBuilder errors;
+    g_variant_builder_init(&updates, G_VARIANT_TYPE("ai"));
+    g_variant_builder_init(&errors, G_VARIANT_TYPE("ai"));
+    gboolean found_root = FALSE;
+    if (ids != NULL) {
+      GVariantIter iterator;
+      g_variant_iter_init(&iterator, ids);
+      gint32 node_id = 0;
+      while (g_variant_iter_next(&iterator, "i", &node_id)) {
+        if (node_id == 0) {
+          found_root = TRUE;
+        } else if (moui_linux_tray_action_for_node(&entry->menu, node_id) ==
+                   NULL) {
+          g_variant_builder_add(&errors, "i", node_id);
+        }
+      }
+      if (g_variant_n_children(ids) == 0) {
+        found_root = TRUE;
+      }
+      g_variant_unref(ids);
+    }
+    if (found_root) {
+      moui_linux_tray_queue_event(entry->id, 2, NULL);
+    }
+    GVariant *items[2] = {
+        g_variant_builder_end(&updates),
+        g_variant_builder_end(&errors),
+    };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 2));
+    return;
+  }
+  g_dbus_method_invocation_return_error(
+      invocation, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD,
+      "unknown com.canonical.dbusmenu method: %s", method_name);
+}
+
+static GVariant *moui_linux_tray_menu_get_property(
+    GDBusConnection *connection, const gchar *sender,
+    const gchar *object_path, const gchar *interface_name,
+    const gchar *property_name, GError **error, gpointer user_data) {
+  (void)connection;
+  (void)sender;
+  (void)object_path;
+  (void)interface_name;
+  (void)user_data;
+  if (g_strcmp0(property_name, "Version") == 0) {
+    return g_variant_new_uint32(3);
+  }
+  if (g_strcmp0(property_name, "TextDirection") == 0) {
+    return g_variant_new_string("ltr");
+  }
+  if (g_strcmp0(property_name, "Status") == 0) {
+    return g_variant_new_string("normal");
+  }
+  if (g_strcmp0(property_name, "IconThemePath") == 0) {
+    return g_variant_new_strv(NULL, 0);
+  }
+  g_set_error(error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+              "unknown com.canonical.dbusmenu property: %s", property_name);
+  return NULL;
+}
+
+static const GDBusInterfaceVTable g_moui_dbusmenu_vtable = {
+    moui_linux_tray_menu_method_call,
+    moui_linux_tray_menu_get_property,
+    NULL,
+};
+
 static void moui_linux_tray_entry_free(gpointer data) {
   MouiLinuxTrayEntry *entry = (MouiLinuxTrayEntry *)data;
   if (entry == NULL) {
@@ -1654,12 +2209,19 @@ static void moui_linux_tray_entry_free(gpointer data) {
     g_dbus_connection_unregister_object(g_moui_tray_connection,
                                         entry->registration_id);
   }
+  if (entry->menu_registration_id != 0 &&
+      g_moui_tray_connection != NULL) {
+    g_dbus_connection_unregister_object(g_moui_tray_connection,
+                                        entry->menu_registration_id);
+  }
   g_free(entry->id);
   g_free(entry->app_id);
   g_free(entry->label);
   g_free(entry->tooltip);
   g_free(entry->icon_name);
   g_free(entry->object_path);
+  g_free(entry->menu_object_path);
+  moui_linux_tray_menu_clear(&entry->menu);
   g_free(entry);
 }
 
@@ -1681,6 +2243,11 @@ static void moui_linux_tray_emit_properties(MouiLinuxTrayEntry *entry) {
                         g_variant_new_string(entry->label));
   g_variant_builder_add(&changed, "{sv}", "IconName",
                         g_variant_new_string(entry->icon_name));
+  g_variant_builder_add(&changed, "{sv}", "Menu",
+                        g_variant_new_object_path(
+                            entry->menu_object_path != NULL
+                                ? entry->menu_object_path
+                                : "/"));
   GVariantBuilder invalidated;
   g_variant_builder_init(&invalidated, G_VARIANT_TYPE("as"));
   g_variant_builder_add(&invalidated, "s", "ToolTip");
@@ -1696,6 +2263,86 @@ static void moui_linux_tray_emit_properties(MouiLinuxTrayEntry *entry) {
   g_dbus_connection_emit_signal(connection, NULL, entry->object_path,
                                 "org.kde.StatusNotifierItem", "NewToolTip",
                                 NULL, NULL);
+}
+
+static guint moui_linux_tray_register_menu(MouiLinuxTrayEntry *entry) {
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL || entry == NULL ||
+      !moui_linux_tray_ensure_menu_interface()) {
+    return 0;
+  }
+  if (entry->menu_object_path == NULL) {
+    entry->menu_object_path =
+        moui_linux_tray_menu_object_path(entry->object_path);
+  }
+  guint registration_id = g_dbus_connection_register_object(
+      connection, entry->menu_object_path, g_moui_dbusmenu_interface_info,
+      &g_moui_dbusmenu_vtable, entry, NULL, NULL);
+  if (registration_id == 0) {
+    g_free(entry->menu_object_path);
+    entry->menu_object_path = NULL;
+  }
+  return registration_id;
+}
+
+static void moui_linux_tray_unregister_menu(MouiLinuxTrayEntry *entry) {
+  if (entry == NULL) {
+    return;
+  }
+  if (entry->menu_registration_id != 0 &&
+      g_moui_tray_connection != NULL) {
+    g_dbus_connection_unregister_object(g_moui_tray_connection,
+                                        entry->menu_registration_id);
+  }
+  entry->menu_registration_id = 0;
+  g_free(entry->menu_object_path);
+  entry->menu_object_path = NULL;
+}
+
+static void moui_linux_tray_emit_menu_layout(MouiLinuxTrayEntry *entry) {
+  if (entry == NULL || entry->menu_registration_id == 0) {
+    return;
+  }
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL) {
+    return;
+  }
+  g_dbus_connection_emit_signal(
+      connection, NULL, entry->menu_object_path, "com.canonical.dbusmenu",
+      "LayoutChanged",
+      g_variant_new("(ui)", entry->menu.revision, 0), NULL);
+}
+
+static void moui_linux_tray_emit_menu_properties(MouiLinuxTrayEntry *entry) {
+  if (entry == NULL || entry->menu_registration_id == 0) {
+    return;
+  }
+  GDBusConnection *connection = moui_linux_tray_connection();
+  if (connection == NULL) {
+    return;
+  }
+  GVariantBuilder updated;
+  g_variant_builder_init(&updated, G_VARIANT_TYPE("a(ia{sv})"));
+  if (entry->menu.actions != NULL) {
+    for (guint index = 0; index < entry->menu.actions->len; index++) {
+      MouiLinuxTrayAction *action = (MouiLinuxTrayAction *)
+          g_ptr_array_index(entry->menu.actions, index);
+      if (action != NULL) {
+        g_variant_builder_add(&updated, "(i@a{sv})",
+                              (gint32)action->node_id,
+                              moui_linux_tray_leaf_properties(action));
+      }
+    }
+  }
+  GVariantBuilder removed;
+  g_variant_builder_init(&removed, G_VARIANT_TYPE("a(ias)"));
+  GVariant *items[2] = {
+      g_variant_builder_end(&updated),
+      g_variant_builder_end(&removed),
+  };
+  g_dbus_connection_emit_signal(
+      connection, NULL, entry->menu_object_path, "com.canonical.dbusmenu",
+      "ItemsPropertiesUpdated", g_variant_new_tuple(items, 2), NULL);
 }
 
 static gboolean moui_linux_tray_register_watcher(const gchar *object_path) {
@@ -1745,12 +2392,17 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
                             moonbit_bytes_t actions_blob,
                             moonbit_bytes_t icon_name,
                             moonbit_bytes_t app_id) {
-  if (Moonbit_array_length(actions_blob) > 0) {
-    return -2;
-  }
   gchar *id = moui_linux_tray_dup_bytes(tray_id);
   gchar *title = moui_linux_tray_dup_bytes(label);
   if (id[0] == '\0' || title[0] == '\0') {
+    g_free(id);
+    g_free(title);
+    return 0;
+  }
+  GPtrArray *actions = NULL;
+  const gchar *actions_error = NULL;
+  if (!moui_linux_tray_parse_actions(actions_blob, &actions,
+                                     &actions_error)) {
     g_free(id);
     g_free(title);
     return 0;
@@ -1765,6 +2417,7 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
     g_free(title);
     g_free(tip);
     g_free(icon);
+    g_ptr_array_free(actions, TRUE);
     return -2;
   }
   gchar *identity = moui_linux_tray_dup_bytes(app_id);
@@ -1778,6 +2431,7 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
     g_free(tip);
     g_free(icon);
     g_free(identity);
+    g_ptr_array_free(actions, TRUE);
     return 0;
   }
   GDBusConnection *connection = moui_linux_tray_connection();
@@ -1787,12 +2441,28 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
     g_free(tip);
     g_free(icon);
     g_free(identity);
+    g_ptr_array_free(actions, TRUE);
     return -1;
   }
   moui_linux_tray_ensure_table();
   MouiLinuxTrayEntry *entry =
       (MouiLinuxTrayEntry *)g_hash_table_lookup(g_moui_trays, id);
   if (entry != NULL) {
+    if (actions->len > 0 && entry->menu_registration_id == 0) {
+      guint registration_id = moui_linux_tray_register_menu(entry);
+      if (registration_id == 0) {
+        g_free(id);
+        g_free(title);
+        g_free(tip);
+        g_free(icon);
+        g_free(identity);
+        g_ptr_array_free(actions, TRUE);
+        return 0;
+      }
+      entry->menu_registration_id = registration_id;
+    } else if (actions->len == 0) {
+      moui_linux_tray_unregister_menu(entry);
+    }
     g_free(entry->label);
     entry->label = g_strdup(title);
     g_free(entry->tooltip);
@@ -1801,7 +2471,13 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
     entry->icon_name = g_strdup(icon);
     g_free(entry->app_id);
     entry->app_id = g_strdup(identity);
+    moui_linux_tray_menu_replace(&entry->menu, actions);
+    actions = NULL;
     moui_linux_tray_emit_properties(entry);
+    if (entry->menu_registration_id != 0) {
+      moui_linux_tray_emit_menu_layout(entry);
+      moui_linux_tray_emit_menu_properties(entry);
+    }
     g_free(id);
     g_free(title);
     g_free(tip);
@@ -1816,12 +2492,12 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
   entry->tooltip = g_strdup(tip);
   entry->icon_name = g_strdup(icon);
   entry->object_path = moui_linux_tray_object_path(id);
-  entry->has_actions = FALSE;
   entry->registration_id = g_dbus_connection_register_object(
       connection, entry->object_path, g_moui_sni_interface_info,
       &g_moui_sni_vtable,
       entry, NULL, NULL);
   if (entry->registration_id == 0) {
+    g_ptr_array_free(actions, TRUE);
     moui_linux_tray_entry_free(entry);
     g_free(id);
     g_free(title);
@@ -1829,6 +2505,21 @@ int32_t moui_linux_tray_set(moonbit_bytes_t tray_id,
     g_free(icon);
     g_free(identity);
     return 0;
+  }
+  moui_linux_tray_menu_replace(&entry->menu, actions);
+  actions = NULL;
+  if (entry->menu.actions != NULL && entry->menu.actions->len > 0) {
+    guint registration_id = moui_linux_tray_register_menu(entry);
+    if (registration_id == 0) {
+      moui_linux_tray_entry_free(entry);
+      g_free(id);
+      g_free(title);
+      g_free(tip);
+      g_free(icon);
+      g_free(identity);
+      return 0;
+    }
+    entry->menu_registration_id = registration_id;
   }
   g_hash_table_insert(g_moui_trays, g_strdup(id), entry);
   if (!moui_linux_tray_register_watcher(entry->object_path)) {
@@ -1876,6 +2567,203 @@ int32_t moui_linux_tray_events_install(
   g_moui_tray_event_closure = closure;
   moonbit_incref(closure);
   return 1;
+}
+
+static void moui_linux_tray_test_json_escape(GString *json,
+                                             const gchar *value) {
+  static const gchar hex[] = "0123456789abcdef";
+  g_string_append_c(json, '"');
+  if (value != NULL) {
+    for (const guchar *cursor = (const guchar *)value; *cursor != '\0';
+         cursor++) {
+      switch (*cursor) {
+        case '"':
+        case '\\':
+          g_string_append_c(json, '\\');
+          g_string_append_c(json, (gchar)*cursor);
+          break;
+        case '\b':
+          g_string_append(json, "\\b");
+          break;
+        case '\f':
+          g_string_append(json, "\\f");
+          break;
+        case '\n':
+          g_string_append(json, "\\n");
+          break;
+        case '\r':
+          g_string_append(json, "\\r");
+          break;
+        case '\t':
+          g_string_append(json, "\\t");
+          break;
+        default:
+          if (*cursor < 0x20) {
+            g_string_append(json, "\\u00");
+            g_string_append_c(json, hex[*cursor >> 4]);
+            g_string_append_c(json, hex[*cursor & 0x0f]);
+          } else {
+            g_string_append_c(json, (gchar)*cursor);
+          }
+          break;
+      }
+    }
+  }
+  g_string_append_c(json, '"');
+}
+
+static void moui_linux_tray_test_json_nodes(GString *json,
+                                            GPtrArray *actions) {
+  g_string_append_c(json, '[');
+  if (actions != NULL) {
+    for (guint index = 0; index < actions->len; index++) {
+      MouiLinuxTrayAction *action =
+          (MouiLinuxTrayAction *)g_ptr_array_index(actions, index);
+      if (action == NULL) {
+        continue;
+      }
+      if (index > 0) {
+        g_string_append_c(json, ',');
+      }
+      g_string_append_printf(json, "{\"node_id\":%u,\"action_id\":",
+                             action->node_id);
+      moui_linux_tray_test_json_escape(json, action->action_id);
+      g_string_append(json, ",\"label\":");
+      moui_linux_tray_test_json_escape(json, action->label);
+      g_string_append_c(json, '}');
+    }
+  }
+  g_string_append_c(json, ']');
+}
+
+static void moui_linux_tray_test_json_menu_state(GString *json,
+                                                 MouiLinuxTrayMenu *menu) {
+  g_string_append_printf(json, "{\"ok\":true,\"revision\":%u,\"nodes\":",
+                         menu->revision);
+  moui_linux_tray_test_json_nodes(json, menu->actions);
+  g_string_append_c(json, '}');
+}
+
+static void moui_linux_tray_test_json_parse_failure(GString *json,
+                                                    const gchar *error) {
+  g_string_append(json, "{\"ok\":false,\"error\":");
+  moui_linux_tray_test_json_escape(json,
+                                   error != NULL ? error : "malformed");
+  g_string_append_c(json, '}');
+}
+
+static moonbit_bytes_t moui_linux_tray_test_string_to_bytes(GString *json) {
+  if (json == NULL) {
+    return moonbit_make_bytes(0, 0);
+  }
+  moonbit_bytes_t bytes =
+      moonbit_make_bytes((int32_t)json->len, 0);
+  if (json->len > 0) {
+    memcpy(bytes, json->str, json->len);
+  }
+  g_string_free(json, TRUE);
+  return bytes;
+}
+
+// Test-only white-box entry point: exercises the same blob parser used by
+// moui_linux_tray_set and reports the resulting node-id/action mapping.
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_parse_actions(
+    moonbit_bytes_t actions_blob) {
+  GString *json = g_string_new("{\"supported\":true");
+  GPtrArray *actions = NULL;
+  const gchar *error = NULL;
+  if (!moui_linux_tray_parse_actions(actions_blob, &actions, &error)) {
+    g_string_append(json, ",\"parse\":");
+    moui_linux_tray_test_json_parse_failure(json, error);
+    g_string_append_c(json, '}');
+    return moui_linux_tray_test_string_to_bytes(json);
+  }
+  g_string_append(json, ",\"parse\":{\"ok\":true,\"nodes\":");
+  moui_linux_tray_test_json_nodes(json, actions);
+  g_string_append(json, "}}");
+  g_ptr_array_free(actions, TRUE);
+  return moui_linux_tray_test_string_to_bytes(json);
+}
+
+// Test-only white-box entry point: exercises the same node-id lookup used by
+// Event("clicked") after parsing the live action blob format.
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_node_lookup(
+    moonbit_bytes_t actions_blob, int32_t node_id) {
+  GString *json = g_string_new("{\"supported\":true");
+  GPtrArray *actions = NULL;
+  const gchar *error = NULL;
+  if (!moui_linux_tray_parse_actions(actions_blob, &actions, &error)) {
+    g_string_append(json, ",\"ok\":false,\"error\":");
+    moui_linux_tray_test_json_escape(json, error);
+    g_string_append_c(json, '}');
+    return moui_linux_tray_test_string_to_bytes(json);
+  }
+  MouiLinuxTrayMenu menu = {actions, 0};
+  MouiLinuxTrayAction *action =
+      moui_linux_tray_action_for_node(&menu, node_id);
+  if (action == NULL) {
+    g_string_append(json, ",\"ok\":false,\"error\":");
+    moui_linux_tray_test_json_escape(json, "unknown node id");
+  } else {
+    g_string_append_printf(json, ",\"ok\":true,\"node_id\":%d,\"action_id\":",
+                           node_id);
+    moui_linux_tray_test_json_escape(json, action->action_id);
+  }
+  g_string_append_c(json, '}');
+  g_ptr_array_free(actions, TRUE);
+  return moui_linux_tray_test_string_to_bytes(json);
+}
+
+// Test-only white-box entry point: parse, apply, reject a malformed update
+// without mutating state, then clear. This is the shared menu-model lifecycle
+// used by tray.set/tray.remove.
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_menu_lifecycle(
+    moonbit_bytes_t initial_blob, moonbit_bytes_t update_blob,
+    moonbit_bytes_t invalid_blob) {
+  GString *json = g_string_new("{\"supported\":true");
+  MouiLinuxTrayMenu menu = {0};
+  GPtrArray *initial = NULL;
+  const gchar *error = NULL;
+  if (moui_linux_tray_parse_actions(initial_blob, &initial, &error)) {
+    moui_linux_tray_menu_replace(&menu, initial);
+    g_string_append(json, ",\"initial\":");
+    moui_linux_tray_test_json_menu_state(json, &menu);
+  } else {
+    g_string_append(json, ",\"initial\":");
+    moui_linux_tray_test_json_parse_failure(json, error);
+  }
+  GPtrArray *update = NULL;
+  error = NULL;
+  if (moui_linux_tray_parse_actions(update_blob, &update, &error)) {
+    moui_linux_tray_menu_replace(&menu, update);
+    g_string_append(json, ",\"update\":");
+    moui_linux_tray_test_json_menu_state(json, &menu);
+  } else {
+    g_string_append(json, ",\"update\":");
+    moui_linux_tray_test_json_parse_failure(json, error);
+  }
+  GPtrArray *invalid = NULL;
+  error = NULL;
+  if (moui_linux_tray_parse_actions(invalid_blob, &invalid, &error)) {
+    g_string_append(json, ",\"invalid\":{\"ok\":true}");
+    g_ptr_array_free(invalid, TRUE);
+  } else {
+    g_string_append(json, ",\"invalid\":");
+    moui_linux_tray_test_json_parse_failure(json, error);
+  }
+  g_string_append(json, ",\"after_invalid\":");
+  moui_linux_tray_test_json_menu_state(json, &menu);
+  GPtrArray *empty = g_ptr_array_new_with_free_func(
+      moui_linux_tray_action_free);
+  moui_linux_tray_menu_replace(&menu, empty);
+  g_string_append(json, ",\"cleared\":");
+  moui_linux_tray_test_json_menu_state(json, &menu);
+  g_string_append_c(json, '}');
+  moui_linux_tray_menu_clear(&menu);
+  return moui_linux_tray_test_string_to_bytes(json);
 }
 
 // ---------------------------------------------------------------------------
@@ -2627,6 +3515,31 @@ int32_t moui_linux_tray_events_install(
   (void)trampoline;
   (void)closure;
   return -1;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_parse_actions(
+    moonbit_bytes_t actions_blob) {
+  (void)actions_blob;
+  return moonbit_make_bytes(0, 0);
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_node_lookup(
+    moonbit_bytes_t actions_blob, int32_t node_id) {
+  (void)actions_blob;
+  (void)node_id;
+  return moonbit_make_bytes(0, 0);
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_tray_test_menu_lifecycle(
+    moonbit_bytes_t initial_blob, moonbit_bytes_t update_blob,
+    moonbit_bytes_t invalid_blob) {
+  (void)initial_blob;
+  (void)update_blob;
+  (void)invalid_blob;
+  return moonbit_make_bytes(0, 0);
 }
 
 typedef void (*moui_linux_global_shortcut_event_trampoline_t)(

@@ -29,6 +29,10 @@ import {
   "wzzc-dev/moui/views",
 } for "wbtest"
 
+import {
+  "moonbitlang/core/buffer",
+} for "wbtest"
+
 supported_targets = "native"
 
 options(
