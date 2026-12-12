@@ -78,8 +78,8 @@ is focused. When the canvas also accepts IME, use one combined
 `on_keyboard_input(key_handler=…, text_input_handler=…)` wrapper instead of
 stacking separate focusable observers, so keyboard and `TextInputEvent` streams
 reach the same element. Neither modifier adds semantics or changes press state
-— the app owns interpretation. The p5 example (`examples/p5_sketch`) uses this pair to
-drive `mouseX`/`mouseMoved`/`mouseWheel` and p5 key callbacks.
+— the app owns interpretation. A creative-coding view can use this pair to
+derive its own pointer, wheel, and keyboard state for drawing.
 
 ## Offscreen RGBA buffers
 

@@ -526,8 +526,8 @@ fn package_budgets() -> Array[PackageBudget] {
       // entries above (RgbaImage, on_pointer/on_key, KeyboardEvent.code,
       // on_keyboard_input, StrokeCap/StrokeJoin, PathSpec, blend modes)
       // shipped without their ceiling raise; this registration clears
-      // the standing drift. W2 (moui_p5 extraction) renamed that buffer to
-      // the neutral RgbaBuffer and added its PNG encode entry: measured
+      // the standing drift. The later buffer extraction renamed it to the
+      // neutral RgbaBuffer and added its PNG encode entry: measured
       // 3059 / 1294 / 158.
       // 0.9.0 tree/label/menu increment: View::on_context_menu_key (+1 pub),
       // the keyboard route for the menu key that had only a pointer path.

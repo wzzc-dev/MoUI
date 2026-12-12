@@ -149,7 +149,7 @@ fn png_encode_chunk(out : @buffer.Buffer, kind : Bytes, data : Bytes) -> Unit {
 /// rows). This is the framework's one public PNG encode entry: it takes the
 /// width/height from the buffer and returns the encoded bytes, so callers do
 /// not need a renderer or a concrete codec package. Domain addons that own
-/// their own codec naming (for example `moui_p5`) may delegate here.
+/// their own codec naming may delegate here.
 pub fn RgbaBuffer::to_png_bytes(self : RgbaBuffer) -> Bytes {
   let width = self.width
   let height = self.height

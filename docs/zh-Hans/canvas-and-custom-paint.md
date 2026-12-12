@@ -75,8 +75,7 @@ canvas(measure~, draw~)
 一个组合的 `on_keyboard_input(key_handler=…, text_input_handler=…)`，不要
 叠两个 focusable observer，否则键盘和 `TextInputEvent` 会被路由到不同的
 wrapper。两者都不加语义、不改变按压状态，解释权归应用。
-p5 示例（`examples/p5_sketch`）用这对 modifier 驱动 `mouseX`/
-`mouseMoved`/`mouseWheel` 和 p5 键盘回调。
+创作型画布可以用这对 modifier 自行维护指针、滚轮和键盘状态来绘制。
 
 ## 离屏 RGBA buffer
 

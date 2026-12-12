@@ -12,7 +12,6 @@
     "moui_cli",
     "moui_richtext",
     "moui_markdown",
-    "moui_p5",
     "moui_devtools",
     "moui_agent",
     "moui_webview",
@@ -91,7 +90,7 @@
     {
       "path": "moui_wgpu_renderer/native_renderer.mbt",
       "maxLines": 1950,
-      "reason": "Existing diagnostic WGPU renderer implementation. Raised 1850->1925 for image-records generation wiring and layer-cache struct keys (plan hot-path C2/C5). Raised 1925->1950 2026-11-19 (one 25-line quantum, measured 1931): clears the canvas-only branches and p5 paint-plan wiring that landed before dev had CI; the W2 moui_p5 extraction retracts them and ratchets this back down."
+      "reason": "Existing diagnostic WGPU renderer implementation. Raised 1850->1925 for image-records generation wiring and layer-cache struct keys (plan hot-path C2/C5). Raised 1925->1950 2026-11-19 (one 25-line quantum, measured 1931): clears the canvas-only branches and paint-plan wiring that landed before dev had CI; the later buffer extraction retracts them and ratchets this back down."
     },
     {
       "path": "moui_richtext/rich_text_editor_caret_hit.mbt",
