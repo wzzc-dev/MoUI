@@ -1,0 +1,3 @@
+Name        Hostname                      Identifier                             State         Model                  
+---------   ---------------------------   ------------------------------------   -----------   -----------------------
+zc的iPhone   zcdeiPhone.coredevice.local   D008FD1C-6A08-51B9-9355-7AFB76E39D4A   unavailable   iPhone Air (iPhone18,4)

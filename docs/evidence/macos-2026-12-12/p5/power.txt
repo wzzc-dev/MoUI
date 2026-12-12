@@ -1,0 +1,8 @@
+macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1920x1280
+MOUI_P5_START mode=power
+MOUI_P5_POWER_STATUS_FAILURE label=INITIAL code=unavailable message=macOS platform channel operation is not implemented: power.status
+MOUI_P5_POWER_SET_FAILURE requested=true code=unavailable message=macOS platform channel operation is not implemented: power.set-sleep-inhibited
+MOUI_P5_POWER_STATUS_FAILURE label=INHIBITED code=unavailable message=macOS platform channel operation is not implemented: power.status
+MOUI_P5_POWER_SET_FAILURE requested=false code=unavailable message=macOS platform channel operation is not implemented: power.set-sleep-inhibited
+MOUI_P5_POWER_STATUS_FAILURE label=RELEASED code=unavailable message=macOS platform channel operation is not implemented: power.status
+MOUI_P5_DONE mode=power
