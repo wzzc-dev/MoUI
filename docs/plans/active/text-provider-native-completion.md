@@ -1,7 +1,7 @@
 # Plan: Native text provider completion (DirectWrite / fontconfig)
 
 - **Status**: active
-- **Last reviewed**: 2026-12-13
+- **Last reviewed**: 2026-12-12
 - **Goal**: Finish the two scaffolded native text providers so Windows and
   Linux stop leaning on the Cosmic fallback for shaping/measurement, and
   record the matching-host Windows IME evidence the platform declaration
@@ -24,7 +24,7 @@
   fallback provider mirrors carets for it — the native providers are the
   natural first consumers once they shape for real.
 
-## Slice 1 progress (2026-12-13)
+## Slice 1 progress (2026-12-12)
 
 - DirectWrite native measurement is implemented: the provider resolves the
   requested family stack, weight, and style through the system
