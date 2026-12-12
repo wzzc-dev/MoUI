@@ -8,10 +8,9 @@
 #include <stdio.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
-#include FT_ADVANCES_H
 #include <fontconfig/fontconfig.h>
 #include <hb.h>
-#include <hb-ft.h>
+#include <hb-ot.h>
 #endif
 
 #define MOUI_NATIVE_FONT_SPEC_VERSION 1
@@ -200,6 +199,17 @@ typedef struct {
   FT_Face face;
 } MouiFontconfigOpenFont;
 
+typedef struct {
+  hb_blob_t *blob;
+  hb_face_t *face;
+  hb_font_t *font;
+  hb_buffer_t *buffer;
+  hb_glyph_info_t *infos;
+  hb_glyph_position_t *positions;
+  unsigned int glyph_count;
+  uint8_t *owned_source;
+} MouiFontconfigShapedText;
+
 static MouiFontconfigRegisteredFont
   moui_linux_registered_fonts[MOUI_FONTCONFIG_REGISTERED_FONT_LIMIT];
 static int32_t moui_linux_registered_font_count = 0;
@@ -382,6 +392,10 @@ static int32_t moui_linux_fontconfig_weight(int32_t css_weight) {
 
 static int32_t moui_linux_font_spec_has_emoji_family(MouiNativeFontSpec spec);
 static int32_t moui_linux_find_emoji_font(char *out, int32_t cap);
+static uint8_t *moui_linux_read_file_bytes(
+  const char *path,
+  int32_t *out_len
+);
 
 static int32_t moui_linux_resolve_registered_font(
   MouiNativeFontSpec spec,
@@ -713,77 +727,142 @@ static void moui_linux_font_metrics(
   *baseline = metric_baseline;
 }
 
-static hb_buffer_t *moui_linux_shape_buffer(
-  FT_Face face,
+static int32_t moui_linux_font_source_bytes(
+  MouiFontconfigResolvedFont resolved,
+  const uint8_t **source_out,
+  int32_t *source_len_out,
+  uint8_t **owned_out
+) {
+  *source_out = NULL;
+  *source_len_out = 0;
+  *owned_out = NULL;
+  if (resolved.source_kind == MOUI_FONTCONFIG_SOURCE_REGISTERED) {
+    int32_t index = resolved.registered_index;
+    if (index < 0 || index >= moui_linux_registered_font_count ||
+        moui_linux_registered_fonts[index].data == NULL ||
+        moui_linux_registered_fonts[index].data_len <= 0) {
+      return 0;
+    }
+    *source_out = moui_linux_registered_fonts[index].data;
+    *source_len_out = moui_linux_registered_fonts[index].data_len;
+    return 1;
+  }
+  int32_t source_len = 0;
+  uint8_t *source = moui_linux_read_file_bytes(resolved.path, &source_len);
+  if (source == NULL || source_len <= 0) {
+    free(source);
+    return 0;
+  }
+  *source_out = source;
+  *source_len_out = source_len;
+  *owned_out = source;
+  return 1;
+}
+
+static void moui_linux_shaped_text_destroy(
+  MouiFontconfigShapedText *shaped
+) {
+  if (shaped->buffer != NULL) {
+    hb_buffer_destroy(shaped->buffer);
+  }
+  if (shaped->font != NULL) {
+    hb_font_destroy(shaped->font);
+  }
+  if (shaped->face != NULL) {
+    hb_face_destroy(shaped->face);
+  }
+  if (shaped->blob != NULL) {
+    hb_blob_destroy(shaped->blob);
+  }
+  free(shaped->owned_source);
+  memset(shaped, 0, sizeof(*shaped));
+}
+
+// Shape through HarfBuzz-owned font data, not `hb_ft_font_create`. The latter
+// installs callbacks that dereference FreeType structs from the system
+// libfreetype; when Skia also links its bundled FreeType in the same image,
+// those struct layouts can differ and crash. FreeType remains responsible for
+// metrics and rasterization only. HarfBuzz and FreeType both use the same font
+// bytes and face index, so shaped glyph IDs remain valid for the raster path.
+static int32_t moui_linux_shape_utf32(
+  MouiFontconfigResolvedFont resolved,
+  int32_t pixel_size,
   const uint32_t *codepoints,
   int32_t count,
-  hb_font_t **font_out
+  MouiFontconfigShapedText *out
 ) {
-  *font_out = NULL;
-  hb_font_t *font = hb_ft_font_create(face, NULL);
-  if (font == NULL) {
-    return NULL;
+  memset(out, 0, sizeof(*out));
+  const uint8_t *source = NULL;
+  int32_t source_len = 0;
+  uint8_t *owned_source = NULL;
+  if (!moui_linux_font_source_bytes(
+        resolved,
+        &source,
+        &source_len,
+        &owned_source
+      )) {
+    return 0;
   }
-  hb_buffer_t *buffer = hb_buffer_create();
-  if (buffer == NULL) {
-    hb_font_destroy(font);
-    return NULL;
+  out->owned_source = owned_source;
+  out->blob = hb_blob_create(
+    (const char *)source,
+    (unsigned int)source_len,
+    HB_MEMORY_MODE_READONLY,
+    NULL,
+    NULL
+  );
+  if (out->blob == NULL || hb_blob_get_length(out->blob) == 0) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
+  }
+  out->face = hb_face_create(out->blob, (unsigned int)resolved.face_index);
+  if (out->face == NULL || hb_face_get_glyph_count(out->face) == 0) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
+  }
+  out->font = hb_font_create(out->face);
+  if (out->font == NULL) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
+  }
+  hb_ot_font_set_funcs(out->font);
+  int32_t scale = pixel_size * 64;
+  hb_font_set_scale(out->font, scale, scale);
+  hb_font_set_ppem(out->font, pixel_size, pixel_size);
+  out->buffer = hb_buffer_create();
+  if (out->buffer == NULL) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
   }
   hb_buffer_add_utf32(
-    buffer,
+    out->buffer,
     (const hb_codepoint_t *)codepoints,
     count,
     0,
     count
   );
-  hb_buffer_guess_segment_properties(buffer);
-  hb_shape(font, buffer, NULL, 0);
-  *font_out = font;
-  return buffer;
-}
-
-// Sum glyph advances directly from FreeType, bypassing HarfBuzz shaping. This
-// is used as a safe fallback for measurement when hb_shape() cannot be used:
-// when this stub is linked into an image that also statically links Skia's
-// bundled FreeType (a different version than the system libfreetype HarfBuzz
-// was built against), hb_ft_font_create installs callbacks that dereference
-// FT structs with mismatched offsets and segfault. FreeType's public opaque
-// handle API (FT_Get_Char_Index / FT_Load_Glyph / FT_Get_Advance) is ABI-stable
-// across those versions, so reading advances directly here is safe and yields a
-// correct-enough width for the diagnostic conformance matrix (complex-script
-// shaping is intentionally out of scope for this scaffold measurement path).
-static double moui_linux_freetype_advance_width(
-  FT_Face face,
-  const uint32_t *codepoints,
-  int32_t char_count,
-  int32_t *covered_out
-) {
-  double width = 0.0;
-  int32_t covered = 0;
-  for (int32_t i = 0; i < char_count; i++) {
-    FT_UInt glyph_id = FT_Get_Char_Index(face, (FT_ULong)codepoints[i]);
-    if (glyph_id == 0) {
-      // Character not covered by the resolved font. Return -1.0 so the caller
-      // can signal incomplete coverage (empty payload), letting the configured
-      // fallback engine (e.g. cosmic_text) take over for this text.
-      if (covered_out != NULL) {
-        *covered_out = 0;
-      }
-      return -1.0;
-    }
-    // FT_Load_Glyph with FT_LOAD_DEFAULT yields glyph->advance.x already scaled
-    // to the active pixel size, in 26.6 fixed point (matching HarfBuzz's
-    // hb_glyph_position units). This mirrors the existing raster path, which is
-    // known to work against the statically-linked FreeType.
-    if (FT_Load_Glyph(face, glyph_id, FT_LOAD_DEFAULT) == 0) {
-      width += (double)face->glyph->advance.x / 64.0;
-      covered++;
+  if (hb_buffer_get_length(out->buffer) != (unsigned int)count) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
+  }
+  hb_buffer_guess_segment_properties(out->buffer);
+  hb_shape(out->font, out->buffer, NULL, 0);
+  out->infos = hb_buffer_get_glyph_infos(out->buffer, &out->glyph_count);
+  out->positions = hb_buffer_get_glyph_positions(
+    out->buffer,
+    &out->glyph_count
+  );
+  if (out->infos == NULL || out->positions == NULL || out->glyph_count == 0) {
+    moui_linux_shaped_text_destroy(out);
+    return 0;
+  }
+  for (unsigned int i = 0; i < out->glyph_count; i++) {
+    if (out->infos[i].codepoint == 0) {
+      moui_linux_shaped_text_destroy(out);
+      return 0;
     }
   }
-  if (covered_out != NULL) {
-    *covered_out = covered;
-  }
-  return width;
+  return 1;
 }
 
 static moonbit_bytes_t moui_linux_write_measure_payload(
@@ -1339,32 +1418,33 @@ moonbit_bytes_t moui_linux_fontconfig_measure_utf32(
     free(codepoints);
     return moui_linux_write_measure_payload(0, 0.0, height, baseline);
   }
-  // Measurement uses a safe FreeType advance summation instead of HarfBuzz
-  // shaping. See moui_linux_freetype_advance_width: hb_shape() segfaults in
-  // images that also statically link Skia's bundled FreeType (a different
-  // version than the system libfreetype HarfBuzz was built against). FreeType's
-  // opaque-handle advance API is ABI-stable, so this is safe and yields a
-  // correct-enough width for the diagnostic conformance matrix.
-  int32_t covered = 0;
-  double width = moui_linux_freetype_advance_width(
-    open.face,
-    codepoints,
-    char_count,
-    &covered
-  );
-  if (width < 0.0 || covered <= 0) {
-    // Incomplete character coverage: signal failure with an empty payload so
-    // the configured fallback engine (e.g. cosmic_text) handles this text.
+  MouiFontconfigShapedText shaped = {0};
+  if (!moui_linux_shape_utf32(
+        resolved,
+        pixel_size,
+        codepoints,
+        char_count,
+        &shaped
+      )) {
+    // Shaping failed or the resolved face cannot cover every character.
+    // Return the existing empty payload so the configured fallback engine
+    // handles this text instead of inventing per-character advances.
     moui_linux_close_resolved_font(&open);
     free(codepoints);
     return moui_linux_empty_bytes();
   }
+  double width = moui_linux_shaped_width(
+    shaped.positions,
+    shaped.glyph_count,
+    1.0
+  );
   moonbit_bytes_t out = moui_linux_write_measure_payload(
     char_count,
     width,
     height,
     baseline
   );
+  moui_linux_shaped_text_destroy(&shaped);
   moui_linux_close_resolved_font(&open);
   free(codepoints);
   return out;
@@ -1416,48 +1496,41 @@ moonbit_bytes_t moui_linux_fontconfig_layout_run_utf32(
     free(codepoints);
     return out;
   }
-  hb_font_t *hb_font = NULL;
-  hb_buffer_t *buffer = moui_linux_shape_buffer(
-    open.face,
-    codepoints,
-    char_count,
-    &hb_font
-  );
-  if (buffer == NULL) {
+  MouiFontconfigShapedText shaped = {0};
+  if (!moui_linux_shape_utf32(
+        resolved,
+        pixel_size,
+        codepoints,
+        char_count,
+        &shaped
+      )) {
     moui_linux_close_resolved_font(&open);
     free(codepoints);
     return moui_linux_empty_bytes();
   }
-  unsigned int shaped_count = 0;
-  hb_glyph_info_t *infos = hb_buffer_get_glyph_infos(buffer, &shaped_count);
-  hb_glyph_position_t *positions = hb_buffer_get_glyph_positions(
-    buffer,
-    &shaped_count
+  double width = moui_linux_shaped_width(
+    shaped.positions,
+    shaped.glyph_count,
+    scale_factor
   );
-  double width = positions != NULL
-    ? moui_linux_shaped_width(positions, shaped_count, scale_factor)
-    : 0.0;
   if (max_width > 0.0 && width > max_width) {
     width = max_width;
   }
-  moonbit_bytes_t out = infos != NULL && positions != NULL
-    ? moui_linux_write_run_payload(
-        infos,
-        positions,
-        shaped_count,
-        codepoints,
-        char_count,
-        resolved,
-        &open,
-        pixel_size,
-        scale_factor,
-        width,
-        height,
-        baseline
-      )
-    : moui_linux_empty_bytes();
-  hb_buffer_destroy(buffer);
-  hb_font_destroy(hb_font);
+  moonbit_bytes_t out = moui_linux_write_run_payload(
+    shaped.infos,
+    shaped.positions,
+    shaped.glyph_count,
+    codepoints,
+    char_count,
+    resolved,
+    &open,
+    pixel_size,
+    scale_factor,
+    width,
+    height,
+    baseline
+  );
+  moui_linux_shaped_text_destroy(&shaped);
   moui_linux_close_resolved_font(&open);
   free(codepoints);
   return out;
@@ -1555,6 +1628,32 @@ int32_t moui_linux_fontconfig_debug_latin_raster_pixels(void) {
   int32_t count = moui_linux_bitmap_visible_pixel_count(slot->bitmap);
   moui_linux_close_resolved_font(&open);
   return count;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_fontconfig_debug_resolved_font_path(
+  moonbit_bytes_t font_spec
+) {
+  MouiNativeFontSpec spec = {0};
+  if (!moui_linux_parse_font_spec(font_spec, &spec)) {
+    return moui_linux_empty_bytes();
+  }
+  MouiFontconfigResolvedFont resolved = {0};
+  if (!moui_linux_resolve_font(spec, &resolved)) {
+    return moui_linux_empty_bytes();
+  }
+  const uint8_t *source = NULL;
+  int32_t source_len = 0;
+  if (!moui_linux_payload_source_bytes(
+        resolved,
+        &source,
+        &source_len
+      )) {
+    return moui_linux_empty_bytes();
+  }
+  moonbit_bytes_t out = moonbit_make_bytes(source_len, 0);
+  memcpy(out, source, (size_t)source_len);
+  return out;
 }
 
 MOONBIT_FFI_EXPORT
@@ -1701,6 +1800,14 @@ int32_t moui_linux_fontconfig_debug_registered_font_data_len(
 MOONBIT_FFI_EXPORT
 int32_t moui_linux_fontconfig_debug_latin_raster_pixels(void) {
   return -1;
+}
+
+MOONBIT_FFI_EXPORT
+moonbit_bytes_t moui_linux_fontconfig_debug_resolved_font_path(
+  moonbit_bytes_t font_spec
+) {
+  (void)font_spec;
+  return moonbit_make_bytes(0, 0);
 }
 
 MOONBIT_FFI_EXPORT

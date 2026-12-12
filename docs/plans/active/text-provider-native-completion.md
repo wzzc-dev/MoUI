@@ -1,25 +1,27 @@
 # Plan: Native text provider completion (DirectWrite / fontconfig)
 
 - **Status**: active
-- **Last reviewed**: 2026-11-07
-- **Goal**: Finish the two scaffolded native text providers so Windows and
-  Linux stop leaning on the Cosmic fallback for shaping/measurement, and
-  record the matching-host Windows IME evidence the platform declaration
-  still lacks.
-- **Environment prerequisite**: a Windows host with Visual Studio C++ build
-  tools + vcpkg (`zlib:x64-windows`) for DirectWrite builds and IME evidence
-  collection, and an Ubuntu 24.04+ Wayland host for fontconfig/HarfBuzz
-  validation. Neither is available in a headless agent session; the slices
-  below are ordered so pure-MoonBit preparation lands first.
+- **Last reviewed**: 2026-12-12
+- **Goal**: Finish the remaining scaffolded native text provider work: Windows
+  DirectWrite shaping/IME and matching-host Windows evidence. Linux
+  fontconfig/HarfBuzz measurement and run layout are complete.
+- **Environment note**: fontconfig/HarfBuzz shaping validation completed on
+  Ubuntu 24.04.3 with fontconfig 2.15.0 and HarfBuzz 8.3.0; shaping needs no
+  display, and the Skia-linked layout regression runs on that host. Windows
+  DirectWrite builds and IME evidence still require a Windows host with Visual
+  Studio C++ build tools and vcpkg (`zlib:x64-windows`).
 
-## Starting point (verified 2026-11-07)
+## Starting point (verified 2026-12-12)
 
 - `moui_text_providers/directwrite` is a scaffold: the binding surface exists
   (`docs/text-system.md` "DirectWrite remains a scaffold... until the real
   DirectWrite engine") and no measurement routes through it.
-- `moui_text_providers/fontconfig` has a narrow native color-emoji path;
-  broader shaping, measurement, and non-emoji raster still fall back to
-  Cosmic until the full fontconfig/HarfBuzz path is implemented.
+- `moui_text_providers/fontconfig` shapes and measures through one HarfBuzz
+  path built from `hb_blob`/`hb_face`/`hb_ot_font` over the resolved font bytes
+  and face index. No production path calls `hb_ft_font_create`; FreeType owns
+  metrics and rasterization, and shaped glyph IDs load through the same face.
+  Cosmic fallback remains for shaping/coverage failure and unavailable color
+  emoji fonts.
 - `TextLayoutInput.direction` exists (RTL step 1, 2026-11-07) and the
   fallback provider mirrors carets for it — the native providers are the
   natural first consumers once they shape for real.
@@ -34,9 +36,11 @@
 2. **DirectWrite IME request plumbing**: wire `Ime` request surface through
    the Windows backend the way macOS routes `NSTextInputClient`
    (`appkit-setMarkedText` / `appkit-insertText` markers).
-3. **fontconfig/HarfBuzz measure path**: `FcFontMatch` + `hb_shape` for
-   measurement and caret clusters, replacing the Cosmic fallback for
-   non-emoji runs; keep the emoji fallback.
+3. **fontconfig/HarfBuzz measure path (done 2026-12-12)**: fontconfig
+   resolution plus shared `hb_blob`/`hb_face`/`hb_ot_font` shaping for
+   measurement and run layout, with shaped-width agreement, AV kerning, Latin
+   glyph rasterization, and Skia-linked layout regression tests. The emoji
+   availability fallback remains explicit.
 4. **Windows matching-host evidence**: run the Showcase native entrypoint
    with `MOUI_WINDOWS_NATIVE_IME_EVIDENCE=1` on a real Windows host; fold
    candidate-anchor / surrounding-text / composition / commit-delete /
@@ -47,8 +51,9 @@
 
 - [ ] `moui_text_providers/directwrite` shapes the fixture matrix without
       the Cosmic fallback; L1 tolerance tests green on Windows.
-- [ ] `moui_text_providers/fontconfig` shapes non-emoji runs through
-      HarfBuzz; `docs/text-system.md` drops the Cosmic-fallback caveat.
+- [x] `moui_text_providers/fontconfig` shapes and measures non-emoji runs
+      through HarfBuzz without `hb_ft_font_create`; `docs/text-system.md`
+      describes fallback as shaping/coverage failure only.
 - [ ] Windows native IME evidence recorded with matching-host provenance and
       the Windows platform entry promoted.
 - [ ] Both providers consume `TextLayoutInput.direction` (RTL step 3
@@ -57,6 +62,8 @@
 ## Validation
 
 ```sh
+moon test moui_text_providers/fontconfig --target native
+moon test moui_tests/text_conformance/native --target native
 moon test moui_text_providers --target native
 sh scripts/check.sh --profile platform
 scripts/record-native-ime-evidence.mjs --platform windows ...

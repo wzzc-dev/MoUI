@@ -153,12 +153,16 @@ any renderer can inject one without importing another renderer:
 - `moui_text_providers/directwrite/`: Windows DirectWrite scaffold. Windows defaults to
   this scaffold composed with Cosmic fallback until the real DirectWrite engine
   returns platform layout and raster data.
-- `moui_text_providers/fontconfig/`: Linux fontconfig/FreeType provider boundary.
-  Linux defaults to this provider composed with Cosmic fallback. The provider
-  can return native color-emoji glyphs from Noto Color Emoji for explicit emoji
-  family runs when FreeType and the font are available; broader shaping,
-  measurement, and non-emoji raster data still fall back to Cosmic until the
-  full fontconfig/HarfBuzz path is implemented.
+- `moui_text_providers/fontconfig/`: Linux fontconfig/HarfBuzz/FreeType
+  provider. Linux defaults to this provider composed with Cosmic fallback.
+  Measurement and run layout share one HarfBuzz shaping path built from
+  `hb_blob`/`hb_face`/`hb_ot_font` over the same font bytes and face index that
+  FreeType uses; FreeType supplies metrics and glyph rasterization only, and
+  shaped glyph IDs are loaded through the same face. The provider can return
+  native color-emoji glyphs from Noto Color Emoji for explicit emoji family runs
+  when FreeType and the font are available. If shaping fails or the resolved
+  face cannot cover every character, the provider returns its empty payload so
+  the composed Cosmic fallback handles that text.
 - `moui_text_providers/text_protocol/`: shared native-stub payload protocol for UTF-32
   input, versioned `FontSpec` encoding, measure/run/raster envelopes, and
   embedded-font registration payloads.
@@ -442,7 +446,7 @@ The direct-GPU route keeps its own glyph atlas because P14 forbids importing ano
 
 **Platform Text Provider Status**
 
-Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/FreeType provider remains diagnostic, with explicit FreeType color-emoji handling and composed Cosmic fallback for general text. Windows DirectWrite remains a diagnostic provider route with Cosmic fallback.
+Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/HarfBuzz/FreeType provider remains diagnostic, but it shapes and measures non-emoji runs natively and only composes Cosmic fallback when shaping/coverage fails or color emoji is unavailable. Windows DirectWrite remains a diagnostic provider route with Cosmic fallback.
 
 Web can surface browser emoji and font fallback behavior, while stable Web adapter tests keep the host-backed `TextSystem` contract deterministic.
 
@@ -454,10 +458,11 @@ Text changes that affect renderer feature status must update `render/capabilitie
   native menu selections share the same selection, clipboard, and Unicode paste
   dispatch path.
 - Linux native Skia is the Preview Ready text/render route and continues to use
-  the Skia text system described above. The Linux native WGPU fontconfig/FreeType
-  provider remains diagnostic, with explicit FreeType color-emoji handling and
-  composed Cosmic fallback for general text. Windows DirectWrite remains a
-  diagnostic provider route with Cosmic fallback.
+  the Skia text system described above. The Linux native WGPU
+  fontconfig/HarfBuzz/FreeType provider remains diagnostic, shapes and measures
+  non-emoji runs natively, and composes Cosmic fallback only when
+  shaping/coverage fails or color emoji is unavailable. Windows DirectWrite
+  remains a diagnostic provider route with Cosmic fallback.
 - Web can surface browser emoji and font fallback behavior, while stable Web
   adapter tests keep the host-backed `TextSystem` contract deterministic.
 - Text changes that affect renderer feature status must update
@@ -483,6 +488,7 @@ Focused checks for text-system work:
 ```sh
 sh scripts/check.sh --profile full
 moon test moui_tests/text_conformance/native --target native
+moon test moui_text_providers/fontconfig --target native
 moon test moui/core --target native
 moon test moui_wgpu_renderer --target native
 moon test moui_text_providers/cosmic_text --target native

@@ -76,11 +76,13 @@ test "fontconfig run layout returns glyphs for non-emoji text" {
 }
 
 ///|
-#cfg(platform="linux")
+#cfg(target="native")
 test "fontconfig run layout returns native emoji glyphs when color font is available" {
   let color_pixels = linux_fontconfig_debug_color_emoji_raster_pixels()
   if color_pixels < 0 {
-    inspect("missing", content="available")
+    println(
+      "skip: no color emoji font available; install noto-color-emoji to run the shaped emoji raster test",
+    )
     return
   }
   let run = @core.TextRun::new(
@@ -96,10 +98,30 @@ test "fontconfig run layout returns native emoji glyphs when color font is avail
   )
   match fontconfig_layout_run(run, 1.0) {
     Some(layout) => {
-      inspect(layout.glyphs.length() > 0, content="true")
-      inspect(color_pixels > 0, content="true")
+      assert_true(layout.glyphs().length() > 0)
+      assert_true(color_pixels > 0)
     }
-    None => inspect("missing", content="available")
+    None => fail("expected native emoji layout with the detected color font")
+  }
+  let shaped_glyphs = fontconfig_test_decode_run_glyphs(
+    linux_fontconfig_layout_run_utf32(
+      @text_protocol.native_utf32_bytes("\u{1F642}"),
+      @text_protocol.native_font_spec_bytes(run.font),
+      80.0,
+      1.0,
+    ),
+  )
+  assert_true(shaped_glyphs.length() > 0)
+  for glyph in shaped_glyphs {
+    assert_true(glyph.glyph_id > 0)
+    match fontconfig_raster_glyph(glyph.cache_key, glyph.payload) {
+      Some(raster) => {
+        assert_true(raster.width() > 0)
+        assert_true(raster.height() > 0)
+        assert_true(raster.pixels().length() > 0)
+      }
+      None => fail("expected the shaped emoji glyph ID to rasterize")
+    }
   }
 }
 
@@ -161,7 +183,7 @@ extern "C" fn linux_fontconfig_debug_font_registration_data_len(
 ) -> Int32 = "moui_linux_fontconfig_debug_font_registration_data_len"
 
 ///|
-#cfg(platform="linux")
+#cfg(target="native")
 extern "C" fn linux_fontconfig_debug_color_emoji_raster_pixels() -> Int32 = "moui_linux_fontconfig_debug_color_emoji_raster_pixels"
 
 ///|
@@ -172,8 +194,15 @@ extern "C" fn linux_fontconfig_debug_registered_font_data_len(
 ) -> Int32 = "moui_linux_fontconfig_debug_registered_font_data_len"
 
 ///|
-#cfg(platform="linux")
+#cfg(target="native")
 extern "C" fn linux_fontconfig_debug_latin_raster_pixels() -> Int32 = "moui_linux_fontconfig_debug_latin_raster_pixels"
+
+///|
+#cfg(target="native")
+#borrow(font_spec)
+extern "C" fn linux_fontconfig_debug_resolved_font_path(
+  font_spec : Bytes,
+) -> Bytes = "moui_linux_fontconfig_debug_resolved_font_path"
 
 ///|
 #cfg(platform="linux")
@@ -231,5 +260,247 @@ test "fontconfig debug can register system font and measure via registered alias
   match fontconfig_measure_layout(input) {
     Some(layout) => inspect(layout.size.height > 0.0, content="true")
     None => inspect("missing", content="available")
+  }
+}
+
+///|
+struct FontconfigDecodedGlyph {
+  glyph_id : Int32
+  cache_key : String
+  payload : Bytes
+}
+
+///|
+fn fontconfig_test_i32_le(bytes : Bytes, offset : Int32) -> Int32 {
+  if offset + 3 >= bytes.length() {
+    return 0
+  }
+  let b0 = bytes[offset].to_int()
+  let b1 = bytes[offset + 1].to_int()
+  let b2 = bytes[offset + 2].to_int()
+  let b3 = bytes[offset + 3].to_int()
+  let value = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
+  if b3 >= 128 {
+    value - 2147483647 - 2147483647 - 2
+  } else {
+    value
+  }
+}
+
+///|
+fn fontconfig_test_decode_run_glyphs(
+  bytes : Bytes,
+) -> Array[FontconfigDecodedGlyph] raise {
+  if bytes.length() < 32 {
+    fail("fontconfig run layout payload is truncated")
+  }
+  if fontconfig_test_i32_le(bytes, 0) != 1 {
+    fail("fontconfig run layout payload has an unexpected version")
+  }
+  let glyph_count = fontconfig_test_i32_le(bytes, 4)
+  if glyph_count < 0 {
+    fail("fontconfig run layout payload has a negative glyph count")
+  }
+  let glyphs : Array[FontconfigDecodedGlyph] = []
+  let mut offset = 32
+  for _ in 0..<glyph_count {
+    if offset + 24 > bytes.length() {
+      fail("fontconfig run layout glyph record is truncated")
+    }
+    let cache_key_len = fontconfig_test_i32_le(bytes, offset + 16)
+    let payload_len = fontconfig_test_i32_le(bytes, offset + 20)
+    let data_offset = offset + 24
+    if cache_key_len <= 0 ||
+      payload_len < 28 ||
+      data_offset + cache_key_len + payload_len > bytes.length() {
+      fail("fontconfig run layout glyph payload is malformed")
+    }
+    let cache_key = Bytes::from_array(
+      bytes[data_offset:data_offset + cache_key_len].to_array(),
+    ).to_string()
+    let payload = Bytes::from_array(
+      bytes[data_offset + cache_key_len:data_offset +
+      cache_key_len +
+      payload_len].to_array(),
+    )
+    glyphs.push({
+      glyph_id: fontconfig_test_i32_le(payload, 8),
+      cache_key,
+      payload,
+    })
+    offset = data_offset + cache_key_len + payload_len
+  }
+  if offset != bytes.length() {
+    fail("fontconfig run layout payload has trailing bytes")
+  }
+  glyphs
+}
+
+///|
+#cfg(target="native")
+fn fontconfig_test_font_spec(family : String, size : Double) -> @core.FontSpec {
+  @core.FontSpec::new(
+    families=@core.FontFamilyStack::named(family),
+    size~,
+    weight=400,
+  )
+}
+
+///|
+#cfg(target="native")
+fn fontconfig_test_resolved_path(family : String) -> String {
+  let spec = @text_protocol.native_font_spec_bytes(
+    fontconfig_test_font_spec(family, 24.0),
+  )
+  linux_fontconfig_debug_resolved_font_path(spec).to_string()
+}
+
+///|
+#cfg(target="native")
+fn fontconfig_test_candidate_available(
+  family : String,
+  marker : String,
+) -> Bool {
+  fontconfig_test_resolved_path(family).contains(marker)
+}
+
+///|
+#cfg(target="native")
+fn fontconfig_test_pick_dejavu_font() -> String? {
+  let candidates : Array[(String, String)] = [
+    ("DejaVu Sans", "DejaVuSans.ttf"),
+    ("DejaVu Serif", "DejaVuSerif.ttf"),
+  ]
+  for candidate in candidates {
+    if fontconfig_test_candidate_available(candidate.0, candidate.1) {
+      return Some(candidate.0)
+    }
+  }
+  None
+}
+
+///|
+#cfg(target="native")
+fn fontconfig_test_measure_width(
+  text : String,
+  font : @core.FontSpec,
+) -> Double? {
+  match fontconfig_measure_layout(@core.TextLayoutInput::new(text~, font~)) {
+    Some(layout) => Some(layout.size().width)
+    None => None
+  }
+}
+
+///|
+#cfg(target="native")
+test "fontconfig HarfBuzz measure and layout agree for DejaVu" {
+  let family = match fontconfig_test_pick_dejavu_font() {
+    Some(family) => family
+    None => {
+      println(
+        "skip: DejaVu Sans/Serif unavailable; install fonts-dejavu-core to run fontconfig shaping tests",
+      )
+      return
+    }
+  }
+  let text = "AVATAR office"
+  let font = fontconfig_test_font_spec(family, 24.0)
+  let measured = match fontconfig_test_measure_width(text, font) {
+    Some(width) => width
+    None => fail("expected fontconfig shaped measure")
+  }
+  let run = @core.TextRun::new(
+    text~,
+    frame=@core.Rect::new(x=0.0, y=0.0, width=1000.0, height=100.0),
+    font~,
+    color=@core.Color::black(),
+    align=@core.TextAlign::TextStart,
+  )
+  let laid_out = match fontconfig_layout_run(run, 1.0) {
+    Some(layout) => layout.size().width
+    None => fail("expected fontconfig shaped run layout")
+  }
+  let delta = (measured - laid_out).abs()
+  println(
+    "fontconfig shaped width: family=\{family} measure=\{measured} layout=\{laid_out} delta=\{delta}",
+  )
+  assert_true(delta <= 0.01)
+}
+
+///|
+#cfg(target="native")
+test "fontconfig HarfBuzz measure applies AV kerning" {
+  let candidates : Array[(String, String)] = [
+    ("DejaVu Sans", "DejaVuSans.ttf"),
+    ("DejaVu Serif", "DejaVuSerif.ttf"),
+  ]
+  let mut available_count = 0
+  let mut found_kerning = false
+  for candidate in candidates {
+    if !fontconfig_test_candidate_available(candidate.0, candidate.1) {
+      continue
+    }
+    available_count += 1
+    let font = fontconfig_test_font_spec(candidate.0, 48.0)
+    let a = match fontconfig_test_measure_width("A", font) {
+      Some(width) => width
+      None => fail("expected shaped measure for A")
+    }
+    let v = match fontconfig_test_measure_width("V", font) {
+      Some(width) => width
+      None => fail("expected shaped measure for V")
+    }
+    let av = match fontconfig_test_measure_width("AV", font) {
+      Some(width) => width
+      None => fail("expected shaped measure for AV")
+    }
+    println(
+      "fontconfig kerning: family=\{candidate.0} A=\{a} V=\{v} A+V=\{a + v} AV=\{av}",
+    )
+    if av < a + v {
+      found_kerning = true
+    }
+  }
+  if available_count == 0 {
+    println(
+      "skip: DejaVu Sans/Serif unavailable; install fonts-dejavu-core to run fontconfig kerning test",
+    )
+    return
+  }
+  assert_true(found_kerning)
+}
+
+///|
+#cfg(target="native")
+test "fontconfig shaped Latin glyph IDs rasterize through FreeType" {
+  let family = match fontconfig_test_pick_dejavu_font() {
+    Some(family) => family
+    None => {
+      println(
+        "skip: DejaVu Sans/Serif unavailable; install fonts-dejavu-core to run fontconfig glyph raster test",
+      )
+      return
+    }
+  }
+  let font = fontconfig_test_font_spec(family, 32.0)
+  let glyphs = fontconfig_test_decode_run_glyphs(
+    linux_fontconfig_layout_run_utf32(
+      @text_protocol.native_utf32_bytes("A"),
+      @text_protocol.native_font_spec_bytes(font),
+      500.0,
+      1.0,
+    ),
+  )
+  assert_true(glyphs.length() > 0)
+  assert_true(glyphs[0].glyph_id > 0)
+  let latin_pixels = linux_fontconfig_debug_latin_raster_pixels()
+  assert_true(latin_pixels > 0)
+  match fontconfig_raster_glyph(glyphs[0].cache_key, glyphs[0].payload) {
+    Some(raster) => {
+      assert_true(raster.width() > 0)
+      assert_true(raster.height() > 0)
+      assert_true(raster.pixels().length() > 0)
+    }
+    None => fail("expected shaped Latin glyph ID to rasterize")
   }
 }
