@@ -291,17 +291,238 @@ fn skia_image_placeholder_sun_and_peak(
 }
 
 ///|
+/// Default upper bound on decoded-image residency for one Skia renderer
+/// session. The budget is owner-local (not a process singleton), so two
+/// renderers never share or evict each other's pixels.
+let skia_image_cache_budget_bytes_default : Int64 = 32L * 1024L * 1024L
+
+///|
+/// Per-entry accounting floor: Map/key bookkeeping and Skia image wrapper
+/// overhead. Without it, a gallery of 1x1 images could still grow one Map
+/// entry per source while staying under a pure pixel-byte budget.
+let skia_image_cache_entry_overhead_bytes : Int64 = 4L * 1024L
+
+///|
+/// Bound the negative cache so a long-lived session cannot retain one key per
+/// unavailable source. This is a capacity bound, not a TTL: failed entries do
+/// not expire while the session lives, but the oldest one leaves when a new
+/// failure would exceed the cap.
+let skia_failed_image_cache_capacity_default : Int32 = 256
+
+///|
+/// Estimated resident bytes for one decoded N32 premultiplied image. Skia
+/// images decoded by this renderer are N32 premultiplied (`4` bytes/pixel), so
+/// dimensions are enough; add the fixed entry overhead to bound tiny images by
+/// count as well as bytes.
+fn skia_image_cache_entry_bytes(image : @skia_native.Image) -> Int64 {
+  image.width().to_int64() * image.height().to_int64() * 4L +
+  skia_image_cache_entry_overhead_bytes
+}
+
+///|
+fn SkiaRasterRenderer::next_image_cache_tick(
+  self : SkiaRasterRenderer,
+) -> Int64 {
+  self.image_cache_tick = self.image_cache_tick + 1L
+  self.image_cache_tick
+}
+
+///|
+/// Mark a cache hit as the most recently used entry. Reads through the raw
+/// `image_cache` map bypass this on purpose: only the draw/lookup path defines
+/// recency, so tests and diagnostics cannot silently reshuffle the LRU.
+fn SkiaRasterRenderer::touch_cached_image(
+  self : SkiaRasterRenderer,
+  source : String,
+) -> Unit {
+  self.image_cache_last_used[source] = self.next_image_cache_tick()
+}
+
+///|
+fn SkiaRasterRenderer::remove_cached_image(
+  self : SkiaRasterRenderer,
+  source : String,
+) -> Unit {
+  match self.image_cache_entry_bytes.get(source) {
+    Some(bytes) => self.image_cache_total_bytes -= bytes
+    None => ()
+  }
+  self.image_cache.remove(source)
+  self.image_cache_entry_bytes.remove(source)
+  self.image_cache_last_used.remove(source)
+}
+
+///|
+/// Evict the least recently used decoded image. Removing the map entry drops
+/// the last renderer-owned reference; the image lifecycle record stays Ready so
+/// the next draw decodes the source again instead of switching to a failed
+/// placeholder.
+fn SkiaRasterRenderer::evict_oldest_cached_image(
+  self : SkiaRasterRenderer,
+) -> Bool {
+  let mut candidate_source : String? = None
+  let mut candidate_tick = 0L
+  for source, _ in self.image_cache {
+    let tick = match self.image_cache_last_used.get(source) {
+      Some(value) => value
+      None => 0L
+    }
+    match candidate_source {
+      None => {
+        candidate_source = Some(source)
+        candidate_tick = tick
+      }
+      Some(_) =>
+        if tick < candidate_tick {
+          candidate_source = Some(source)
+          candidate_tick = tick
+        }
+    }
+  }
+  match candidate_source {
+    Some(source) => {
+      self.remove_cached_image(source)
+      true
+    }
+    None => false
+  }
+}
+
+///|
+/// Admit a decoded image under the byte budget. The least-recently-used entry
+/// is evicted until the new entry fits. If the image itself is larger than the
+/// budget it stays as the only resident entry: dropping it would lose pixels
+/// that a network completion cannot necessarily reproduce, while the cache
+/// remains bounded by that single image. A non-positive budget disables byte
+/// eviction (the default is positive).
+fn SkiaRasterRenderer::store_cached_image(
+  self : SkiaRasterRenderer,
+  source : String,
+  image : @skia_native.Image,
+) -> Unit {
+  let byte_size = skia_image_cache_entry_bytes(image)
+  let budget = self.image_cache_budget_bytes
+  self.remove_cached_image(source)
+  if budget > 0L {
+    while self.image_cache.length() > 0 &&
+          self.image_cache_total_bytes + byte_size > budget {
+      if !self.evict_oldest_cached_image() {
+        break
+      }
+    }
+  }
+  self.image_cache[source] = image
+  self.image_cache_entry_bytes[source] = byte_size
+  self.touch_cached_image(source)
+  self.image_cache_total_bytes = self.image_cache_total_bytes + byte_size
+}
+
+///|
+fn SkiaRasterRenderer::remove_failed_image(
+  self : SkiaRasterRenderer,
+  source : String,
+) -> Unit {
+  self.failed_images.remove(source)
+  self.failed_image_last_used.remove(source)
+}
+
+///|
+/// Retire the lifecycle record of a failed source that is leaving the
+/// bounded negative cache. The negative entry and its record must leave
+/// together: keeping the record would preserve one unbounded map entry per
+/// unavailable source even though `failed_images` is capped. Disposing first
+/// uses the shared lifecycle's existing reclamation hook, so a later draw or
+/// explicit reload can retry the source rather than treating it as failed
+/// forever.
+fn SkiaRasterRenderer::forget_evicted_failed_image_lifecycle(
+  self : SkiaRasterRenderer,
+  source : String,
+) -> Unit {
+  match self.image_lifecycle.lookup(source) {
+    Some({ status: ImageFailed, .. }) => {
+      self.dispose_image_resource(source)
+      ignore(self.image_lifecycle.evict_disposed())
+    }
+    _ => ()
+  }
+}
+
+///|
+fn SkiaRasterRenderer::evict_oldest_failed_image(
+  self : SkiaRasterRenderer,
+) -> Bool {
+  let mut candidate_source : String? = None
+  let mut candidate_tick = 0L
+  for source, _ in self.failed_images {
+    let tick = match self.failed_image_last_used.get(source) {
+      Some(value) => value
+      None => 0L
+    }
+    match candidate_source {
+      None => {
+        candidate_source = Some(source)
+        candidate_tick = tick
+      }
+      Some(_) =>
+        if tick < candidate_tick {
+          candidate_source = Some(source)
+          candidate_tick = tick
+        }
+    }
+  }
+  match candidate_source {
+    Some(source) => {
+      self.forget_evicted_failed_image_lifecycle(source)
+      self.remove_failed_image(source)
+      true
+    }
+    None => false
+  }
+}
+
+///|
+fn SkiaRasterRenderer::cache_failed_image(
+  self : SkiaRasterRenderer,
+  source : String,
+  diagnostic : String,
+) -> Unit {
+  self.failed_images[source] = diagnostic
+  self.failed_image_tick = self.failed_image_tick + 1L
+  self.failed_image_last_used[source] = self.failed_image_tick
+  while self.failed_images.length() > self.failed_image_cache_capacity {
+    if !self.evict_oldest_failed_image() {
+      break
+    }
+  }
+}
+
+///|
+fn SkiaRasterRenderer::clear_image_caches(self : SkiaRasterRenderer) -> Unit {
+  self.image_cache.clear()
+  self.image_cache_entry_bytes.clear()
+  self.image_cache_last_used.clear()
+  self.image_cache_total_bytes = 0L
+  self.image_cache_tick = 0L
+  self.failed_images.clear()
+  self.failed_image_last_used.clear()
+  self.failed_image_tick = 0L
+}
+
+///|
 fn SkiaRasterRenderer::skia_image_for_source(
   self : SkiaRasterRenderer,
   source : String,
 ) -> @skia_native.Image? {
   match self.image_cache.get(source) {
-    Some(image) => Some(image)
+    Some(image) => {
+      self.touch_cached_image(source)
+      Some(image)
+    }
     None => {
       match self.failed_images.get(source) {
         Some(diagnostic) =>
           if skia_image_failed_cache_can_retry(source) {
-            self.failed_images.remove(source)
+            self.remove_failed_image(source)
           } else {
             self.mark_image_failed(source, diagnostic~)
             return None
@@ -317,7 +538,7 @@ fn SkiaRasterRenderer::skia_image_for_source(
               mark_loading=false,
             )
           Some({ status: ImageFailed, diagnostic, .. }) => {
-            self.failed_images[source] = diagnostic
+            self.cache_failed_image(source, diagnostic)
             return None
           }
           _ => {
@@ -344,8 +565,8 @@ fn SkiaRasterRenderer::decode_and_cache_image_source(
       }
       match @skia_native.Image::from_encoded_bytes(bytes) {
         Some(image) => {
-          self.failed_images.remove(source)
-          self.image_cache[source] = image
+          self.remove_failed_image(source)
+          self.store_cached_image(source, image)
           self.mark_image_ready(
             source,
             width=image.width(),
@@ -354,14 +575,14 @@ fn SkiaRasterRenderer::decode_and_cache_image_source(
           Some(image)
         }
         None => {
-          self.failed_images[source] = "Skia image decode failed"
+          self.cache_failed_image(source, "Skia image decode failed")
           self.mark_image_failed(source, diagnostic="Skia image decode failed")
           None
         }
       }
     }
     None => {
-      self.failed_images[source] = "Skia image source bytes are unavailable"
+      self.cache_failed_image(source, "Skia image source bytes are unavailable")
       self.mark_image_failed(
         source,
         diagnostic="Skia image source bytes are unavailable",
@@ -593,14 +814,17 @@ pub fn SkiaRasterRenderer::apply_image_resource_load_completion(
     self.invalidate_cached_layers_for_image_source(completion.source)
     match completion_to_apply.status {
       ImageLoadReady => {
-        self.failed_images.remove(completion.source)
+        self.remove_failed_image(completion.source)
         match decoded_image {
-          Some(image) => self.image_cache[completion.source] = image
+          Some(image) => self.store_cached_image(completion.source, image)
           None => ()
         }
       }
       ImageLoadFailed =>
-        self.failed_images[completion.source] = completion_to_apply.diagnostic
+        self.cache_failed_image(
+          completion.source,
+          completion_to_apply.diagnostic,
+        )
     }
   }
   changed
@@ -637,8 +861,7 @@ fn skia_image_from_decoded_completion(
 /// view draw hook and image lifecycle's generation contract survive, and image
 /// records are forgotten so pending/failed loads can be retried.
 pub fn SkiaRasterRenderer::reset_host_caches(self : SkiaRasterRenderer) -> Unit {
-  self.image_cache.clear()
-  self.failed_images.clear()
+  self.clear_image_caches()
   self.image_lifecycle.reset()
   self.clear_layer_cache()
   self.text_shaping_cache.clear()
@@ -654,8 +877,7 @@ pub fn SkiaRasterRenderer::dispose(self : SkiaRasterRenderer) -> Unit {
   for source, _ in self.image_cache {
     self.dispose_image_resource(source)
   }
-  self.image_cache.clear()
-  self.failed_images.clear()
+  self.clear_image_caches()
   self.clear_layer_cache()
   self.invalidate_gpu_backing_surface()
   // HostGpu EGL surfaces own the platform window. Replace with a tiny raster

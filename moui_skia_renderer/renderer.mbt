@@ -98,8 +98,23 @@ pub struct SkiaRasterRenderer {
   priv mut surface_initialized : Bool
   priv mut gpu_backing_initialized : Bool
   priv mut last_damage_report : SkiaDamageReport?
+  // Decoded-image residency is bounded per renderer session (see
+  // renderer_image.mbt). Entries are charged estimated bytes and evicted
+  // least-recently-used first; one oversized entry may stay resident so a
+  // just-decoded source is not dropped before its first draw.
   priv image_cache : Map[String, @skia_native.Image]
+  priv image_cache_entry_bytes : Map[String, Int64]
+  priv image_cache_last_used : Map[String, Int64]
+  priv mut image_cache_total_bytes : Int64
+  priv image_cache_budget_bytes : Int64
+  priv mut image_cache_tick : Int64
+  // Failed decodes are a negative cache, not a resource: keep only the most
+  // recent failures so a long-lived session cannot accumulate one key per
+  // unavailable source. The lifecycle record still lets a reload retry.
   priv failed_images : Map[String, String]
+  priv failed_image_last_used : Map[String, Int64]
+  priv mut failed_image_tick : Int64
+  priv failed_image_cache_capacity : Int32
   priv image_lifecycle : @render_common.ImageResourceLifecycle
   // Renderer-owned image pixels can change without a runtime tree/content
   // revision change (async decode completion). Load completions invalidate
@@ -279,7 +294,15 @@ pub fn create_with_present_target_and_route(
     gpu_backing_initialized: false,
     last_damage_report: None,
     image_cache: Map([]),
+    image_cache_entry_bytes: Map([]),
+    image_cache_last_used: Map([]),
+    image_cache_total_bytes: 0L,
+    image_cache_budget_bytes: skia_image_cache_budget_bytes_default,
+    image_cache_tick: 0L,
     failed_images: Map([]),
+    failed_image_last_used: Map([]),
+    failed_image_tick: 0L,
+    failed_image_cache_capacity: skia_failed_image_cache_capacity_default,
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
     async_image_loading,
     present_count: 0,
