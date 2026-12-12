@@ -37,6 +37,7 @@ fn workflow_open_window(
 ///|
 fn workflow_test_actions(
   trace : Array[String],
+  redraws~ : Ref[Int32]? = None,
 ) -> @window_lifecycle.WindowSurfaceActions {
   @window_lifecycle.WindowSurfaceActions::new(
     focus=() => (),
@@ -48,7 +49,12 @@ fn workflow_test_actions(
     set_fullscreen=_ => (),
     set_decorations=_ => (),
     set_cursor=_ => (),
-    request_redraw=() => (),
+    request_redraw=() => {
+      match redraws {
+        Some(count) => count.val = count.val + 1
+        None => ()
+      }
+    },
     request_ime_update=_ => (),
     drop=() => trace.push("native-surface"),
     native_view_handle=() => None,
@@ -60,6 +66,7 @@ fn workflow_test_actions(
 fn workflow_test_renderer(
   trace : Array[String],
   with_image~ : Bool = false,
+  applied~ : Ref[Int32]? = None,
 ) -> @render.RendererSession {
   @render.RendererSession::new(
     resize=_ => (),
@@ -72,7 +79,13 @@ fn workflow_test_renderer(
         []
       }
     },
-    apply_image_load_completion=_ => true,
+    apply_image_load_completion=_ => {
+      match applied {
+        Some(count) => count.val = count.val + 1
+        None => ()
+      }
+      true
+    },
     image_decoder=if with_image {
       Some(
         @render.RendererImageDecoder::new(decode=(source, _bytes) => {

@@ -279,7 +279,8 @@ rule.
   `ServiceTask`, `TimerSource`, `RouteSource`, image requests, and the GPU
   worker control queue.
 - W7.2 Introduce a shared `TaskScope` / `CancelToken` / generation convention
-  without forcing one runtime type.
+  without forcing one runtime type. `ServiceTask` and window image requests
+  adopt it; the GPU worker control queue remains open.
 - W7.3 Define teardown order: window close → subscriptions → effects/tasks →
   in-flight images → renderer session dispose.
 - W7.4 Add a deterministic virtual scheduler and order tests for native and
@@ -291,6 +292,8 @@ rule.
       contract page.
 - [ ] Teardown-order tests cover native and embedded lifecycle.
 - [ ] No callback can complete after its owning scope is cancelled.
+      (`ServiceTask` and `WindowImageTasks` now enforce the generation check;
+      the GPU worker control queue still has no owner-level scope.)
 - [ ] `effect_task_supersession`, image completion, and subscription cancel
       tests share the same generation rule.
 
@@ -400,3 +403,4 @@ simulation.
 | 2026-11-06 | 0.4.0 published: all 25 public modules returned `200 OK` in base-bindings → renderers → addons → entrypoints order; external consumer base/Skia/Web gates pass against the published packages; commit `c3fc84f6c` and tag `0.4.0` are pushed; GitHub release created. |
 | 2026-11-06 | Remaining 0.5.0 slices are recorded in `docs/releases/0.4.0.md`: AppShell/WindowProgram (ADR 0064), image/GPU TaskScope adoption, image/embedded/Agent diagnostic migration, and the re-measured core/runtime split trigger. |
 | 2026-11-07 | Remote-image ownership corrected without a release: `RemoteImageService` joins `moui/services`; the native HTTP/retry/worker implementation moves to `moui/backend/common/services/native`; `moui/image_remote` is deleted; MoMark uses `AppServices::remote_image()` and its composition root installs the native starter. MoMark's standalone CI remains pinned to published `0.4.0`, so it will compile again only after the next base release. |
+| 2026-12-13 | W7 image slice: `WindowImageTasks` owns a private `TaskScope`; `schedule` captures a `CancelToken` before start and applies a completion only while the token is current and the request is still pending. `cancel()` rotates the scope so no-op host handles cannot admit stale completions, `dispose()` is terminal, and the host sequence test fires a post-close completion without advancing the renderer apply or redraw counters. GPU worker control-queue adoption and the virtual scheduler remain. |

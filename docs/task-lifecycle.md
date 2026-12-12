@@ -13,8 +13,8 @@ the completion boundary before the callback reaches app state.
 | `ServiceTask[T]` | app/services bridge | returned cancel closure | result is ignored after cancel |
 | `TimerSource` | app environment | subscription cancel | frame callback stops after cancel |
 | `RouteSource` | app environment | subscription cancel | route handler removed by token |
-| Renderer image request | `backend/common/image` + renderer session | request token / session dispose | late completion is stale, not applied |
-| GPU worker control queue | `render/common` | worker shutdown / context loss | control messages are never dropped |
+| Renderer image request | `backend/common/image` `WindowImageTasks` | owner `TaskScope::cancel()` + request-token pending check | completion applies only while its `CancelToken` is current and the request is pending; late completion is dropped before renderer apply or redraw |
+| GPU worker control queue | `render/common` | worker shutdown / context loss | control messages are never dropped; owner-level `TaskScope` adoption remains open |
 | Renderer session | `backend/common/frame` | dispose / surface replacement | dispose is idempotent; frame tokens reject stale results |
 
 ## Teardown order
@@ -40,6 +40,7 @@ subscription cancel tests share this rule.
 
 ## Open follow-up
 
-`TaskScope`/`CancelToken` value types are the next step: adopt them in
-`ServiceTask`, image requests, and the GPU worker, then add a deterministic
-virtual scheduler test for native and embedded teardown.
+`ServiceTask` and window image requests now use `TaskScope`/`CancelToken`.
+The GPU worker control queue still relies on shutdown/context loss, and a
+deterministic virtual scheduler test for native and embedded teardown
+remains open.

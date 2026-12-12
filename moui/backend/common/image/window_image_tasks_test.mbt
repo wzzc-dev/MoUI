@@ -92,6 +92,96 @@ test "window image tasks de-duplicate, apply once, and ignore late completion" {
 }
 
 ///|
+test "window image tasks drop completions after cancel without a cancel handle" {
+  let applied = Ref(0)
+  let redraws = Ref(0)
+  let completion_slot : Ref[((@render.RendererImageLoadCompletion) -> Unit)?] = Ref(
+    None,
+  )
+  let renderer = image_task_test_session(applied)
+  let tasks = @image.WindowImageTasks::new(
+    starter=@image.WindowImageTaskStarter::new(start=(_request, complete) => {
+      completion_slot.val = Some(complete)
+      // The owner scope, not this handle, is the cancellation boundary.
+      Some(() => ())
+    }),
+    request_redraw=() => redraws.val = redraws.val + 1,
+  )
+  let request = next_image_request(renderer, 1)
+  assert_true(tasks.schedule(renderer, request))
+  guard completion_slot.val is Some(complete) else {
+    fail("expected hanging image completion")
+  }
+  inspect(tasks.cancel(), content="1")
+  complete(request.load())
+  inspect(applied.val, content="0")
+  inspect(redraws.val, content="0")
+  inspect(tasks.pending_count(), content="0")
+}
+
+///|
+test "window image tasks drop completions after dispose" {
+  let applied = Ref(0)
+  let redraws = Ref(0)
+  let completion_slot : Ref[((@render.RendererImageLoadCompletion) -> Unit)?] = Ref(
+    None,
+  )
+  let renderer = image_task_test_session(applied)
+  let tasks = @image.WindowImageTasks::new(
+    starter=@image.WindowImageTaskStarter::new(start=(_request, complete) => {
+      completion_slot.val = Some(complete)
+      Some(() => ())
+    }),
+    request_redraw=() => redraws.val = redraws.val + 1,
+  )
+  let request = next_image_request(renderer, 1)
+  assert_true(tasks.schedule(renderer, request))
+  guard completion_slot.val is Some(complete) else {
+    fail("expected hanging image completion")
+  }
+  tasks.dispose()
+  complete(request.load())
+  inspect(applied.val, content="0")
+  inspect(redraws.val, content="0")
+  inspect(tasks.pending_count(), content="0")
+  assert_false(tasks.schedule(renderer, request))
+}
+
+///|
+test "window image tasks accept only the new completion after cancel" {
+  let applied = Ref(0)
+  let redraws = Ref(0)
+  let completions : Array[(@render.RendererImageLoadCompletion) -> Unit] = []
+  let renderer = image_task_test_session(applied)
+  let tasks = @image.WindowImageTasks::new(
+    starter=@image.WindowImageTaskStarter::new(start=(_request, complete) => {
+      completions.push(complete)
+      Some(() => ())
+    }),
+    request_redraw=() => redraws.val = redraws.val + 1,
+  )
+  let request = next_image_request(renderer, 1)
+  assert_true(tasks.schedule(renderer, request))
+  inspect(tasks.cancel(), content="1")
+  assert_true(tasks.schedule(renderer, request))
+  inspect(completions.length(), content="2")
+  let completion = request.load()
+  // The pre-cancel completion must neither apply nor remove the new task.
+  completions[0](completion)
+  inspect(applied.val, content="0")
+  inspect(redraws.val, content="0")
+  inspect(tasks.pending_count(), content="1")
+  completions[1](completion)
+  inspect(applied.val, content="1")
+  inspect(redraws.val, content="1")
+  inspect(tasks.pending_count(), content="0")
+  // A duplicate of the accepted completion is still de-duplicated.
+  completions[1](completion)
+  inspect(applied.val, content="1")
+  inspect(redraws.val, content="1")
+}
+
+///|
 fn deferred_image_starter_session(
   source : String,
   applied : Ref[Int32],
