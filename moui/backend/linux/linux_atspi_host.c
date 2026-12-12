@@ -78,6 +78,8 @@ typedef struct {
   gboolean active;
   gboolean previous_active;
   gboolean active_changed;
+  gboolean minimized;
+  gboolean maximized;
   gboolean structure_changed;
   gboolean full_commit;
   guint64 removed_count;
@@ -373,6 +375,8 @@ static guint64 state_mask(MouiAtspiNode *node) {
   /* Bits are the AtspiStateType enumeration values, not MoUI request flags. */
   if (window && window->active && node->id == window->root)
     state |= (guint64)1 << 1; /* ACTIVE */
+  if (window && window->minimized && node->id == window->root)
+    state |= (guint64)1 << 15; /* ICONIFIED */
   if (!node->disabled) {
     state |= (guint64)1 << 8;  /* ENABLED */
     state |= (guint64)1 << 24; /* SENSITIVE */
@@ -1199,6 +1203,18 @@ MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_set_active(uint64_t window_id,
   return changed;
 }
 
+MOONBIT_FFI_EXPORT void moui_linux_atspi_set_window_state(
+    uint64_t window_id, int32_t minimized, int32_t maximized) {
+  if (!g_ready) return;
+  g_mutex_lock(&g_lock);
+  MouiAtspiWindow *window = window_for(window_id, TRUE);
+  if (window) {
+    window->minimized = minimized != 0;
+    window->maximized = maximized != 0;
+  }
+  g_mutex_unlock(&g_lock);
+}
+
 MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(
     uint64_t raw_display, uint64_t raw_window) {
   if (!raw_display || !raw_window) return 0;
@@ -1391,6 +1407,47 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_remove(uint64_t window_id,
   g_free(path);
 }
 
+MOONBIT_FFI_EXPORT void moui_linux_atspi_link_child(
+    uint64_t window_id, uint64_t parent_id, uint64_t child_id, int32_t linked) {
+  if (!g_ready) return;
+  gchar *parent_path = path_for(window_id, parent_id);
+  gchar *child_path = path_for(window_id, child_id);
+  g_mutex_lock(&g_lock);
+  MouiAtspiNode *parent = node_for_path(parent_path);
+  MouiAtspiNode *child = node_for_path(child_path);
+  MouiAtspiWindow *window = window_for(window_id, FALSE);
+  if (parent) {
+    if (!parent->children)
+      parent->children = g_ptr_array_new_with_free_func(g_free);
+    gboolean present = FALSE;
+    for (guint i = 0; i < parent->children->len; ++i) {
+      if (g_strcmp0(g_ptr_array_index(parent->children, i), child_path) == 0) {
+        present = TRUE;
+        break;
+      }
+    }
+    if (linked && !present) {
+      g_ptr_array_add(parent->children, g_strdup(child_path));
+      if (window) window->structure_changed = TRUE;
+    } else if (!linked && present) {
+      for (gint i = (gint)parent->children->len - 1; i >= 0; --i) {
+        if (g_strcmp0(g_ptr_array_index(parent->children, i), child_path) ==
+            0) {
+          g_ptr_array_remove_index(parent->children, (guint)i);
+        }
+      }
+      if (window) window->structure_changed = TRUE;
+    }
+    if (linked && child) {
+      g_free(child->parent_path);
+      child->parent_path = g_strdup(parent_path);
+    }
+  }
+  g_mutex_unlock(&g_lock);
+  g_free(parent_path);
+  g_free(child_path);
+}
+
 MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t window_id) {
   if (!g_ready) return;
   g_mutex_lock(&g_lock);
@@ -1535,10 +1592,12 @@ MOONBIT_FFI_EXPORT void moui_linux_atspi_dispose(uint64_t window_id) {
 #endif
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_attach(void) { return 0; }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_set_active(uint64_t,int32_t) {}
+MOONBIT_FFI_EXPORT void moui_linux_atspi_set_window_state(uint64_t,int32_t,int32_t) {}
 MOONBIT_FFI_EXPORT int32_t moui_linux_x11_window_active(uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT int32_t moui_linux_atspi_begin(uint64_t,int32_t,uint64_t,uint64_t,uint64_t,uint64_t) { return 0; }
 MOONBIT_FFI_EXPORT void moui_linux_atspi_upsert(uint64_t,uint64_t,uint64_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,uint32_t,int32_t,int32_t,double,double,double,double,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t,uint32_t,int32_t,int32_t,double,double,double,double,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t,moonbit_bytes_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_remove(uint64_t,uint64_t) {}
+MOONBIT_FFI_EXPORT void moui_linux_atspi_link_child(uint64_t,uint64_t,uint64_t,int32_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_end(uint64_t) {}
 MOONBIT_FFI_EXPORT void moui_linux_atspi_announce(uint64_t,uint64_t,int32_t,int32_t,moonbit_bytes_t) {}
 MOONBIT_FFI_EXPORT moonbit_bytes_t moui_linux_atspi_take_action(uint64_t) { return moonbit_make_bytes(0, 0); }

@@ -113,6 +113,26 @@ fn LinuxNativeHostBackend::dispatch_host_event(
 }
 
 ///|
+/// Map one CSD titlebar button to the same `WindowRequest` whether it came
+/// from a pointer release or an AT-SPI `click`/`press` action.
+fn linux_titlebar_button_window_request(
+  window_id : @host.WindowId,
+  button : LinuxTitlebarButton,
+  maximized : Bool,
+) -> @host.WindowRequest? {
+  match button {
+    Close => Some(CloseWindow(window_id))
+    Minimize => Some(MinimizeWindow(window_id))
+    Maximize =>
+      if maximized {
+        Some(RestoreWindow(window_id))
+      } else {
+        Some(MaximizeWindow(window_id))
+      }
+  }
+}
+
+///|
 /// Turn a completed client-side-decoration button press into a window request.
 fn LinuxNativeHostBackend::activate_titlebar_button(
   self : LinuxNativeHostBackend,
@@ -120,19 +140,17 @@ fn LinuxNativeHostBackend::activate_titlebar_button(
   button : LinuxTitlebarButton,
 ) -> Unit {
   let queue = self.core.lifecycle.requests()
-  match button {
-    Close => queue.push(CloseWindow(window_id))
-    Minimize => queue.push(MinimizeWindow(window_id))
+  let maximized = match button {
     Maximize =>
       match self.core.lifecycle.window_registry().lookup(window_id) {
-        Some(record) =>
-          if record.maximized {
-            queue.push(RestoreWindow(window_id))
-          } else {
-            queue.push(MaximizeWindow(window_id))
-          }
-        None => ()
+        Some(record) => record.maximized
+        None => return
       }
+    _ => false
+  }
+  match linux_titlebar_button_window_request(window_id, button, maximized) {
+    Some(request) => queue.push(request)
+    None => ()
   }
 }
 
