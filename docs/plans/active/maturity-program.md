@@ -44,7 +44,7 @@ Chosen routes:
 - **W8 Learning path**: 30-minute tutorial, cookbook, and a preset-example
   playground; CI builds the referenced examples.
 - **W9 Distribution depth**: macOS notarization, Windows installer,
-  Linux AppImage/deb.
+  Linux Debian archive shipped (`--linux-format=deb`); AppImage remains open.
 
 ## Phase 3 — 1.0 readiness (P2)
 

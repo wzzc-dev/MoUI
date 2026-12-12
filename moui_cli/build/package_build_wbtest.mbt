@@ -8,6 +8,59 @@ test "package parser defaults to release and accepts linux" {
   inspect(parsed.options.release, content="true")
   inspect(parsed.options.allow_cross, content="false")
   inspect(parsed.options.no_build, content="false")
+  inspect(parsed.options.linux_format, content="bundle")
+}
+
+///|
+fn package_linux_format_error(args : Array[String]) -> String {
+  match parse_package_build_args(args, ".") {
+    Err(message) => message
+    Ok(_) => "<ok>"
+  }
+}
+
+///|
+test "package parser accepts the deb linux format" {
+  let inline = match
+    parse_package_build_args(["linux", "app", "--linux-format=deb"], ".") {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  inspect(inline.options.linux_format, content="deb")
+  let separate = match
+    parse_package_build_args(["linux", "app", "--linux-format", "deb"], ".") {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  inspect(separate.options.linux_format, content="deb")
+  let bundle = match
+    parse_package_build_args(["linux", "app", "--linux-format=bundle"], ".") {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  inspect(bundle.options.linux_format, content="bundle")
+}
+
+///|
+test "package parser rejects invalid, duplicate, and non-linux formats" {
+  assert_eq(
+    package_linux_format_error(["linux", "app", "--linux-format=rpm"]),
+    "unsupported --linux-format: rpm (expected bundle or deb)",
+  )
+  assert_eq(
+    package_linux_format_error([
+      "linux", "app", "--linux-format=deb", "--linux-format=bundle",
+    ]),
+    "duplicate option for moui package: --linux-format",
+  )
+  assert_eq(
+    package_linux_format_error(["macos", "app", "--linux-format=deb"]),
+    "--linux-format is supported only by moui package linux",
+  )
+  assert_eq(
+    package_linux_format_error(["linux", "app", "--linux-format"]),
+    "missing value for --linux-format",
+  )
 }
 
 ///|
@@ -95,6 +148,7 @@ test "package macOS writes PkgInfo and copies the icon" {
     allow_cross: false,
     no_build: true,
     dry_run: false,
+    linux_format: "bundle",
   }
   let outcome = package_macos_bundle(
     flow,
@@ -176,6 +230,7 @@ test "package macOS writes manifest document and URL declarations" {
     allow_cross: false,
     no_build: true,
     dry_run: false,
+    linux_format: "bundle",
   }
   let outcome = package_macos_bundle(
     flow,
@@ -238,6 +293,7 @@ test "package Linux writes the launcher and desktop entry" {
     allow_cross: false,
     no_build: true,
     dry_run: false,
+    linux_format: "bundle",
   }
   let outcome = package_linux_bundle(
     flow,
@@ -346,6 +402,7 @@ test "web fallback packager rewrites module paths into a flat bundle" {
     allow_cross: false,
     no_build: true,
     dry_run: false,
+    linux_format: "bundle",
   }
   let outcome = package_web_bundle_fallback(
     flow,
@@ -415,6 +472,7 @@ test "package Windows copies icudtl.dat from the Skia release cache" {
     allow_cross: false,
     no_build: true,
     dry_run: false,
+    linux_format: "bundle",
   }
   let outcome = package_windows_portable(
     flow,

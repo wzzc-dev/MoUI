@@ -12,7 +12,7 @@ so the CLI does not create a separate mobile runtime layer.
 | `moui new <target>` | Create an independent project. |
 | `moui add platform <platform>` | Add a desktop, web, or mobile platform. |
 | `moui doctor` | Check selected platform toolchains. |
-| `moui package [platform] [app]` | Package a desktop/web app as a distributable (macOS `.app`, Windows portable folder, web bundle); without positional arguments, print the release-planning inventory. |
+| `moui package [platform] [app]` | Package a desktop/web app as a distributable (macOS `.app`, Windows portable folder, Linux native bundle or Debian `.deb`, web bundle); without positional arguments, print the release-planning inventory. |
 | `moui dev [package]` | Build, watch, restart, and serve a project during development. |
 | `moui test [package]` | Run a project's MoonBit tests (defaults to the `app` package). |
 | `moui inspect` | Read the latest DevTools document published by `moui dev --inspect`. |
@@ -41,6 +41,8 @@ Package distributables:
 moui package macos .     # dist/macos/<Name>.app
 moui package windows .   # dist/windows/<Name>/ with exe + run.cmd
 moui package linux .     # dist/linux/<Name>/ with binary + run.sh + .desktop
+moui package linux . --linux-format=deb
+                         # dist/linux/<name>_<version>_<arch>.deb
 moui package web .       # static web bundle (gzip/brotli + bundle-size.json)
 ```
 
@@ -63,6 +65,28 @@ validates with `stapler`. Missing tools, credentials, identities, or any
 signing/notarization failure remove the generated `.app` and return failure;
 an unsigned or queued result is never reported as success. `--dry-run` prints
 the plan without writing a bundle.
+Linux packaging defaults to the portable native bundle and accepts
+`--linux-format=deb` for a Debian archive. The deb path is deterministic:
+`dist/linux/<sanitized-name>_<version>_<arch>.deb`, with the package name
+lowercased into Debian's `[a-z0-9][a-z0-9+.-]*` form. `--linux-format` writes
+only the selected format, so `deb` does not also leave the portable folder
+behind. The archive installs the executable at `/usr/bin/<name>`, the desktop
+entry at `/usr/share/applications/<name>.desktop`, and the package manifest at
+`/usr/share/doc/<name>/moui-package.json`; the schema-1 manifest reports
+`outputKind: "debian-package"`, `producedFiles`, and `debPath`, and is also
+written beside the archive as `<archive>.moui-package.json`. Debian archives
+are assembled in MoonBit with deterministic `ar`, `tar`, and gzip output, so
+packaging does not require `dpkg-deb`, `tar`, `gzip`, root, or a display.
+Inspect and install with:
+
+```sh
+dpkg-deb --info dist/linux/<name>_<version>_<arch>.deb
+dpkg-deb --contents dist/linux/<name>_<version>_<arch>.deb
+sudo apt install ./dist/linux/<name>_<version>_<arch>.deb
+```
+
+AppImage output remains open; this slice ships only the native bundle and
+Debian archive.
 Linux run/build also work directly (`moui run linux .`). Windows builds resolve
 the MSVC toolchain through vswhere and vcvarsall in-process, so sourcing
 `scripts/windows/msvc_env.ps1` first is no longer required (a preset `CC`

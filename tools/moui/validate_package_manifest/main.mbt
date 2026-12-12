@@ -365,8 +365,10 @@ fn validate_manifest_fields(
       failures.push("notarization state is supported only for macOS manifests")
     }
   } else if platform == "linux" {
-    if output_kind != "native-bundle" {
-      failures.push("Linux outputKind must be 'native-bundle'")
+    if output_kind != "native-bundle" && output_kind != "debian-package" {
+      failures.push(
+        "Linux outputKind must be 'native-bundle' or 'debian-package'",
+      )
     }
     if ascii_lower(executable).has_suffix(".exe") {
       failures.push("Linux executable must not end with .exe")
