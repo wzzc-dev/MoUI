@@ -18,7 +18,24 @@ fn ElementNode::dispatch_pointer(
   node_to_screen~ : Transform2D = Transform2D::identity(),
   clip~ : Rect? = None,
 ) -> ElementEventResult {
-  let child_result = self.dispatch_pointer_to_children(
+  let capture = if event.phase != Exit {
+    self.dispatch_view_event_capture(
+      self.view_node,
+      Pointer(event),
+      render,
+      text_system,
+      environment~,
+      style~,
+      now_ms~,
+      node_to_screen~,
+    )
+  } else {
+    ElementEventResult::empty()
+  }
+  if capture.stop_propagation {
+    return capture
+  }
+  let (child_result, child_dispatched) = self.dispatch_pointer_to_children(
     event,
     render,
     environment~,
@@ -29,8 +46,8 @@ fn ElementNode::dispatch_pointer(
     node_to_screen~,
     clip~,
   )
-  if child_result.activated {
-    child_result
+  if child_result.activated || child_result.stop_propagation {
+    merge_element_event_results(capture, child_result)
   } else {
     let own = self.dispatch_view_event(
       self.view_node,
@@ -41,23 +58,32 @@ fn ElementNode::dispatch_pointer(
       style~,
       now_ms~,
       node_to_screen~,
+      phase=if child_dispatched {
+        @core.EventPhase::Bubble
+      } else {
+        @core.EventPhase::Target
+      },
     )
-    let deliveries = child_result.deliveries.copy()
+    let combined = merge_element_event_results(capture, child_result)
+    let deliveries = combined.deliveries.copy()
     deliveries.append(own.deliveries)
     {
-      changed: child_result.changed || own.changed,
-      activated: own.activated,
-      captured: child_result.captured || own.captured,
-      capture_target: match child_result.capture_target {
+      changed: combined.changed || own.changed,
+      activated: combined.activated || own.activated,
+      captured: combined.captured || own.captured,
+      handled: combined.handled || own.handled,
+      stop_propagation: combined.stop_propagation || own.stop_propagation,
+      prevent_default: combined.prevent_default || own.prevent_default,
+      capture_target: match combined.capture_target {
         Some(target) => Some(target)
         None => own.capture_target
       },
       focused: match own.focused {
         Some(value) => Some(value)
-        None => child_result.focused
+        None => combined.focused
       },
       deliveries,
-      gesture: child_result.gesture.merge(own.gesture),
+      gesture: combined.gesture.merge(own.gesture),
     }
   }
 }
@@ -74,6 +100,7 @@ fn ElementNode::dispatch_view_event(
   now_ms~ : Double = 0.0,
   focused~ : Bool = false,
   node_to_screen~ : Transform2D = Transform2D::identity(),
+  phase~ : @core.EventPhase = @core.EventPhase::Bubble,
 ) -> ElementEventResult {
   self.dispatch_view_event_with_geometry(
     data,
@@ -85,6 +112,7 @@ fn ElementNode::dispatch_view_event(
     style~,
     now_ms~,
     focused~,
+    phase~,
   )
 }
 
@@ -100,6 +128,8 @@ fn ElementNode::dispatch_view_event_with_geometry(
   style~ : ViewStyle = ViewStyle::empty(),
   now_ms~ : Double = 0.0,
   focused~ : Bool = false,
+  phase~ : @core.EventPhase = @core.EventPhase::Bubble,
+  capture~ : Bool = false,
 ) -> ElementEventResult {
   if !environment.enabled {
     // `.disabled` only sets the child environment; enforce it at the dispatch
@@ -129,10 +159,15 @@ fn ElementNode::dispatch_view_event_with_geometry(
       _ => ()
     }
   }
-  let result = data.event({
+  let context : @core.ViewEventContext = {
     frame,
     child_frames,
     event,
+    phase: if capture {
+      @core.EventPhase::Capture
+    } else {
+      phase
+    },
     focused,
     state: self.control.view_context(focused),
     text_control: self.control.text_context(),
@@ -140,7 +175,12 @@ fn ElementNode::dispatch_view_event_with_geometry(
     environment,
     style,
     now_ms,
-  })
+  }
+  let result = if capture {
+    data.capture_event(context)
+  } else {
+    data.event(context)
+  }
   let slots_changed = match result.state {
     Some(next_state) => next_state.slots != self.control.view_state.slots
     None => false
@@ -149,14 +189,22 @@ fn ElementNode::dispatch_view_event_with_geometry(
     Some(next_control) => next_control != self.control.text_context()
     None => false
   }
-  let gesture = pointer_gesture_trace(
-    event,
-    self.id,
-    result,
-    slots_changed,
-    text_control_changed,
-    self.is_scroll_view_node(),
-  )
+  let gesture = if capture {
+    // Capture is a pre-target filter: it cannot claim the gesture,
+    // activation, focus, or pointer capture. Those claims belong to the
+    // target/bubble result. Capture may still consume, repaint, and deliver
+    // messages.
+    PointerGestureTrace::empty()
+  } else {
+    pointer_gesture_trace(
+      event,
+      self.id,
+      result,
+      slots_changed,
+      text_control_changed,
+      self.is_scroll_view_node(),
+    )
+  }
   match result.state {
     Some(next_state) => self.control.apply_view_context(next_state)
     None => ()
@@ -170,15 +218,30 @@ fn ElementNode::dispatch_view_event_with_geometry(
   }
   self.apply_view_dirty_hint(result.dirty)
   {
-    changed: result.changed || result.captured,
-    activated: result.activated,
-    captured: result.captured,
-    capture_target: if result.captured {
+    changed: if capture {
+      result.changed
+    } else {
+      result.changed || result.captured
+    },
+    activated: if capture {
+      false
+    } else {
+      result.activated
+    },
+    captured: if capture {
+      false
+    } else {
+      result.captured
+    },
+    handled: result.handled,
+    stop_propagation: result.stop_propagation,
+    prevent_default: result.prevent_default,
+    capture_target: if !capture && result.captured {
       Some(self.id)
     } else {
       None
     },
-    focused: if result.focused {
+    focused: if !capture && result.focused {
       Some(self.id)
     } else {
       None
@@ -186,6 +249,34 @@ fn ElementNode::dispatch_view_event_with_geometry(
     deliveries: result.deliveries,
     gesture,
   }
+}
+
+///|
+fn ElementNode::dispatch_view_event_capture(
+  self : ElementNode,
+  data : &RuntimeViewNode,
+  event : AppEvent,
+  render : RenderNode,
+  text_system : TextSystem,
+  environment~ : Environment = Environment::neutral(),
+  style~ : ViewStyle = ViewStyle::empty(),
+  now_ms~ : Double = 0.0,
+  focused~ : Bool = false,
+  node_to_screen~ : Transform2D = Transform2D::identity(),
+) -> ElementEventResult {
+  self.dispatch_view_event_with_geometry(
+    data,
+    event,
+    render.screen_frame(node_to_screen),
+    render.screen_child_frames(node_to_screen),
+    text_system,
+    environment~,
+    style~,
+    now_ms~,
+    focused~,
+    phase=@core.EventPhase::Capture,
+    capture=true,
+  )
 }
 
 ///|
@@ -247,15 +338,19 @@ fn ElementNode::dispatch_pointer_to_children(
   now_ms~ : Double,
   node_to_screen~ : Transform2D,
   clip~ : Rect?,
-) -> ElementEventResult {
+) -> (ElementEventResult, Bool) {
   let mut changed = false
   let mut activated = false
   let mut captured = false
+  let mut handled = false
+  let mut stop_propagation = false
+  let mut prevent_default = false
   let mut capture_target : ElementId? = None
   let mut focused : ElementId? = None
   let deliveries : Array[() -> Unit] = []
   let mut gesture = PointerGestureTrace::empty()
   let mut layout_changed = false
+  let mut child_dispatched = false
   let child_environment = self.view_node.child_environment(environment)
   let child_style = self.view_node.child_style(style)
   let own_screen_frame = render.screen_frame(node_to_screen)
@@ -382,6 +477,7 @@ fn ElementNode::dispatch_pointer_to_children(
         if is_overlay_owner[index] {
           overlay_covered = true
         }
+        child_dispatched = true
         let result = child.dispatch_pointer(
           event,
           child_render,
@@ -396,6 +492,9 @@ fn ElementNode::dispatch_pointer_to_children(
         changed = changed || result.changed
         activated = activated || result.activated
         captured = captured || result.captured
+        handled = handled || result.handled
+        stop_propagation = stop_propagation || result.stop_propagation
+        prevent_default = prevent_default || result.prevent_default
         deliveries.append(result.deliveries)
         gesture = gesture.merge(result.gesture)
         match (capture_target, result.capture_target) {
@@ -420,8 +519,12 @@ fn ElementNode::dispatch_pointer_to_children(
         if has_capture ||
           result.changed ||
           result.activated ||
+          result.handled ||
           result.focused is Some(_) {
           delivered_main_event = true
+        }
+        if result.stop_propagation {
+          break
         }
       } else if clear_stale_hover && child.has_hovered_descendant() {
         // Pointer left this child (Move) or pressed elsewhere (Down on touch)
@@ -441,6 +544,8 @@ fn ElementNode::dispatch_pointer_to_children(
         )
         changed = changed || exit_result.changed
         captured = captured || exit_result.captured
+        handled = handled || exit_result.handled
+        prevent_default = prevent_default || exit_result.prevent_default
         deliveries.append(exit_result.deliveries)
         gesture = gesture.merge(exit_result.gesture)
         if exit_result.changed && child.has_dirty_layout() {
@@ -458,15 +563,21 @@ fn ElementNode::dispatch_pointer_to_children(
       self.mark_pointer_descendant_paint_dirty()
     }
   }
-  {
-    changed,
-    activated,
-    captured,
-    capture_target,
-    focused,
-    deliveries,
-    gesture,
-  }
+  (
+    {
+      changed,
+      activated,
+      captured,
+      handled,
+      stop_propagation,
+      prevent_default,
+      capture_target,
+      focused,
+      deliveries,
+      gesture,
+    },
+    child_dispatched,
+  )
 }
 
 ///|
@@ -575,16 +686,36 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
 ) -> (ElementEventResult?, Bool) {
   if self.id == target {
     let result = if target_only {
-      self.dispatch_view_event(
-        self.view_node,
-        Pointer(event),
-        render,
-        text_system,
-        environment~,
-        style~,
-        now_ms~,
-        node_to_screen~,
-      )
+      let capture = if event.phase != Exit {
+        self.dispatch_view_event_capture(
+          self.view_node,
+          Pointer(event),
+          render,
+          text_system,
+          environment~,
+          style~,
+          now_ms~,
+          node_to_screen~,
+        )
+      } else {
+        ElementEventResult::empty()
+      }
+      if capture.stop_propagation {
+        capture
+      } else {
+        let target = self.dispatch_view_event(
+          self.view_node,
+          Pointer(event),
+          render,
+          text_system,
+          environment~,
+          style~,
+          now_ms~,
+          node_to_screen~,
+          phase=@core.EventPhase::Target,
+        )
+        merge_element_event_results(capture, target)
+      }
     } else {
       self.dispatch_pointer(
         event,
@@ -599,6 +730,27 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
     }
     (Some(result), false)
   } else {
+    // Captured streams bypass the ordinary hit-test descent. Run the capture
+    // phase on every ancestor of the target before descending so an explicit
+    // capture filter can still stop the stream. `Exit` is runtime-synthetic
+    // hover cleanup, not a host pointer phase; capture is skipped for it.
+    let capture = if event.phase != Exit && self.contains_element_id(target) {
+      self.dispatch_view_event_capture(
+        self.view_node,
+        Pointer(event),
+        render,
+        text_system,
+        environment~,
+        style~,
+        now_ms~,
+        node_to_screen~,
+      )
+    } else {
+      ElementEventResult::empty()
+    }
+    if capture.stop_propagation {
+      return (Some(capture), false)
+    }
     let child_environment = self.view_node.child_environment(environment)
     let child_style = self.view_node.child_style(style)
     let mut index = 0
@@ -622,6 +774,7 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
             target_only~,
           ) {
           (Some(result), bubbled) => {
+            let result = merge_element_event_results(capture, result)
             if target_only {
               if result.changed {
                 if self.children[index].has_dirty_layout() {
@@ -652,6 +805,8 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
             let should_bubble = bubble_scroll &&
               event.phase != Down &&
               !result.activated &&
+              !result.stop_propagation &&
+              !result.prevent_default &&
               (!bubbled || !self.is_scroll_view_node() || release)
             if should_bubble {
               let ancestor_event = if result.activated && event.phase == Up {
@@ -675,8 +830,12 @@ fn ElementNode::dispatch_pointer_to_target_with_scroll_ancestor(
                 style~,
                 now_ms~,
                 node_to_screen~,
+                phase=@core.EventPhase::Bubble,
               )
               let combined = merge_element_event_results(result, own)
+              if own.stop_propagation {
+                return (Some(combined), bubbled)
+              }
               // Once an ancestor drag recognizes a Move, cancel the child
               // press recognizer. Otherwise the captured child can still
               // activate on Up after the drag has already started.
@@ -749,6 +908,9 @@ fn merge_element_event_results(
     changed: first.changed || second.changed,
     activated: first.activated || second.activated,
     captured: first.captured || second.captured,
+    handled: first.handled || second.handled,
+    stop_propagation: first.stop_propagation || second.stop_propagation,
+    prevent_default: first.prevent_default || second.prevent_default,
     capture_target: match first.capture_target {
       Some(target) => Some(target)
       None => second.capture_target

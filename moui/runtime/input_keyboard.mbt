@@ -12,7 +12,7 @@ fn ElementNode::dispatch_keyboard(
     let (frame, child_frames) = layout
       .event_geometry_for(target, Transform2D::identity())
       .unwrap_or_else(() => (Rect::new(x=0.0, y=0.0, width=0.0, height=0.0), []))
-    self.dispatch_view_event_with_geometry(
+    let capture = self.dispatch_view_event_with_geometry(
       self.view_node,
       Keyboard(event),
       frame,
@@ -21,13 +21,64 @@ fn ElementNode::dispatch_keyboard(
       environment~,
       style~,
       focused=true,
+      phase=@core.EventPhase::Capture,
+      capture=true,
     )
+    if capture.stop_propagation {
+      capture
+    } else {
+      let target = self.dispatch_view_event_with_geometry(
+        self.view_node,
+        Keyboard(event),
+        frame,
+        child_frames,
+        text_system,
+        environment~,
+        style~,
+        focused=true,
+        phase=@core.EventPhase::Target,
+      )
+      merge_element_event_results(capture, target)
+    }
   } else {
+    // Keyboard capture runs top-down on the path to the focused target. The
+    // ordinary keyboard path still delivers only to the target; shortcut
+    // scopes keep their separate child-first pass below.
+    let capture = if self.contains_element_id(target) {
+      let (frame, child_frames) = match
+        layout.event_geometry_for(self.id, Transform2D::identity()) {
+        Some(geometry) => geometry
+        None => (
+          Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
+          [],
+        )
+      }
+      self.dispatch_view_event_with_geometry(
+        self.view_node,
+        Keyboard(event),
+        frame,
+        child_frames,
+        text_system,
+        environment~,
+        style~,
+        phase=@core.EventPhase::Capture,
+        capture=true,
+      )
+    } else {
+      ElementEventResult::empty()
+    }
+    if capture.stop_propagation {
+      return capture
+    }
     let child_environment = self.view_node.child_environment(environment)
     let child_style = self.view_node.child_style(style)
-    let mut changed = false
+    let mut changed = capture.changed
     let mut activated = false
+    let mut handled = capture.handled
+    let mut stop_propagation = capture.stop_propagation
+    let mut prevent_default = capture.prevent_default
     let deliveries : Array[() -> Unit] = []
+    deliveries.append(capture.deliveries)
     for child in self.children {
       let result = child.dispatch_keyboard(
         target,
@@ -39,7 +90,13 @@ fn ElementNode::dispatch_keyboard(
       )
       changed = changed || result.changed
       activated = activated || result.activated
+      handled = handled || result.handled
+      stop_propagation = stop_propagation || result.stop_propagation
+      prevent_default = prevent_default || result.prevent_default
       deliveries.append(result.deliveries)
+      if result.stop_propagation {
+        break
+      }
     }
     if changed {
       self.dirty.mark_paint_descendant()
@@ -49,6 +106,9 @@ fn ElementNode::dispatch_keyboard(
       changed,
       activated,
       captured: false,
+      handled,
+      stop_propagation,
+      prevent_default,
       capture_target: None,
       focused: None,
       deliveries,
@@ -81,19 +141,13 @@ fn ElementNode::dispatch_keyboard_shortcut(
       text_system,
       environment~,
       style~,
+      phase=@core.EventPhase::Bubble,
     )
   } else {
-    {
-      changed: false,
-      activated: false,
-      captured: false,
-      capture_target: None,
-      focused: None,
-      deliveries: [],
-      gesture: PointerGestureTrace::empty(),
-    }
+    ElementEventResult::empty()
   }
-  if owns_dismissal && own.changed {
+  if owns_dismissal &&
+    (own.changed || own.handled || own.stop_propagation || own.prevent_default) {
     own
   } else {
     let child_result = self.dispatch_keyboard_shortcut_to_children(
@@ -102,7 +156,7 @@ fn ElementNode::dispatch_keyboard_shortcut(
       style~,
       text_system~,
     )
-    if child_result.activated {
+    if child_result.activated || child_result.stop_propagation {
       child_result
     } else if is_shortcut_scope || owns_dismissal {
       if owns_dismissal {
@@ -118,21 +172,21 @@ fn ElementNode::dispatch_keyboard_shortcut(
           text_system,
           environment~,
           style~,
+          phase=@core.EventPhase::Bubble,
         )
-        if scope_own.changed {
-          self.activate_first_child(environment~, style~, text_system~)
-        } else if child_result.changed {
+        if scope_own.changed || scope_own.handled {
+          // `prevent_default` consumes the shortcut without the default
+          // first-child activation.
+          let activated = if scope_own.prevent_default {
+            ElementEventResult::empty()
+          } else {
+            self.activate_first_child(environment~, style~, text_system~)
+          }
+          merge_element_event_results(scope_own, activated)
+        } else if child_result.changed || child_result.handled {
           child_result
         } else {
-          {
-            changed: false,
-            activated: false,
-            captured: false,
-            capture_target: None,
-            focused: None,
-            deliveries: [],
-            gesture: PointerGestureTrace::empty(),
-          }
+          ElementEventResult::empty()
         }
       }
     } else {
@@ -151,6 +205,9 @@ fn ElementNode::dispatch_keyboard_shortcut_to_children(
 ) -> ElementEventResult {
   let mut changed = false
   let mut activated = false
+  let mut handled = false
+  let mut stop_propagation = false
+  let mut prevent_default = false
   let deliveries : Array[() -> Unit] = []
   let child_environment = self.view_node.child_environment(environment)
   let child_style = self.view_node.child_style(style)
@@ -163,8 +220,11 @@ fn ElementNode::dispatch_keyboard_shortcut_to_children(
     )
     changed = changed || result.changed
     activated = activated || result.activated
+    handled = handled || result.handled
+    stop_propagation = stop_propagation || result.stop_propagation
+    prevent_default = prevent_default || result.prevent_default
     deliveries.append(result.deliveries)
-    if result.activated {
+    if result.activated || result.stop_propagation {
       break
     }
   }
@@ -176,6 +236,9 @@ fn ElementNode::dispatch_keyboard_shortcut_to_children(
     changed,
     activated,
     captured: false,
+    handled,
+    stop_propagation,
+    prevent_default,
     capture_target: None,
     focused: None,
     deliveries,
@@ -205,6 +268,7 @@ fn ElementNode::activate_primary(
       text_system,
       environment~,
       style~,
+      phase=@core.EventPhase::Bubble,
     )
   }
 }
@@ -228,13 +292,5 @@ fn ElementNode::activate_first_child(
       return result
     }
   }
-  {
-    changed: false,
-    activated: false,
-    captured: false,
-    capture_target: None,
-    focused: None,
-    deliveries: [],
-    gesture: PointerGestureTrace::empty(),
-  }
+  ElementEventResult::empty()
 }

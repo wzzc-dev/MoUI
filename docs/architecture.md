@@ -437,6 +437,10 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 - `View[Msg]` is the immutable, opaque public description produced by app code;
   it wraps an internal view protocol with identity, children, layout, paint,
   event, semantics, text-control, and focus behavior.
+- Event dispatch exposes explicit `Capture`, `Target`, and `Bubble` phases.
+  Results carry `handled`, `stop_propagation`, and `prevent_default`; routing
+  defaults stay child-first, and overlay prepass/covering plus pointer capture
+  still choose the path. See [event-propagation.md](event-propagation.md).
 - `ElementTree` is the mounted runtime tree. Its `ElementNode` entries own
   view identity, keys, child elements, dirty flags, control transient slots,
   layout memoization, and damage state. Renderer resource/cache residency is
