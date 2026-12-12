@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/env",
+  "wzzc-dev/moui/backend/common/services" @window_services,
+  "wzzc-dev/moui/backend/macos" @macos_backend,
+  "wzzc-dev/moui/services",
+}
+
+supported_targets = "native"
