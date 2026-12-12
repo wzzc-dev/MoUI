@@ -270,17 +270,23 @@ pub fn macos_desktop_capability_matrix(
       @services.DesktopCapabilityKind::SystemMenu,
       reason="The shared application-menu contract is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned.",
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemVolume,
-      reason="The shared system-volume contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason=Some(
+        "CoreAudio default output device scalar volume and mute get/set with post-write readback are wired through system-volume.get/set-level/set-muted and the shared fail-closed decoder. Missing default device or unreadable properties return Unavailable. Matching-host L3 passed 2026-12-12 on macOS 26.3 build 25D125 arm64 (Apple M4, Aqua) at implementation commit 23a671f58: initial 40/true, set-level readback 55/true, set-muted false readback 55/false, set-muted true readback 55/true, and an 8-second hold readback stayed 55/true; independent osascript get volume settings reported output volume:55 and output muted:true. Evidence: docs/evidence/macos-p5-l3/probe-standard.txt, docs/evidence/macos-p5-l3/probe-volume-hold.txt, docs/evidence/macos-p5-l3/volume-independent.txt.",
+      ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::DisplayInfo,
-      reason="The shared display-information contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason=Some(
+        "display.list enumerates active CoreGraphics/AppKit displays on the main thread with stable id, name, pixel and point size, scale, refresh when available, and usable work area. Matching-host L3 passed 2026-12-12 on macOS 26.3 build 25D125 arm64 (Apple M4, Aqua) at implementation commit 23a671f58: count=1, id=86238D1C-CB22-454D-B894-256DF75D0F85, name=27E1N5500LB, primary=true, 3840x2160 pixels, scale=200, refresh_millihz=100000, work=0,30,1920,986; system_profiler independently reported 3840 x 2160, UI 1920 x 1080 @ 100.00Hz, Main Display Yes. Negative virtual-desktop coordinates are accepted by the shared validation but were not observable on this single-display host; no active display fails closed with Unavailable. Evidence: docs/evidence/macos-p5-l3/probe-standard.txt, docs/evidence/macos-p5-l3/displays-independent.txt.",
+      ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::PowerManagement,
-      reason="The shared power-management contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason=Some(
+        "power.status reads IOKit AC/battery state and power.set-sleep-inhibited creates or releases an app-scoped IOPMAssertion with effective-state readback; unsupported sources or failed assertions return Unavailable. Matching-host L3 passed 2026-12-12 on macOS 26.3 build 25D125 arm64 (Apple M4, Aqua) at implementation commit 23a671f58: on_ac=true, battery_percent=null, sleep_inhibited=false -> true -> false with an 8-second hold readback true; pmset -g batt independently reported AC Power and pmset -g assertions observed NoIdleSleepAssertion named MoUI app sleep inhibition. This desktop host has no battery, so null is truthful and notebook battery reporting remains unexercised. Evidence: docs/evidence/macos-p5-l3/probe-standard.txt, docs/evidence/macos-p5-l3/probe-power-hold.txt, docs/evidence/macos-p5-l3/power-battery.txt, docs/evidence/macos-p5-l3/power-assertions.txt.",
+      ),
     ),
   ])
 }

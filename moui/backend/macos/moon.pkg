@@ -29,6 +29,10 @@ import {
 } for "test"
 
 import {
+  "moonbitlang/x/fs",
+} for "test"
+
+import {
   "wzzc-dev/moui/views",
 } for "wbtest"
 
