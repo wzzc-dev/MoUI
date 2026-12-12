@@ -19,7 +19,10 @@
    libraries; records WebView2 as an external runtime dependency; output path
    matches the documented `dist/windows`.
 4. Linux gains a real `native-bundle` packager: binary, `run.sh`, `.desktop`,
-   icon, `moui-package.json`, optional `.tar.gz`.
+   icon, `moui-package.json`, optional `.tar.gz`. `--linux-format=deb` adds an
+   opt-in Debian archive written deterministically in MoonBit (`ar` + `tar` +
+   gzip) with control metadata, install paths, and a schema-1 sidecar manifest;
+   AppImage remains open.
 5. Web packaging writes `moui-package.json` metadata and works in a generated
    project without a repo-local `scripts/` checkout.
 6. `moui package` fails fast on a host/target mismatch unless `--allow-cross`
@@ -63,6 +66,7 @@
 |---|---|
 | 2026-11-10 | Packaging defaults to release; `--debug` is the explicit opt-out |
 | 2026-11-10 | Linux Phase 1 ships a native bundle, not AppImage/deb |
+| 2026-12-13 | Linux Phase 2 adds an opt-in deterministic Debian archive; the default remains the native bundle |
 | 2026-11-10 | No mobile claim changes without matching-device evidence |
 
 ## Progress
@@ -78,3 +82,4 @@
 | 2026-11-10 | Android release signing: the staged Gradle file receives an env-driven `signingConfigs.release` block (`MOUI_ANDROID_KEYSTORE*`); without a keystore the unsigned fallback remains. iOS codesign/store packaging and physical-device evidence stay host-gated. |
 | 2026-11-10 | iOS signing plumbing: `--signing-identity`, `--provisioning-profile`, and `--entitlements` embed the profile and run `codesign`; `docs/mobile-device-evidence.md` records the Android/iOS install + evidence runbook. Later physical-device boundary work makes `moui verify ios` dispatch `simctl`/`devicectl` by observed inventory and fail closed on offline devices; no online physical device or signing identity exists on the current host, so Android/iOS remain `physicalDevice.status=blocked`. |
 | 2026-12-07 | P4c macOS packaging hardening: `moui package macos` now gates `--signing-identity` on `security find-identity`, signs with `codesign --options runtime --timestamp`, verifies `--deep --strict` plus the display signature, and gates `--notarize` on `--notary-profile` before `notarytool submit --wait` only accepts `Accepted` and `stapler staple`/`validate` succeed. Missing credentials/tools, queued submissions, or any failure removes the `.app`; the current host has `0 valid identities found`, so this is fail-closed evidence only. |
+| 2026-12-13 | Linux Debian packaging landed behind `--linux-format=deb`: deterministic `dist/linux/<name>_<version>_<arch>.deb`, sanitized package names and arch mapping, complete control metadata, executable `/usr/bin/<name>`, desktop entry, package manifest, no runtime dependency on `dpkg-deb`/`tar`/`gzip`, parser/unit/integration tests, and unchanged default bundle output. AppImage remains open. |

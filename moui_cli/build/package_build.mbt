@@ -1,6 +1,7 @@
 // `moui package <platform> <app>` — produce distributable artifacts:
 // Windows portable folders with `run.cmd`, macOS `.app` bundles, and web
-// bundles. Ports the shell helpers (`package_windows_app_msvc.ps1`,
+// bundles. Linux can emit a portable native bundle or an installable
+// Debian archive. Ports the shell helpers (`package_windows_app_msvc.ps1`,
 // `package-macos-app.sh`, `package-web-app.mjs`) into the CLI. Invoked
 // without positional arguments, `moui package` keeps the legacy release
 // planner behavior (`package_report.mbt`).
@@ -30,6 +31,7 @@ pub(all) struct PackageBuildOptions {
   allow_cross : Bool
   no_build : Bool
   dry_run : Bool
+  linux_format : String
 }
 
 ///|
@@ -39,7 +41,8 @@ pub fn package_build_usage() -> String {
     #|
     #|Produce a distributable artifact for a desktop or web target:
     #|windows -> portable folder with run.cmd, macos -> .app bundle,
-    #|linux -> native bundle with run.sh and .desktop, web -> static web bundle.
+    #|linux -> native bundle with run.sh and .desktop (or a .deb archive),
+    #|web -> static web bundle.
     #|
     #|Arguments:
     #|  platform     Target platform: macos, windows, linux, or web.
@@ -67,6 +70,12 @@ pub fn package_build_usage() -> String {
     #|  --debug             Build a debug artifact for package inspection.
     #|  --allow-cross       Skip the host/target guard (advanced).
     #|  --no-build          Package the existing build output without rebuilding.
+    #|  --linux-format FORMAT
+    #|                      Linux output: bundle (default) or deb. The deb
+    #|                      archive is written to
+    #|                      dist/linux/<name>_<version>_<arch>.deb with a
+    #|                      moui-package.json sidecar; only the selected
+    #|                      format is written.
     #|  --dry-run           Print the planned layout and manifest without writing.
     #|  --json              Emit machine-readable output.
     #|  -h, --help          Show this help.
@@ -111,6 +120,7 @@ pub fn parse_package_build_args(
   let dry_run = Ref(false)
   let release = Ref(true)
   let allow_cross = Ref(false)
+  let linux_format : Ref[String?] = Ref(None)
   let positional : Array[String] = []
   let mut index = 0
   while index < args.length() {
@@ -165,7 +175,8 @@ pub fn parse_package_build_args(
       | "--icon"
       | "--signing-identity"
       | "--notary-profile"
-      | "--renderer" =>
+      | "--renderer"
+      | "--linux-format" =>
         match option_value(args, index, inline, flag) {
           Ok((value, next)) => {
             match flag {
@@ -178,6 +189,22 @@ pub fn parse_package_build_args(
               "--signing-identity" => signing_identity.val = Some(value)
               "--notary-profile" => notary_profile.val = Some(value)
               "--renderer" => renderer.val = Some(value)
+              "--linux-format" =>
+                match linux_format.val {
+                  Some(_) =>
+                    return Err("duplicate option for moui package: " + flag)
+                  None => {
+                    let normalized = value.trim().to_owned()
+                    if normalized != "bundle" && normalized != "deb" {
+                      return Err(
+                        "unsupported --linux-format: " +
+                        value +
+                        " (expected bundle or deb)",
+                      )
+                    }
+                    linux_format.val = Some(normalized)
+                  }
+                }
               _ => ()
             }
             index = next
@@ -212,6 +239,7 @@ pub fn parse_package_build_args(
         allow_cross: false,
         no_build: false,
         dry_run: false,
+        linux_format: "bundle",
       },
     })
   }
@@ -250,6 +278,9 @@ pub fn parse_package_build_args(
   if notarize.val && platform != "macos" {
     return Err("--notarize is supported only by moui package macos")
   }
+  if linux_format.val is Some(_) && platform != "linux" {
+    return Err("--linux-format is supported only by moui package linux")
+  }
   if signing_identity is Some(_) && platform != "macos" {
     return Err("--signing-identity is supported only by moui package macos")
   }
@@ -283,6 +314,7 @@ pub fn parse_package_build_args(
       allow_cross: allow_cross.val,
       no_build: no_build.val,
       dry_run: dry_run.val,
+      linux_format: linux_format.val.unwrap_or("bundle"),
     },
   })
 }
@@ -458,7 +490,11 @@ pub fn run_package_build(args : Array[String], cwd : String) -> CliOutcome {
     "macos" =>
       package_macos_bundle(flow, options, name, dist_root, artifact, json)
     "linux" =>
-      package_linux_bundle(flow, options, name, dist_root, artifact, json)
+      if options.linux_format == "deb" {
+        package_linux_deb(flow, options, name, dist_root, artifact, json)
+      } else {
+        package_linux_bundle(flow, options, name, dist_root, artifact, json)
+      }
     "web" => package_web_bundle(flow, options, name, dist_root, json, cwd)
     _ =>
       failed_outcome(
@@ -630,7 +666,8 @@ pub fn package_windows_portable(
 
 ///|
 /// Linux native bundle: the executable plus a launcher, a desktop entry, and
-/// the schema-1 package manifest. AppImage/deb packaging is a later slice.
+/// the schema-1 package manifest. `--linux-format=deb` selects the opt-in
+/// Debian archive path instead; AppImage remains open.
 pub fn package_linux_bundle(
   flow : DesktopFlow,
   options : PackageBuildOptions,

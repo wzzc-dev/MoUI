@@ -20,6 +20,7 @@ fn signing_test_options(
     allow_cross: false,
     no_build: true,
     dry_run,
+    linux_format: "bundle",
   }
 }
 

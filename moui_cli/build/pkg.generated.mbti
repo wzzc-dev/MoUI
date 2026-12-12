@@ -346,6 +346,7 @@ pub(all) struct PackageBuildOptions {
   allow_cross : Bool
   no_build : Bool
   dry_run : Bool
+  linux_format : String
 }
 
 pub(all) struct ParsedBuild {

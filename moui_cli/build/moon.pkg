@@ -2,6 +2,8 @@ import {
   "wzzc-dev/moui_cli" @rt,
   "wzzc-dev/moui_cli/scaffold_plan" @plan,
   "wzzc-dev/moui_cli/project",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/compress/gzip",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/json",

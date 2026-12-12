@@ -70,9 +70,20 @@ moui run linux .
 moui package macos .     # -> dist/macos/<Name>.app
 moui package windows .   # -> dist/windows/<Name>/ (exe + run.cmd)
 moui package linux .     # -> dist/linux/<Name>/ (binary + run.sh + .desktop)
+moui package linux . --linux-format=deb
+                         # -> dist/linux/<name>_<version>_<arch>.deb
 
 # Direct moon invocation still works:
 # moon run macos_skia --target native
+```
+
+The Linux Debian archive is opt-in and replaces the bundle output for that
+invocation. It installs the binary, desktop entry, and package manifest under
+`/usr`, and can be inspected or installed without building a repository:
+
+```sh
+dpkg-deb --info dist/linux/<name>_<version>_<arch>.deb
+sudo apt install ./dist/linux/<name>_<version>_<arch>.deb
 ```
 
 On Windows, `moui build|run|package windows` configures the MSVC environment

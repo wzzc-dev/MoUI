@@ -184,8 +184,15 @@ a repo-level gate, not an app package dependency.
 moui package macos .       # dist/macos/<Name>.app (release by default)
 moui package windows .     # portable folder
 moui package linux .       # binary + run.sh + .desktop
+moui package linux . --linux-format=deb
+                           # dist/linux/<name>_<version>_<arch>.deb
 moui package web .         # static bundle + moui-package.json
 ```
+
+The Debian archive is an opt-in Linux format and is the only artifact written
+for that invocation. Install it on a Debian-family host with
+`sudo apt install ./dist/linux/<name>_<version>_<arch>.deb`, or inspect it
+first with `dpkg-deb --info` / `dpkg-deb --contents`.
 
 Mobile targets use `moui build <platform>` and `moui verify`; signing and
 physical-device evidence are covered by

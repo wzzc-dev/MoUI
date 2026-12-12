@@ -39,6 +39,34 @@ fn windows_manifest_text() -> String {
 }
 
 ///|
+fn linux_manifest_text() -> String {
+  (
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "platform": "linux",
+    #|  "outputKind": "native-bundle",
+    #|  "appName": "Showcase",
+    #|  "moonPackage": "examples/showcase/app",
+    #|  "version": "1.2.3",
+    #|  "buildNumber": "42",
+    #|  "executable": "showcase",
+    #|  "bundleName": "Showcase",
+    #|  "runtimeFiles": ["run.sh", "Showcase.desktop"]
+    #|}
+  )
+}
+
+///|
+fn linux_deb_manifest_text() -> String {
+  linux_manifest_text()
+  .replace(old="\"native-bundle\"", new="\"debian-package\"")
+  .replace(
+    old="\"runtimeFiles\": [\"run.sh\", \"Showcase.desktop\"]",
+    new="\"runtimeFiles\": [\"usr/bin/showcase\", \"usr/share/applications/showcase.desktop\"],\n  \"producedFiles\": [\"showcase_1.2.3_amd64.deb\", \"showcase_1.2.3_amd64.deb.moui-package.json\"],\n  \"debPath\": \"showcase_1.2.3_amd64.deb\"",
+  )
+}
+
+///|
 fn macos_manifest_with_states(
   signing : String,
   notarization : String,
@@ -168,6 +196,14 @@ test "valid macOS and Windows manifests validate per platform" {
     manifest_outcome(validate_manifest_text(windows_manifest_text(), "")),
     "windows/portable-folder",
   )
+  assert_eq(
+    manifest_outcome(validate_manifest_text(linux_manifest_text(), "linux")),
+    "linux/native-bundle",
+  )
+  assert_eq(
+    manifest_outcome(validate_manifest_text(linux_deb_manifest_text(), "linux")),
+    "linux/debian-package",
+  )
   // A mismatched expected platform is rejected before path resolution.
   assert_eq(
     manifest_error(macos_manifest_text(), "windows"),
@@ -206,6 +242,14 @@ test "platform field rules and JSON shapes reject invalid manifests" {
     new="\"showcase\"",
   )
   assert_eq(manifest_error(no_exe, ""), "Windows executable must end with .exe")
+  let wrong_linux_kind = linux_manifest_text().replace(
+    old="\"native-bundle\"",
+    new="\"app-bundle\"",
+  )
+  assert_eq(
+    manifest_error(wrong_linux_kind, "linux"),
+    "Linux outputKind must be 'native-bundle' or 'debian-package'",
+  )
   // Unsupported platform and non-array runtime files.
   let linux_platform = macos_manifest_text().replace(
     old="\"macos\"",
