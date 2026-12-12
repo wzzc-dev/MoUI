@@ -54,3 +54,43 @@ extern "C" fn macos_present_modal_sheet(
 /// Dismiss the host-owned modal sheet previously ordered by
 /// `macos_present_modal_sheet`. Safe to call when no sheet is open.
 extern "C" fn macos_close_modal_sheet() -> Unit = "moui_macos_close_modal_sheet"
+
+///|
+/// Native sheet-state observations used by the matching-host modal smoke.
+/// These read the same controller the production presenter drives; they are
+/// diagnostics only and never change lifecycle state.
+extern "C" fn macos_modal_sheet_is_open() -> Int32 = "moui_macos_modal_sheet_is_open"
+
+///|
+extern "C" fn macos_modal_sheet_owner_is_key() -> Int32 = "moui_macos_modal_sheet_owner_is_key"
+
+///|
+extern "C" fn macos_modal_sheet_present_count() -> Int32 = "moui_macos_modal_sheet_present_count"
+
+///|
+extern "C" fn macos_modal_sheet_completion_count() -> Int32 = "moui_macos_modal_sheet_completion_count"
+
+///|
+extern "C" fn macos_modal_sheet_close_request_count() -> Int32 = "moui_macos_modal_sheet_close_request_count"
+
+///|
+extern "C" fn macos_modal_sheet_last_response() -> Int32 = "moui_macos_modal_sheet_last_response"
+
+///|
+extern "C" fn macos_modal_sheet_last_owner_key() -> Int32 = "moui_macos_modal_sheet_last_owner_key"
+
+///|
+extern "C" fn macos_modal_sheet_last_focus_restored() -> Int32 = "moui_macos_modal_sheet_last_focus_restored"
+
+///|
+extern "C" fn macos_modal_sheet_last_sheet_visible() -> Int32 = "moui_macos_modal_sheet_last_sheet_visible"
+
+///|
+/// Click the sheet's Confirm (1) or Cancel (0) control, driving the same
+/// target/action a user click reaches. Returns 0 when no sheet is open.
+extern "C" fn macos_modal_sheet_click(confirm : Int32) -> Int32 = "moui_macos_modal_sheet_click"
+
+///|
+/// Pump the main run loop for the given wall-clock interval so AppKit can
+/// finish sheet ordering/dismissal animations.
+extern "C" fn macos_modal_sheet_drain(seconds : Double) -> Unit = "moui_macos_modal_sheet_drain"
