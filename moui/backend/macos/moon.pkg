@@ -25,6 +25,9 @@ import {
 }
 
 import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
   "wzzc-dev/moui/views",
 } for "test"
 

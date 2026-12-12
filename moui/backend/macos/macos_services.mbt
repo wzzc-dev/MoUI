@@ -202,7 +202,7 @@ pub fn macos_desktop_capability_matrix(
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Notifications,
-      reason="UNUserNotificationCenter send/cancel, default click, actions, and dismiss delegate delivery are wired; matching-host L3 evidence for click/action remains pending.",
+      reason="UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate delivery are wired through PlatformChannel. On 2026-12-12 the matching-host P5 probe on zcdeMac-mini.local was not packaged, so send and cancel both returned code=unavailable message=macOS notifications require an app bundle (use `moui run macos` or `moui package macos`). Existing packaged-app evidence remains permission-denied, so click/action L3 is still missing and the row stays degraded.",
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::GlobalShortcuts,
@@ -258,29 +258,35 @@ pub fn macos_desktop_capability_matrix(
         "WindowControlSource intents flow through sync_window_controls and WindowRequest into AppKit set_minimized/set_maximized/set_fullscreen actions, while native is_maximized/is_fullscreen queries mirror AppKit- and user-driven transitions back through WindowLifecycle. Matching-host L3 passed 2026-12-07 on macOS 26.3 build 25D125 arm64 for app minimize, maximize/restore, fullscreen enter/exit, and native green-button AXZoomWindow maximize/restore with observed revision changes. Decorations are deliberately not claimed: set_decorations(false) changed the native style-mask query but visual L3 still showed the titlebar and traffic lights, so macOS publishes decorations=false and drops that intent at the source. Evidence: artifacts/platform-evidence/macos/p3b-l3/l3-evidence.txt.",
       ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Clipboard,
-      reason="The shared clipboard DTO is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned rather than claiming parity.",
+      reason=Some(
+        "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real native window probe wrote and read back text, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110; matching-host logs PR #112, docs/evidence/macos-2026-12-12/p5/clipboard.txt.",
+      ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileDialog,
-      reason="The shared file-dialog capability is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned.",
+      reason=Some(
+        "macOS AppKit NSOpenPanel/NSSavePanel and directory-picker dialogs are wired through the existing file-dialog bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64): the native Open panel returned /private/tmp/p5-open-proof.txt, the native Save panel returned /private/tmp/p5-save-proof.txt, and the native directory picker returned /private/tmp; cancel paths for all three modes also returned a cancelled result. Save records the selected path; file creation is not claimed. Evidence: native probe PR #110; matching-host logs PR #112, docs/evidence/macos-2026-12-12/p5/file-dialog-*.txt.",
+      ),
     ),
-    @services.DesktopCapability::planned(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::SystemMenu,
-      reason="The shared application-menu contract is present, but this branch has no matching-host macOS P5 L3 for the new capability row; it stays planned.",
+      reason=Some(
+        "macOS application-menu installation is wired through the native window backend. Matching-host evidence on 2026-12-12 at zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) installed a real menu-bar item titled P5Probe; System Events read the item label [P5 Menu Action], AX-clicked it, and a screenshot shows the item highlighted. The probe does not print the app command dispatch, so this row does not claim that dispatch logging was observed. Evidence: native probe PR #110; matching-host logs and screenshot PR #112, docs/evidence/macos-2026-12-12/p5/system-menu.txt.",
+      ),
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::SystemVolume,
-      reason="The shared system-volume contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason="SystemVolumeState and the system-volume.get/set-level/set-muted contract exist platform-neutrally, but macOS has no native volume handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented: system-volume.get; the row remains planned. Evidence: PR #112, docs/evidence/macos-2026-12-12/p5/system-volume.txt.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::DisplayInfo,
-      reason="The shared display-information contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason="DisplayInfo and display.list exist platform-neutrally, but macOS has no native display-enumeration handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented: display.list; the row remains planned. Evidence: PR #112, docs/evidence/macos-2026-12-12/p5/display-info.txt.",
     ),
     @services.DesktopCapability::planned(
       @services.DesktopCapabilityKind::PowerManagement,
-      reason="The shared power-management contract is present, but the macOS backend and matching-host P5 L3 are not implemented in this branch; it stays planned.",
+      reason="PowerStatus and the power.status/power.set-sleep-inhibited contract exist platform-neutrally, but macOS has no native power handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented for power.status and power.set-sleep-inhibited; the row remains planned. Evidence: PR #112, docs/evidence/macos-2026-12-12/p5/power.txt.",
     ),
   ])
 }
