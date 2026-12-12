@@ -97,7 +97,6 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_i18n` | `addons/i18n` | product | `addons` |
 | `moui_richtext` | `addons/richtext` | product | `addons` |
 | `moui_markdown` | `addons/markdown` | product | `addons` |
-| `moui_p5` | `addons/p5` | product | `addons` |
 | `moui_theme` | `addons/theme` | product | `addons` |
 | `moui_webview` | `addons/webview` | product | `addons` |
 | `moui_3d` | `addons/3d` | lab | `addons` |
