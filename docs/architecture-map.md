@@ -60,15 +60,18 @@ semantics                input/service protocols   protocols and DTOs
                          ordered provider binding
                                       │
         │
-        ├───────────────┬───────────────┬───────────────┬───────────────┐
-        ▼               ▼               ▼               ▼
-moui_skia_renderer  moui_wgpu_renderer  moui_web_renderer  moui_tui_renderer
-        │               │                 │               │
-        ▼               ▼                 ├─ root:         ▼
-   moui_skia        wgpu_mbt             │  WebGPU host  moui_terminal
-                    (diagnostic)         └─ canvas2d:    (VT cell model)
+        ├───────────────┬───────────────┬───────────────┐
+        ▼               ▼               ▼
+moui_skia_renderer  moui_wgpu_renderer  moui_web_renderer
+        │               │                 │
+        ▼               ▼                 ├─ root:
+   moui_skia        wgpu_mbt             │  WebGPU host
+                    (diagnostic)         └─ canvas2d:
                                           fallback
 ```
+
+`moui_terminal` remains the renderer-independent terminal domain consumed by
+`examples/terminal` and the external TUI stack; it is not a renderer branch.
 
 The direct-GPU route (`moui_metal_renderer`, ADR 0045) binds the same
 `RendererProvider` contract to the host `CAMetalLayer` and links no second-party
@@ -88,19 +91,19 @@ window exists; providers bind in registration order and the first
 backend imports or constructs a concrete renderer. Renderer selection is
 **provider negotiation** (`@render_common.resolve_renderer`), never a central switch.
 `RendererBackendKind` is diagnostic metadata only (ADR 0019, invariant P6).
-The terminal route is the narrow exception to "renderers consume `DrawCommand`
-only": `moui_tui_renderer` reads `DrawFrame.semantics` and writes ANSI bytes to
-a host-supplied sink, so quantization, per-cell ownership and in-box wrapping
-stay inside that package and `moui/core` / `moui/runtime` know nothing about
-terminals. Pixel commands handed to it are not approximated; each one is
-recorded as a degrade diagnostic.
+The terminal output stack is external (ADR 0081): `moui_tui_renderer`,
+`moui_tui_host`, its acceptance apps, and the real-PTY evidence live in
+[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI). MoUI keeps only the
+public enum/label compatibility surface; `moui_terminal` and
+`examples/terminal` stay here.
 
 **Non-windowed output paths** is the category name for hosts that run a MoUI
-program on a surface that is neither a window nor a pixel device. Two members
-exist today: the terminal path (`moui_tui_host` + `moui_tui_renderer`,
-whose output is an ANSI byte stream through a composition-root sink) and the
-agent path (`moui_agent`, an apphost `HostRuntimeDriver` pump with no present
-target at all). Both share the shape — drive the runtime through `HostRuntimeDriver`,
+program on a surface that is neither a window nor a pixel device. The terminal
+member (`moui_tui_host` + `moui_tui_renderer`, whose output is an ANSI byte
+stream through a composition-root sink) is maintained externally in
+`wzzc-dev/MoUI-TUI`; the in-repo member is the agent path (`moui_agent`, an
+apphost `HostRuntimeDriver` pump with no present target at all). They share the
+shape — drive the runtime through `HostRuntimeDriver`,
 declare the output composition explicitly, and stay outside the canonical
 platform matrix, which describes windowed hosts. A future headless snapshot
 or semantic-dump renderer belongs to this category, not to the platform
@@ -171,10 +174,10 @@ renderers consume `DrawCommand` only.
 | Web host backend | `moui/backend/web` |
 | Opaque HostSurface/NativeSurface + RendererProvider/RendererSession/image protocols | `moui/render` |
 | Provider selection, fallback, workers, image lifecycle, shared drawing algorithms | `moui/render/common` |
-| Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,web,tui}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); Sun is external in `wzzc-dev/MoUI-Sun` |
+| Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,web}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); Sun is external in `wzzc-dev/MoUI-Sun`; TUI is external in `wzzc-dev/MoUI-TUI` |
 | Renderer-neutral native text providers and their shared payload protocol | `moui_text_providers` (`coretext`, `directwrite`, `fontconfig`, `cosmic_text`, `text_protocol`) |
 | Renderer-independent terminal domain (cell buffer, VT/ANSI parser, damage, selection, CJK double width) | `moui_terminal` |
-| TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | `moui_tui_host` (experimental) |
+| TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | external `wzzc-dev/MoUI-TUI` (`moui_tui_host`, experimental) |
 | Application/platform composition | `examples/*/<platform>/main.mbt` through `@apphost.run_app` |
 | Skia FFI / native capability | `moui_skia` |
 | CPU raster stack (experimental, external) | `wzzc-dev/MoUI-Sun` (`moui_sun`) |
@@ -192,7 +195,7 @@ renderers consume `DrawCommand` only.
 | Native WGPU | **Experimental** (engineering gate: `diagnostic` — runnable and testable, no product commitment) |
 | Native direct GPU (`moui_metal_renderer`) | **Experimental** (ADR 0045) — the no-Skia, no-wgpu route. All 26 `DrawCommand` variants carry a draw arm (a new variant is a compile error here, not a silent gap): rects, rounded rects and strokes, gradient brushes, shadows, tessellated paths, glyph runs through the injected platform text engine, decoded images with the async request/completion lifecycle, and layer, filter, retained-layer and shader-effect scopes. Text fidelity, Overlay blending, Gaussian-quality blur and retained-layer caching stay `Partial` in the capability report. No product commitment, not on default composition roots |
 | Sun CPU raster (`moui_sun_renderer` + `moui_sun`, external MoUI-Sun lab) | **Experimental** (ADR 0023, ADR 0080) — no product commitment, not on default composition roots, capability freeze by default |
-| Terminal cell ANSI (`moui_terminal` + `moui_tui_renderer` + `moui_tui_host`) | **Experimental** (`ready=false`) — no pixel claim; semantics-only projection, non-projectable controls degrade to named placeholders; interaction proof is the PTY smoke gate, not a host-window route |
+| TUI output stack (`moui_tui_renderer` + `moui_tui_host`, external `wzzc-dev/MoUI-TUI`) | **External experimental lab** (ADR 0081) — no pixel claim; `moui_terminal` and `examples/terminal` stay in MoUI; interaction proof lives in the external PTY gate, not a host-window route |
 | Web `wasm-gc` + browser WebGPU imports | Main web path, with Canvas2D provider fallback |
 | Embedded runtime backend routes | Android/iOS/HarmonyOS are `committed` on recorded matching-target R6 evidence (ADR 0066 / ADR 0067 / ADR 0046); iOS records device rotation as an evidence limitation, not an R6 gap |
 | Product `auto` renderer | Prefer `SkiaGpuNative` when host GPU surface exists; `SkiaRasterNative` explicit/recovery |
