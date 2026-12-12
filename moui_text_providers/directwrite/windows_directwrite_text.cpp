@@ -1,6 +1,6 @@
 #include <moonbit.h>
 #include <stdint.h>
-#include <string.h>
+#include <stdlib.h>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -8,12 +8,31 @@
 #endif
 #include <windows.h>
 #include <dwrite.h>
-#include <stdlib.h>
 #endif
 
 #define MOUI_NATIVE_FONT_SPEC_VERSION 1
 #define MOUI_NATIVE_FONT_REGISTRATION_VERSION 1
 #define MOUI_NATIVE_MEASURE_VERSION 1
+#define MOUI_FFI_EXPORT extern "C" MOONBIT_FFI_EXPORT
+
+template <typename T>
+struct MouiScratchPtr {
+  T *value = nullptr;
+
+  ~MouiScratchPtr() {
+    free(value);
+  }
+
+  T **out() {
+    free(value);
+    value = nullptr;
+    return &value;
+  }
+
+  T *get() const {
+    return value;
+  }
+};
 
 typedef struct {
   int32_t size_key;
@@ -44,7 +63,11 @@ static void moui_write_i32_le(uint8_t *p, int32_t value) {
 
 static void moui_write_double_le(uint8_t *p, double value) {
   uint64_t u = 0;
-  memcpy(&u, &value, sizeof(double));
+  const uint8_t *src = (const uint8_t *)&value;
+  uint8_t *dst = (uint8_t *)&u;
+  for (size_t i = 0; i < sizeof(double); i++) {
+    dst[i] = src[i];
+  }
   for (int i = 0; i < 8; i++) {
     p[i] = (uint8_t)((u >> (8 * i)) & 0xffu);
   }
@@ -120,39 +143,95 @@ static int32_t moui_windows_parse_font_registration(
   return 1;
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_debug_font_spec_family_count(
   moonbit_bytes_t font_spec
 ) {
-  MouiNativeFontSpec spec = {0};
+  MouiNativeFontSpec spec = {};
   if (!moui_windows_parse_font_spec(font_spec, &spec)) {
     return -1;
   }
   return spec.family_count;
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_debug_font_registration_data_len(
   moonbit_bytes_t payload
 ) {
-  MouiNativeFontRegistration registration = {0};
+  MouiNativeFontRegistration registration = {};
   if (!moui_windows_parse_font_registration(payload, &registration)) {
     return -1;
   }
   return registration.data_len;
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_debug_font_spec_protocol_version(void) {
   return MOUI_NATIVE_FONT_SPEC_VERSION;
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_debug_font_registration_protocol_version(void) {
   return MOUI_NATIVE_FONT_REGISTRATION_VERSION;
 }
 
 #if defined(_WIN32)
+
+template <typename T>
+class MouiComPtr {
+ public:
+  MouiComPtr() = default;
+  ~MouiComPtr() {
+    reset();
+  }
+
+  MouiComPtr(const MouiComPtr &) = delete;
+  MouiComPtr &operator=(const MouiComPtr &) = delete;
+
+  T *get() const {
+    return value_;
+  }
+
+  T *operator->() const {
+    return value_;
+  }
+
+  T **put() {
+    reset();
+    return &value_;
+  }
+
+  T *detach() {
+    T *value = value_;
+    value_ = nullptr;
+    return value;
+  }
+
+  void attach(T *value) {
+    reset();
+    value_ = value;
+  }
+
+  void reset() {
+    if (value_ != nullptr) {
+      value_->Release();
+      value_ = nullptr;
+    }
+  }
+
+ private:
+  T *value_ = nullptr;
+};
+
+struct MouiDWriteLibrary {
+  HMODULE handle = nullptr;
+
+  ~MouiDWriteLibrary() {
+    if (handle != nullptr) {
+      FreeLibrary(handle);
+    }
+  }
+};
 
 typedef HRESULT (WINAPI *MouiDWriteCreateFactoryFn)(
   DWRITE_FACTORY_TYPE factory_type,
@@ -230,9 +309,15 @@ static int32_t moui_windows_name_equals(
   int32_t name_len,
   const char *candidate
 ) {
-  size_t candidate_len = strlen(candidate);
-  return name_len == (int32_t)candidate_len &&
-         memcmp(name, candidate, candidate_len) == 0;
+  int32_t index = 0;
+  while (candidate[index] != '\0') {
+    if (index >= name_len ||
+        name[index] != (uint8_t)candidate[index]) {
+      return 0;
+    }
+    index++;
+  }
+  return index == name_len;
 }
 
 static const WCHAR *moui_windows_family_alias(
@@ -337,52 +422,45 @@ static HRESULT moui_windows_resolve_font(
     offset += name_len;
 
     const WCHAR *alias = moui_windows_family_alias(name, name_len);
-    WCHAR *owned_name = alias == NULL
-      ? moui_windows_utf8_name_to_wide(name, name_len)
-      : NULL;
-    const WCHAR *family_name = alias != NULL ? alias : owned_name;
+    MouiScratchPtr<WCHAR> owned_name;
+    if (alias == nullptr) {
+      owned_name.value = moui_windows_utf8_name_to_wide(name, name_len);
+    }
+    const WCHAR *family_name =
+      alias != nullptr ? alias : owned_name.get();
     if (family_name == NULL) {
-      free(owned_name);
       continue;
     }
 
     UINT32 family_index = 0;
     BOOL exists = FALSE;
-    HRESULT hr = collection->lpVtbl->FindFamilyName(
-      collection,
+    HRESULT hr = collection->FindFamilyName(
       family_name,
       &family_index,
       &exists
     );
     if (FAILED(hr) || !exists) {
-      free(owned_name);
       continue;
     }
 
-    IDWriteFontFamily *family = NULL;
-    IDWriteFont *font = NULL;
-    IDWriteFontFace *face = NULL;
-    IDWriteTextFormat *format = NULL;
-    hr = collection->lpVtbl->GetFontFamily(
-      collection,
-      family_index,
-      &family
-    );
-    if (SUCCEEDED(hr) && family != NULL) {
-      hr = family->lpVtbl->GetFirstMatchingFont(
-        family,
+    MouiComPtr<IDWriteFontFamily> family;
+    MouiComPtr<IDWriteFont> font;
+    MouiComPtr<IDWriteFontFace> face;
+    MouiComPtr<IDWriteTextFormat> format;
+    hr = collection->GetFontFamily(family_index, family.put());
+    if (SUCCEEDED(hr) && family.get() != nullptr) {
+      hr = family->GetFirstMatchingFont(
         weight,
         DWRITE_FONT_STRETCH_NORMAL,
         style,
-        &font
+        font.put()
       );
     }
-    if (SUCCEEDED(hr) && font != NULL) {
-      hr = font->lpVtbl->CreateFontFace(font, &face);
+    if (SUCCEEDED(hr) && font.get() != nullptr) {
+      hr = font->CreateFontFace(face.put());
     }
-    if (SUCCEEDED(hr) && face != NULL) {
-      hr = factory->lpVtbl->CreateTextFormat(
-        factory,
+    if (SUCCEEDED(hr) && face.get() != nullptr) {
+      hr = factory->CreateTextFormat(
         family_name,
         collection,
         weight,
@@ -390,27 +468,17 @@ static HRESULT moui_windows_resolve_font(
         DWRITE_FONT_STRETCH_NORMAL,
         em_size,
         L"en-us",
-        &format
+        format.put()
       );
     }
-    if (family != NULL) {
-      family->lpVtbl->Release(family);
-    }
-    free(owned_name);
-    if (SUCCEEDED(hr) && font != NULL && face != NULL && format != NULL) {
-      *out_format = format;
-      *out_font = font;
-      *out_face = face;
+    if (SUCCEEDED(hr) &&
+        font.get() != nullptr &&
+        face.get() != nullptr &&
+        format.get() != nullptr) {
+      *out_format = format.detach();
+      *out_font = font.detach();
+      *out_face = face.detach();
       return S_OK;
-    }
-    if (format != NULL) {
-      format->lpVtbl->Release(format);
-    }
-    if (face != NULL) {
-      face->lpVtbl->Release(face);
-    }
-    if (font != NULL) {
-      font->lpVtbl->Release(font);
     }
   }
   return E_FAIL;
@@ -463,8 +531,8 @@ static void moui_windows_font_line_metrics(
   double *height,
   double *baseline
 ) {
-  DWRITE_FONT_METRICS metrics = {0};
-  face->lpVtbl->GetMetrics(face, &metrics);
+  DWRITE_FONT_METRICS metrics = {};
+  face->GetMetrics(&metrics);
   if (metrics.designUnitsPerEm == 0) {
     return;
   }
@@ -478,14 +546,14 @@ static void moui_windows_font_line_metrics(
   }
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_measure_utf32(
   moonbit_bytes_t utf32,
   moonbit_bytes_t font_spec,
   int32_t direction
 ) {
   moonbit_bytes_t empty = moonbit_make_bytes(0, 0);
-  MouiNativeFontSpec spec = {0};
+  MouiNativeFontSpec spec = {};
   if (!moui_windows_parse_font_spec(font_spec, &spec)) {
     return empty;
   }
@@ -493,115 +561,108 @@ moonbit_bytes_t moui_windows_directwrite_measure_utf32(
     return empty;
   }
 
-  WCHAR *utf16 = NULL;
+  MouiDWriteLibrary dwrite_module;
+  MouiScratchPtr<WCHAR> utf16;
+  MouiScratchPtr<uint32_t> scalar_starts;
   uint32_t utf16_len = 0;
-  uint32_t *scalar_starts = NULL;
   int32_t char_count = 0;
   if (!moui_windows_utf32_to_utf16(
         utf32,
-        &utf16,
+        utf16.out(),
         &utf16_len,
-        &scalar_starts,
+        scalar_starts.out(),
         &char_count
       )) {
-    free(utf16);
-    free(scalar_starts);
     return empty;
   }
   if (char_count > (INT32_MAX - 24) / 8 - 1) {
-    free(utf16);
-    free(scalar_starts);
     return empty;
   }
 
-  HMODULE dwrite_module = LoadLibraryW(L"dwrite.dll");
-  if (dwrite_module == NULL) {
-    free(utf16);
-    free(scalar_starts);
+  dwrite_module.handle = LoadLibraryW(L"dwrite.dll");
+  if (dwrite_module.handle == nullptr) {
     return empty;
   }
   MouiDWriteCreateFactoryFn create_factory =
-    (MouiDWriteCreateFactoryFn)(void *)GetProcAddress(
-      dwrite_module,
-      "DWriteCreateFactory"
+    reinterpret_cast<MouiDWriteCreateFactoryFn>(
+      GetProcAddress(dwrite_module.handle, "DWriteCreateFactory")
     );
-  if (create_factory == NULL) {
-    FreeLibrary(dwrite_module);
-    free(utf16);
-    free(scalar_starts);
+  if (create_factory == nullptr) {
     return empty;
   }
 
-  IDWriteFactory *factory = NULL;
-  IDWriteFontCollection *collection = NULL;
-  IDWriteTextFormat *format = NULL;
-  IDWriteFont *font = NULL;
-  IDWriteFontFace *face = NULL;
-  IDWriteTextLayout *layout = NULL;
-  DWRITE_CLUSTER_METRICS *clusters = NULL;
-  double *carets = NULL;
+  MouiComPtr<IDWriteFactory> factory;
+  MouiComPtr<IDWriteFontCollection> collection;
+  MouiComPtr<IDWriteTextFormat> format;
+  MouiComPtr<IDWriteFont> font;
+  MouiComPtr<IDWriteFontFace> face;
+  MouiComPtr<IDWriteTextLayout> layout;
+  MouiScratchPtr<DWRITE_CLUSTER_METRICS> clusters;
+  MouiScratchPtr<double> carets;
+
   HRESULT hr = create_factory(
     DWRITE_FACTORY_TYPE_SHARED,
-    &moui_windows_iid_idwrite_factory,
-    (IUnknown **)&factory
+    moui_windows_iid_idwrite_factory,
+    reinterpret_cast<IUnknown **>(factory.put())
   );
-  if (FAILED(hr) || factory == NULL) {
-    goto cleanup;
+  if (FAILED(hr) || factory.get() == nullptr) {
+    return empty;
   }
-  hr = factory->lpVtbl->GetSystemFontCollection(factory, &collection, FALSE);
-  if (FAILED(hr) || collection == NULL) {
-    goto cleanup;
+  hr = factory->GetSystemFontCollection(collection.put(), FALSE);
+  if (FAILED(hr) || collection.get() == nullptr) {
+    return empty;
   }
+
+  IDWriteTextFormat *raw_format = nullptr;
+  IDWriteFont *raw_font = nullptr;
+  IDWriteFontFace *raw_face = nullptr;
   hr = moui_windows_resolve_font(
-    factory,
-    collection,
+    factory.get(),
+    collection.get(),
     &spec,
-    &format,
-    &font,
-    &face
+    &raw_format,
+    &raw_font,
+    &raw_face
   );
-  if (FAILED(hr) || format == NULL || font == NULL || face == NULL) {
-    goto cleanup;
+  if (FAILED(hr) ||
+      raw_format == nullptr ||
+      raw_font == nullptr ||
+      raw_face == nullptr) {
+    return empty;
   }
-  hr = format->lpVtbl->SetWordWrapping(
-    format,
-    DWRITE_WORD_WRAPPING_NO_WRAP
-  );
+  format.attach(raw_format);
+  font.attach(raw_font);
+  face.attach(raw_face);
+
+  hr = format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
   if (FAILED(hr)) {
-    goto cleanup;
+    return empty;
   }
-  hr = format->lpVtbl->SetReadingDirection(
-    format,
+  hr = format->SetReadingDirection(
     direction == 1
       ? DWRITE_READING_DIRECTION_RIGHT_TO_LEFT
       : DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
   );
   if (FAILED(hr)) {
-    goto cleanup;
+    return empty;
   }
-  hr = factory->lpVtbl->CreateTextLayout(
-    factory,
-    utf16,
+  hr = factory->CreateTextLayout(
+    utf16.get(),
     utf16_len,
-    format,
+    format.get(),
     1.0e9f,
     1.0e9f,
-    &layout
+    layout.put()
   );
-  if (FAILED(hr) || layout == NULL) {
-    goto cleanup;
+  if (FAILED(hr) || layout.get() == nullptr) {
+    return empty;
   }
 
-  DWRITE_LINE_METRICS line_metrics = {0};
+  DWRITE_LINE_METRICS line_metrics = {};
   UINT32 line_count = 0;
   double height = 0.0;
   double baseline = 0.0;
-  hr = layout->lpVtbl->GetLineMetrics(
-    layout,
-    &line_metrics,
-    1,
-    &line_count
-  );
+  hr = layout->GetLineMetrics(&line_metrics, 1, &line_count);
   if (SUCCEEDED(hr) && line_count > 0) {
     height = (double)line_metrics.height;
     baseline = (double)line_metrics.baseline;
@@ -610,7 +671,7 @@ moonbit_bytes_t moui_windows_directwrite_measure_utf32(
     double face_height = 0.0;
     double face_baseline = 0.0;
     moui_windows_font_line_metrics(
-      face,
+      face.get(),
       (float)((double)spec.size_key / 64.0),
       &face_height,
       &face_baseline
@@ -630,131 +691,72 @@ moonbit_bytes_t moui_windows_directwrite_measure_utf32(
     baseline = height;
   }
   if (height <= 0.0 || baseline <= 0.0) {
-    goto cleanup;
+    return empty;
   }
 
   UINT32 cluster_count = 0;
   if (char_count > 0) {
-    hr = layout->lpVtbl->GetClusterMetrics(layout, NULL, 0, &cluster_count);
+    hr = layout->GetClusterMetrics(nullptr, 0, &cluster_count);
     if (FAILED(hr) && hr != E_NOT_SUFFICIENT_BUFFER) {
-      goto cleanup;
+      return empty;
     }
     if (cluster_count == 0) {
-      goto cleanup;
+      return empty;
     }
-    clusters = (DWRITE_CLUSTER_METRICS *)calloc(
-      (size_t)cluster_count,
-      sizeof(DWRITE_CLUSTER_METRICS)
+    clusters.value = static_cast<DWRITE_CLUSTER_METRICS *>(
+      calloc((size_t)cluster_count, sizeof(DWRITE_CLUSTER_METRICS))
     );
-    if (clusters == NULL) {
-      goto cleanup;
+    if (clusters.get() == nullptr) {
+      return empty;
     }
     UINT32 actual_count = 0;
-    hr = layout->lpVtbl->GetClusterMetrics(
-      layout,
-      clusters,
+    hr = layout->GetClusterMetrics(
+      clusters.get(),
       cluster_count,
       &actual_count
     );
     if (FAILED(hr) || actual_count != cluster_count) {
-      goto cleanup;
+      return empty;
     }
     uint32_t covered = 0;
     for (uint32_t i = 0; i < cluster_count; i++) {
-      covered += clusters[i].length;
+      covered += clusters.get()[i].length;
     }
     if (covered != utf16_len) {
-      goto cleanup;
+      return empty;
     }
   }
 
-  carets = (double *)calloc((size_t)char_count + 1u, sizeof(double));
-  if (carets == NULL) {
-    goto cleanup;
+  carets.value = static_cast<double *>(
+    calloc((size_t)char_count + 1u, sizeof(double))
+  );
+  if (carets.get() == nullptr) {
+    return empty;
   }
   if (!moui_windows_fill_measure_carets(
-        scalar_starts,
+        scalar_starts.get(),
         char_count,
-        clusters,
+        clusters.get(),
         cluster_count,
-        carets
+        carets.get()
       )) {
-    goto cleanup;
+    return empty;
   }
 
   int32_t out_len = 24 + (char_count + 1) * 8;
   moonbit_bytes_t out = moonbit_make_bytes(out_len, 0);
-  uint8_t *dst = (uint8_t *)out;
+  uint8_t *dst = out;
   moui_write_i32_le(dst, char_count);
   moui_write_i32_le(dst + 4, MOUI_NATIVE_MEASURE_VERSION);
   moui_write_double_le(dst + 8, height);
   moui_write_double_le(dst + 16, baseline);
   for (int32_t i = 0; i <= char_count; i++) {
-    moui_write_double_le(dst + 24 + i * 8, carets[i]);
+    moui_write_double_le(dst + 24 + i * 8, carets.get()[i]);
   }
-  free(carets);
-  carets = NULL;
-  goto success;
-
-success:
-  if (layout != NULL) {
-    layout->lpVtbl->Release(layout);
-    layout = NULL;
-  }
-  if (format != NULL) {
-    format->lpVtbl->Release(format);
-    format = NULL;
-  }
-  if (face != NULL) {
-    face->lpVtbl->Release(face);
-    face = NULL;
-  }
-  if (font != NULL) {
-    font->lpVtbl->Release(font);
-    font = NULL;
-  }
-  if (collection != NULL) {
-    collection->lpVtbl->Release(collection);
-    collection = NULL;
-  }
-  if (factory != NULL) {
-    factory->lpVtbl->Release(factory);
-    factory = NULL;
-  }
-  FreeLibrary(dwrite_module);
-  free(clusters);
-  free(utf16);
-  free(scalar_starts);
   return out;
-
-cleanup:
-  if (layout != NULL) {
-    layout->lpVtbl->Release(layout);
-  }
-  if (format != NULL) {
-    format->lpVtbl->Release(format);
-  }
-  if (face != NULL) {
-    face->lpVtbl->Release(face);
-  }
-  if (font != NULL) {
-    font->lpVtbl->Release(font);
-  }
-  if (collection != NULL) {
-    collection->lpVtbl->Release(collection);
-  }
-  if (factory != NULL) {
-    factory->lpVtbl->Release(factory);
-  }
-  FreeLibrary(dwrite_module);
-  free(carets);
-  free(clusters);
-  free(utf16);
-  free(scalar_starts);
-  return empty;
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_layout_run_utf32(
   moonbit_bytes_t utf32,
   moonbit_bytes_t font_spec,
@@ -770,13 +772,13 @@ moonbit_bytes_t moui_windows_directwrite_layout_run_utf32(
   return moonbit_make_bytes(0, 0);
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_raster_glyph(moonbit_bytes_t payload) {
   (void)payload;
   return moonbit_make_bytes(0, 0);
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_register_font_data(
   moonbit_bytes_t payload
 ) {
@@ -785,7 +787,7 @@ int32_t moui_windows_directwrite_register_font_data(
 
 #else
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_measure_utf32(
   moonbit_bytes_t utf32,
   moonbit_bytes_t font_spec,
@@ -799,7 +801,7 @@ moonbit_bytes_t moui_windows_directwrite_measure_utf32(
   return moonbit_make_bytes(0, 0);
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_layout_run_utf32(
   moonbit_bytes_t utf32,
   moonbit_bytes_t font_spec,
@@ -815,13 +817,13 @@ moonbit_bytes_t moui_windows_directwrite_layout_run_utf32(
   return moonbit_make_bytes(0, 0);
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 moonbit_bytes_t moui_windows_directwrite_raster_glyph(moonbit_bytes_t payload) {
   (void)payload;
   return moonbit_make_bytes(0, 0);
 }
 
-MOONBIT_FFI_EXPORT
+MOUI_FFI_EXPORT
 int32_t moui_windows_directwrite_register_font_data(
   moonbit_bytes_t payload
 ) {
