@@ -1,0 +1,4 @@
+macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1920x1280
+MOUI_P5_START mode=system_menu
+MOUI_P5_SYSTEM_MENU_INSTALL_OK title=P5Probe
+MOUI_P5_DONE mode=system_menu

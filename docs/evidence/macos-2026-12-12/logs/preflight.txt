@@ -1,0 +1,330 @@
+macOS platform evidence run:
+  log_dir=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12
+  skia_provider=release
+  skia_link_mode=static
+  run_showcase=1
+  run_ime=1
+  route_verifier=/Users/zc/orca/workspaces/MoUI/eel/scripts/verify-macos-route-markers.mjs
+
+=== Step 1: Fetch release Skia provider ===
+  skia_include=/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package
+  skia_lib_dir=/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64
+  skia_lib=skia
+  skia_commit=6d73578a36506d10bc044e920cc71037982e481d
+=== Step 2: Export Skia provider environment ===
+  MOUI_SKIA_PLATFORM=macos
+  MOUI_SKIA_SKIA_INCLUDE=/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package
+  MOUI_SKIA_SKIA_LIB_DIR=/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64
+  MOUI_SKIA_LINK_MODE=static
+  MOUI_SKIA_STUB_MODE=build
+=== Step 3: Build showcase macos_skia ===
+Warning: Dependency `moonbit-community/flate@0.9.0` is deprecated: Use the compression APIs in moonbitlang/core instead.
+  required through examples/excel@0.1.0 -> moonbitlang/mbtexcel@0.3.0 -> moonbit-community/flate@0.9.0
+Using cached moonbitlang/x@0.5.6
+Using cached moonbitlang/mbtexcel@0.3.0
+Using cached moonbitlang/parser@0.4.5
+Using cached moonbitlang/pdflite@0.4.0
+Using cached moonbitlang/quickcheck@0.15.0
+Using cached moonbitlang/async@0.22.5
+Using cached moonbitlang/lexer@0.4.3
+Using cached moonbitlang/moon_config@0.4.4
+Using cached Milky2018/xml@0.6.0
+Using cached Milky2018/moon_zeno@0.1.5
+Using cached Milky2018/moon_yazi@0.1.4
+Using cached Milky2018/moon_skrifa@0.1.12
+Using cached Milky2018/moon_rapier@0.5.2
+Using cached Milky2018/moon_cosmic@0.3.8
+Using cached Milky2018/moon_swash@0.1.14
+Using cached Milky2018/css@0.6.0
+Using cached Milky2018/windowing@0.1.1
+Using cached Milky2018/wgpu_mbt@0.16.2
+Using cached Milky2018/moon_accesskit@0.4.2
+Using cached Milky2018/svg@0.6.0
+Using cached mizchi/font@0.7.4
+Using cached mizchi/markdown@0.8.4
+Using cached mizchi/pixelmatch@0.6.2
+Using cached mizchi/brotli@0.2.2
+Using cached mizchi/tui@0.10.0
+Using cached mizchi/svg@0.2.3
+Using cached mizchi/moomaid@0.4.0
+Using cached mizchi/signals@0.6.5
+Using cached mizchi/layout@0.2.1
+Using cached mizchi/tui-terminal-buffer@0.1.4
+Using cached mizchi/image@0.5.0
+Using cached mizchi/crater-layout@0.19.1
+Using cached mizchi/zlib@0.4.10
+Using cached mizchi/css@0.7.4
+Using cached mizchi/crater-core@0.19.0
+Using cached mizchi/syntree@0.2.4
+Using cached wzzc-dev/windowing@0.1.2
+Using cached wzzc-dev/window@0.5.4-0.2.13
+Using cached moonbit-community/prettyprinter@0.4.11
+Using cached moonbit-community/flate@0.9.0
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `examples/pdf_workbench` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_metal_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_tests` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_text_providers` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_webview` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: [0035]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui/build.mbtx:213:11 ]
+     │
+ 213 │       let define = package_pair.1
+     │           ───┬──  
+     │              ╰──── Warning (reserved_keyword): The word `define` is reserved for possible future use. Please consider using another name.
+─────╯
+Warning: [0035]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui/build.mbtx:222:18 ]
+     │
+ 222 │           "-D" + define + "=1 " + cflags,
+     │                  ───┬──  
+     │                     ╰──── Warning (reserved_keyword): The word `define` is reserved for possible future use. Please consider using another name.
+─────╯
+Warning: [0001]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:313:4 ]
+     │
+ 313 │ fn read_file_text(path : String) -> String {
+     │    ───────┬──────  
+     │           ╰──────── Warning (unused_value): Unused function 'read_file_text'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:357:28 ]
+     │
+ 357 │ fn reject_legacy_link_mode(opts : Opts) -> Unit {
+     │                            ──┬─  
+     │                              ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:418:21 ]
+     │
+ 418 │ fn release_platform(opts : Opts) -> String {
+     │                     ──┬─  
+     │                       ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:446:17 ]
+     │
+ 446 │ fn release_arch(opts : Opts) -> String {
+     │                 ──┬─  
+     │                   ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:461:19 ]
+     │
+ 461 │ fn release_config(opts : Opts) -> String {
+     │                   ──┬─  
+     │                     ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:478:19 ]
+     │
+ 478 │ fn skia_link_mode(opts : Opts) -> String {
+     │                   ──┬─  
+     │                     ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:487:26 ]
+     │
+ 487 │ fn skia_prebuild_enabled(opts : Opts) -> Bool {
+     │                          ──┬─  
+     │                            ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:532:18 ]
+     │
+ 532 │ fn native_target(opts : Opts) -> Bool {
+     │                  ──┬─  
+     │                    ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:704:16 ]
+     │
+ 704 │ fn gpu_enabled(opts : Opts, platform : String) -> Bool {
+     │                ──┬─  
+     │                  ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:731:22 ]
+     │
+ 731 │ fn paragraph_enabled(opts : Opts) -> Bool {
+     │                      ──┬─  
+     │                        ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia/build.mbtx:739:23 ]
+     │
+ 739 │ fn paragraph_required(opts : Opts) -> Bool {
+     │                       ──┬─  
+     │                         ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia_renderer/build.mbtx:123:26 ]
+     │
+ 123 │ fn should_configure_skia(opts : RendererOpts) -> Bool {
+     │                          ──┬─  
+     │                            ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+Warning: [0035]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_tests/build.mbtx:104:13 ]
+     │
+ 104 │         for package in [
+     │             ───┬───  
+     │                ╰───── Warning (reserved_keyword): The word `package` is reserved for possible future use. Please consider using another name.
+─────╯
+Warning: [0035]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_tests/build.mbtx:109:52 ]
+     │
+ 109 │           fields.set("package", @json.Json::string(package))
+     │                                                    ───┬───  
+     │                                                       ╰───── Warning (reserved_keyword): The word `package` is reserved for possible future use. Please consider using another name.
+─────╯
+Warning: [0002]
+     ╭─[ /Users/zc/orca/workspaces/MoUI/eel/moui_skia_renderer/build.mbtx:123:26 ]
+     │
+ 123 │ fn should_configure_skia(opts : RendererOpts) -> Bool {
+     │                          ──┬─  
+     │                            ╰─── Warning (unused_value): Unused variable 'opts'
+─────╯
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:100:21: warning: 'UTTypeCreatePreferredIdentifierForTag' is deprecated: first deprecated in macOS 12.0 - Use the UTType class instead. [-Wdeprecated-declarations]
+  100 |   CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(
+      |                     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:317:1: note: 'UTTypeCreatePreferredIdentifierForTag' has been explicitly marked deprecated here
+  317 | UTTypeCreatePreferredIdentifierForTag(
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:101:7: warning: 'kUTTagClassFilenameExtension' is deprecated: first deprecated in macOS 12.0 - Use UTTagClassFilenameExtension instead. [-Wdeprecated-declarations]
+  101 |       kUTTagClassFilenameExtension, (__bridge CFStringRef)extension, NULL);
+      |       ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:258:26: note: 'kUTTagClassFilenameExtension' has been explicitly marked deprecated here
+  258 | extern const CFStringRef kUTTagClassFilenameExtension                API_DEPRECATED("Use UTTagClassFilenameExtension instead.", ios(3.0, 15.0), macos(10.3, 12.0), tvos(9.0, 15.0), watchos(1.0, 8.0));
+      |                          ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:103:11: warning: 'UTTypeCreatePreferredIdentifierForTag' is deprecated: first deprecated in macOS 12.0 - Use the UTType class instead. [-Wdeprecated-declarations]
+  103 |     uti = UTTypeCreatePreferredIdentifierForTag(
+      |           ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:317:1: note: 'UTTypeCreatePreferredIdentifierForTag' has been explicitly marked deprecated here
+  317 | UTTypeCreatePreferredIdentifierForTag(
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:104:9: warning: 'kUTTagClassMIMEType' is deprecated: first deprecated in macOS 12.0 - Use UTTagClassMIMEType instead. [-Wdeprecated-declarations]
+  104 |         kUTTagClassMIMEType, (__bridge CFStringRef)mime_type, NULL);
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:262:26: note: 'kUTTagClassMIMEType' has been explicitly marked deprecated here
+  262 | extern const CFStringRef kUTTagClassMIMEType                         API_DEPRECATED("Use UTTagClassMIMEType instead.", ios(3.0, 15.0), macos(10.3, 12.0), tvos(9.0, 15.0), watchos(1.0, 8.0));
+      |                          ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:123:63: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  123 |       LSSetDefaultRoleHandlerForContentType(uti, kLSRolesAll, NULL);
+      |                                                               ^~~~
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/17/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:133:61: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  133 |   OSStatus status = LSSetDefaultHandlerForURLScheme(scheme, NULL);
+      |                                                             ^~~~
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/17/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:169:25: warning: 'LSCopyDefaultHandlerForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLForApplicationToOpenURL:] instead. [-Wdeprecated-declarations]
+  169 |   CFStringRef current = LSCopyDefaultHandlerForURLScheme(scheme);
+      |                         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:337:1: note: 'LSCopyDefaultHandlerForURLScheme' has been explicitly marked deprecated here
+  337 | LSCopyDefaultHandlerForURLScheme(CFStringRef inURLScheme)            API_DEPRECATED("Use -[NSWorkspace URLForApplicationToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:178:25: warning: 'LSCopyAllHandlersForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLsForApplicationsToOpenURL:] instead. [-Wdeprecated-declarations]
+  178 |   CFArrayRef handlers = LSCopyAllHandlersForURLScheme(scheme);
+      |                         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:355:1: note: 'LSCopyAllHandlersForURLScheme' has been explicitly marked deprecated here
+  355 | LSCopyAllHandlersForURLScheme(CFStringRef inURLScheme)               API_DEPRECATED("Use -[NSWorkspace URLsForApplicationsToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:279:9: warning: 'LSCopyDefaultHandlerForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLForApplicationToOpenURL:] instead. [-Wdeprecated-declarations]
+  279 |         LSCopyDefaultHandlerForURLScheme((__bridge CFStringRef)scheme);
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:337:1: note: 'LSCopyDefaultHandlerForURLScheme' has been explicitly marked deprecated here
+  337 | LSCopyDefaultHandlerForURLScheme(CFStringRef inURLScheme)            API_DEPRECATED("Use -[NSWorkspace URLForApplicationToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+9 warnings generated.
+ld: warning: ignoring duplicate libraries: '-lc++', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libharfbuzz.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libicu.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskia.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskia_ganesh_ext.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskparagraph.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskshaper.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskunicode_core.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskunicode_icu.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/stub-build/macos-skia-392665-9-230/libmoui_skia_stub.a'
+Finished. moon: ran 202 tasks, now up to date
+Artifacts:
+  examples/showcase/macos_skia  native  /Users/zc/orca/workspaces/MoUI/eel/_build/native/debug/build/examples/showcase/macos_skia/macos_skia.exe
+  Built examples/showcase/macos_skia
+=== Step 4: Run Showcase first-frame smoke ===
+  Showcase exit status: 0
+  Verified Showcase first-frame marker.
+=== Step 4.1: Verify live Showcase product route ===
+macOS route markers passed: presenter_route=skia-hybrid surface_route=metal-gpu present_kind=host-gpu-surface surface_gpu=true gpu_context=available dimensions=2200x1360 log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/showcase-macos-skia-first-frame.log reproduce="bash scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --no-ime-smoke"
+  Showcase route marker: passed
+=== Step 5: Build and run native IME text-input fixture ===
+Warning: Dependency `moonbit-community/flate@0.9.0` is deprecated: Use the compression APIs in moonbitlang/core instead.
+  required through examples/excel@0.1.0 -> moonbitlang/mbtexcel@0.3.0 -> moonbit-community/flate@0.9.0
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `examples/pdf_workbench` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_metal_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_tests` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_text_providers` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_webview` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:100:21: warning: 'UTTypeCreatePreferredIdentifierForTag' is deprecated: first deprecated in macOS 12.0 - Use the UTType class instead. [-Wdeprecated-declarations]
+  100 |   CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(
+      |                     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:317:1: note: 'UTTypeCreatePreferredIdentifierForTag' has been explicitly marked deprecated here
+  317 | UTTypeCreatePreferredIdentifierForTag(
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:101:7: warning: 'kUTTagClassFilenameExtension' is deprecated: first deprecated in macOS 12.0 - Use UTTagClassFilenameExtension instead. [-Wdeprecated-declarations]
+  101 |       kUTTagClassFilenameExtension, (__bridge CFStringRef)extension, NULL);
+      |       ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:258:26: note: 'kUTTagClassFilenameExtension' has been explicitly marked deprecated here
+  258 | extern const CFStringRef kUTTagClassFilenameExtension                API_DEPRECATED("Use UTTagClassFilenameExtension instead.", ios(3.0, 15.0), macos(10.3, 12.0), tvos(9.0, 15.0), watchos(1.0, 8.0));
+      |                          ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:103:11: warning: 'UTTypeCreatePreferredIdentifierForTag' is deprecated: first deprecated in macOS 12.0 - Use the UTType class instead. [-Wdeprecated-declarations]
+  103 |     uti = UTTypeCreatePreferredIdentifierForTag(
+      |           ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:317:1: note: 'UTTypeCreatePreferredIdentifierForTag' has been explicitly marked deprecated here
+  317 | UTTypeCreatePreferredIdentifierForTag(
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:104:9: warning: 'kUTTagClassMIMEType' is deprecated: first deprecated in macOS 12.0 - Use UTTagClassMIMEType instead. [-Wdeprecated-declarations]
+  104 |         kUTTagClassMIMEType, (__bridge CFStringRef)mime_type, NULL);
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/UTType.h:262:26: note: 'kUTTagClassMIMEType' has been explicitly marked deprecated here
+  262 | extern const CFStringRef kUTTagClassMIMEType                         API_DEPRECATED("Use UTTagClassMIMEType instead.", ios(3.0, 15.0), macos(10.3, 12.0), tvos(9.0, 15.0), watchos(1.0, 8.0));
+      |                          ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:123:63: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  123 |       LSSetDefaultRoleHandlerForContentType(uti, kLSRolesAll, NULL);
+      |                                                               ^~~~
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/17/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:133:61: warning: null passed to a callee that requires a non-null argument [-Wnonnull]
+  133 |   OSStatus status = LSSetDefaultHandlerForURLScheme(scheme, NULL);
+      |                                                             ^~~~
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/17/include/__stddef_null.h:26:14: note: expanded from macro 'NULL'
+   26 | #define NULL ((void*)0)
+      |              ^~~~~~~~~~
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:169:25: warning: 'LSCopyDefaultHandlerForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLForApplicationToOpenURL:] instead. [-Wdeprecated-declarations]
+  169 |   CFStringRef current = LSCopyDefaultHandlerForURLScheme(scheme);
+      |                         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:337:1: note: 'LSCopyDefaultHandlerForURLScheme' has been explicitly marked deprecated here
+  337 | LSCopyDefaultHandlerForURLScheme(CFStringRef inURLScheme)            API_DEPRECATED("Use -[NSWorkspace URLForApplicationToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:178:25: warning: 'LSCopyAllHandlersForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLsForApplicationsToOpenURL:] instead. [-Wdeprecated-declarations]
+  178 |   CFArrayRef handlers = LSCopyAllHandlersForURLScheme(scheme);
+      |                         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:355:1: note: 'LSCopyAllHandlersForURLScheme' has been explicitly marked deprecated here
+  355 | LSCopyAllHandlersForURLScheme(CFStringRef inURLScheme)               API_DEPRECATED("Use -[NSWorkspace URLsForApplicationsToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+/Users/zc/orca/workspaces/MoUI/eel/moui/backend/macos/macos_associations.m:279:9: warning: 'LSCopyDefaultHandlerForURLScheme' is deprecated: first deprecated in macOS 10.15 - Use -[NSWorkspace URLForApplicationToOpenURL:] instead. [-Wdeprecated-declarations]
+  279 |         LSCopyDefaultHandlerForURLScheme((__bridge CFStringRef)scheme);
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Headers/LSInfo.h:337:1: note: 'LSCopyDefaultHandlerForURLScheme' has been explicitly marked deprecated here
+  337 | LSCopyDefaultHandlerForURLScheme(CFStringRef inURLScheme)            API_DEPRECATED("Use -[NSWorkspace URLForApplicationToOpenURL:] instead.", macos(10.4, 10.15)) API_UNAVAILABLE(ios, watchos, tvos);
+      | ^
+9 warnings generated.
+ld: warning: ignoring duplicate libraries: '-lc++', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libharfbuzz.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libicu.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskia.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskia_ganesh_ext.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskparagraph.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskshaper.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskunicode_core.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/release/dev-6d73578a36/macos-Release-arm64-static/package/out/Release-macos-arm64/libskunicode_icu.a', '/Users/zc/orca/workspaces/MoUI/eel/moui_skia/.skia-cache/stub-build/macos-skia-392665-9-230/libmoui_skia_stub.a'
+Finished. moon: ran 156 tasks, now up to date
+Artifacts:
+  wzzc-dev/moui_tests/tester/macos_skia_ime_smoke  native  /Users/zc/orca/workspaces/MoUI/eel/_build/native/debug/build/wzzc-dev/moui_tests/tester/macos_skia_ime_smoke/macos_skia_ime_smoke.exe
+  Running native IME fixture: /Users/zc/orca/workspaces/MoUI/eel/_build/native/debug/build/wzzc-dev/moui_tests/tester/macos_skia_ime_smoke/macos_skia_ime_smoke.exe
+  IME smoke exit status: 0
+macOS IME markers passed: app=text-input-fixture markers=8/8 log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/ime-text-input-fixture.log
+  IME runtime markers: passed
+=== Step 6: Generate evidence summary ===

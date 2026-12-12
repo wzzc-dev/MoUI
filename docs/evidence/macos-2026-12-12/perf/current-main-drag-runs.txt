@@ -1,0 +1,5 @@
+run=1 MoUI macOS drag smoke: frames=40 p50_ms=16.798708200454712 p95_ms=22.34487497806549 max_ms=28.403833389282227 fps=56.80093579503262 max_rss_bytes=145408000
+run=2 no-summary max_rss_bytes=
+run=3 no-summary max_rss_bytes=
+run=4 MoUI macOS drag smoke: frames=40 p50_ms=16.560916662216187 p95_ms=24.550125002861023 max_ms=25.325124979019165 fps=56.74956911236429 max_rss_bytes=144752640
+run=5 no-summary max_rss_bytes=
