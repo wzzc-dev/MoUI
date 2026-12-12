@@ -224,6 +224,7 @@ pub using @data {
   selection_toolbar,
   table,
   table_column,
+  table_virtualized,
   tree_item,
   tree_view,
   variable_list_metrics,

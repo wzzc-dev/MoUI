@@ -654,8 +654,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // 759 -> 763 / 363 -> 365: `switch` and `switch_control` join the
       // facade — `toggle` now delegates to the real track-and-thumb switch, and
       // apps can name it directly instead of inheriting a checkbox look.
-      max_lines: 763,
-      max_pub_lines: 365,
+      // 763 -> 765 / 365 -> 366: `table_virtualized` joins the facade so
+      // large tables can opt into the fixed-row-height windowed path without
+      // changing `table`'s existing signature or behavior.
+      max_lines: 765,
+      max_pub_lines: 366,
       max_pub_all_lines: 21,
       required_tokens: views_facade_required_tokens(),
       forbidden_tokens: [

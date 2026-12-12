@@ -424,6 +424,8 @@ pub fn[Msg] table(Array[@data.TableColumn], Array[Array[String]], selected_row? 
 
 pub fn table_column(id~ : String, label~ : String, width? : Double) -> @data.TableColumn
 
+pub fn[Msg] table_virtualized(Array[@data.TableColumn], Array[Array[String]], selected_row? : Int32?, on_row_select? : ((Int32) -> Msg)?, sort_column? : String, sort_ascending? : Bool, on_sort? : ((String) -> Msg)?, sortable_columns? : Array[String], cell? : ((Int32, @data.TableColumn, String) -> @core.View[Msg])?, empty? : @core.View[Msg]?, theme? : @core.Theme, viewport_height~ : Double, row_height~ : Double, offset~ : @core.Point, on_scroll~ : (@core.Point) -> Msg, overscan? : Int32, request? : @core.ScrollRequest) -> @core.View[Msg]
+
 pub fn[Msg] tag(String, theme? : @core.Theme, width? : Double, height? : Double) -> @core.View[Msg]
 
 pub fn[Msg] text(String, role? : @style.TextRole, theme? : @core.Theme, width? : Double, height? : Double, align? : @core.TextAlign, wrap? : Bool, ellipsis? : Bool) -> @core.View[Msg]
