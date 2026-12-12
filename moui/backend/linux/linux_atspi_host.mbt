@@ -4,6 +4,11 @@ priv struct LinuxAtspiWindowBinding {
   mut cursor : @core.SemanticsGeneration?
   mut root : UInt64?
   mut attached : Bool
+  /// Last published synthetic CSD titlebar tree for this window.
+  mut titlebar_fingerprint : String?
+  mut titlebar_nodes_published : Bool
+  mut titlebar_root : UInt64?
+  mut titlebar_reserved_committed_ids : Array[UInt64]
 }
 
 ///|
@@ -26,7 +31,16 @@ fn LinuxAtspiHostState::binding(
       return binding
     }
   }
-  let binding = { window_id, cursor: None, root: None, attached: false, }
+  let binding = {
+    window_id,
+    cursor: None,
+    root: None,
+    attached: false,
+    titlebar_fingerprint: None,
+    titlebar_nodes_published: false,
+    titlebar_root: None,
+    titlebar_reserved_committed_ids: [],
+  }
   self.bindings.push(binding)
   binding
 }
@@ -113,6 +127,21 @@ extern "C" fn linux_atspi_remove_native(
   window_id : UInt64,
   node_id : UInt64,
 ) -> Unit = "moui_linux_atspi_remove"
+
+///|
+extern "C" fn linux_atspi_link_child_native(
+  window_id : UInt64,
+  parent_id : UInt64,
+  child_id : UInt64,
+  linked : Int32,
+) -> Unit = "moui_linux_atspi_link_child"
+
+///|
+extern "C" fn linux_atspi_set_window_state_native(
+  window_id : UInt64,
+  minimized : Int32,
+  maximized : Int32,
+) -> Unit = "moui_linux_atspi_set_window_state"
 
 ///|
 extern "C" fn linux_atspi_end_native(window_id : UInt64) -> Unit = "moui_linux_atspi_end"
@@ -360,6 +389,167 @@ fn linux_atspi_publish_node(
 }
 
 ///|
+fn linux_titlebar_atspi_upsert_node(
+  window_id : @host.WindowId,
+  node : LinuxTitlebarAtspiNodePlan,
+  generation : @core.SemanticsGeneration,
+) -> Unit {
+  linux_atspi_upsert_native(
+    window_id.value.to_uint64(),
+    node.node_id,
+    generation.value(),
+    @utf8.encode(node.semantic_id, bom=false),
+    @utf8.encode(node.role, bom=false),
+    @utf8.encode(node.name, bom=false),
+    b"",
+    b"",
+    if node.enabled {
+      0U
+    } else {
+      1U
+    },
+    -1,
+    0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    if node.action is Some(_) && node.enabled {
+      1U
+    } else {
+      0U
+    },
+    0,
+    0,
+    node.frame.origin.x,
+    node.frame.origin.y,
+    node.frame.size.width,
+    node.frame.size.height,
+    @utf8.encode(node.children.map(id => id.to_string()).join(","), bom=false),
+    b"",
+    b"",
+    b"",
+    b"",
+    b"",
+  )
+}
+
+///|
+fn linux_titlebar_atspi_remove_node(
+  window_id : @host.WindowId,
+  node_id : UInt64,
+) -> Unit {
+  linux_atspi_remove_native(window_id.value.to_uint64(), node_id)
+}
+
+///|
+fn linux_titlebar_atspi_link_root(
+  window_id : @host.WindowId,
+  root_id : UInt64,
+  linked : Bool,
+) -> Unit {
+  linux_atspi_link_child_native(
+    window_id.value.to_uint64(),
+    root_id,
+    LINUX_TITLEBAR_ATSPI_CONTAINER_ID,
+    if linked {
+      1
+    } else {
+      0
+    },
+  )
+}
+
+///|
+/// Publish or refresh the synthetic CSD titlebar tree under the window root.
+///
+/// Returns true when the native tree changed and the caller must finish the
+/// AT-SPI commit with `moui_linux_atspi_end`. The plan is stable across
+/// repaints and maximize/restore; only changed names/frames/visibility are
+/// rewritten. `full_commit` means `moui_linux_atspi_begin(..., full)` just
+/// removed every native node, so the synthetic nodes must be recreated.
+fn linux_atspi_sync_titlebar(
+  window_id : @host.WindowId,
+  binding : LinuxAtspiWindowBinding,
+  plan : LinuxTitlebarAtspiPlan?,
+  generation : @core.SemanticsGeneration,
+  full_commit : Bool,
+  relink_root : Bool,
+) -> Bool {
+  let root_id = binding.root
+  match (plan, root_id) {
+    (Some(plan), Some(root_id)) if binding.titlebar_reserved_committed_ids.length() ==
+      0 => {
+      let fingerprint = linux_titlebar_atspi_plan_fingerprint(plan)
+      let root_changed = binding.titlebar_root != Some(root_id)
+      let republish = full_commit ||
+        !binding.titlebar_nodes_published ||
+        binding.titlebar_fingerprint != Some(fingerprint)
+      if republish {
+        let visible : Array[UInt64] = []
+        for button in plan.buttons {
+          visible.push(button.node_id)
+          linux_titlebar_atspi_upsert_node(window_id, button, generation)
+        }
+        for all_button in [Close, Minimize, Maximize] {
+          let node_id = linux_titlebar_atspi_button_id(all_button)
+          if !visible.contains(node_id) {
+            linux_titlebar_atspi_remove_node(window_id, node_id)
+          }
+        }
+        linux_titlebar_atspi_upsert_node(window_id, plan.container, generation)
+      }
+      if root_changed {
+        match binding.titlebar_root {
+          Some(previous_root) =>
+            linux_titlebar_atspi_link_root(window_id, previous_root, false)
+          None => ()
+        }
+      }
+      if republish || root_changed || relink_root {
+        linux_titlebar_atspi_link_root(window_id, root_id, true)
+      }
+      binding.titlebar_fingerprint = Some(fingerprint)
+      binding.titlebar_nodes_published = true
+      binding.titlebar_root = Some(root_id)
+      republish || root_changed || relink_root
+    }
+    _ => {
+      let changed = binding.titlebar_nodes_published ||
+        binding.titlebar_root is Some(_)
+      let cleanup = linux_titlebar_atspi_cleanup_plan(
+        binding.titlebar_reserved_committed_ids,
+      )
+      if cleanup.unlink_container {
+        match binding.titlebar_root {
+          Some(previous_root) =>
+            linux_titlebar_atspi_link_root(window_id, previous_root, false)
+          None => ()
+        }
+      }
+      for node_id in cleanup.remove_ids {
+        linux_titlebar_atspi_remove_node(window_id, node_id)
+      }
+      binding.titlebar_fingerprint = None
+      binding.titlebar_nodes_published = false
+      binding.titlebar_root = None
+      changed
+    }
+  }
+}
+
+///|
 fn linux_atspi_parse_decimal_u64(value : String) -> UInt64? {
   if value == "" {
     return None
@@ -504,11 +694,45 @@ fn linux_atspi_decode_action(
 }
 
 ///|
+/// Route one decoded AT-SPI request. Reserved synthetic IDs belong to host
+/// chrome and map to a titlebar button; every ordinary target stays on the
+/// generation-checked runtime semantics path.
+priv enum LinuxAtspiActionRoute {
+  Runtime(@apphost.PerformSemanticsActionRequest)
+  Titlebar(LinuxTitlebarButton)
+  Ignore
+}
+
+///|
+fn linux_atspi_route_action(
+  request : @apphost.PerformSemanticsActionRequest,
+  titlebar_active : Bool,
+) -> LinuxAtspiActionRoute {
+  match request.target {
+    ByNodeId(node_id) if titlebar_active &&
+      linux_titlebar_atspi_reserved_id(node_id.value()) =>
+      match linux_titlebar_atspi_button_for_id(node_id.value()) {
+        Some(button) =>
+          if request.action is Activate {
+            Titlebar(button)
+          } else {
+            Ignore
+          }
+        None => Ignore
+      }
+    _ => Runtime(request)
+  }
+}
+
+///|
 fn LinuxNativeHostBackend::dispatch_atspi_actions(
-  _self : LinuxNativeHostBackend,
+  self : LinuxNativeHostBackend,
   window_id : @host.WindowId,
   driver : @apphost.HostRuntimeDriver,
 ) -> Unit {
+  let binding = self.atspi_state.binding(window_id)
+  let titlebar_active = binding.titlebar_nodes_published &&
+    binding.titlebar_reserved_committed_ids.length() == 0
   for ;; {
     let bytes = linux_atspi_take_action_native(window_id.value.to_uint64())
     if bytes.length() == 0 {
@@ -516,25 +740,44 @@ fn LinuxNativeHostBackend::dispatch_atspi_actions(
     }
     match linux_atspi_decode_action(bytes) {
       Some(request) =>
-        match driver.perform_semantics_action(request) {
-          Ok(receipt) =>
-            if linux_atspi_evidence_enabled_native() != 0 {
-              linux_atspi_record_evidence_native(
-                @utf8.encode(
-                  "action-receipt node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} before=\{receipt.before.to_wire()} after=\{receipt.after.to_wire()} pending=\{receipt.pending_work}",
-                  bom=false,
-                ),
-              )
+        match linux_atspi_route_action(request, titlebar_active) {
+          Titlebar(button) => {
+            match request.target {
+              ByNodeId(node_id) =>
+                if linux_atspi_evidence_enabled_native() != 0 {
+                  linux_atspi_record_evidence_native(
+                    @utf8.encode(
+                      "titlebar-action node=\{node_id.value()} button=\{Repr(button)}",
+                      bom=false,
+                    ),
+                  )
+                }
+              _ => ()
             }
-          Err(error) =>
-            if linux_atspi_evidence_enabled_native() != 0 {
-              linux_atspi_record_evidence_native(
-                @utf8.encode(
-                  "action-rejected node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} error=\{Repr(error)}",
-                  bom=false,
-                ),
-              )
+            self.activate_titlebar_button(window_id, button)
+          }
+          Runtime(request) =>
+            match driver.perform_semantics_action(request) {
+              Ok(receipt) =>
+                if linux_atspi_evidence_enabled_native() != 0 {
+                  linux_atspi_record_evidence_native(
+                    @utf8.encode(
+                      "action-receipt node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} before=\{receipt.before.to_wire()} after=\{receipt.after.to_wire()} pending=\{receipt.pending_work}",
+                      bom=false,
+                    ),
+                  )
+                }
+              Err(error) =>
+                if linux_atspi_evidence_enabled_native() != 0 {
+                  linux_atspi_record_evidence_native(
+                    @utf8.encode(
+                      "action-rejected node=\{linux_atspi_target_evidence_text(request.target)} kind=\{linux_atspi_action_evidence_kind(request.action)} error=\{Repr(error)}",
+                      bom=false,
+                    ),
+                  )
+                }
             }
+          Ignore => ()
         }
       None => ()
     }
@@ -557,7 +800,25 @@ fn LinuxNativeHostBackend::sync_atspi_window(
   if !binding.attached {
     return
   }
-  let active = match self.core.platform_slots.lookup_host(window_id) {
+  let platform_slot = self.core.platform_slots.lookup_host(window_id)
+  match platform_slot {
+    Some(slot) =>
+      linux_atspi_set_window_state_native(
+        window_id.value.to_uint64(),
+        if slot.window.is_minimized().unwrap_or(false) {
+          1
+        } else {
+          0
+        },
+        if slot.window.is_maximized() {
+          1
+        } else {
+          0
+        },
+      )
+    None => ()
+  }
+  let active = match platform_slot {
     Some(slot) =>
       linux_atspi_window_active(
         linux_atspi_is_x11(slot.window.windowing_backend()),
@@ -569,6 +830,17 @@ fn LinuxNativeHostBackend::sync_atspi_window(
         slot.window.has_focus(),
       )
     None => false
+  }
+  let titlebar_plan = match platform_slot {
+    Some(slot) =>
+      linux_titlebar_atspi_window_plan(
+        binding.attached,
+        slot.extra.active,
+        linux_window_surface_metrics(slot.window).logical_size.width,
+        slot.extra.titlebar_height,
+        runtime_slot.record.maximized,
+      )
+    _ => None
   }
   let active_changed = linux_atspi_set_active_native(
     window_id.value.to_uint64(),
@@ -603,6 +875,10 @@ fn LinuxNativeHostBackend::sync_atspi_window(
       }
       let root_id = snapshot.root().map(id => id.value())
       binding.root = root_id
+      let committed_ids = snapshot.nodes().map(node => node.node_id.value())
+      binding.titlebar_reserved_committed_ids = linux_titlebar_atspi_reserved_committed_ids(
+        committed_ids,
+      )
       for node in snapshot.nodes() {
         linux_atspi_publish_node(
           window_id,
@@ -612,6 +888,16 @@ fn LinuxNativeHostBackend::sync_atspi_window(
           runtime_slot.record.title,
         )
       }
+      ignore(
+        linux_atspi_sync_titlebar(
+          window_id,
+          binding,
+          titlebar_plan,
+          snapshot.generation(),
+          true,
+          true,
+        ),
+      )
       linux_atspi_end_native(window_id.value.to_uint64())
       binding.cursor = Some(snapshot.generation())
     }
@@ -646,6 +932,11 @@ fn LinuxNativeHostBackend::sync_atspi_window(
           runtime_slot.record.title,
         )
       }
+      binding.titlebar_reserved_committed_ids = linux_titlebar_atspi_merge_reserved_committed_ids(
+        binding.titlebar_reserved_committed_ids,
+        delta.removed().map(id => id.value()),
+        delta.upserted().map(node => node.node_id.value()),
+      )
       for announcement in delta.announcements() {
         linux_atspi_announce_native(
           window_id.value.to_uint64(),
@@ -663,10 +954,28 @@ fn LinuxNativeHostBackend::sync_atspi_window(
           @utf8.encode(announcement.text, bom=false),
         )
       }
+      ignore(
+        linux_atspi_sync_titlebar(
+          window_id,
+          binding,
+          titlebar_plan,
+          delta.to(),
+          false,
+          true,
+        ),
+      )
       linux_atspi_end_native(window_id.value.to_uint64())
       binding.cursor = Some(delta.to())
     }
-    Ok(Unchanged(generation)) => binding.cursor = Some(generation)
+    Ok(Unchanged(generation)) => {
+      let titlebar_changed = linux_atspi_sync_titlebar(
+        window_id, binding, titlebar_plan, generation, false, false,
+      )
+      if titlebar_changed {
+        linux_atspi_end_native(window_id.value.to_uint64())
+      }
+      binding.cursor = Some(generation)
+    }
     Err(_) => ()
   }
 }
