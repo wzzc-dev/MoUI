@@ -19,7 +19,9 @@
   a synthetic reintroduction case.
 - [x] External CI is green on Linux and macOS and the migration PR is ready
   (`MoUI-TUI` run `48994240159`).
-- [ ] MoUI removal PR is green, mergeable, and ready for owner review.
+- [x] MoUI removal PR required checks are green at code head
+  `b3e45c48052a039340cff03625725768ccc292a9`, and the PR is mergeable and
+  ready for owner review.
 - [ ] A deliberate follow-up advances the external sibling pin after the MoUI
   removal PR merges.
 
@@ -37,3 +39,4 @@
 |---|---|
 | 2026-12-12 | External migration branch and PR opened; local checks passed. |
 | 2026-12-12 | Main removal work and R9 isolation guard landed locally; evidence run pending. |
+| 2026-12-12 | Main code head `b3e45c48` passed all required PR checks after merging `origin/main`; the concurrent p5 ADR was renumbered to 0082 so the required TUI ADR remains 0081. |

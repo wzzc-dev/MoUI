@@ -143,7 +143,18 @@ to compile and test in the main repository.
   `de1dbb720d7b8e4e594e11ef2fd20537fcb2a3f6`; they run the sibling pin check,
   `moon fmt --check`, `moon check --target native`, renderer tests, host tests,
   the compatibility contract test, and the moved PTY smoke.
-- Main PR: TBD, opened from `wzzc-dev/moui-tui-external` against `main`.
+- Main PR:
+  [wzzc-dev/MoUI#111](https://github.com/wzzc-dev/MoUI/pull/111), opened from
+  `wzzc-dev/moui-tui-external` against `main`.
+- Main CI at code head `b3e45c48052a039340cff03625725768ccc292a9`: all 26
+  non-skipped required checks passed, including `MoUI CI` run `48994840289`
+  (PR profile gate and static guards), `MoUI External Consumer` run
+  `48994840304`, `MoUI Renderer Real Skia CI` run `48994840230`, `MoUI Skia
+  Provider Fallback CI` run `48994840253`, and `MoUI Linux RISC-V64 Cross
+  Build` run `48994840241`. The PR profile gate runs on macOS and covers the
+  capability validator that cannot link its Metal stubs on Linux. This head
+  precedes the evidence-only documentation update; final head checks are
+  recorded on the PR.
 - Main evidence: `moui_terminal` and `examples/terminal` build/test; moved TUI
   paths are absent from the workspace; `TerminalAnsiNative` labels compile;
   the isolation guard rejects a synthetic reintroduction; and the capability
