@@ -7,6 +7,7 @@ fn tap_with_frame_test_context(event : AppEvent) -> ViewEventContext {
     frame: Rect::new(x=0.0, y=0.0, width=40.0, height=20.0),
     child_frames: [],
     event,
+    phase: Bubble,
     focused: false,
     state: {
       focused: false,

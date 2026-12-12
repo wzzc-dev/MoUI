@@ -179,12 +179,34 @@ pub extend ViewPaintLayer with Debug::{to_repr}
 pub extend ViewPaintLayer with Eq::{not_equal, equal}
 
 ///|
+/// Dispatch stage a `ViewEventContext` belongs to. The runtime sets this per
+/// delivery: `Capture` runs top-down before the target, `Target` is the
+/// hit/focused element itself, and `Bubble` is the existing child-first
+/// unwind. Handlers can inspect the phase to filter events without adding a
+/// second routing table.
+#derive(Eq, Debug)
+pub(all) enum EventPhase {
+  Capture
+  Target
+  Bubble
+}
+
+///|
+pub extend EventPhase with Debug::{to_repr}
+
+///|
+pub extend EventPhase with Eq::{not_equal, equal}
+
+///|
 pub(all) struct ViewEventContext {
   /// Screen-space frame and child frames. Pointer coordinates are screen-space
   /// too; controls should not apply an ancestor transform a second time.
   frame : Rect
   child_frames : Array[Rect]
   event : AppEvent
+  /// Which propagation stage this delivery belongs to. The default is
+  /// `Bubble`, matching the historical child-first traversal.
+  phase : EventPhase
   focused : Bool
   state : ViewStateContext
   text_control : TextControlStateContext
@@ -229,6 +251,18 @@ pub(all) struct ViewEventResult[Msg] {
   activated : Bool
   focused : Bool
   captured : Bool
+  /// The handler consumed the event even when it caused no visual change.
+  /// `message()` sets this together with the historical fields; inert results
+  /// leave it false so existing routing is unchanged.
+  handled : Bool
+  /// Stop delivering this event to remaining phases, ancestors, or siblings.
+  /// Phases already delivered are not undone. `message()` leaves this false.
+  stop_propagation : Bool
+  /// Suppress runtime routing defaults that would otherwise follow this
+  /// dispatch: captured-stream scroll-ancestor bubbling, `ShortcutScope`
+  /// child activation, Tab focus traversal, and the host wheel default. It
+  /// never bypasses overlay covering or pointer-capture path selection.
+  prevent_default : Bool
   state : ViewStateContext?
   text_control : TextControlStateContext?
   dirty : ViewDirtyHint
@@ -421,6 +455,9 @@ pub fn[Msg] ViewEventResult::ignored() -> ViewEventResult[Msg] {
     activated: false,
     focused: false,
     captured: false,
+    handled: false,
+    stop_propagation: false,
+    prevent_default: false,
     state: None,
     text_control: None,
     dirty: ViewClean,
@@ -435,11 +472,73 @@ pub fn[Msg] ViewEventResult::message(message : Msg) -> ViewEventResult[Msg] {
     activated: true,
     focused: false,
     captured: true,
+    handled: true,
+    stop_propagation: false,
+    prevent_default: false,
     state: None,
     text_control: None,
     dirty: ViewPaintDirty,
     messages: [message],
   }
+}
+
+///|
+/// Observe an event and emit a message without claiming activation or pointer
+/// capture. Capture handlers should prefer this over `message()` when they
+/// only filter or record the event; the target still gets to activate.
+pub fn[Msg] ViewEventResult::observed(message : Msg) -> ViewEventResult[Msg] {
+  {
+    changed: true,
+    activated: false,
+    focused: false,
+    captured: false,
+    handled: true,
+    stop_propagation: false,
+    prevent_default: false,
+    state: None,
+    text_control: None,
+    dirty: ViewPaintDirty,
+    messages: [message],
+  }
+}
+
+///|
+/// Consume an event without a repaint or message.
+pub fn[Msg] ViewEventResult::consumed() -> ViewEventResult[Msg] {
+  { ..ViewEventResult::ignored(), handled: true }
+}
+
+///|
+/// Consume an event and stop further propagation.
+pub fn[Msg] ViewEventResult::stopped() -> ViewEventResult[Msg] {
+  { ..ViewEventResult::ignored(), handled: true, stop_propagation: true }
+}
+
+///|
+/// Consume an event and suppress the runtime routing default after dispatch.
+pub fn[Msg] ViewEventResult::preventing_default() -> ViewEventResult[Msg] {
+  { ..ViewEventResult::ignored(), handled: true, prevent_default: true }
+}
+
+///|
+pub fn[Msg] ViewEventResult::with_handled(
+  self : ViewEventResult[Msg],
+) -> ViewEventResult[Msg] {
+  { ..self, handled: true }
+}
+
+///|
+pub fn[Msg] ViewEventResult::with_stop_propagation(
+  self : ViewEventResult[Msg],
+) -> ViewEventResult[Msg] {
+  { ..self, stop_propagation: true }
+}
+
+///|
+pub fn[Msg] ViewEventResult::with_prevent_default(
+  self : ViewEventResult[Msg],
+) -> ViewEventResult[Msg] {
+  { ..self, prevent_default: true }
 }
 
 ///|
@@ -625,6 +724,12 @@ pub fn[Node : ViewNode, Msg] View::from_node(
   event~ : (Node, ViewEventContext) -> ViewEventResult[Msg] = (_node, _context) => {
     ViewEventResult::ignored()
   },
+  capture_event~ : (Node, ViewEventContext) -> ViewEventResult[Msg] = (
+    _node,
+    _context,
+  ) => {
+    ViewEventResult::ignored()
+  },
   text_command~ : (Node, ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ] = (_node, _context, _intent, _paste_text) => {
@@ -657,6 +762,7 @@ pub fn[Node : ViewNode, Msg] View::from_node(
       semantics_action_handlers~,
       children=children_snapshot,
       event=context => event(node, context),
+      capture_event=context => capture_event(node, context),
       drag=context => drag(node, context),
       text_command=(context, intent, paste_text) => {
         text_command(node, context, intent, paste_text)
@@ -757,6 +863,17 @@ pub fn[Msg] View::event(
   context : ViewEventContext,
 ) -> ViewEventResult[Msg] {
   self.adapter.event(context)
+}
+
+///|
+/// Capture-phase delivery hook. It defaults to `ignored()`, so existing views
+/// never run their ordinary event handler twice. Attach a handler with
+/// `.on_capture(...)` or the `capture_event~` argument of `View::from_node`.
+pub fn[Msg] View::capture_event(
+  self : View[Msg],
+  context : ViewEventContext,
+) -> ViewEventResult[Msg] {
+  self.adapter.capture_event(context)
 }
 
 ///|

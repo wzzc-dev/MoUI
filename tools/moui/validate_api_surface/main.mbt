@@ -550,9 +550,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // consumes it; renderers never see it), so it belongs beside the
       // existing drag/gesture event protocol in core. Measured
       // 3134 / 1310 / 166; CommandIntent::Interrupt makes it 3135 (+1 line, +0 pub).
-      max_lines: 3135,
-      max_pub_lines: 1310,
-      max_pub_all_lines: 166,
+      // Event propagation adds EventPhase plus the explicit result controls:
+      // measured 3158 / 1323 / 167.
+      max_lines: 3160,
+      max_pub_lines: 1325,
+      max_pub_all_lines: 167,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
         "pub(all) struct SurfaceMetrics", "SurfaceMetrics::from_logical", "SurfaceMetrics::new",

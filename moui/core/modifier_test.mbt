@@ -397,6 +397,7 @@ test "on_gesture identity and event delivery" {
       event: Gesture(
         @core.GestureEvent::new(kind=Pinch, phase=Moved, scale_delta=0.05),
       ),
+      phase: Bubble,
       focused: false,
       state: {
         focused: false,
@@ -436,6 +437,7 @@ test "on_gesture identity and event delivery" {
       frame: @core.Rect::new(x=0.0, y=0.0, width=8.0, height=8.0),
       child_frames: [],
       event: Keyboard(@core.KeyboardEvent::new(key="Escape", pressed=true)),
+      phase: Bubble,
       focused: false,
       state: {
         focused: false,

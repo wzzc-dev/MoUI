@@ -21,12 +21,16 @@ fn ElementNode::dispatch_text_input(
       environment~,
       style~,
       focused=true,
+      phase=@core.EventPhase::Target,
     )
   } else {
     let child_environment = self.view_node.child_environment(environment)
     let child_style = self.view_node.child_style(style)
     let mut changed = false
     let mut activated = false
+    let mut handled = false
+    let mut stop_propagation = false
+    let mut prevent_default = false
     let deliveries : Array[() -> Unit] = []
     for child in self.children {
       let result = child.dispatch_text_input(
@@ -39,7 +43,13 @@ fn ElementNode::dispatch_text_input(
       )
       changed = changed || result.changed
       activated = activated || result.activated
+      handled = handled || result.handled
+      stop_propagation = stop_propagation || result.stop_propagation
+      prevent_default = prevent_default || result.prevent_default
       deliveries.append(result.deliveries)
+      if result.stop_propagation {
+        break
+      }
     }
     if changed {
       self.dirty.mark_paint_descendant()
@@ -49,6 +59,9 @@ fn ElementNode::dispatch_text_input(
       changed,
       activated,
       captured: false,
+      handled,
+      stop_propagation,
+      prevent_default,
       capture_target: None,
       focused: None,
       deliveries,

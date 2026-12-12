@@ -27,6 +27,7 @@ fn gesture_event_context(
     frame: Rect::new(x=0.0, y=0.0, width=100.0, height=100.0),
     child_frames: [],
     event,
+    phase: Bubble,
     focused: false,
     state,
     text_control: {

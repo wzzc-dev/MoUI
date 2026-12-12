@@ -216,7 +216,11 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
         environment=self.environment,
         text_system=self.text_system,
       )
-      if shortcut.changed || shortcut.activated {
+      if shortcut.changed ||
+        shortcut.activated ||
+        shortcut.handled ||
+        shortcut.stop_propagation ||
+        shortcut.prevent_default {
         self.apply_event_dispatch_outcome(
           shortcut.changed,
           shortcut.activated,
@@ -247,7 +251,12 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
                 environment=self.environment,
                 text_system=self.text_system,
               )
-              if result.changed || result.activated || result.captured {
+              if result.changed ||
+                result.activated ||
+                result.captured ||
+                result.handled ||
+                result.stop_propagation ||
+                result.prevent_default {
                 self.apply_event_dispatch_outcome(
                   result.changed,
                   result.activated,
@@ -529,8 +538,15 @@ fn RuntimeState::dispatch_pointer_event(
     // consumption on every input phase. An active in-app drag consumes the
     // stream it owns.
     handled: if event.wheel_delta.x != 0.0 || event.wheel_delta.y != 0.0 {
-      result.changed || view_drag.consumed
+      result.changed ||
+      result.handled ||
+      result.stop_propagation ||
+      result.prevent_default ||
+      view_drag.consumed
     } else {
+      result.handled ||
+      result.stop_propagation ||
+      result.prevent_default ||
       result.captured ||
       result.changed ||
       result.activated ||
@@ -720,7 +736,11 @@ fn RuntimeState::dispatch_dismissal_layers(
         environment=self.environment,
         text_system=self.text_system,
       )
-      if result.changed || result.activated {
+      if result.changed ||
+        result.activated ||
+        result.handled ||
+        result.stop_propagation ||
+        result.prevent_default {
         // Dismissal layers consume the event here, so the activation rebuild
         // is not requested (the layer's own host rebuild covers it) — the
         // shared template runs with the activation gate off (F2).

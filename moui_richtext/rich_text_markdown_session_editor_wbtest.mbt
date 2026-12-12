@@ -49,6 +49,7 @@ fn session_editor_ctx(
     frame: @core.Rect::new(x=0.0, y=0.0, width=400.0, height=300.0),
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: true,
     state: {
       focused: true,

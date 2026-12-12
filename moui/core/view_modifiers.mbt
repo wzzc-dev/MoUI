@@ -519,6 +519,37 @@ pub fn[Msg] View::on_keyboard_input(
 }
 
 ///|
+/// Generic bubble/target event observer.
+///
+/// Unlike the typed observers this hands the caller the complete
+/// `ViewEventResult`, so it can choose propagation policy:
+/// `handled` consumes without repainting, `stop_propagation` prevents
+/// ancestors/siblings from receiving the event, and `prevent_default`
+/// suppresses the runtime routing default after dispatch. Use `.on_capture()`
+/// for the top-down phase before the target.
+pub fn[Msg] View::on_event(
+  self : View[Msg],
+  handler : (ViewEventContext) -> ViewEventResult[Msg],
+) -> View[Msg] {
+  self.apply_modifier(OnEventModifier::{ handler, }.to_any_modifier())
+}
+
+///|
+/// Capture-phase event filter. Runs top-down on the hit/focused path before
+/// the target and before ordinary bubble handlers. Returning
+/// `stop_propagation` keeps the event away from the target and its ancestors;
+/// returning `handled` alone records consumption without stopping delivery.
+///
+/// Observe with `ViewEventResult::observed(msg)` when the capture handler is
+/// only filtering; `message(msg)` would claim activation/capture too.
+pub fn[Msg] View::on_capture(
+  self : View[Msg],
+  handler : (ViewEventContext) -> ViewEventResult[Msg],
+) -> View[Msg] {
+  self.apply_modifier(CaptureEventModifier::{ handler, }.to_any_modifier())
+}
+
+///|
 /// Secondary (right-button) tap with hit-test geometry: hands the pointer
 /// position plus the child frame, so a context-menu host can hit-test *which*
 /// item the menu belongs to.
@@ -593,8 +624,11 @@ pub fn[Msg] View::on_file_drop(
 pub fn[Msg] View::keyboard_shortcut(
   self : View[Msg],
   shortcut : KeyboardShortcut,
+  stop_propagation~ : Bool = false,
 ) -> View[Msg] {
-  self.apply_modifier(KeyboardShortcutModifier::{ shortcut, }.to_any_modifier())
+  self.apply_modifier(
+    KeyboardShortcutModifier::{ shortcut, stop_propagation, }.to_any_modifier(),
+  )
 }
 
 ///|

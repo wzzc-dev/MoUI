@@ -40,6 +40,7 @@ fn viewport_test_event_context(
     frame,
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: true,
     state,
     text_control,

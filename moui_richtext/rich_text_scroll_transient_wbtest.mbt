@@ -19,6 +19,7 @@ fn transient_scroll_test_ctx(
     frame: @core.Rect::new(x=0.0, y=0.0, width=420.0, height=300.0),
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: true,
     state: match state {
       Some(state) => state

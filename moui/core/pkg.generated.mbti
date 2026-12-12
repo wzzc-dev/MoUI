@@ -174,6 +174,7 @@ pub(all) struct AnyModifier[Msg] {
   layout : (ViewLayoutContext) -> ViewLayoutResult
   paint : (ViewPaintContext) -> ViewPaintPlan
   event : (ViewEventContext) -> ViewEventResult[Msg]
+  capture_event : (ViewEventContext) -> ViewEventResult[Msg]
   drag_declaration : DragDeclaration
   drag : (ViewDragContext) -> ViewDragResult[Msg]
   semantics : ViewSemanticsInfo
@@ -842,6 +843,16 @@ pub fn Environment::with_system_scheme(Self, ColorScheme) -> Self
 pub fn Environment::with_text_scale(Self, Double) -> Self
 pub fn Environment::with_theme(Self, Theme) -> Self
 pub fn Environment::with_theme_spec(Self, ThemeSpec) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EventPhase {
+  Capture
+  Target
+  Bubble
+}
+pub fn EventPhase::equal(Self, Self) -> Bool
+pub fn EventPhase::not_equal(Self, Self) -> Bool
+pub fn EventPhase::to_repr(Self) -> @debug.Repr
 
 type Feature[Model, Msg]
 pub fn[Model, Msg] Feature::new(init~ : () -> (Model, Effect[Msg]), update~ : (Model, Msg) -> (Model, Effect[Msg]), view~ : (Model) -> View[Msg], subscriptions? : (Model) -> Subscription[Msg]) -> Self[Model, Msg]
@@ -2632,6 +2643,7 @@ pub fn[Msg] View::background(Self[Msg], Color) -> Self[Msg]
 pub fn[Msg] View::background_brush(Self[Msg], Brush) -> Self[Msg]
 pub fn[Msg] View::border(Self[Msg], BorderStyle, radius? : Double) -> Self[Msg]
 pub fn[Msg] View::caption(Self[Msg]) -> Self[Msg]
+pub fn[Msg] View::capture_event(Self[Msg], ViewEventContext) -> ViewEventResult[Msg]
 pub fn[Msg] View::child_constraints(Self[Msg], Constraints) -> Constraints
 pub fn[Msg] View::child_environment(Self[Msg], Environment) -> Environment
 pub fn[Msg] View::child_style(Self[Msg], ViewStyle) -> ViewStyle
@@ -2656,21 +2668,23 @@ pub fn[Msg] View::focusable(Self[Msg], focusable? : Bool) -> Self[Msg]
 pub fn[Msg] View::font(Self[Msg], FontSpec) -> Self[Msg]
 pub fn[Msg] View::foreground(Self[Msg], Color) -> Self[Msg]
 pub fn[Msg] View::frame(Self[Msg], width? : Double, height? : Double, min_width? : Double, min_height? : Double, max_width? : Double, max_height? : Double) -> Self[Msg]
-pub fn[Node : ViewNode, Msg] View::from_node(Node, children? : (Node) -> Array[Self[Msg]], event? : (Node, ViewEventContext) -> ViewEventResult[Msg], text_command? : (Node, ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[Msg], semantics_actions? : (Node) -> Array[ViewSemanticsActionHandler[Msg]], drag? : (Node, ViewDragContext) -> ViewDragResult[Msg]) -> Self[Msg]
+pub fn[Node : ViewNode, Msg] View::from_node(Node, children? : (Node) -> Array[Self[Msg]], event? : (Node, ViewEventContext) -> ViewEventResult[Msg], capture_event? : (Node, ViewEventContext) -> ViewEventResult[Msg], text_command? : (Node, ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[Msg], semantics_actions? : (Node) -> Array[ViewSemanticsActionHandler[Msg]], drag? : (Node, ViewDragContext) -> ViewDragResult[Msg]) -> Self[Msg]
 pub fn[Msg] View::hide_semantics(Self[Msg]) -> Self[Msg]
 pub fn[Msg] View::identity(Self[Msg]) -> ViewIdentity
 pub fn[Msg] View::key(Self[Msg], String) -> Self[Msg]
 pub fn[Msg] View::keyboard_policy(Self[Msg]) -> KeyboardPolicy
-pub fn[Msg] View::keyboard_shortcut(Self[Msg], KeyboardShortcut) -> Self[Msg]
+pub fn[Msg] View::keyboard_shortcut(Self[Msg], KeyboardShortcut, stop_propagation? : Bool) -> Self[Msg]
 pub fn[Msg] View::layout(Self[Msg], ViewLayoutContext) -> ViewLayoutResult
 pub fn[Msg, NextMsg] View::map(Self[Msg], (Msg) -> NextMsg) -> Self[NextMsg]
 pub fn[Msg] View::merge_descendant_semantics(Self[Msg]) -> Self[Msg]
 pub fn[Msg] View::mono(Self[Msg]) -> Self[Msg]
 pub fn[Msg] View::offset(Self[Msg], dx? : Double, dy? : Double) -> Self[Msg]
+pub fn[Msg] View::on_capture(Self[Msg], (ViewEventContext) -> ViewEventResult[Msg]) -> Self[Msg]
 pub fn[Msg] View::on_context_menu_key(Self[Msg], (Point, Rect) -> Msg) -> Self[Msg]
 pub fn[Msg] View::on_double_tap(Self[Msg], Msg) -> Self[Msg]
 pub fn[Msg] View::on_drag(Self[Msg], (DragGestureEvent) -> Msg) -> Self[Msg]
 pub fn[Msg] View::on_drag_with_frame(Self[Msg], (DragGestureEvent, Rect) -> Msg) -> Self[Msg]
+pub fn[Msg] View::on_event(Self[Msg], (ViewEventContext) -> ViewEventResult[Msg]) -> Self[Msg]
 pub fn[Msg] View::on_file_drop(Self[Msg], (Array[String], Point) -> Msg) -> Self[Msg]
 pub fn[Msg] View::on_gesture(Self[Msg], (GestureEvent) -> Msg) -> Self[Msg]
 pub fn[Msg] View::on_hover(Self[Msg], (Bool) -> Msg) -> Self[Msg]
@@ -2801,6 +2815,7 @@ pub(all) struct ViewEventContext {
   frame : Rect
   child_frames : Array[Rect]
   event : AppEvent
+  phase : EventPhase
   focused : Bool
   state : ViewStateContext
   text_control : TextControlStateContext
@@ -2817,16 +2832,26 @@ pub(all) struct ViewEventResult[Msg] {
   activated : Bool
   focused : Bool
   captured : Bool
+  handled : Bool
+  stop_propagation : Bool
+  prevent_default : Bool
   state : ViewStateContext?
   text_control : TextControlStateContext?
   dirty : ViewDirtyHint
   messages : Array[Msg]
 }
+pub fn[Msg] ViewEventResult::consumed() -> Self[Msg]
 pub fn[Msg : Eq] ViewEventResult::equal(Self[Msg], Self[Msg]) -> Bool
 pub fn[Msg] ViewEventResult::ignored() -> Self[Msg]
 pub fn[Msg] ViewEventResult::message(Msg) -> Self[Msg]
 pub fn[Msg : Eq] ViewEventResult::not_equal(Self[Msg], Self[Msg]) -> Bool
+pub fn[Msg] ViewEventResult::observed(Msg) -> Self[Msg]
+pub fn[Msg] ViewEventResult::preventing_default() -> Self[Msg]
+pub fn[Msg] ViewEventResult::stopped() -> Self[Msg]
 pub fn[Msg : @debug.Debug] ViewEventResult::to_repr(Self[Msg]) -> @debug.Repr
+pub fn[Msg] ViewEventResult::with_handled(Self[Msg]) -> Self[Msg]
+pub fn[Msg] ViewEventResult::with_prevent_default(Self[Msg]) -> Self[Msg]
+pub fn[Msg] ViewEventResult::with_stop_propagation(Self[Msg]) -> Self[Msg]
 
 #derive(Eq)
 pub(all) struct ViewIdentity {

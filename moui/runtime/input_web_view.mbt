@@ -15,7 +15,11 @@ fn ElementNode::dispatch_web_view_event(
     environment~,
     style~,
   )
-  if result.activated || result.changed || result.captured {
+  if result.activated ||
+    result.changed ||
+    result.captured ||
+    result.handled ||
+    result.stop_propagation {
     result
   } else {
     let child_environment = self.view_node.child_environment(environment)
@@ -28,18 +32,14 @@ fn ElementNode::dispatch_web_view_event(
         style=child_style,
         text_system~,
       )
-      if child_result.activated || child_result.changed || child_result.captured {
+      if child_result.activated ||
+        child_result.changed ||
+        child_result.captured ||
+        child_result.handled ||
+        child_result.stop_propagation {
         return child_result
       }
     }
-    {
-      changed: false,
-      activated: false,
-      captured: false,
-      capture_target: None,
-      focused: None,
-      deliveries: [],
-      gesture: PointerGestureTrace::empty(),
-    }
+    ElementEventResult::empty()
   }
 }

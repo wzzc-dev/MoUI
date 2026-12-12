@@ -9,7 +9,7 @@ fn ElementNode::dispatch_drag_drop(
   let child_result = self.dispatch_drag_drop_to_children(
     event, render, node_to_screen, clip,
   )
-  if child_result.activated {
+  if child_result.activated || child_result.stop_propagation {
     child_result
   } else {
     let result = self.dispatch_view_event(
@@ -26,6 +26,9 @@ fn ElementNode::dispatch_drag_drop(
       changed: child_result.changed || result.changed,
       activated: result.activated,
       captured: child_result.captured || result.captured,
+      handled: child_result.handled || result.handled,
+      stop_propagation: child_result.stop_propagation || result.stop_propagation,
+      prevent_default: child_result.prevent_default || result.prevent_default,
       capture_target: match child_result.capture_target {
         Some(target) => Some(target)
         None => result.capture_target
@@ -58,10 +61,13 @@ fn ElementNode::dispatch_drag_drop_to_children(
       }
       let mut changed = false
       let mut activated = false
+      let mut handled = false
+      let mut stop_propagation = false
+      let mut prevent_default = false
       let deliveries : Array[() -> Unit] = []
       let mut index = self.children.length() - 1
       while index >= 0 {
-        let mut handled = false
+        let mut child_handled = false
         if index < render.children.length() &&
           ({
             let child_to_screen = render.child_to_screen(
@@ -87,12 +93,18 @@ fn ElementNode::dispatch_drag_drop_to_children(
               )
               changed = changed || result.changed
               activated = activated || result.activated
+              handled = handled || result.handled
+              stop_propagation = stop_propagation || result.stop_propagation
+              prevent_default = prevent_default || result.prevent_default
               deliveries.append(result.deliveries)
-              handled = result.changed || result.activated
+              child_handled = result.changed ||
+                result.activated ||
+                result.handled ||
+                result.stop_propagation
             }
             hit
           }) {
-          if handled {
+          if child_handled || stop_propagation {
             break
           }
         }
@@ -106,21 +118,15 @@ fn ElementNode::dispatch_drag_drop_to_children(
         changed,
         activated,
         captured: false,
+        handled,
+        stop_propagation,
+        prevent_default,
         capture_target: None,
         focused: None,
         deliveries,
         gesture: PointerGestureTrace::empty(),
       }
     }
-    None =>
-      {
-        changed: false,
-        activated: false,
-        captured: false,
-        capture_target: None,
-        focused: None,
-        deliveries: [],
-        gesture: PointerGestureTrace::empty(),
-      }
+    None => ElementEventResult::empty()
   }
 }

@@ -14,6 +14,7 @@ fn[Msg] modifier_view(
     node,
     children=node => [node.child],
     event=(node, context) => (node.modifier.event)(context),
+    capture_event=(node, context) => (node.modifier.capture_event)(context),
     drag=(node, context) => (node.modifier.drag)(context),
     text_command=(node, context, intent, paste_text) => {
       node.child.text_command_result(context, intent, paste_text~)

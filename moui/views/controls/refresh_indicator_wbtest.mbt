@@ -28,6 +28,7 @@ fn refresh_test_event_context(
     frame: @core.Rect::new(x=0.0, y=0.0, width=300.0, height=400.0),
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: false,
     state,
     text_control: {

@@ -96,8 +96,9 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // DragPhase/ViewDragContext/ViewDragResult phase protocol, the
       // View::draggable/drop_target/drag_declaration/dispatch_drag channels,
       // and the ViewNode drag_declaration default. Cross-runtime pointer
-      // protocol, no control vocabulary. Measured 1322.
-      max_count: 1322,
+      // protocol, no control vocabulary. EventPhase + its derived methods
+      // (+13): capture/target/bubble dispatch phase protocol. Measured 1335.
+      max_count: 1335,
     },
     {
       path: "moui/core/pkg.generated.mbti",
@@ -349,6 +350,7 @@ fn classify_api_surface_line(path : String, line : String) -> String? {
   if path == "moui/core/pkg.generated.mbti" {
     if line_has_any_token(line, core_api_surface_name_tokens()) ||
       line_has_any_prefix(line, core_api_surface_function_prefixes()) ||
+      line.contains("EventPhase") ||
       line.contains("to_any_modifier") ||
       line.contains("noop_modifier") {
       return Some("advanced_core_protocol")

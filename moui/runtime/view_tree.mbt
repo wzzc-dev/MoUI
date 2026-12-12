@@ -4,6 +4,9 @@ priv struct RuntimeEventOutcome {
   activated : Bool
   focused : Bool
   captured : Bool
+  handled : Bool
+  stop_propagation : Bool
+  prevent_default : Bool
   state : @core.ViewStateContext?
   text_control : @core.TextControlStateContext?
   dirty : @core.ViewDirtyHint
@@ -53,6 +56,7 @@ priv trait RuntimeViewNode {
     PlatformViewPlacement,
   ]
   fn event(Self, @core.ViewEventContext) -> RuntimeEventOutcome
+  fn capture_event(Self, @core.ViewEventContext) -> RuntimeEventOutcome
   fn text_input_state(Self, @core.ViewPaintContext) -> TextInputState?
   fn text_command(Self, @core.ViewEventContext, CommandIntent, String?) -> RuntimeTextCommandOutcome
   fn keyboard_policy(Self) -> @core.KeyboardPolicy
@@ -268,6 +272,30 @@ impl[Msg] RuntimeViewNode for RuntimeViewAdapter[Msg] with fn event(
     activated: result.activated,
     focused: result.focused,
     captured: result.captured,
+    handled: result.handled,
+    stop_propagation: result.stop_propagation,
+    prevent_default: result.prevent_default,
+    state: result.state,
+    text_control: result.text_control,
+    dirty: result.dirty,
+    deliveries: result.messages.map(message => () => (self.emit)(message)),
+  }
+}
+
+///|
+impl[Msg] RuntimeViewNode for RuntimeViewAdapter[Msg] with fn capture_event(
+  self,
+  context,
+) {
+  let result = self.view.capture_event(context)
+  {
+    changed: result.changed,
+    activated: result.activated,
+    focused: result.focused,
+    captured: result.captured,
+    handled: result.handled,
+    stop_propagation: result.stop_propagation,
+    prevent_default: result.prevent_default,
     state: result.state,
     text_control: result.text_control,
     dirty: result.dirty,

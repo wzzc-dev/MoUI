@@ -1,6 +1,47 @@
 ///|
 /// Event modifiers: OnTap, OnSecondaryTap, OnLongPress, OnDoubleTap, OnDrag,
-/// OnDragWithFrame, OnTapWithFrame, OnFileDrop, KeyboardShortcut.
+/// OnDragWithFrame, OnTapWithFrame, OnFileDrop, KeyboardShortcut, OnEvent,
+/// CaptureEvent.
+
+///|
+/// Generic bubble/target observer. Unlike the typed `on_pointer` / `on_key`
+/// helpers it exposes the complete `ViewEventResult`, so a caller can set
+/// `handled`, `stop_propagation`, or `prevent_default` for an event it owns.
+priv struct OnEventModifier[Msg] {
+  handler : (ViewEventContext) -> ViewEventResult[Msg]
+}
+
+///|
+fn[Msg] OnEventModifier::to_any_modifier(
+  self : OnEventModifier[Msg],
+) -> AnyModifier[Msg] {
+  let handler = self.handler
+  {
+    ..noop_modifier(),
+    identity_kind: "OnEvent",
+    event: fn(ctx) { handler(ctx) },
+  }
+}
+
+///|
+/// Capture-phase filter. It runs top-down before the hit/focused target and
+/// before the ordinary bubble handlers; returning `stop_propagation` prevents
+/// the target and ancestors from receiving the event.
+priv struct CaptureEventModifier[Msg] {
+  handler : (ViewEventContext) -> ViewEventResult[Msg]
+}
+
+///|
+fn[Msg] CaptureEventModifier::to_any_modifier(
+  self : CaptureEventModifier[Msg],
+) -> AnyModifier[Msg] {
+  let handler = self.handler
+  {
+    ..noop_modifier(),
+    identity_kind: "CaptureEvent",
+    capture_event: fn(ctx) { handler(ctx) },
+  }
+}
 
 ///|
 priv struct OnTapModifier[Msg] {
@@ -52,6 +93,9 @@ fn[Msg] OnSecondaryTapModifier::to_any_modifier(
             // right-click elsewhere before the release) to this element and
             // mis-attribute their context-menu target.
             captured: false,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: Some(next_state),
             text_control: None,
             dirty: if changed {
@@ -118,6 +162,9 @@ fn[Msg] OnSecondaryTapWithFrameModifier::to_any_modifier(
             // No pointer capture — see `OnSecondaryTapModifier`: capturing
             // would mis-attribute a second right-click elsewhere.
             captured: false,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: Some(next_state),
             text_control: None,
             dirty: if changed {
@@ -173,6 +220,9 @@ fn[Msg] OnTapModifier::to_any_modifier(
             activated: tap.activated,
             focused: false,
             captured: inside || current == Pressed,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: Some(next_state),
             text_control: None,
             dirty: if changed {
@@ -262,6 +312,9 @@ fn[Msg] handle_long_press_modifier_event(
           activated: result.recognized,
           focused: false,
           captured: false,
+          handled: false,
+          stop_propagation: false,
+          prevent_default: false,
           state: Some(next_state),
           text_control: None,
           dirty: if result.recognized || settled {
@@ -333,6 +386,9 @@ fn[Msg] handle_double_tap_modifier_event(
           activated: result.recognized,
           focused: false,
           captured: false,
+          handled: false,
+          stop_propagation: false,
+          prevent_default: false,
           state: Some(next_state),
           text_control: None,
           dirty: if result.recognized || settled {
@@ -453,6 +509,9 @@ fn[Msg] OnTapWithFrameModifier::to_any_modifier(
             activated,
             focused: false,
             captured: inside || current == Pressed,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: Some(next_state),
             text_control: None,
             dirty: if changed {
@@ -517,6 +576,9 @@ fn[Msg] handle_drag_modifier_event(
             activated: true,
             focused: false,
             captured: true,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: Some(next_state),
             text_control: None,
             dirty: ViewPaintDirty,
@@ -530,6 +592,9 @@ fn[Msg] handle_drag_modifier_event(
               activated: false,
               focused: false,
               captured: true,
+              handled: false,
+              stop_propagation: false,
+              prevent_default: false,
               state: Some(next_state),
               text_control: None,
               dirty: if next_state != ctx.state {
@@ -552,6 +617,9 @@ fn[Msg] handle_drag_modifier_event(
               activated: false,
               focused: false,
               captured: false,
+              handled: false,
+              stop_propagation: false,
+              prevent_default: false,
               state: Some(next_state),
               text_control: None,
               dirty: if next_state != ctx.state {
@@ -592,6 +660,9 @@ fn[Msg] OnFileDropModifier::to_any_modifier(
                   activated: true,
                   focused: false,
                   captured: true,
+                  handled: false,
+                  stop_propagation: false,
+                  prevent_default: false,
                   state: None,
                   text_control: None,
                   dirty: ViewPaintDirty,
@@ -611,6 +682,7 @@ fn[Msg] OnFileDropModifier::to_any_modifier(
 ///|
 priv struct KeyboardShortcutModifier {
   shortcut : KeyboardShortcut
+  stop_propagation : Bool
 }
 
 ///|
@@ -618,12 +690,15 @@ fn[Msg] KeyboardShortcutModifier::to_any_modifier(
   self : KeyboardShortcutModifier,
 ) -> AnyModifier[Msg] {
   let shortcut = self.shortcut
+  let stop_propagation = self.stop_propagation
   {
     ..noop_modifier(),
     identity_kind: "KeyboardShortcut",
     focusable: true,
     semantics: ViewSemanticsInfo::new(role=Button),
-    event: fn(ctx) { handle_keyboard_shortcut_modifier(shortcut, ctx) },
+    event: fn(ctx) {
+      handle_keyboard_shortcut_modifier(shortcut, ctx, stop_propagation~)
+    },
   }
 }
 
@@ -631,11 +706,18 @@ fn[Msg] KeyboardShortcutModifier::to_any_modifier(
 fn[Msg] handle_keyboard_shortcut_modifier(
   shortcut : KeyboardShortcut,
   ctx : ViewEventContext,
+  stop_propagation~ : Bool,
 ) -> ViewEventResult[Msg] {
   match ctx.event {
     Keyboard(event) =>
       if shortcut.matches(event) {
-        { ..ViewEventResult::ignored(), activated: true, captured: true, }
+        {
+          ..ViewEventResult::ignored(),
+          activated: true,
+          captured: true,
+          handled: true,
+          stop_propagation,
+        }
       } else {
         ViewEventResult::ignored()
       }
@@ -683,6 +765,9 @@ fn[Msg] OnPointerModifier::to_any_modifier(
             // keyboard events past that wrapper.
             focused: false,
             captured: event.phase == Down,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: None,
             text_control: None,
             dirty: ViewPaintDirty,
@@ -722,6 +807,9 @@ fn[Msg] OnKeyModifier::to_any_modifier(
               activated: false,
               focused: false,
               captured: true,
+              handled: false,
+              stop_propagation: false,
+              prevent_default: false,
               state: None,
               text_control: None,
               dirty: ViewPaintDirty,
@@ -766,6 +854,9 @@ fn[Msg] OnKeyboardInputModifier::to_any_modifier(
             activated: false,
             focused: false,
             captured: true,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: None,
             text_control: None,
             dirty: ViewPaintDirty,
@@ -777,6 +868,9 @@ fn[Msg] OnKeyboardInputModifier::to_any_modifier(
             activated: false,
             focused: false,
             captured: true,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: None,
             text_control: None,
             dirty: ViewPaintDirty,
@@ -824,6 +918,9 @@ fn[Msg] OnContextMenuKeyModifier::to_any_modifier(
             activated: false,
             focused: false,
             captured: true,
+            handled: false,
+            stop_propagation: false,
+            prevent_default: false,
             state: None,
             text_control: None,
             dirty: ViewPaintDirty,

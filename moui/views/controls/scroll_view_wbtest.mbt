@@ -94,6 +94,7 @@ fn scroll_test_event_context(
     frame: @core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0),
     child_frames,
     event,
+    phase: @core.EventPhase::Bubble,
     focused: false,
     state,
     text_control: scroll_test_text_control_context(),
