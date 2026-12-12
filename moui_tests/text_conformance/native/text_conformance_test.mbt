@@ -412,7 +412,7 @@ test "diagnostic native directwrite scaffold matrix uses cosmic fallback" {
 }
 
 ///|
-test "diagnostic native fontconfig scaffold matrix uses cosmic fallback" {
+test "diagnostic native fontconfig matrix composes cosmic fallback" {
   assert_diagnostic_native_text_matrix(
     @native_text.native_text_system_with_engine(
       @native_text.native_platform_text_engine_with_fallback(
@@ -421,6 +421,56 @@ test "diagnostic native fontconfig scaffold matrix uses cosmic fallback" {
       ),
     ),
   )
+}
+
+///|
+test "diagnostic native fontconfig shaped layout is safe with Skia FreeType linked" {
+  // This package links `moui_skia_renderer`/`moui_skia/native`, so the process
+  // contains Skia's bundled FreeType. The fontconfig provider must shape with
+  // HarfBuzz-owned font data instead of `hb_ft_font_create`, which would
+  // dereference mismatched FreeType structs from the system libfreetype.
+  let font = @core.FontSpec::new(
+    families=@core.FontFamilyStack::named("DejaVu Sans"),
+    size=24.0,
+    weight=400,
+  )
+  let text = "AVATAR office"
+  let run = @core.TextRun::new(
+    text~,
+    frame=@core.Rect::new(x=0.0, y=0.0, width=1000.0, height=100.0),
+    font~,
+    color=@core.Color::black(),
+    align=@core.TextAlign::TextStart,
+  )
+  let cache = @native_text.NativeTextCache::new_with_engine(
+    @fontconfig.fontconfig_text_engine(),
+  )
+  let layout = match cache.layout_run(run, 1.0) {
+    Some(layout) => layout
+    None => {
+      println(
+        "skip: DejaVu Sans unavailable; install fonts-dejavu-core to run the Skia-linked fontconfig layout regression",
+      )
+      return
+    }
+  }
+  assert_true(layout.size().width > 0.0)
+  assert_true(layout.glyphs().length() > 0)
+  let first_glyph = layout.glyphs()[0]
+  match cache.raster_glyph(first_glyph.key()) {
+    Some(raster) => {
+      assert_true(raster.width() > 0)
+      assert_true(raster.height() > 0)
+      assert_true(raster.pixels().length() > 0)
+    }
+    None => fail("expected the shaped fontconfig glyph to rasterize")
+  }
+  let measured = cache.measure(@core.TextLayoutInput::new(text~, font~))
+  let delta = (measured.size.width - layout.size().width).abs()
+  println(
+    "fontconfig Skia-linked layout: measure=\{measured.size.width} layout=\{layout.size().width} delta=\{delta}",
+  )
+  assert_true(delta <= 0.01)
 }
 
 ///|

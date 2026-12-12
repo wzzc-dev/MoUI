@@ -179,12 +179,15 @@ CoreText glyph runs for glyph ids and positions before atlas upload, and its
 glyph payloads carry PostScript font identity so fallback-font glyph runs can be
 rasterized with the same font that shaped them. Windows composes a DirectWrite
 scaffold provider with Cosmic fallback, and Linux composes its
-fontconfig/FreeType provider with Cosmic fallback. The Linux provider can emit
-native FreeType RGBA glyphs for explicit emoji-family runs when Noto Color Emoji
-is available, but general measurement, shaping, and non-emoji raster data still
-fall back to Cosmic until the full fontconfig/HarfBuzz path is implemented. Web
-injects a Canvas-backed text system that uses the same CSS `system-ui` family
-stack as text drawing.
+fontconfig/HarfBuzz/FreeType provider with Cosmic fallback. The Linux provider
+shapes measurement and run layout through one HarfBuzz path backed by
+`hb_blob`/`hb_face`/`hb_ot_font` over the same font bytes and face index that
+FreeType uses for metrics and rasterization, so shaped glyph IDs remain valid for
+the raster path. It can emit native FreeType RGBA glyphs for explicit
+emoji-family runs when Noto Color Emoji is available; Cosmic fallback handles
+text when shaping/coverage fails or color emoji is unavailable. Web injects a
+Canvas-backed text system that uses the same CSS `system-ui` family stack as text
+drawing.
 Fallback composition is explicit at the backend/provider boundary; the
 `moui_wgpu_renderer` package validates provider responses but does not depend on the
 Cosmic provider package. Diagnostic text conformance covers deterministic emoji
