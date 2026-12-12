@@ -1,0 +1,16 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/env",
+  "wzzc-dev/moui/backend/common/services" @window_services,
+  "wzzc-dev/moui/backend/macos" @macos_backend,
+  "wzzc-dev/moui/services",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "native": { "cc-link-flags": "-framework CoreAudio -framework IOKit -framework ColorSync" } },
+  targets: { "main.mbt": [ "native" ] },
+)

@@ -35,6 +35,11 @@ import {
 supported_targets = "native"
 
 options(
+  link: {
+    "native": {
+      "cc-link-flags": "-framework CoreAudio -framework IOKit -framework ColorSync",
+    },
+  },
   "native-stub": [
     "macos_application_menu.m",
     "macos_bundle_icon.m",
@@ -47,6 +52,9 @@ options(
     "macos_print.m",
     "macos_service_host.m",
     "macos_system_info.m",
+    "macos_system_volume.m",
+    "macos_display_info.m",
+    "macos_power_management.m",
     "macos_timer_host.m",
     "macos_perf_clock.c",
     "macos_present.mm",
