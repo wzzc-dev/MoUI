@@ -1455,6 +1455,18 @@
         }
       ]
     },
+    "matrix": {
+      "description": "Explicit declared-vs-executed test matrix for native Skia and Web wasm-gc. It names every views/backend subpackage instead of relying on a module root, forces MOUI_SKIA_STUB_MODE=build for prebuilt-stub reproducibility, and requires libvulkan-dev on Linux.",
+      "steps": [
+        {
+          "name": "Skia/Web test matrix",
+          "argv": [
+            "node",
+            "scripts/run-skia-test-matrix.mjs"
+          ]
+        }
+      ]
+    },
     "visual": {
       "description": "Default-look gate: token discipline, deterministic golden scenes, and the gallery app's Desktop preset smoke.",
       "steps": [
