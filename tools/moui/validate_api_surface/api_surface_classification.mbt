@@ -136,7 +136,9 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // 与 text_field 同属 app-facing 视图构造词汇。
       // switch / switch_control +2：`toggle` 改为委托真正的轨道+滑块开关，
       // 应用也能直接命名该控件，与 checkbox 同属 app-facing 构造词汇。
-      max_count: 148,
+      // grid_template +1：响应式网格模板与 span/min/max 规格的 app-facing
+      // 构造面；旧 grid 仍保持固定列行为，不替换也不重命名。
+      max_count: 149,
     },
     {
       path: "moui/views/pkg.generated.mbti",
