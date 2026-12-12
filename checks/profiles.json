@@ -727,6 +727,17 @@
           ]
         },
         {
+          "name": "macOS desktop capability parity",
+          "host": "darwin",
+          "argv": [
+            "moon",
+            "test",
+            "moui/backend/macos",
+            "--target",
+            "native"
+          ]
+        },
+        {
           "name": "desktop host services tests",
           "argv": [
             "moon",
