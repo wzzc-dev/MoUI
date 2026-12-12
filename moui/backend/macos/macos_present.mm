@@ -247,6 +247,301 @@ static int g_moui_present_buffer_slot = 0;
 }
 @end
 
+// Native NSWindow sheet presenter for the neutral `HostModalSession`
+// lifecycle.  The MoonBit `MacosModalPresenter` owns exactly-once/generation
+// gating; this controller owns AppKit ordering only: it begins a real sheet
+// on the owning window, dismisses through the sheet's own Confirm/Cancel
+// controls, and restores the previous key window and first responder in the
+// `beginSheet:completionHandler:` completion.
+@interface MOUIModalSheetController : NSObject {
+  NSWindow *_owner;  // assign, the window retains itself
+  NSWindow *_sheet;  // retained until the completion runs
+  NSResponder *_previousFirstResponder;  // retained
+  NSButton *_confirmButton;  // assign, subview of the sheet
+  NSButton *_cancelButton;   // assign, subview of the sheet
+  BOOL _ownerWasKey;
+  BOOL _completionEmitted;
+  BOOL _closeRequested;
+  BOOL _suppressCompletion;
+}
+- (instancetype)initWithOwner:(NSWindow *)owner sheet:(NSWindow *)sheet;
+- (NSWindow *)owner;
+- (NSWindow *)sheet;
+- (BOOL)closeRequested;
+- (void)setConfirmButton:(NSButton *)button;
+- (void)setCancelButton:(NSButton *)button;
+- (NSButton *)confirmButton;
+- (NSButton *)cancelButton;
+- (void)confirm:(id)sender;
+- (void)cancel:(id)sender;
+- (void)finishWithCode:(NSInteger)code;
+- (void)sheetDidEnd:(NSInteger)response;
+- (void)restoreFocusAndLog;
+- (void)suppressCompletion;
+@end
+
+static MOUIModalSheetController *g_moui_modal_sheet_controller = nil;
+static int32_t g_moui_modal_present_count = 0;
+static int32_t g_moui_modal_completion_count = 0;
+static int32_t g_moui_modal_close_request_count = 0;
+static NSInteger g_moui_modal_last_response = 0;
+static BOOL g_moui_modal_last_owner_key = NO;
+static BOOL g_moui_modal_last_focus_restored = NO;
+static BOOL g_moui_modal_last_sheet_visible = NO;
+
+static void moui_modal_evidence_log(NSString *line) {
+  NSString *path = [[[NSProcessInfo processInfo] environment]
+      objectForKey:@"MOUI_MODAL_SMOKE_LOG"];
+  if (path.length == 0) {
+    return;
+  }
+  FILE *file = fopen(path.fileSystemRepresentation, "a");
+  if (file == NULL) {
+    return;
+  }
+  fprintf(file, "%s\n", line.UTF8String);
+  fclose(file);
+}
+
+@implementation MOUIModalSheetController
+
+- (instancetype)initWithOwner:(NSWindow *)owner sheet:(NSWindow *)sheet {
+  self = [super init];
+  if (self == nil) {
+    return nil;
+  }
+  _owner = owner;
+  _sheet = [sheet retain];
+  _previousFirstResponder = [owner firstResponder];
+  [_previousFirstResponder retain];
+  _ownerWasKey = [owner isKeyWindow];
+  _completionEmitted = NO;
+  _closeRequested = NO;
+  return self;
+}
+
+- (void)dealloc {
+  [_sheet release];
+  [_previousFirstResponder release];
+  [super dealloc];
+}
+
+- (NSWindow *)owner {
+  return _owner;
+}
+
+- (NSWindow *)sheet {
+  return _sheet;
+}
+
+- (BOOL)closeRequested {
+  return _closeRequested;
+}
+
+- (void)suppressCompletion {
+  _suppressCompletion = YES;
+}
+
+- (void)setConfirmButton:(NSButton *)button {
+  _confirmButton = button;
+}
+
+- (void)setCancelButton:(NSButton *)button {
+  _cancelButton = button;
+}
+
+- (NSButton *)confirmButton {
+  return _confirmButton;
+}
+
+- (NSButton *)cancelButton {
+  return _cancelButton;
+}
+
+- (void)confirm:(id)sender {
+  (void)sender;
+  [self finishWithCode:NSModalResponseOK];
+}
+
+- (void)cancel:(id)sender {
+  (void)sender;
+  [self finishWithCode:NSModalResponseCancel];
+}
+
+- (void)finishWithCode:(NSInteger)code {
+  if (_completionEmitted || _closeRequested) {
+    return;
+  }
+  _closeRequested = YES;
+  g_moui_modal_close_request_count++;
+  [self.owner endSheet:self.sheet returnCode:code];
+}
+
+- (void)sheetDidEnd:(NSInteger)response {
+  if (_completionEmitted) {
+    return;
+  }
+  if (_suppressCompletion) {
+    if (g_moui_modal_sheet_controller == self) {
+      g_moui_modal_sheet_controller = nil;
+    }
+    [self release];
+    return;
+  }
+  _completionEmitted = YES;
+  g_moui_modal_completion_count++;
+  g_moui_modal_last_response = response;
+  if (g_moui_modal_sheet_controller == self) {
+    g_moui_modal_sheet_controller = nil;
+  }
+  // AppKit finishes its own key-window transition after this block returns,
+  // so re-assert the owner as key on the next main-queue turn and record the
+  // restoration then.  The smoke drains the run loop before reading it.
+  MOUIModalSheetController *keep = [self retain];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [keep restoreFocusAndLog];
+    [keep release];
+  });
+  // Balances the alloc in `moui_macos_present_modal_sheet`; the beginSheet
+  // completion block and the deferred restore each hold a retain.
+  [self release];
+}
+
+- (void)restoreFocusAndLog {
+  // A sheet dismissed by the user (or by `close`) gives the owner its key
+  // status back.  Re-assert only when the owner was key before presenting so
+  // an app that deliberately moved key elsewhere keeps that choice.
+  if (_owner != nil) {
+    if (_ownerWasKey) {
+      if (![NSApp isActive]) {
+        [NSApp activateIgnoringOtherApps:YES];
+      }
+      [_owner makeKeyAndOrderFront:nil];
+      [_owner makeKeyWindow];
+      // AppKit's sheet-dismiss animation may still own key for a few
+      // run-loop turns; wait for it instead of reporting a false negative.
+      for (int i = 0; i < 40 && ![_owner isKeyWindow]; i++) {
+        [[NSRunLoop currentRunLoop]
+            runMode:NSDefaultRunLoopMode
+            beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+        [_owner makeKeyWindow];
+      }
+    }
+    if (_previousFirstResponder != nil) {
+      [_owner makeFirstResponder:_previousFirstResponder];
+    }
+    BOOL ownerKey = [_owner isKeyWindow];
+    BOOL responderRestored =
+        _previousFirstResponder == nil || [_owner firstResponder] ==
+                                                _previousFirstResponder;
+    g_moui_modal_last_owner_key = ownerKey;
+    g_moui_modal_last_focus_restored = ownerKey && responderRestored;
+    moui_modal_evidence_log([NSString
+        stringWithFormat:@"sheet-completion count=%d response=%ld "
+                         @"owner-key=%d focus-restored=%d app-active=%d",
+                         g_moui_modal_completion_count,
+                         (long)g_moui_modal_last_response,
+                         ownerKey ? 1 : 0,
+                         g_moui_modal_last_focus_restored ? 1 : 0,
+                         [NSApp isActive] ? 1 : 0]);
+  }
+}
+
+@end
+
+static NSWindow *moui_modal_owner_window(NSApplication *application) {
+  NSWindow *owner = [application keyWindow];
+  if (owner == nil) {
+    owner = [application mainWindow];
+  }
+  if (owner == nil) {
+    for (NSWindow *window in application.windows) {
+      if (window.isVisible) {
+        owner = window;
+        break;
+      }
+    }
+  }
+  return owner;
+}
+
+static MOUIModalSheetController *moui_modal_make_controller(
+    NSWindow *owner, double width, double height, NSWindow **out_sheet) {
+  double sheet_width = width > 160.0 ? width : 360.0;
+  double sheet_height = height > 120.0 ? height : 220.0;
+  NSWindow *sheet = [[[NSWindow alloc]
+      initWithContentRect:NSMakeRect(0.0, 0.0, sheet_width, sheet_height)
+                styleMask:NSWindowStyleMaskTitled |
+                          NSWindowStyleMaskClosable
+                  backing:NSBackingStoreBuffered
+                    defer:NO] autorelease];
+  sheet.title = @"MoUI Modal Sheet";
+  sheet.releasedWhenClosed = NO;
+  sheet.contentMinSize = NSMakeSize(260.0, 160.0);
+  [sheet setHasShadow:YES];
+
+  NSView *content = [[[NSView alloc]
+      initWithFrame:NSMakeRect(0.0, 0.0, sheet_width, sheet_height)] autorelease];
+  sheet.contentView = content;
+
+  NSTextField *title = [[[NSTextField alloc]
+      initWithFrame:NSMakeRect(24.0, sheet_height - 64.0, sheet_width - 48.0,
+                               24.0)] autorelease];
+  title.stringValue = @"MoUI host modal sheet";
+  title.font = [NSFont boldSystemFontOfSize:15.0];
+  title.editable = NO;
+  title.bordered = NO;
+  title.drawsBackground = NO;
+  title.selectable = NO;
+  [content addSubview:title];
+
+  NSTextField *message = [[[NSTextField alloc]
+      initWithFrame:NSMakeRect(24.0, 42.0, sheet_width - 48.0, 64.0)]
+      autorelease];
+  message.stringValue =
+      @"A real AppKit sheet ordered on the owning window. Confirm dismisses "
+      @"with OK; Cancel dismisses with Cancel. Both close the sheet exactly once.";
+  message.font = [NSFont systemFontOfSize:12.0];
+  message.editable = NO;
+  message.bordered = NO;
+  message.drawsBackground = NO;
+  message.selectable = NO;
+  message.lineBreakMode = NSLineBreakByWordWrapping;
+  [content addSubview:message];
+
+  NSButton *confirm = [[[NSButton alloc]
+      initWithFrame:NSMakeRect(sheet_width - 208.0, 16.0, 92.0, 30.0)]
+      autorelease];
+  confirm.title = @"Confirm";
+  confirm.bezelStyle = NSBezelStyleRounded;
+  confirm.keyEquivalent = @"\r";
+  [content addSubview:confirm];
+
+  NSButton *cancel = [[[NSButton alloc]
+      initWithFrame:NSMakeRect(sheet_width - 108.0, 16.0, 92.0, 30.0)]
+      autorelease];
+  cancel.title = @"Cancel";
+  cancel.bezelStyle = NSBezelStyleRounded;
+  cancel.keyEquivalent = @"\33";
+  [content addSubview:cancel];
+
+  MOUIModalSheetController *controller = [[MOUIModalSheetController alloc]
+      initWithOwner:owner
+              sheet:sheet];
+  if (controller == nil) {
+    *out_sheet = nil;
+    return nil;
+  }
+  [controller setConfirmButton:confirm];
+  [controller setCancelButton:cancel];
+  confirm.target = controller;
+  confirm.action = @selector(confirm:);
+  cancel.target = controller;
+  cancel.action = @selector(cancel:);
+  *out_sheet = sheet;
+  return controller;
+}
+
 extern "C" MOONBIT_FFI_EXPORT
 int32_t moui_macos_present_pixels_to_view(uint64_t raw_view,
                                           int32_t width,
@@ -637,29 +932,171 @@ extern "C" MOONBIT_FFI_EXPORT
 int32_t moui_macos_present_modal_sheet(double x, double y, double width,
                                        double height) {
   @autoreleasepool {
-    // Matching-host GUI smoke (`macos.host-modal` in smoke/gates.json)
-    // evidences real NSWindow sheet ordering on the key window. Headless
-    // unit runs have no NSApplication/host window, so the presenter reports
-    // rejection and the presentation falls back to the view-level surface.
+    // A real bordered NSWindow is ordered as a sheet on the owning window.
+    // The MoonBit `MacosModalPresenter` only reports `Accepted` after this
+    // call returns 1, and the session stays Pending until then. Headless unit
+    // runs (and hosts without a window) report rejection so the presentation
+    // transparently falls back to the view-level surface.
     (void)x;
     (void)y;
-    (void)width;
-    (void)height;
     NSApplication *application = [NSApplication sharedApplication];
-    if (application == nil || [application keyWindow] == nil) {
+    NSWindow *owner = application == nil ? nil
+                                         : moui_modal_owner_window(application);
+    if (owner == nil || [owner attachedSheet] != nil ||
+        g_moui_modal_sheet_controller != nil) {
       return 0;
     }
-    // TODO(host-smoke): order a bordered NSWindow sheet sized to the request
-    // bounds on [application keyWindow] and drive its completion through the
-    // window event host; landed with the matching-host smoke evidence run.
-    return 0;
+    // A sheet is ordered on a key window.  Process-launched smokes (and an
+    // app whose window was just shown) may not be frontmost yet, so activate
+    // and key the owner before presenting rather than reporting success for a
+    // sheet AppKit would attach to a non-key window.
+    [application activateIgnoringOtherApps:YES];
+    [owner makeKeyAndOrderFront:nil];
+    [owner makeKeyWindow];
+    [[NSRunLoop currentRunLoop]
+        runMode:NSDefaultRunLoopMode
+        beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.25]];
+    [owner makeKeyWindow];
+    NSWindow *sheet = nil;
+    MOUIModalSheetController *controller =
+        moui_modal_make_controller(owner, width, height, &sheet);
+    if (controller == nil || sheet == nil) {
+      return 0;
+    }
+    BOOL owner_was_key = [owner isKeyWindow];
+    // `beginSheet:completionHandler:` is the ordering primitive: it attaches
+    // the sheet before returning, and the completion fires once when AppKit
+    // dismisses it.  Keep the controller alive through that completion.
+    g_moui_modal_sheet_controller = controller;
+    [owner beginSheet:sheet
+        completionHandler:^(NSModalResponse response) {
+          [controller sheetDidEnd:response];
+        }];
+    // `beginSheet:` attaches the sheet before returning. Visibility settles on
+    // the next run-loop turn; the smoke drains AppKit and then checks it.
+    BOOL presented = [owner attachedSheet] == sheet;
+    if (!presented) {
+      // AppKit refused (headless session or an already-modal window).  Tear
+      // the sheet down without emitting a completion event.
+      [controller suppressCompletion];
+      if ([owner attachedSheet] == sheet) {
+        [owner endSheet:sheet returnCode:NSModalResponseCancel];
+      }
+      g_moui_modal_sheet_controller = nil;
+      return 0;
+    }
+    g_moui_modal_present_count++;
+    g_moui_modal_last_sheet_visible = YES;
+    moui_modal_evidence_log([NSString
+        stringWithFormat:@"sheet-presented count=%d owner-key=%d app-active=%d "
+                         @"policy=%ld key-window=%d",
+                         g_moui_modal_present_count, owner_was_key ? 1 : 0,
+                         application.isActive ? 1 : 0,
+                         (long)application.activationPolicy,
+                         [owner isKeyWindow] ? 1 : 0]);
+    return 1;
   }
 }
 
 extern "C" MOONBIT_FFI_EXPORT
 void moui_macos_close_modal_sheet(void) {
   @autoreleasepool {
-    // Paired with moui_macos_present_modal_sheet; no-op while no sheet is
-    // open (see the matching-host smoke note above).
+    // Idempotent: the controller guards duplicate endSheet calls, and the
+    // global is cleared by the completion so a later close is a no-op.
+    MOUIModalSheetController *controller = g_moui_modal_sheet_controller;
+    if (controller == nil) {
+      return;
+    }
+    [controller finishWithCode:NSModalResponseCancel];
+  }
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_is_open(void) {
+  @autoreleasepool {
+    MOUIModalSheetController *controller = g_moui_modal_sheet_controller;
+    if (controller == nil) {
+      return 0;
+    }
+    NSWindow *owner = [controller owner];
+    NSWindow *sheet = [controller sheet];
+    return owner != nil && sheet.isVisible && [owner attachedSheet] == sheet
+               ? 1
+               : 0;
+  }
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_owner_is_key(void) {
+  @autoreleasepool {
+    MOUIModalSheetController *controller = g_moui_modal_sheet_controller;
+    return controller != nil && [[controller owner] isKeyWindow] ? 1 : 0;
+  }
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_present_count(void) {
+  return g_moui_modal_present_count;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_completion_count(void) {
+  return g_moui_modal_completion_count;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_close_request_count(void) {
+  return g_moui_modal_close_request_count;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_last_response(void) {
+  return (int32_t)g_moui_modal_last_response;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_last_owner_key(void) {
+  return g_moui_modal_last_owner_key ? 1 : 0;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_last_focus_restored(void) {
+  return g_moui_modal_last_focus_restored ? 1 : 0;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_last_sheet_visible(void) {
+  return g_moui_modal_last_sheet_visible ? 1 : 0;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_modal_sheet_click(int32_t confirm) {
+  @autoreleasepool {
+    MOUIModalSheetController *controller = g_moui_modal_sheet_controller;
+    if (controller == nil) {
+      return 0;
+    }
+    NSButton *button =
+        confirm ? [controller confirmButton] : [controller cancelButton];
+    if (button == nil) {
+      return 0;
+    }
+    // Drive the same target/action a user click reaches.
+    [button performClick:nil];
+    return 1;
+  }
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+void moui_macos_modal_sheet_drain(double seconds) {
+  @autoreleasepool {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while ([deadline timeIntervalSinceNow] > 0.0) {
+      @autoreleasepool {
+        [[NSRunLoop currentRunLoop]
+            runMode:NSDefaultRunLoopMode
+            beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+      }
+    }
   }
 }

@@ -172,6 +172,7 @@ pub fn macos_capability_summary(
     ime_available=true,
     drag_drop_available=true,
     async_services=false,
+    host_modal_available=true,
     native_accessibility_available=backend_info().accessibility.native_accessibility_bridge_available,
     web_view_available=true,
     web_view_description="macOS WKWebView native embedding is available.",

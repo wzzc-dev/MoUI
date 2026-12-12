@@ -725,8 +725,8 @@
       "commands": [
         {
           "argv": [
-            "scripts/macos-skia-renderer-smoke.sh",
-            "--run-modal-smoke"
+            "scripts/macos-modal-sheet-smoke.sh",
+            "--run"
           ],
           "mode": "manual"
         }
@@ -743,7 +743,10 @@
         "docs/plans/active/architecture-review-followups.md"
       ],
       "artifacts": [
-        "artifacts/macos-modal-smoke/modal.log"
+        "artifacts/macos-modal-smoke/modal.log",
+        "artifacts/macos-modal-smoke/modal-stdout.log",
+        "artifacts/macos-modal-smoke/manifest.json",
+        "artifacts/macos-modal-smoke/modal-sheet.png"
       ]
     },
     {

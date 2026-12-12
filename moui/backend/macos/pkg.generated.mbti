@@ -45,6 +45,12 @@ pub fn macos_desktop_capability_matrix(identity? : @services.AppIdentity?) -> @s
 
 pub fn macos_host_modal_capabilities() -> @backend.HostModalCapabilities
 
+pub fn macos_host_modal_click(Bool) -> Bool
+
+pub fn macos_host_modal_drain(Int32) -> Unit
+
+pub fn macos_host_modal_snapshot() -> MacosHostModalSnapshot
+
 pub fn macos_input_capabilities() -> @backend.HostInputCapabilities
 
 pub fn macos_modal_presenter() -> MacosModalPresenter
@@ -103,6 +109,19 @@ pub fn MacosHostAppOptions::routes(Self) -> @services.RouteSource?
 pub fn MacosHostAppOptions::single_instance(Self) -> @services.SingleInstanceOptions
 pub fn MacosHostAppOptions::window_background(Self) -> @wzzc-dev/moui/core.Color?
 
+pub struct MacosHostModalSnapshot {
+  // private fields
+}
+pub fn MacosHostModalSnapshot::close_request_count(Self) -> Int32
+pub fn MacosHostModalSnapshot::completion_count(Self) -> Int32
+pub fn MacosHostModalSnapshot::last_focus_restored(Self) -> Bool
+pub fn MacosHostModalSnapshot::last_owner_key(Self) -> Bool
+pub fn MacosHostModalSnapshot::last_response(Self) -> Int32
+pub fn MacosHostModalSnapshot::last_sheet_visible(Self) -> Bool
+pub fn MacosHostModalSnapshot::owner_key(Self) -> Bool
+pub fn MacosHostModalSnapshot::present_count(Self) -> Int32
+pub fn MacosHostModalSnapshot::sheet_open(Self) -> Bool
+
 pub struct MacosHostSmokeOptions {
   // private fields
 }
@@ -122,6 +141,7 @@ pub fn MacosModalPresenter::attach_surface(Self, @host_modal.HostModalSession, S
 pub fn MacosModalPresenter::capabilities(Self) -> @backend.HostModalCapabilities
 pub fn MacosModalPresenter::close(Self, @host_modal.HostModalSession) -> @backend.HostModalEvent?
 pub fn MacosModalPresenter::detach_surface(Self, @host_modal.HostModalSession, String) -> @backend.HostModalEvent?
+pub fn MacosModalPresenter::poll_native_close(Self, @host_modal.HostModalSession) -> @backend.HostModalEvent?
 pub fn MacosModalPresenter::present(Self, @backend.HostModalRequest) -> (@host_modal.HostModalSession, Array[@backend.HostModalEvent])
 pub fn MacosModalPresenter::route_input(Self, @host_modal.HostModalSession, @wzzc-dev/moui/core.PointerEvent) -> @backend.HostModalEvent?
 pub fn MacosModalPresenter::with_hooks(capabilities? : @backend.HostModalCapabilities, hooks~ : MacosModalNativeHooks) -> Self

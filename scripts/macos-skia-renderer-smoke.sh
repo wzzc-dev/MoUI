@@ -72,10 +72,10 @@ Options:
                          success marker.
   --run-ime-smoke        Build and run moui_tests/tester/macos_skia_ime_smoke and
                          verify native IME marker tokens.
-  --run-modal-smoke      Run the headless macOS modal presenter session-flow
-                         tests (HostModalSession lifecycle on this host). The
-                         native sheet-ordering leg is evidenced separately by
-                         the GUI modal demo run (plan C4 remaining step).
+  --run-modal-smoke      Alias for scripts/macos-modal-sheet-smoke.sh --run:
+                         headless presenter tests plus the real Aqua NSWindow
+                         sheet/focus smoke with evidence under
+                         artifacts/macos-modal-smoke/.
   --run-gpu-smoke        Also run the opt-in macOS Metal/Ganesh Skia GPU route
                          smoke. This adds MOUI_SKIA_ENABLE_GPU_METAL and the
                          Metal-related frameworks for the temporary build,
@@ -318,14 +318,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ $run_modal_smoke -eq 1 ]]; then
-  # Headless leg of the macos.host-modal smoke (smoke/gates.json): the
-  # HostModalSession lifecycle driven by MacosModalPresenter must pass on the
-  # matching host. The NSWindow sheet-ordering leg is evidenced by the GUI
-  # modal demo run tracked in docs/plans/active/architecture-review-followups.md.
-  moon test moui/backend/macos --target native || exit 2
-  echo "macos.host-modal headless session-flow leg: ok"
-  echo "native sheet-ordering leg: pending GUI modal demo evidence run"
-  exit 0
+  # Keep the historical flag as an alias for the full matching-host smoke:
+  # headless presenter tests plus the real Aqua NSWindow sheet run.
+  exec "$script_dir/macos-modal-sheet-smoke.sh" --run
 fi
 
 enable_skparagraph="$(normalize_bool MOUI_SKIA_ENABLE_SKPARAGRAPH "$enable_skparagraph")"

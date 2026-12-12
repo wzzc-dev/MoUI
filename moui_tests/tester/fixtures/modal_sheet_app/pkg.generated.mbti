@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_tests/tester/fixtures/modal_sheet_app"
+
+import {
+  "wzzc-dev/moui/core",
+  "wzzc-dev/moui/runtime",
+}
+
+// Values
+pub fn runtime(width? : Double, height? : Double) -> @runtime.AppRuntime
+
+pub fn update(ModalSheetSmokeModel, ModalSheetSmokeMsg) -> ModalSheetSmokeModel
+
+pub fn view(ModalSheetSmokeModel) -> @core.View[ModalSheetSmokeMsg]
+
+// Errors
+
+// Types and methods
+pub struct ModalSheetSmokeModel {
+  clicks : Int32
+}
+pub fn ModalSheetSmokeModel::new() -> Self
+
+pub(all) enum ModalSheetSmokeMsg {
+  ProbeClick
+}
+
+// Type aliases
+
+// Traits
