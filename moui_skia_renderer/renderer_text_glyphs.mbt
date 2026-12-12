@@ -12,6 +12,26 @@ fn skia_measure_text_width(font : @skia_native.Font, text : String) -> Double {
 }
 
 ///|
+/// Pack `FontSpec.features` into the native shaping ABI: four ASCII tag bytes
+/// followed by a little-endian Int32 value, eight bytes per feature. The
+/// renderer keeps the canonical order supplied by `FontSpec`.
+fn skia_font_feature_bytes(font_spec : @core.FontSpec) -> Bytes {
+  let out : Array[Byte] = []
+  for feature in font_spec.features {
+    let tag = @utf8.encode(feature.tag[:], bom=false)
+    for index in 0..<4 {
+      out.push(if index < tag.length() { tag[index] } else { b' ' })
+    }
+    let value = feature.value
+    out.push((value & 0xFF).to_byte())
+    out.push(((value >> 8) & 0xFF).to_byte())
+    out.push(((value >> 16) & 0xFF).to_byte())
+    out.push(((value >> 24) & 0xFF).to_byte())
+  }
+  Bytes::from_array(out)
+}
+
+///|
 fn skia_draw_text_glyph_run(
   font : @skia_native.Font,
   text : String,
@@ -24,9 +44,11 @@ fn skia_glyph_run_for_resolution(
   font : @skia_native.Font,
   text : String,
   resolution : SkiaFontResolution,
+  features~ : Bytes = b"",
 ) -> SkiaGlyphRun {
   match resolution {
-    SystemFontMgr => skia_glyph_run_with_shaper(font, text, use_shaper=true)
+    SystemFontMgr =>
+      skia_glyph_run_with_shaper(font, text, use_shaper=true, features~)
     EmptyTypeface => skia_draw_text_glyph_run(font, text)
   }
 }
@@ -36,10 +58,11 @@ fn skia_glyph_run_with_shaper(
   font : @skia_native.Font,
   text : String,
   use_shaper~ : Bool,
+  features~ : Bytes = b"",
 ) -> SkiaGlyphRun {
   let bytes = @utf8.encode(text[:], bom=false)
   if use_shaper && @skia_native.skia_shaper_available() {
-    match font.shape_text_utf8(bytes) {
+    match font.shape_text_utf8(bytes, features~) {
       Some(run) => {
         let glyphs = run.glyphs()
         let positions = run.positions()
@@ -142,10 +165,12 @@ fn skia_fallback_draw_payload(
   text : String,
   resolution : SkiaFontResolution,
   primary_run : SkiaGlyphRun,
+  features~ : Bytes = b"",
 ) -> (@skia_native.Font, SkiaGlyphRun)? {
   match skia_emoji_fallback_draw_font(font, text, resolution) {
     Some(emoji_font) =>
-      match skia_complete_fallback_payload(emoji_font, text, resolution) {
+      match
+        skia_complete_fallback_payload(emoji_font, text, resolution, features~) {
         Some(payload) => return Some(payload)
         None => ()
       }
@@ -154,7 +179,11 @@ fn skia_fallback_draw_payload(
   match skia_default_fallback_draw_font(font) {
     Some(fallback_font) =>
       skia_recovering_fallback_payload(
-        fallback_font, text, resolution, primary_run,
+        fallback_font,
+        text,
+        resolution,
+        primary_run,
+        features~,
       )
     None => None
   }
@@ -165,8 +194,14 @@ fn skia_complete_fallback_payload(
   font : @skia_native.Font,
   text : String,
   resolution : SkiaFontResolution,
+  features~ : Bytes = b"",
 ) -> (@skia_native.Font, SkiaGlyphRun)? {
-  let fallback_run = skia_glyph_run_for_resolution(font, text, resolution)
+  let fallback_run = skia_glyph_run_for_resolution(
+    font,
+    text,
+    resolution,
+    features~,
+  )
   if skia_glyph_run_can_draw_text(fallback_run) {
     Some((font, fallback_run))
   } else {
@@ -180,8 +215,14 @@ fn skia_recovering_fallback_payload(
   text : String,
   resolution : SkiaFontResolution,
   primary_run : SkiaGlyphRun,
+  features~ : Bytes = b"",
 ) -> (@skia_native.Font, SkiaGlyphRun)? {
-  let fallback_run = skia_glyph_run_for_resolution(font, text, resolution)
+  let fallback_run = skia_glyph_run_for_resolution(
+    font,
+    text,
+    resolution,
+    features~,
+  )
   if skia_glyph_run_can_draw_text(fallback_run) ||
     skia_glyph_run_improves_missing_glyphs(primary_run, fallback_run) {
     Some((font, fallback_run))

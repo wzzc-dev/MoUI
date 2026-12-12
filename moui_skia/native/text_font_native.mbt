@@ -130,12 +130,14 @@ extern "C" fn native_font_metrics_has(
 ) -> Bool = "moonbit_skia_font_metrics_has"
 
 ///|
-#borrow(font, text)
+#borrow(font, text, features, feature_status)
 extern "C" fn native_font_shape_text_utf8(
   font : FontHandle,
   text : Bytes,
   width : Float,
   left_to_right : Bool,
+  features : Bytes,
+  feature_status : Bytes,
 ) -> ShapedTextRunHandle = "moonbit_skia_font_shape_text_utf8"
 
 ///|
@@ -596,14 +598,43 @@ pub fn Font::shape_text_utf8(
   // native shapers never allocate pathological run buffers.
   width~ : Float = 1000000.0,
   left_to_right~ : Bool = true,
+  // Packed 8-byte records: four ASCII OpenType tag bytes followed by a
+  // little-endian Int32 value. Empty means no features.
+  features~ : Bytes = b"",
 ) -> ShapedTextRun? {
   if text.is_empty() || !native_font_positive_scalar_is_valid(width) {
     None
   } else {
+    let feature_status = Bytes::make(1, b'\x00')
     ShapedTextRun::from_handle(
-      native_font_shape_text_utf8(self.handle, text, width, left_to_right),
+      native_font_shape_text_utf8(
+        self.handle,
+        text,
+        width,
+        left_to_right,
+        features,
+        feature_status,
+      ),
     )
   }
+}
+
+///|
+/// Reports whether the linked native stub consumes the trailing OpenType
+/// feature payload. Source builds compiled with SkShaper/HarfBuzz write the
+/// status byte; a stale prebuilt stub ignores the extra arguments and leaves it
+/// zero, so `shape_text_utf8(features=...)` has no effect there.
+pub fn Font::shaper_features_supported(self : Font) -> Bool {
+  let feature_status = Bytes::make(1, b'\x00')
+  let _ = native_font_shape_text_utf8(
+    self.handle,
+    b"A",
+    1000000.0,
+    true,
+    b"",
+    feature_status,
+  )
+  feature_status[0] != b'\x00'
 }
 
 ///|

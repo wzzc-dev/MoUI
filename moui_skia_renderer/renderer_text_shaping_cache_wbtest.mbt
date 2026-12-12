@@ -336,3 +336,80 @@ test "skia render_frame reports shaping cache hits across identical frames" {
   )
   assert_true(third.cache_miss_count > 0)
 }
+
+///|
+/// Features are part of the shaping identity: a tag-only comparison would
+/// collide `liga=0` with `liga=1`, and call order must not create duplicate
+/// cache slots. `FontSpec` canonicalizes the list before it reaches this key.
+test "skia shaping cache keys include canonical feature tag and value" {
+  guard skia_available() else { return () }
+  let cache = SkiaTextShapingCache::new()
+  let plain = @core.FontSpec::new(size=12.0)
+  let liga_off = plain.with_feature(tag="liga", value=0)
+  let liga_on = plain.with_feature(tag="liga", value=1)
+  let tnum_on = plain.with_feature(tag="tnum", value=1)
+  let tnum_off = plain.with_feature(tag="tnum", value=0)
+  let ordered_a = plain
+    .with_feature(tag="liga", value=0)
+    .with_feature(tag="tnum", value=1)
+  let ordered_b = plain
+    .with_feature(tag="tnum", value=1)
+    .with_feature(tag="liga", value=0)
+  // Duplicate replacement is a FontSpec invariant: the second tnum wins and
+  // the resulting single-feature list must share the tnum=1 slot.
+  let replaced = plain
+    .with_feature(tag="tnum", value=0)
+    .with_feature(tag="tnum", value=1)
+  let mut shapes = 0
+  let shape = (text : String) => {
+    () => {
+      shapes += 1
+      skia_test_shaping_layout(text)
+    }
+  }
+  cache.begin_frame()
+  assert_true(cache.resolve(plain, "fi", SystemFontMgr, shape("fi")) is Some(_))
+  assert_true(
+    cache.resolve(liga_off, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  assert_true(
+    cache.resolve(liga_on, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  assert_true(
+    cache.resolve(tnum_on, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  assert_true(
+    cache.resolve(tnum_off, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  inspect(cache.total_misses, content="5")
+  inspect(shapes, content="5")
+  // Canonical order: these two specs are structurally equal and hit.
+  assert_true(
+    cache.resolve(ordered_a, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  assert_true(
+    cache.resolve(ordered_b, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  inspect(cache.total_hits, content="1")
+  inspect(shapes, content="6")
+  // Replacement collapses to tnum=1, which is already cached.
+  assert_true(
+    cache.resolve(tnum_on, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  inspect(cache.total_hits, content="2")
+  assert_true(
+    cache.resolve(replaced, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  inspect(cache.total_hits, content="3")
+  inspect(shapes, content="6")
+  // A fresh but equal feature-bearing spec hits without re-shaping.
+  let fresh_equal = @core.FontSpec::new(size=12.0).with_feature(
+    tag="tnum",
+    value=1,
+  )
+  assert_true(
+    cache.resolve(fresh_equal, "fi", SystemFontMgr, shape("fi")) is Some(_),
+  )
+  inspect(cache.total_hits, content="4")
+  inspect(shapes, content="6")
+}

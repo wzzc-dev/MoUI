@@ -175,7 +175,8 @@ pub fn Font::measure_text_utf8(Self, Bytes) -> Float
 pub fn Font::metrics(Self) -> FontMetrics
 pub fn Font::set_size(Self, Float) -> Unit
 pub fn Font::shape_text_run_utf8(Self, Bytes, @moui_skia.TextShapingDescriptor) -> @moui_skia.ShapedGlyphRunDescriptor?
-pub fn Font::shape_text_utf8(Self, Bytes, width? : Float, left_to_right? : Bool) -> ShapedTextRun?
+pub fn Font::shape_text_utf8(Self, Bytes, width? : Float, left_to_right? : Bool, features? : Bytes) -> ShapedTextRun?
+pub fn Font::shaper_features_supported(Self) -> Bool
 pub fn Font::size(Self) -> Float
 pub fn Font::spacing(Self) -> Float
 pub fn Font::text_glyph_positions_utf8(Self, Bytes, origin? : @moui_skia.Point) -> Array[@moui_skia.Point]

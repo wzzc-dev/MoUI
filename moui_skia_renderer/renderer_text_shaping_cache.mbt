@@ -27,10 +27,21 @@ priv struct SkiaShapingVariationKey {
 }
 
 ///|
+/// Hashable mirror of one `@core.FontFeature`. The tag and value both belong
+/// to the shaping result: `tnum=1` and `tnum=0` shape differently even though
+/// they share a tag.
+#derive(Eq, Hash)
+priv struct SkiaShapingFeatureKey {
+  tag : String
+  value : Int32
+}
+
+///|
 /// Hashable mirror of `@core.FontSpec`. Field-for-field: family stack (tagged
-/// because the enum has a `Name(String)` payload), size, weight, style, and
-/// variation axes. Double fields are zero-normalized so `0.0` and `-0.0`
-/// (equal under `Eq`) cannot end up with different hashes in a `Map` key.
+/// because the enum has a `Name(String)` payload), size, weight, style,
+/// variation axes, and canonical OpenType features. Double fields are
+/// zero-normalized so `0.0` and `-0.0` (equal under `Eq`) cannot end up with
+/// different hashes in a `Map` key.
 #derive(Eq, Hash)
 priv struct SkiaShapingFontKey {
   families : Array[SkiaShapingFamilyKey]
@@ -38,6 +49,7 @@ priv struct SkiaShapingFontKey {
   weight : Int32
   style : Int32
   variations : Array[SkiaShapingVariationKey]
+  features : Array[SkiaShapingFeatureKey]
 }
 
 ///|
@@ -138,6 +150,12 @@ fn skia_shaping_font_key(font_spec : @core.FontSpec) -> SkiaShapingFontKey {
       value: skia_shaping_hash_double(variation.value),
     })
   }
+  let features : Array[SkiaShapingFeatureKey] = []
+  // FontSpec normalizes features at construction; copying in that order keeps
+  // call-order variants on one cache slot.
+  for feature in font_spec.features {
+    features.push({ tag: feature.tag, value: feature.value, })
+  }
   {
     families,
     size: skia_shaping_hash_double(font_spec.size),
@@ -147,6 +165,7 @@ fn skia_shaping_font_key(font_spec : @core.FontSpec) -> SkiaShapingFontKey {
       Italic => 1
     },
     variations,
+    features,
   }
 }
 

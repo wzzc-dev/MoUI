@@ -19,6 +19,7 @@ options(
     "native_gpu_worker_native.mbt": [ "native", "llvm" ],
     "shader_filter_ffi_wbtest.mbt": [ "native", "llvm" ],
     "text_font_file_wbtest.mbt": [ "native", "llvm" ],
+    "text_font_feature_wbtest.mbt": [ "native", "llvm" ],
     "handles_unavailable.mbt": [ "wasm", "wasm-gc", "js" ],
     "skia_unavailable.mbt": [ "wasm", "wasm-gc", "js" ],
     "availability_unavailable.mbt": [ "wasm", "wasm-gc", "js" ],

@@ -9,6 +9,9 @@ const assert = (condition, message) => {
   }
 };
 
+const measureFeatureSettings = [];
+const fillFeatureSettings = [];
+
 class FakeCanvas {
   constructor() {
     this.width = 0;
@@ -28,11 +31,18 @@ class FakeCanvas {
         imageSmoothingQuality: "low",
         letterSpacing: "0px",
         font: "",
+        fontFeatureSettings: "normal",
+        fontKerning: "normal",
+        fontVariantLigatures: "normal",
         measureText(value) {
-          return { width: `${value ?? ""}`.length * 8 };
+          measureFeatureSettings.push(this.fontFeatureSettings ?? "normal");
+          const featureWidth = this.fontFeatureSettings?.includes('"tnum" 1') ? 2 : 0;
+          return { width: `${value ?? ""}`.length * 8 + featureWidth };
         },
         setTransform() {},
-        fillText() {},
+        fillText() {
+          fillFeatureSettings.push(this.fontFeatureSettings ?? "normal");
+        },
       };
       this.last2d = context;
       return context;
@@ -229,7 +239,7 @@ try {
     for (const ch of value) fallback.string_append_char(handle, ch.codePointAt(0));
     return fallback.finish_create_string(handle);
   };
-  const measure = (text, spacing) =>
+  const measure = (text, spacing, features) =>
     fallback.measure_text_width(
       textHandle(text),
       textHandle("system-ui"),
@@ -237,6 +247,7 @@ try {
       16,
       400,
       spacing,
+      features === undefined ? undefined : textHandle(features),
     );
   const plainTextWidth = measure("ABC", 0);
   assert(plainTextWidth === 24, `Canvas2D fallback plain width changed: ${plainTextWidth}`);
@@ -245,7 +256,7 @@ try {
     "Canvas2D fallback should add one tracking gap per cluster boundary",
   );
   assert(measure("A", 4) === 8, "Canvas2D fallback must not track a single cluster");
-  const draw = (text, spacing) =>
+  const draw = (text, spacing, features) =>
     fallback.draw_text(
       renderer,
       textHandle(text),
@@ -263,6 +274,7 @@ try {
       255,
       0,
       spacing,
+      features === undefined ? undefined : textHandle(features),
     );
   const drawnFontPx = () => {
     const match = /([\d.]+)px/.exec(canvas.last2d.font ?? "");
@@ -282,6 +294,38 @@ try {
   assert(
     canvas.last2d.letterSpacing === "0px",
     `Canvas2D fallback must reset tracking on the next run, got ${canvas.last2d.letterSpacing}`,
+  );
+  const featureMeasure = measure("123", 0, "tnum=1");
+  assert(
+    featureMeasure === 24 + 2,
+    `Canvas2D feature measurement should reach measureText, got ${featureMeasure}`,
+  );
+  assert(
+    measureFeatureSettings.at(-1) === '"tnum" 1',
+    `expected tnum settings on Canvas2D measure, got ${measureFeatureSettings.at(-1)}`,
+  );
+  assert(
+    !measureFeatureSettings.includes('"kern" 0, "liga" 0, "clig" 0, "calt" 0'),
+    "Canvas2D measurement must not use the old hardcoded disabled-feature override",
+  );
+  assert(draw("fi", 0, "liga=0") === 0, "Canvas2D feature draw failed");
+  assert(
+    canvas.last2d.fontFeatureSettings === '"liga" 0',
+    `expected liga=0 on Canvas2D draw, got ${canvas.last2d.fontFeatureSettings}`,
+  );
+  assert(
+    canvas.last2d.fontKerning === "normal" &&
+      canvas.last2d.fontVariantLigatures === "normal",
+    "Canvas2D draw must keep default kerning/ligature policies",
+  );
+  assert(
+    fillFeatureSettings.includes('"liga" 0'),
+    "Canvas2D fillText must receive the feature settings",
+  );
+  assert(draw("fi", 0) === 0, "Canvas2D untracked draw failed");
+  assert(
+    canvas.last2d.fontFeatureSettings === "normal",
+    `Canvas2D must reset feature settings on the next run, got ${canvas.last2d.fontFeatureSettings}`,
   );
 } finally {
   restoreGlobal("document", previousDocument);

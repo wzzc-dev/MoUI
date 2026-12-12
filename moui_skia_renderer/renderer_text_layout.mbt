@@ -127,12 +127,24 @@ fn skia_shaped_text_payload_for_resolution(
 ) -> (@skia_native.Font, SkiaGlyphRun)? {
   match skia_font_with_resolution_for_text(font_spec, text, resolution) {
     Some(font) => {
-      let glyph_run = skia_glyph_run_for_resolution(font, text, resolution)
+      let features = skia_font_feature_bytes(font_spec)
+      let glyph_run = skia_glyph_run_for_resolution(
+        font,
+        text,
+        resolution,
+        features~,
+      )
       if skia_glyph_run_can_draw_text(glyph_run) &&
         skia_font_covers_text(font, text) {
         Some((font, glyph_run))
       } else {
-        skia_fallback_draw_payload(font_spec, text, resolution, glyph_run)
+        skia_fallback_draw_payload(
+          font_spec,
+          text,
+          resolution,
+          glyph_run,
+          features~,
+        )
       }
     }
     None => None

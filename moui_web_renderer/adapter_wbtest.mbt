@@ -25,6 +25,20 @@ test "wgpu web adapter preserves radial brush host payload" {
 }
 
 ///|
+test "wgpu web adapter emits canonical OpenType feature payload" {
+  let empty = @core.FontSpec::new(size=14.0)
+  inspect(font_feature_host_payload(empty), content="")
+  let first = @core.FontSpec::new(size=14.0)
+    .with_feature(tag="tnum", value=1)
+    .with_feature(tag="liga", value=0)
+  inspect(font_feature_host_payload(first), content="liga=0,tnum=1")
+  let reordered = @core.FontSpec::new(size=14.0)
+    .with_feature(tag="liga", value=0)
+    .with_feature(tag="tnum", value=1)
+  inspect(font_feature_host_payload(reordered), content="liga=0,tnum=1")
+}
+
+///|
 test "wgpu web adapter routes radial rounded brush through radial payload" {
   let payload = rounded_brush_host_payload(
     @core.Brush::radial_gradient(

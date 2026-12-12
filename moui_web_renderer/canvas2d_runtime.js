@@ -53,6 +53,21 @@ export function createCanvas2dImports(options = {}) {
 
   const clampOpacity = value => Math.max(0, Math.min(1, Number(value)));
 
+  const featureSettingsFromPayload = payload => {
+    const value = `${payload ?? ""}`.trim();
+    if (!value || value === "normal") return "normal";
+    const settings = [];
+    for (const part of value.split(",")) {
+      const separator = part.indexOf("=");
+      if (separator <= 0) continue;
+      const tag = part.slice(0, separator).trim();
+      const featureValue = part.slice(separator + 1).trim();
+      if (!tag || !/^-?\d+$/.test(featureValue)) continue;
+      settings.push(`"${tag}" ${featureValue}`);
+    }
+    return settings.length > 0 ? settings.join(", ") : "normal";
+  };
+
   // ---- Coordinate scaling helpers ----
   // MoonBit sends logical coordinates. We scale by:
   //   scaleX = canvasPhysicalWidth / moonbitLogicalWidth
@@ -135,11 +150,14 @@ export function createCanvas2dImports(options = {}) {
     return clusters > 1 ? spacing * (clusters - 1) : 0;
   };
 
-  const measureTextWidth = (text, family, style, size, weight, letterSpacing) => {
+  const measureTextWidth = (text, family, style, size, weight, letterSpacing, features) => {
     const value = `${text ?? ""}`;
     const tracking = textTrackingWidth(value, letterSpacing);
     if (measureCtx) {
       measureCtx.font = cssFont(family, style, size, weight);
+      measureCtx.fontKerning = "normal";
+      measureCtx.fontVariantLigatures = "normal";
+      measureCtx.fontFeatureSettings = featureSettingsFromPayload(features);
       const metrics = measureCtx.measureText(value);
       if (metrics.width > 0 || value.length === 0) return metrics.width + tracking;
     }
@@ -383,6 +401,7 @@ export function createCanvas2dImports(options = {}) {
         size: Math.max(1, Number(font.size) || 14),
         weight: Number(font.weight) || 400,
         letterSpacing: Number(font.letterSpacing) || 0,
+        features: font.features || "",
       },
       align: Number(align) || 0,
     });
@@ -425,9 +444,9 @@ export function createCanvas2dImports(options = {}) {
       fontStyle: run.font.style,
       fontSize: cssPixels(run.font.size),
       fontWeight: `${run.font.weight}`,
-      fontKerning: "none",
-      fontVariantLigatures: "none",
-      fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "calt" 0',
+      fontKerning: "normal",
+      fontVariantLigatures: "normal",
+      fontFeatureSettings: featureSettingsFromPayload(run.font.features),
       textRendering: "geometricPrecision",
       lineHeight: cssPixels(Math.max(run.font.size, run.frame.height)),
       textAlign: cssTextAlign(run.align),
@@ -453,6 +472,7 @@ export function createCanvas2dImports(options = {}) {
     run.font.size,
     run.font.weight,
     run.font.letterSpacing,
+    run.font.features,
     run.align,
   ].join("\u0000");
 
@@ -786,8 +806,16 @@ export function createCanvas2dImports(options = {}) {
     adapter_ready() { return true; },
     can_render() { return true; },
 
-    measure_text_width(text, family, style, size, weight, letterSpacing) {
-      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight, letterSpacing);
+    measure_text_width(text, family, style, size, weight, letterSpacing, features) {
+      return measureTextWidth(
+        stringValue(text),
+        stringValue(family),
+        stringValue(style),
+        size,
+        weight,
+        letterSpacing,
+        stringValue(features),
+      );
     },
 
     register_font_data(family, base64Data) {
@@ -1053,12 +1081,13 @@ export function createCanvas2dImports(options = {}) {
       return ok();
     },
 
-    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing) {
+    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing, features) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return invalidResource();
       const ctx = rendererCtx(renderer);
       const value = stringValue(text);
       if (!value) return ok();
+      const featurePayload = stringValue(features);
       const fontFamily = stringValue(family) || WEB_FONT_STACK;
       const fontStyle = stringValue(style) || "normal";
       const fontSize = Math.max(1, Number(size) || 14);
@@ -1072,6 +1101,10 @@ export function createCanvas2dImports(options = {}) {
       const scaleY = getRendererScaleY(renderer);
       const scaledFontSize = fontSize * scaleX;
       ctx.font = cssFont(fontFamily, fontStyle, scaledFontSize, fontWeight);
+      const featureSettings = featureSettingsFromPayload(featurePayload);
+      ctx.fontKerning = "normal";
+      ctx.fontVariantLigatures = "normal";
+      ctx.fontFeatureSettings = featureSettings;
       // Native canvas tracking keeps shaping and bidi intact. It is assigned on
       // every draw so a stale value cannot leak into the next text run.
       ctx.letterSpacing = `${(Number(letterSpacing) || 0) * scaleX}px`;
@@ -1110,6 +1143,7 @@ export function createCanvas2dImports(options = {}) {
           size: fontSize,
           weight: fontWeight,
           letterSpacing: Number(letterSpacing) || 0,
+          features: featurePayload,
         },
         alignCode,
         Number(a),

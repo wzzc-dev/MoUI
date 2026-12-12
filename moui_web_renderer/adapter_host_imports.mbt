@@ -34,6 +34,17 @@ fn host_string(value : String) -> HostWebGpuString {
 }
 
 ///|
+/// Canonical `tag=value` list for the browser host. `FontSpec` normalizes the
+/// order at construction, so call-order variants produce the same payload.
+fn font_feature_host_payload(font : @core.FontSpec) -> String {
+  let parts : Array[String] = Array(capacity=font.features.length())
+  for feature in font.features {
+    parts.push(feature.tag + "=" + feature.value.to_string())
+  }
+  parts.join(",")
+}
+
+///|
 fn host_begin_create_string() -> Int32 = "webgpu" "begin_create_string"
 
 ///|
@@ -59,6 +70,7 @@ fn host_measure_text_width(
   size : Double,
   weight : Int32,
   letter_spacing : Double,
+  features : HostWebGpuString,
 ) -> Double = "webgpu" "measure_text_width"
 
 ///|
@@ -299,6 +311,7 @@ fn host_draw_text(
   a : Double,
   align : Int32,
   letter_spacing : Double,
+  features : HostWebGpuString,
 ) -> Int32 = "webgpu" "draw_text"
 
 ///|
