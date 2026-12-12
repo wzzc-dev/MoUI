@@ -2608,6 +2608,7 @@
         "pub fn AppRuntime::drain_diagnostics(Self) -> Array[@diagnostics.DiagnosticEvent]",
         "pub fn AppRuntime::draw_commands(Self) -> Array[@core.DrawCommand]",
         "pub fn AppRuntime::draw_frame(Self) -> @core.DrawFrame",
+        "pub fn AppRuntime::draw_frame_checked(Self) -> @core.DrawFrame raise RuntimeRenderError",
         "pub fn AppRuntime::environment(Self) -> @core.Environment",
         "pub fn AppRuntime::focus_key(Self, String) -> Bool",
         "pub fn AppRuntime::focus_next(Self) -> Bool",
@@ -2936,6 +2937,11 @@
         "pub fn RuntimeInspectorSnapshot::superseded_effect_task_keys(Self) -> Array[String]",
         "pub fn RuntimeInspectorSnapshot::to_json(Self) -> @json.Json",
         "pub fn RuntimeInspectorSnapshot::to_repr(Self) -> @debug.Repr",
+        "pub fn RuntimeRenderError::diagnostic(Self) -> @diagnostics.DiagnosticEvent",
+        "pub fn RuntimeRenderError::message(Self) -> String",
+        "pub fn RuntimeRenderError::recoverable(Self) -> Bool",
+        "pub fn RuntimeRenderError::stage(Self) -> String",
+        "pub fn RuntimeRenderFailure::new(stage~ : String, message~ : String, recoverable~ : Bool) -> Self",
         "pub fn SemanticsActionDispatchError::equal(Self, Self) -> Bool",
         "pub fn SemanticsActionDispatchError::not_equal(Self, Self) -> Bool",
         "pub fn SemanticsActionDispatchError::to_json(Self) -> @json.Json",
@@ -3108,6 +3114,7 @@
         "pub struct RuntimeDirtyStateSummary { }",
         "pub struct RuntimeFrameTiming { }",
         "pub struct RuntimeInspectorSnapshot { }",
+        "pub(all) struct RuntimeRenderFailure { stage : String message : String recoverable : Bool }",
         "pub(all) struct SemanticsActionReceipt { before : @core.SemanticsGeneration after : @core.SemanticsGeneration pending_work : Bool }",
         "pub struct SemanticsDelta { }",
         "pub struct SemanticsInspectorEntry { }",
@@ -3117,7 +3124,8 @@
         "pub struct SubscriptionLifecycleSnapshot { }",
         "pub struct SubscriptionPlanSummary { }",
         "pub struct ViewInspectorSummary { }",
-        "pub struct ViewTreeInspectorSnapshot { }"
+        "pub struct ViewTreeInspectorSnapshot { }",
+        "pub(all) suberror RuntimeRenderError { RuntimeLayoutNotStable(RuntimeRenderFailure) }"
       ]
     },
     {
@@ -6358,6 +6366,29 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3086
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.10.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/runtime!struct:RuntimeRenderFailure",
+        "moui/runtime!suberror:RuntimeRenderError",
+        "moui/runtime!fn:RuntimeRenderError::stage",
+        "moui/runtime!fn:RuntimeRenderFailure::new",
+        "moui/runtime!fn:RuntimeRenderError::message",
+        "moui/runtime!fn:AppRuntime::draw_frame_checked",
+        "moui/runtime!fn:RuntimeRenderError::diagnostic",
+        "moui/runtime!fn:RuntimeRenderError::recoverable"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3094
     }
   ]
 }
