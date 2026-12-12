@@ -724,6 +724,52 @@ moon test moui/views --target native
 moon test moui/core --target native
 ```
 
+## Windowed Trees
+
+`tree_view` keeps its original caller-owned scrolling path when
+`viewport_height` is omitted. For a large expanded tree, pass `viewport_height`
+with a controlled `offset` and `on_scroll` to opt into fixed-row-height
+windowing. The tree flattens the expanded rows from app state, instantiates only
+the rows intersecting the viewport plus `overscan` (default 2), and pads the
+before/after gaps with spacers so the scroll extent still matches the full
+visible tree. `tree_navigation_target` continues to walk the full flattened row
+list, so keyboard navigation does not stop at the rendered window edge; keep
+`offset` in app state and move it when the active row leaves the viewport.
+
+`row_height` defaults to 26 and must be the same for every row. Variable-height
+rows and node recycling are not supported by the windowed path.
+
+```moonbit nocheck
+using @views {tree_view}
+
+fn file_tree(
+  items : Array[@views.TreeItem],
+  expanded : Array[String],
+  selected : String,
+  scroll_offset : @core.Point,
+) -> @moui.View[Msg] {
+  tree_view(
+    items,
+    expanded~,
+    selected~,
+    on_select=id => SelectTreeRow(id),
+    on_toggle=id => ToggleTreeNode(id),
+    row_height=26.0,
+    viewport_height=360.0,
+    offset=scroll_offset,
+    overscan=2,
+    on_scroll=TreeScrolled,
+  )
+}
+```
+
+Recommended checks:
+
+```sh
+moon test moui/views/data --target native
+moon test moui/views --target native
+```
+
 ## Keeping The Layers Honest
 
 - Put reusable state contracts in `core`.

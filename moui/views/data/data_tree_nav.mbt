@@ -27,6 +27,10 @@ pub(all) struct TreeNavigationTarget {
 /// from the rendered views so the walk can be tested without a runtime.
 priv struct TreeVisibleRow {
   id : String
+  /// The item rendered by this flattened row. Kept on the walk record so the
+  /// virtualized renderer can build only the rows inside its window without
+  /// walking the tree a second time.
+  item : TreeItem
   /// Id of the parent row, or "" for a root. Used by ArrowLeft to step out of
   /// a collapsed branch.
   parent : String
@@ -70,6 +74,7 @@ fn append_tree_visible_rows(
     let has_children = item.children.length() > 0
     rows.push({
       id: item.id,
+      item,
       parent,
       depth,
       has_children,

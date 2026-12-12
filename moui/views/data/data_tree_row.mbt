@@ -15,6 +15,7 @@ fn[Msg] tree_row(
   indent_guides~ : Bool,
   theme~ : @core.Theme,
   width~ : Double,
+  row_height~ : Double,
 ) -> @core.View[Msg] {
   let indent = depth.to_double() * 16.0
   // Real disclosure glyphs, not ASCII 'v'/'>': a filled triangle reads as a
@@ -36,7 +37,7 @@ fn[Msg] tree_row(
         variant=Ghost,
         theme~,
         width=toggle_width,
-        height=26.0,
+        height=row_height,
       )
     None =>
       @text.text(
@@ -44,7 +45,7 @@ fn[Msg] tree_row(
         role=Caption,
         theme~,
         width=toggle_width,
-        height=26.0,
+        height=row_height,
       )
   }
   // The label is left-aligned and stretches over the rest of the row: a
@@ -61,7 +62,7 @@ fn[Msg] tree_row(
         size=14.0,
         color=item.icon_color.unwrap_or(theme.palette.muted),
       )
-    None => @text.text("", width=0.0, height=26.0)
+    None => @text.text("", width=0.0, height=row_height)
   }
   // Ignored entries (dot-directories and friends) read one step quieter than
   // active rows, Winc-style; a selected row keeps its emphasis.
@@ -71,7 +72,13 @@ fn[Msg] tree_row(
       // A button paints its label from the control theme (which does not
       // follow palette overrides), so a dimmed row renders its label as
       // muted text with the select handler attached directly.
-      @text.text(item.label, role=Body, theme~, width=label_width, height=26.0)
+      @text.text(
+        item.label,
+        role=Body,
+        theme~,
+        width=label_width,
+        height=row_height,
+      )
       .foreground(theme.palette.muted)
       .on_tap(handler(item.id))
     Some(handler) =>
@@ -81,7 +88,7 @@ fn[Msg] tree_row(
         variant=if selected { Tonal } else { Ghost },
         theme~,
         width=label_width,
-        height=26.0,
+        height=row_height,
         label_align=TextStart,
       )
     None => {
@@ -90,7 +97,7 @@ fn[Msg] tree_row(
         role=Body,
         theme~,
         width=label_width,
-        height=26.0,
+        height=row_height,
       )
       if dim_label {
         label.foreground(theme.palette.muted)
@@ -115,7 +122,7 @@ fn[Msg] tree_row(
         @layout.row(
           [
             @container.spacer(min_length=6.0, weight=0.0),
-            @text.text("", width=1.0, height=26.0).background(
+            @text.text("", width=1.0, height=row_height).background(
               theme.palette.outline_variant,
             ),
             @container.spacer(min_length=9.0, weight=0.0),
