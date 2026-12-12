@@ -56,9 +56,72 @@ impl @core.ViewStateValue for DatePickerViewDateState with fn decode_view_state(
 }
 
 ///|
+priv enum DatePickerActiveDayState {
+  FollowSelection
+  ActiveDay(Int32, Int32, Int32)
+}
+
+///|
+impl @core.ViewStateValue for DatePickerActiveDayState with fn view_state_type_key() {
+  @core.DeclarationKey::string("moui.views.DatePickerActiveDayState.v1")
+}
+
+///|
+impl @core.ViewStateValue for DatePickerActiveDayState with fn encode_view_state(
+  self,
+) {
+  match self {
+    FollowSelection => b"\x00"
+    ActiveDay(year, month, day) => {
+      let output = Buffer(capacity=13)
+      output.write_byte(1)
+      output.write_int_be(year)
+      output.write_int_be(month)
+      output.write_int_be(day)
+      output.to_bytes()
+    }
+  }
+}
+
+///|
+impl @core.ViewStateValue for DatePickerActiveDayState with fn decode_view_state(
+  _self,
+  bytes,
+) {
+  if bytes == b"\x00" {
+    Some(FollowSelection)
+  } else if bytes.length() == 13 && bytes[0] == 1 {
+    let year = @core.ViewStateValue::decode_view_state(0, bytes[1:5].to_owned())
+    let month = @core.ViewStateValue::decode_view_state(
+      0,
+      bytes[5:9].to_owned(),
+    )
+    let day = @core.ViewStateValue::decode_view_state(0, bytes[9:13].to_owned())
+    match (year, month, day) {
+      (Some(year), Some(month), Some(day)) if month >= 1 &&
+        month <= 12 &&
+        day >= 1 &&
+        day <= datepicker_days_in_month(year, month) =>
+        Some(ActiveDay(year, month, day))
+      _ => None
+    }
+  } else {
+    None
+  }
+}
+
+///|
 fn datepicker_view_date_slot() -> @core.ViewStateSlot[DatePickerViewDateState] {
   @core.ViewStateSlot::new(
     key=@core.DeclarationKey::string("moui.views.date-picker.view-date"),
+    initial=FollowSelection,
+  )
+}
+
+///|
+fn datepicker_active_day_slot() -> @core.ViewStateSlot[DatePickerActiveDayState] {
+  @core.ViewStateSlot::new(
+    key=@core.DeclarationKey::string("moui.views.date-picker.active-day"),
     initial=FollowSelection,
   )
 }
@@ -75,6 +138,8 @@ fn[Msg] date_picker_control(
   min_date~ : @core.DateValue? = None,
   max_date~ : @core.DateValue? = None,
   on_select~ : ((@core.DateValue) -> Msg)? = None,
+  view_month? : @core.DateValue,
+  on_view_month_change? : (@core.DateValue) -> Msg,
   kind~ : String = "DatePicker",
   key~ : String? = None,
 ) -> @core.View[Msg] {
@@ -110,15 +175,13 @@ fn[Msg] date_picker_control(
       on_select,
       theme,
       style,
+      view_month,
+      on_view_month_change,
+      on_expanded_change,
+      day_cells_own_paint: view_month is Some(_),
     },
-    event=(node, ctx) => {
-      let result = datepicker_panel_event(node, ctx)
-      if result.messages.is_empty() {
-        result
-      } else {
-        { ..result, messages: result.messages + [on_expanded_change(false)], }
-      }
-    },
+    children=node => datepicker_day_cells(node),
+    event=(node, ctx) => datepicker_panel_event(node, ctx),
   )
   let popup = @presentation.PresentationSpec::new(
     id="datepicker-popup",
@@ -199,11 +262,14 @@ impl[Msg] @core.ViewNode for DatePickerTrigger[Msg] with fn paint(self, ctx) {
 
 ///|
 impl[Msg] @core.ViewNode for DatePickerTrigger[Msg] with fn semantics(self) {
-  @core.ViewSemanticsInfo::leaf(
-    role=Menu,
-    label=self.placeholder,
-    value=datepicker_display_value(self.selected, self.mode),
-  )
+  {
+    ..@core.ViewSemanticsInfo::leaf(
+      role=ComboBox,
+      label=self.placeholder,
+      value=datepicker_display_value(self.selected, self.mode),
+    ),
+    expanded: Some(self.expanded),
+  }
 }
 
 ///|
@@ -341,267 +407,186 @@ fn append_datepicker_commands(
 }
 
 ///|
-/// Panel-local pointer handling. Month navigation keeps the popup open
-/// (`activated=true` stops the parent datepicker from closing it); day
-/// selection deliberately does NOT activate so the parent's close branch also
-/// runs, matching the previous single-handler behavior.
-fn[Msg] handle_datepicker_panel_pointer(
+fn[Msg] datepicker_view_change_result(
+  node : DatePickerPanel[Msg],
   state : @core.ViewStateContext,
-  event : @core.PointerEvent,
-  panel_frame~ : @core.Rect,
-  selected~ : @core.DateValue,
-  min_date~ : @core.DateValue?,
-  max_date~ : @core.DateValue?,
-  on_select~ : ((@core.DateValue) -> Msg)?,
+  target : @core.DateValue,
+  active : @core.DateValue,
 ) -> @core.ViewEventResult[Msg] {
-  let view_date = datepicker_view_date(state, selected)
-  if datepicker_left_nav_frame(panel_frame).contains(event.position) {
-    let next_view = datepicker_previous_month(view_date)
-    @common.view_event_result(
+  // A pinned view month without a callback is read-only: consume navigation
+  // instead of painting a month the caller did not provide.
+  if node.view_month is Some(_) && node.on_view_month_change is None {
+    return @common.view_event_result(
       changed=true,
       activated=true,
       focused=true,
       captured=true,
-      state=Some(datepicker_panel_state(state, next_view)),
-      dirty=ViewPaintDirty,
+      state=Some(state),
     )
-  } else if datepicker_right_nav_frame(panel_frame).contains(event.position) {
-    let next_view = datepicker_next_month(view_date)
-    @common.view_event_result(
+  }
+  let active_state = datepicker_with_active_date(state, active)
+  match node.on_view_month_change {
+    Some(handler) =>
+      @common.view_event_result(
+        changed=true,
+        activated=true,
+        focused=true,
+        captured=true,
+        state=Some(active_state),
+        dirty=ViewPaintDirty,
+        messages=[handler(datepicker_month_anchor(target))],
+      )
+    None =>
+      @common.view_event_result(
+        changed=true,
+        activated=true,
+        focused=true,
+        captured=true,
+        state=Some(
+          active_state.with_slot(
+            datepicker_view_date_slot(),
+            Month(target.year, target.month),
+          ),
+        ),
+        dirty=ViewPaintDirty,
+      )
+  }
+}
+
+///|
+fn[Msg] datepicker_active_result(
+  state : @core.ViewStateContext,
+  active : @core.DateValue,
+) -> @core.ViewEventResult[Msg] {
+  @common.view_event_result(
+    changed=true,
+    activated=true,
+    focused=true,
+    captured=true,
+    state=Some(datepicker_with_active_date(state, active)),
+    dirty=ViewPaintDirty,
+  )
+}
+
+///|
+fn[Msg] datepicker_selection_result(
+  node : DatePickerPanel[Msg],
+  state : @core.ViewStateContext,
+  value : @core.DateValue,
+) -> @core.ViewEventResult[Msg] {
+  let next_state = datepicker_with_active_date(state, value)
+  if !datepicker_value_in_range(value, node.min_date, node.max_date) {
+    return @common.view_event_result(
       changed=true,
-      activated=true,
       focused=true,
       captured=true,
-      state=Some(datepicker_panel_state(state, next_view)),
-      dirty=ViewPaintDirty,
+      state=Some(next_state),
     )
+  }
+  match node.on_select {
+    Some(handler) =>
+      @common.view_event_result(
+        changed=true,
+        focused=true,
+        captured=true,
+        state=Some(next_state),
+        dirty=ViewPaintDirty,
+        messages=[handler(value), (node.on_expanded_change)(false)],
+      )
+    None =>
+      @common.view_event_result(
+        changed=true,
+        focused=true,
+        captured=true,
+        state=Some(next_state),
+      )
+  }
+}
+
+///|
+fn[Msg] datepicker_panel_pointer_event(
+  node : DatePickerPanel[Msg],
+  ctx : @core.ViewEventContext,
+  event : @core.PointerEvent,
+) -> @core.ViewEventResult[Msg] {
+  let view_date = datepicker_mode_view_date(node, ctx.state)
+  if event.phase == Down && ctx.frame.contains(event.position) {
+    return @common.view_event_result(changed=true, focused=true, captured=true)
+  }
+  if event.phase != Up {
+    return @core.ViewEventResult::ignored()
+  }
+  if datepicker_left_nav_frame(ctx.frame).contains(event.position) {
+    let target = datepicker_previous_month(view_date)
+    let active = {
+      ..node.selected,
+      year: target.year,
+      month: target.month,
+      day: 1,
+    }
+    datepicker_view_change_result(node, ctx.state, target, active)
+  } else if datepicker_right_nav_frame(ctx.frame).contains(event.position) {
+    let target = datepicker_next_month(view_date)
+    let active = {
+      ..node.selected,
+      year: target.year,
+      month: target.month,
+      day: 1,
+    }
+    datepicker_view_change_result(node, ctx.state, target, active)
   } else {
-    match datepicker_day_at_position(panel_frame, event.position, view_date) {
+    match datepicker_day_at_position(ctx.frame, event.position, view_date) {
       Some(day) => {
-        let current = selected
-        let next = {
-          ..current,
+        let target = {
+          ..node.selected,
           year: view_date.year,
           month: view_date.month,
           day,
         }
-        if datepicker_value_in_range(next, min_date, max_date) {
-          @common.view_event_result(
-            changed=true,
-            focused=true,
-            captured=true,
-            state=Some(datepicker_panel_state(state, next)),
-            dirty=ViewPaintDirty,
-            messages=datepicker_messages(on_select, next),
-          )
-        } else {
-          @common.view_event_result(changed=true, focused=true, captured=true)
-        }
+        datepicker_selection_result(node, ctx.state, target)
       }
       None =>
-        @common.view_event_result(changed=true, focused=true, captured=true)
-    }
-  }
-}
-
-///|
-fn[Msg] datepicker_messages(
-  on_select : ((@core.DateValue) -> Msg)?,
-  value : @core.DateValue,
-) -> Array[Msg] {
-  match on_select {
-    Some(handler) => [handler(value)]
-    None => []
-  }
-}
-
-///|
-fn datepicker_panel_state(
-  state : @core.ViewStateContext,
-  view_date : @core.DateValue,
-) -> @core.ViewStateContext {
-  state.with_slot(
-    datepicker_view_date_slot(),
-    Month(view_date.year, view_date.month),
-  )
-}
-
-///|
-fn datepicker_view_date(
-  state : @core.ViewStateContext,
-  selected : @core.DateValue,
-) -> @core.DateValue {
-  match state.read_slot(datepicker_view_date_slot()) {
-    Month(year, month) => { ..selected, year, month, }
-    FollowSelection => selected
-  }
-}
-
-///|
-fn datepicker_left_nav_frame(panel_frame : @core.Rect) -> @core.Rect {
-  let button_size = datepicker_nav_button_size()
-  @core.Rect::new(
-    x=panel_frame.origin.x + 8.0,
-    y=panel_frame.origin.y + (datepicker_header_height() - button_size) / 2.0,
-    width=button_size,
-    height=button_size,
-  )
-}
-
-///|
-fn datepicker_right_nav_frame(panel_frame : @core.Rect) -> @core.Rect {
-  let button_size = datepicker_nav_button_size()
-  @core.Rect::new(
-    x=panel_frame.origin.x + panel_frame.size.width - button_size - 8.0,
-    y=panel_frame.origin.y + (datepicker_header_height() - button_size) / 2.0,
-    width=button_size,
-    height=button_size,
-  )
-}
-
-///|
-fn datepicker_day_at_position(
-  panel_frame : @core.Rect,
-  position : @core.Point,
-  view_date : @core.DateValue,
-) -> Int32? {
-  let start_y = panel_frame.origin.y +
-    datepicker_header_height() +
-    datepicker_day_header_height()
-  if position.y < start_y {
-    return None
-  }
-  let day_cell_width = panel_frame.size.width / 7.0
-  let clicked_x = position.x - panel_frame.origin.x
-  let clicked_y = position.y - start_y
-  let col = (clicked_x / day_cell_width).to_int()
-  let row = (clicked_y / datepicker_cell_height()).to_int()
-  let total_index = row * 7 + col
-  let first_day_weekday = datepicker_first_weekday_of_month_sunday0(
-    view_date.year,
-    view_date.month,
-  )
-  let day = total_index - first_day_weekday + 1
-  let days_in_month_count = datepicker_days_in_month(
-    view_date.year,
-    view_date.month,
-  )
-  if day >= 1 && day <= days_in_month_count {
-    Some(day)
-  } else {
-    None
-  }
-}
-
-///|
-fn datepicker_previous_month(value : @core.DateValue) -> @core.DateValue {
-  if value.month == 1 {
-    { ..value, year: value.year - 1, month: 12, }
-  } else {
-    { ..value, month: value.month - 1, }
-  }
-}
-
-///|
-fn datepicker_next_month(value : @core.DateValue) -> @core.DateValue {
-  if value.month == 12 {
-    { ..value, year: value.year + 1, month: 1, }
-  } else {
-    { ..value, month: value.month + 1, }
-  }
-}
-
-///|
-fn datepicker_compare_int(left : Int32, right : Int32) -> Int32 {
-  if left < right {
-    -1
-  } else if left > right {
-    1
-  } else {
-    0
-  }
-}
-
-///|
-fn datepicker_compare_value(
-  left : @core.DateValue,
-  right : @core.DateValue,
-) -> Int32 {
-  let year = datepicker_compare_int(left.year, right.year)
-  if year != 0 {
-    year
-  } else {
-    let month = datepicker_compare_int(left.month, right.month)
-    if month != 0 {
-      month
-    } else {
-      let day = datepicker_compare_int(left.day, right.day)
-      if day != 0 {
-        day
-      } else {
-        let hour = datepicker_compare_int(left.hour, right.hour)
-        if hour != 0 {
-          hour
+        if ctx.frame.contains(event.position) {
+          @common.view_event_result(changed=true, focused=true, captured=true)
         } else {
-          let minute = datepicker_compare_int(left.minute, right.minute)
-          if minute != 0 {
-            minute
-          } else {
-            datepicker_compare_int(left.second, right.second)
-          }
+          @core.ViewEventResult::ignored()
         }
-      }
     }
   }
 }
 
 ///|
-fn datepicker_value_in_range(
-  value : @core.DateValue,
-  min_date : @core.DateValue?,
-  max_date : @core.DateValue?,
-) -> Bool {
-  let after_min = match min_date {
-    Some(min_date) => datepicker_compare_value(value, min_date) >= 0
-    None => true
+fn[Msg] datepicker_panel_keyboard_event(
+  node : DatePickerPanel[Msg],
+  ctx : @core.ViewEventContext,
+  event : @core.KeyboardEvent,
+) -> @core.ViewEventResult[Msg] {
+  if !event.pressed {
+    return @core.ViewEventResult::ignored()
   }
-  let before_max = match max_date {
-    Some(max_date) => datepicker_compare_value(value, max_date) <= 0
-    None => true
+  let view_date = datepicker_mode_view_date(node, ctx.state)
+  let active = datepicker_active_date(ctx.state, node.selected, view_date)
+  let target = match event.key {
+    "ArrowLeft" => Some(datepicker_add_days(active, -1))
+    "ArrowRight" => Some(datepicker_add_days(active, 1))
+    "ArrowUp" => Some(datepicker_add_days(active, -7))
+    "ArrowDown" => Some(datepicker_add_days(active, 7))
+    "Home" => Some(datepicker_week_start(active))
+    "End" => Some(datepicker_week_end(active))
+    "PageUp" => Some(datepicker_shift_month(active, -1))
+    "PageDown" => Some(datepicker_shift_month(active, 1))
+    "Enter" | "Space" | " " =>
+      return datepicker_selection_result(node, ctx.state, active)
+    _ => None
   }
-  after_min && before_max
-}
-
-///|
-fn datepicker_first_weekday_of_month_sunday0(
-  year : Int32,
-  month : Int32,
-) -> Int32 {
-  let q = 1
-  let zeller_month = if month < 3 { month + 12 } else { month }
-  let zeller_year = if month < 3 { year - 1 } else { year }
-  let k = zeller_year % 100
-  let j = zeller_year / 100
-  let h = (q + 13 * (zeller_month + 1) / 5 + k + k / 4 + j / 4 + 5 * j) % 7
-  if h == 0 {
-    6
-  } else {
-    h - 1
-  }
-}
-
-///|
-fn datepicker_is_leap_year(year : Int32) -> Bool {
-  year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-}
-
-///|
-fn datepicker_days_in_month(year : Int32, month : Int32) -> Int32 {
-  match month {
-    1 | 3 | 5 | 7 | 8 | 10 | 12 => 31
-    4 | 6 | 9 | 11 => 30
-    2 => if datepicker_is_leap_year(year) { 29 } else { 28 }
-    _ => 31
+  match target {
+    Some(target) =>
+      if target.year != view_date.year || target.month != view_date.month {
+        datepicker_view_change_result(node, ctx.state, target, target)
+      } else {
+        datepicker_active_result(ctx.state, target)
+      }
+    None => @core.ViewEventResult::ignored()
   }
 }
 
@@ -641,40 +626,11 @@ fn datepicker_display_value(
 }
 
 ///|
-fn datepicker_header_height() -> Double {
-  50.0
-}
-
-///|
-fn datepicker_day_header_height() -> Double {
-  36.0
-}
-
-///|
-fn datepicker_cell_height() -> Double {
-  36.0
-}
-
-///|
-fn datepicker_nav_button_size() -> Double {
-  32.0
-}
-
-///|
-fn datepicker_popup_width(anchor_width : Double) -> Double {
-  @common.view_max_double(anchor_width, 280.0)
-}
-
-///|
-fn datepicker_popup_height() -> Double {
-  350.0
-}
-
-///|
-/// The calendar popup as a real child subtree. It owns the visible-month slot
-/// (month navigation repaints the panel without closing it) and paints the
-/// day grid; escaping ancestor clips is handled by the runtime's overlay
-/// placement hoist.
+/// The calendar popup as a real child subtree. Controlled callers pass
+/// `view_month` and rebuild through `on_view_month_change`, which keeps the
+/// static day-cell children in sync with the visible month. Without a callback
+/// the panel falls back to the visual grid and the month slot; day semantics
+/// then stay at the month captured when the view was built.
 priv struct DatePickerPanel[Msg] {
   selected : @core.DateValue
   min_date : @core.DateValue?
@@ -682,11 +638,20 @@ priv struct DatePickerPanel[Msg] {
   on_select : ((@core.DateValue) -> Msg)?
   theme : @core.Theme?
   style : @style.PickerStyle?
+  view_month : @core.DateValue?
+  on_view_month_change : ((@core.DateValue) -> Msg)?
+  on_expanded_change : (Bool) -> Msg
+  day_cells_own_paint : Bool
 }
 
 ///|
 impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn identity(_self) {
   @core.ViewIdentity::new(kind="DatePickerPanel")
+}
+
+///|
+impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn focusable(_self) {
+  true
 }
 
 ///|
@@ -698,18 +663,24 @@ impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn child_constraints(
 }
 
 ///|
-impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn layout(_self, ctx) {
-  @core.ViewLayoutResult::new(
-    size=ctx.constraints.constrain(
-      @core.Size::new(
-        width=datepicker_popup_width(0.0),
-        height=datepicker_popup_height(),
-      ),
+impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn layout(self, ctx) {
+  let size = ctx.constraints.constrain(
+    @core.Size::new(
+      width=datepicker_popup_width(0.0),
+      height=datepicker_popup_height(),
     ),
   )
+  let view_date = if self.day_cells_own_paint {
+    datepicker_mode_view_date(self, ctx.state)
+  } else {
+    datepicker_children_view_date(self)
+  }
+  @core.ViewLayoutResult::new(
+    size~,
+    child_frames=datepicker_day_frames(size, view_date),
+    child_frames_tight=true,
+  )
 }
-
-///|
 
 ///|
 fn[Msg] datepicker_panel_event(
@@ -717,16 +688,8 @@ fn[Msg] datepicker_panel_event(
   ctx : @core.ViewEventContext,
 ) -> @core.ViewEventResult[Msg] {
   match ctx.event {
-    Pointer(event) =>
-      handle_datepicker_panel_pointer(
-        ctx.state,
-        event,
-        panel_frame=ctx.frame,
-        selected=node.selected,
-        min_date=node.min_date,
-        max_date=node.max_date,
-        on_select=node.on_select,
-      )
+    Pointer(event) => datepicker_panel_pointer_event(node, ctx, event)
+    Keyboard(event) => datepicker_panel_keyboard_event(node, ctx, event)
     _ => @core.ViewEventResult::ignored()
   }
 }
@@ -738,7 +701,7 @@ impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn paint(self, ctx) {
     Some(value) => value
     None => @style.PickerStyle::default(theme=resolved_theme)
   }
-  let view_date = datepicker_view_date(ctx.state, self.selected)
+  let view_date = datepicker_mode_view_date(self, ctx.state)
   let commands : Array[@core.DrawCommand] = []
   let panel_rounded = @core.RoundedRect::new(
     rect=ctx.frame,
@@ -821,62 +784,166 @@ impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn paint(self, ctx) {
       ),
     )
   }
-  let cell_height = datepicker_cell_height()
-  let start_y = ctx.frame.origin.y + header_height + day_header_height
-  let year = view_date.year
-  let month = view_date.month
-  let first_day_weekday = datepicker_first_weekday_of_month_sunday0(year, month)
-  let days_in_month_count = datepicker_days_in_month(year, month)
-  for day in 1..<=days_in_month_count {
-    let total_index = first_day_weekday + day - 1
-    let col = total_index % 7
-    let row = total_index / 7
-    let cell_frame = @core.Rect::new(
-      x=ctx.frame.origin.x + col.to_double() * day_cell_width,
-      y=start_y + row.to_double() * cell_height,
-      width=day_cell_width,
-      height=cell_height,
+  if !self.day_cells_own_paint {
+    let cell_height = datepicker_cell_height()
+    let start_y = ctx.frame.origin.y + header_height + day_header_height
+    let year = view_date.year
+    let month = view_date.month
+    let first_day_weekday = datepicker_first_weekday_of_month_sunday0(
+      year, month,
     )
-    let is_selected = self.selected.year == year &&
-      self.selected.month == month &&
-      self.selected.day == day
-    let candidate = { ..self.selected, year, month, day, }
-    let is_selectable = datepicker_value_in_range(
-      candidate,
-      self.min_date,
-      self.max_date,
-    )
-    let cell_rounded = @core.RoundedRect::new(
-      rect=cell_frame.inset(@core.Insets::all(4.0)),
-      radius=18.0,
-    )
-    if is_selected {
+    let days_in_month_count = datepicker_days_in_month(year, month)
+    for day in 1..<=days_in_month_count {
+      let total_index = first_day_weekday + day - 1
+      let col = total_index % 7
+      let row = total_index / 7
+      let cell_frame = @core.Rect::new(
+        x=ctx.frame.origin.x + col.to_double() * day_cell_width,
+        y=start_y + row.to_double() * cell_height,
+        width=day_cell_width,
+        height=cell_height,
+      )
+      let is_selected = self.selected.year == year &&
+        self.selected.month == month &&
+        self.selected.day == day
+      let candidate = { ..self.selected, year, month, day, }
+      let is_selectable = datepicker_value_in_range(
+        candidate,
+        self.min_date,
+        self.max_date,
+      )
+      let cell_rounded = @core.RoundedRect::new(
+        rect=cell_frame.inset(@core.Insets::all(4.0)),
+        radius=18.0,
+      )
+      if is_selected {
+        commands.push(
+          FillRoundedRect(cell_rounded, resolved_theme.palette.primary),
+        )
+      }
+      let day_color = if is_selected {
+        resolved_theme.palette.on_primary
+      } else if !is_selectable {
+        resolved_style.foreground.with_alpha(0.28)
+      } else {
+        resolved_style.foreground
+      }
       commands.push(
-        FillRoundedRect(cell_rounded, resolved_theme.palette.primary),
+        DrawText(
+          @core.TextRun::new(
+            text="\{day}",
+            frame=cell_frame,
+            font=@core.FontSpec::new(size=14.0),
+            color=day_color,
+          ),
+        ),
       )
     }
-    let day_color = if is_selected {
-      @core.Color::white()
-    } else if !is_selectable {
-      resolved_style.foreground.with_alpha(0.28)
-    } else {
-      resolved_style.foreground
-    }
-    commands.push(
-      DrawText(
-        @core.TextRun::new(
-          text="\{day}",
-          frame=cell_frame,
-          font=@core.FontSpec::new(size=14.0),
-          color=day_color,
-        ),
-      ),
-    )
   }
-  { ..@core.ViewPaintPlan::empty(), commands, }
+  let post_commands : Array[@core.DrawCommand] = []
+  let active = datepicker_active_date(ctx.state, self.selected, view_date)
+  let active_frame = datepicker_day_frame(ctx.frame, view_date, active.day)
+  let active_rounded = @core.RoundedRect::new(
+    rect=active_frame.inset(@core.Insets::all(2.0)),
+    radius=20.0,
+  )
+  post_commands.push(
+    StrokeRoundedRect(active_rounded, resolved_theme.palette.primary, 2.0),
+  )
+  { ..@core.ViewPaintPlan::empty(), commands, post_commands, }
 }
 
 ///|
-impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn semantics(_self) {
-  @core.ViewSemanticsInfo::leaf(role=Dialog, label="Calendar")
+impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn semantics(self) {
+  let view_date = datepicker_children_view_date(self)
+  let first_day_weekday = datepicker_first_weekday_of_month_sunday0(
+    view_date.year,
+    view_date.month,
+  )
+  let days_in_month_count = datepicker_days_in_month(
+    view_date.year,
+    view_date.month,
+  )
+  let row_count = datepicker_month_row_count(
+    first_day_weekday, days_in_month_count,
+  )
+  @core.ViewSemanticsInfo::new(
+    composition=Boundary,
+    role=Grid,
+    label=datepicker_month_semantics_label(view_date),
+    value=datepicker_iso_month(view_date),
+    collection=@core.SemanticsCollectionInfo::new(row_count~, column_count=7),
+  )
+}
+
+///|
+fn[Msg] datepicker_day_cells(
+  node : DatePickerPanel[Msg],
+) -> Array[@core.View[Msg]] {
+  let view_date = datepicker_children_view_date(node)
+  let first_day_weekday = datepicker_first_weekday_of_month_sunday0(
+    view_date.year,
+    view_date.month,
+  )
+  let days_in_month_count = datepicker_days_in_month(
+    view_date.year,
+    view_date.month,
+  )
+  let row_count = datepicker_month_row_count(
+    first_day_weekday, days_in_month_count,
+  )
+  let cells : Array[@core.View[Msg]] = []
+  for day in 1..<=days_in_month_count {
+    let total_index = first_day_weekday + day - 1
+    let column_index = total_index % 7
+    let row_index = total_index / 7
+    let date = {
+      ..node.selected,
+      year: view_date.year,
+      month: view_date.month,
+      day,
+    }
+    let selected = node.selected.year == view_date.year &&
+      node.selected.month == view_date.month &&
+      node.selected.day == day
+    let disabled = !datepicker_value_in_range(
+      date,
+      node.min_date,
+      node.max_date,
+    )
+    cells.push(
+      @core.View::from_node(
+        DatePickerDayCell::{
+          date,
+          selected,
+          disabled,
+          paints_content: node.day_cells_own_paint,
+          row_index,
+          column_index,
+          row_count,
+          theme: node.theme,
+          style: node.style,
+        },
+        semantics_actions=_cell => {
+          [
+            @core.ViewSemanticsActionHandler::activate(_ctx => {
+              if disabled {
+                @core.ViewSemanticsActionResult::rejected()
+              } else {
+                match node.on_select {
+                  Some(handler) =>
+                    @core.ViewSemanticsActionResult::accepted(messages=[
+                      handler(date),
+                      (node.on_expanded_change)(false),
+                    ])
+                  None => @core.ViewSemanticsActionResult::accepted()
+                }
+              }
+            }),
+          ]
+        },
+      ),
+    )
+  }
+  cells
 }

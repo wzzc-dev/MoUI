@@ -1,11 +1,10 @@
 {
   "schemaVersion": 1,
   "description": "Raw @core.Color construction count in moui/views paint sources. Ratchet: only lower or move into a token provider; raising requires an explicit --update and review.",
-  "total": 32,
+  "total": 31,
   "files": {
     "moui/views/common/view_control_helpers.mbt": 2,
     "moui/views/controls/color_picker.mbt": 18,
-    "moui/views/form/date_picker_control.mbt": 1,
     "moui/views/navigation/_helpers.mbt": 1,
     "moui/views/presentation/presentation.mbt": 2,
     "moui/views/slider/range_slider.mbt": 1,
