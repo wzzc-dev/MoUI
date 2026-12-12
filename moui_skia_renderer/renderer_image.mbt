@@ -376,7 +376,9 @@ fn SkiaRasterRenderer::mark_image_loading(
   self : SkiaRasterRenderer,
   source : String,
 ) -> Unit {
-  ignore(self.image_lifecycle.mark_loading(source))
+  if self.image_lifecycle.mark_loading(source) {
+    self.clear_pending_image_failure(source)
+  }
 }
 
 ///|
@@ -386,7 +388,9 @@ fn SkiaRasterRenderer::mark_image_ready(
   width~ : Int32,
   height~ : Int32,
 ) -> Unit {
-  ignore(self.image_lifecycle.mark_ready(source, width~, height~))
+  if self.image_lifecycle.mark_ready(source, width~, height~) {
+    self.clear_pending_image_failure(source)
+  }
 }
 
 ///|
@@ -395,7 +399,9 @@ fn SkiaRasterRenderer::mark_image_failed(
   source : String,
   diagnostic~ : String,
 ) -> Unit {
-  ignore(self.image_lifecycle.mark_failed(source, diagnostic~))
+  if self.image_lifecycle.mark_failed(source, diagnostic~) {
+    self.queue_image_failure_diagnostic(source, diagnostic)
+  }
 }
 
 ///|
@@ -410,6 +416,100 @@ fn SkiaRasterRenderer::dispose_image_resource(
 fn skia_image_failed_cache_can_retry(source : String) -> Bool {
   let _ = source
   false
+}
+
+///|
+priv struct SkiaImageDiagnosticRecord {
+  source : String
+  event : @diagnostics.DiagnosticEvent
+}
+
+///|
+fn SkiaRasterRenderer::skia_renderer_diagnostic_source(
+  self : SkiaRasterRenderer,
+) -> String {
+  if self.surface_route.is_gpu() {
+    "skia-gpu"
+  } else {
+    "skia-raster"
+  }
+}
+
+///|
+fn skia_image_source_label(source : String) -> String {
+  if source.has_prefix("data:") {
+    let parts = source.split(",").to_array()
+    if parts.length() > 0 {
+      parts[0].to_owned() + " (inline payload omitted)"
+    } else {
+      "inline image payload omitted"
+    }
+  } else {
+    source
+  }
+}
+
+///|
+/// Skia's non-data branch treats every source as a local path. If the path is
+/// absent, the renderer can report a missing file rather than a codec failure.
+fn skia_image_source_missing_local(source : String) -> Bool {
+  !source.has_prefix("data:") && !@fs.path_exists(source)
+}
+
+///|
+fn SkiaRasterRenderer::queue_image_failure_diagnostic(
+  self : SkiaRasterRenderer,
+  source : String,
+  diagnostic : String,
+) -> Unit {
+  let image_source = skia_image_source_label(source)
+  let missing_local = skia_image_source_missing_local(source)
+  let code = if missing_local {
+    "render.image.local_file_missing"
+  } else {
+    "render.image.decode_failed"
+  }
+  let severity = if missing_local {
+    @diagnostics.DiagnosticSeverity::Info
+  } else {
+    @diagnostics.DiagnosticSeverity::Warning
+  }
+  let message = if missing_local {
+    "local image source is missing: " + image_source
+  } else {
+    "image decode failed: " + image_source + ": " + diagnostic
+  }
+  self.image_diagnostics.push({
+    source,
+    event: @diagnostics.DiagnosticEvent::new(
+      code~,
+      severity~,
+      domain=@diagnostics.DiagnosticDomain::Render,
+      message~,
+      source=self.skia_renderer_diagnostic_source(),
+      generation=Some(self.image_lifecycle.generation().reinterpret_as_uint64()),
+      detail=Some("image_source=" + image_source),
+    ),
+  })
+}
+
+///|
+fn SkiaRasterRenderer::clear_pending_image_failure(
+  self : SkiaRasterRenderer,
+  source : String,
+) -> Unit {
+  self.image_diagnostics = self.image_diagnostics.filter(record => {
+    record.source != source
+  })
+}
+
+///|
+fn SkiaRasterRenderer::take_image_diagnostics(
+  self : SkiaRasterRenderer,
+) -> Array[@diagnostics.DiagnosticEvent] {
+  let diagnostics = self.image_diagnostics.map(record => record.event)
+  self.image_diagnostics = []
+  diagnostics
 }
 
 ///|
@@ -594,13 +694,19 @@ pub fn SkiaRasterRenderer::apply_image_resource_load_completion(
     match completion_to_apply.status {
       ImageLoadReady => {
         self.failed_images.remove(completion.source)
+        self.clear_pending_image_failure(completion.source)
         match decoded_image {
           Some(image) => self.image_cache[completion.source] = image
           None => ()
         }
       }
-      ImageLoadFailed =>
+      ImageLoadFailed => {
         self.failed_images[completion.source] = completion_to_apply.diagnostic
+        self.queue_image_failure_diagnostic(
+          completion.source,
+          completion_to_apply.diagnostic,
+        )
+      }
     }
   }
   changed

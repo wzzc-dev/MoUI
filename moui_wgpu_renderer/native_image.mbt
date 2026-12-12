@@ -24,6 +24,12 @@ priv struct NativeDecodedImage {
 }
 
 ///|
+priv struct NativeImageDiagnosticRecord {
+  source : String
+  event : @diagnostics.DiagnosticEvent
+}
+
+///|
 priv struct NativeImageResource {
   width : Int32
   height : Int32
@@ -362,23 +368,19 @@ fn RendererHandle::ensure_native_image_resource(
 ) -> NativeImageResource? {
   match self.image_cache.get(source) {
     Some(resource) => {
-      ignore(
-        self.image_lifecycle.mark_ready(
-          source,
-          width=resource.width,
-          height=resource.height,
-        ),
+      self.mark_native_image_ready(
+        source,
+        width=resource.width,
+        height=resource.height,
       )
       return Some(resource)
     }
     None => ()
   }
   if self.failed_images.get(source).unwrap_or(false) {
-    ignore(
-      self.image_lifecycle.mark_failed(
-        source,
-        diagnostic="native image decode failed",
-      ),
+    self.mark_native_image_failed(
+      source,
+      diagnostic="native image decode failed",
     )
     return None
   }
@@ -388,15 +390,13 @@ fn RendererHandle::ensure_native_image_resource(
   }
   guard decoded is Some(image) else {
     if native_image_source_is_pending(source) {
-      ignore(self.image_lifecycle.mark_loading(source))
+      self.mark_native_image_loading(source)
       return None
     }
     self.failed_images[source] = true
-    ignore(
-      self.image_lifecycle.mark_failed(
-        source,
-        diagnostic="native image decode failed",
-      ),
+    self.mark_native_image_failed(
+      source,
+      diagnostic="native image decode failed",
     )
     return None
   }
@@ -430,22 +430,22 @@ fn RendererHandle::ensure_native_image_resource(
       }
       self.image_cache[source] = resource
       ignore(self.decoded_image_cache.remove(source))
-      ignore(
-        self.image_lifecycle.mark_ready(
-          source,
-          width=resource.width,
-          height=resource.height,
-        ),
+      self.mark_native_image_ready(
+        source,
+        width=resource.width,
+        height=resource.height,
       )
       Some(resource)
     }
     _ => {
-      ignore(
-        self.image_lifecycle.mark_failed(
+      if self.image_lifecycle.mark_failed(
           source,
           diagnostic="native image pipeline is not configured",
-        ),
-      )
+        ) {
+        self.queue_gpu_fallback(
+          "native image pipeline is not configured; image drawn as placeholder",
+        )
+      }
       None
     }
   }
@@ -454,6 +454,143 @@ fn RendererHandle::ensure_native_image_resource(
 ///|
 fn native_image_source_is_pending(source : String) -> Bool {
   !source.has_prefix("data:")
+}
+
+///|
+fn native_image_source_label(source : String) -> String {
+  if source.has_prefix("data:") {
+    let parts = source.split(",").to_array()
+    if parts.length() > 0 {
+      parts[0].to_owned() + " (inline payload omitted)"
+    } else {
+      "inline image payload omitted"
+    }
+  } else {
+    source
+  }
+}
+
+///|
+fn native_image_source_missing_local(source : String) -> Bool {
+  !source.has_prefix("data:") && !@fs.path_exists(source)
+}
+
+///|
+fn RendererHandle::queue_native_image_failure(
+  self : RendererHandle,
+  source : String,
+  diagnostic : String,
+) -> Unit {
+  let image_source = native_image_source_label(source)
+  let missing_local = native_image_source_missing_local(source)
+  let code = if missing_local {
+    "render.image.local_file_missing"
+  } else {
+    "render.image.decode_failed"
+  }
+  let severity = if missing_local {
+    @diagnostics.DiagnosticSeverity::Info
+  } else {
+    @diagnostics.DiagnosticSeverity::Warning
+  }
+  let message = if missing_local {
+    "local image source is missing: " + image_source
+  } else {
+    "image decode failed: " + image_source + ": " + diagnostic
+  }
+  self.image_diagnostics.push({
+    source,
+    event: @diagnostics.DiagnosticEvent::new(
+      code~,
+      severity~,
+      domain=@diagnostics.DiagnosticDomain::Render,
+      message~,
+      source="wgpu",
+      generation=Some(self.image_lifecycle.generation().reinterpret_as_uint64()),
+      detail=Some("image_source=" + image_source),
+    ),
+  })
+}
+
+///|
+fn RendererHandle::clear_pending_native_image_failure(
+  self : RendererHandle,
+  source : String,
+) -> Unit {
+  self.image_diagnostics = self.image_diagnostics.filter(record => {
+    record.source != source
+  })
+}
+
+///|
+fn RendererHandle::mark_native_image_loading(
+  self : RendererHandle,
+  source : String,
+) -> Unit {
+  if self.image_lifecycle.mark_loading(source) {
+    self.clear_pending_native_image_failure(source)
+  }
+}
+
+///|
+fn RendererHandle::mark_native_image_ready(
+  self : RendererHandle,
+  source : String,
+  width~ : Int32,
+  height~ : Int32,
+) -> Unit {
+  if self.image_lifecycle.mark_ready(source, width~, height~) {
+    self.clear_pending_native_image_failure(source)
+  }
+}
+
+///|
+fn RendererHandle::mark_native_image_failed(
+  self : RendererHandle,
+  source : String,
+  diagnostic~ : String,
+) -> Unit {
+  if self.image_lifecycle.mark_failed(source, diagnostic~) {
+    self.queue_native_image_failure(source, diagnostic)
+  }
+}
+
+///|
+fn RendererHandle::queue_gpu_fallback(
+  self : RendererHandle,
+  message : String,
+) -> Unit {
+  self.gpu_diagnostics.push(
+    @diagnostics.DiagnosticEvent::new(
+      code="render.gpu.worker_fallback",
+      severity=@diagnostics.DiagnosticSeverity::Warning,
+      domain=@diagnostics.DiagnosticDomain::Render,
+      message~,
+      source="wgpu",
+    ),
+  )
+}
+
+///|
+fn RendererHandle::report_gpu_fallback(
+  self : RendererHandle,
+  message : String,
+) -> Unit {
+  if !self.gpu_fallback_reported {
+    self.gpu_fallback_reported = true
+    self.queue_gpu_fallback(message)
+  }
+}
+
+///|
+fn RendererHandle::take_frame_diagnostics(
+  self : RendererHandle,
+) -> Array[@diagnostics.DiagnosticEvent] {
+  let diagnostics = self.image_diagnostics.map(record => record.event)
+  self.image_diagnostics = []
+  diagnostics.append(self.gpu_diagnostics)
+  self.gpu_diagnostics = []
+  diagnostics
 }
 
 ///|
@@ -480,23 +617,19 @@ fn RendererHandle::record_frame_commands(
       DrawImage(run) =>
         match self.image_cache.get(run.source) {
           Some(resource) =>
-            ignore(
-              self.image_lifecycle.mark_ready(
-                run.source,
-                width=resource.width,
-                height=resource.height,
-              ),
+            self.mark_native_image_ready(
+              run.source,
+              width=resource.width,
+              height=resource.height,
             )
           None =>
             if self.failed_images.get(run.source).unwrap_or(false) {
-              ignore(
-                self.image_lifecycle.mark_failed(
-                  run.source,
-                  diagnostic="native image decode failed",
-                ),
+              self.mark_native_image_failed(
+                run.source,
+                diagnostic="native image decode failed",
               )
             } else {
-              ignore(self.image_lifecycle.mark_loading(run.source))
+              self.mark_native_image_loading(run.source)
             }
         }
       _ => ()

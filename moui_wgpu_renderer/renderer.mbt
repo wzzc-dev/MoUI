@@ -135,6 +135,7 @@ pub fn WgpuRenderer::apply_image_resource_load_completion(
     match completion.status {
       ImageLoadReady => {
         ignore(self.backend.failed_images.remove(completion.source))
+        self.backend.clear_pending_native_image_failure(completion.source)
         if completion.has_decoded_rgba_payload() {
           self.backend.decoded_image_cache[completion.source] = {
             width: completion.width,
@@ -143,8 +144,29 @@ pub fn WgpuRenderer::apply_image_resource_load_completion(
           }
         }
       }
-      ImageLoadFailed => self.backend.failed_images[completion.source] = true
+      ImageLoadFailed => {
+        self.backend.failed_images[completion.source] = true
+        self.backend.queue_native_image_failure(
+          completion.source,
+          completion.diagnostic,
+        )
+      }
     }
   }
   changed
+}
+
+///|
+fn WgpuRenderer::take_frame_diagnostics(
+  self : WgpuRenderer,
+) -> Array[@diagnostics.DiagnosticEvent] {
+  self.backend.take_frame_diagnostics()
+}
+
+///|
+fn WgpuRenderer::report_gpu_fallback(
+  self : WgpuRenderer,
+  message : String,
+) -> Unit {
+  self.backend.report_gpu_fallback(message)
 }

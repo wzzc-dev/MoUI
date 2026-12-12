@@ -286,6 +286,9 @@ pub fn create_renderer(
     last_calls: [],
     last_fallback_plan: @render_common.plan_renderer_command_fallbacks([]),
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
+    image_diagnostics: [],
+    gpu_diagnostics: [],
+    submission_failure_reported: false,
     layer_cache: WebGpuLayerCommandCache::new(),
     text_paragraph_cache: @render_common.TextParagraphCache::new(),
   }
@@ -341,13 +344,23 @@ pub fn WebGpuWasmRenderer::render_frame(
   let expanded = self.layer_cache.expand_frame_commands(frame.commands)
   let commands : Array[@core.DrawCommand] = [Clear(frame.clear_color)]
   commands.append(expanded.commands)
+  let mut presented = true
   self.render(commands) catch {
-    _ => ()
+    _ => {
+      presented = false
+      self.report_web_submission_failure()
+    }
   }
+  if presented {
+    self.submission_failure_reported = false
+  }
+  let diagnostics = self.take_web_frame_diagnostics()
   @render.RenderFrameResult::new(
+    presented~,
     cache_hit_count=expanded.cache_hit_count,
     cache_miss_count=expanded.cache_miss_count,
     cache_update_count=expanded.cache_update_count,
+    diagnostics~,
   )
 }
 

@@ -36,6 +36,7 @@ pub struct RendererSession {
   priv image_records_generation_fn : (() -> Int64)?
   priv mut image_records_generation_seen : Int64?
   priv mut image_events : Array[RendererEvent]
+  priv mut image_completion_diagnostics : Array[@diagnostics.DiagnosticEvent]
   priv present_count_fn : () -> Int32
   priv reset_caches_fn : (() -> Unit)?
   priv recover_fn : (String) -> RecoveryResult
@@ -132,6 +133,7 @@ pub fn RendererSession::new(
     image_records_generation_fn: image_records_generation,
     image_records_generation_seen: None,
     image_events: [],
+    image_completion_diagnostics: [],
     present_count_fn: present_count,
     reset_caches_fn: reset_caches,
     recover_fn: recover,
@@ -160,11 +162,13 @@ pub fn RendererSession::render_frame(
   submission : RenderFrameSubmission,
 ) -> RenderFrameResult {
   if self.disposed {
-    return RenderFrameResult::new(presented=false)
+    let diagnostics = self.take_image_completion_diagnostics()
+    return RenderFrameResult::new(presented=false, diagnostics~)
   }
   let result = (self.render_frame_fn)(submission)
   self.queue_image_requests()
-  result
+  let diagnostics = self.take_image_completion_diagnostics()
+  render_frame_result_with_diagnostics(result, diagnostics)
 }
 
 ///|
@@ -225,12 +229,27 @@ pub fn RendererSession::apply_image_load_completion(
   completion : RendererImageLoadCompletion,
 ) -> RendererImageCompletionResult {
   if self.disposed {
+    self.queue_image_completion_diagnostic(
+      source=completion.result().source,
+      code="render.image.disposed_completion",
+      message="renderer session disposed before the image completion was applied",
+    )
     return Disposed
   }
   guard self.take_image_request(completion.token()) is Some(source) else {
+    self.queue_image_completion_diagnostic(
+      source=completion.result().source,
+      code="render.image.stale_completion",
+      message="image completion token is no longer pending",
+    )
     return Stale
   }
   if source != completion.result().source {
+    self.queue_image_completion_diagnostic(
+      source=completion.result().source,
+      code="render.image.stale_completion",
+      message="image completion source does not match the pending request",
+    )
     return Stale
   }
   Applied((self.apply_image_load_completion_fn)(completion.result()))
@@ -264,6 +283,7 @@ pub fn RendererSession::reset_caches(self : RendererSession) -> Bool {
   self.image_pending.clear()
   self.image_records_generation_seen = None
   self.image_events = []
+  self.image_completion_diagnostics = []
   match self.reset_caches_fn {
     Some(reset) => {
       reset()
@@ -309,12 +329,77 @@ pub fn RendererSession::dispose(self : RendererSession) -> Unit {
     self.image_pending.clear()
     self.image_records_generation_seen = None
     self.image_events = []
+    self.image_completion_diagnostics = []
     (self.dispose_fn)()
     match self.native_surface {
       Some(surface) => surface.dispose()
       None => ()
     }
   }
+}
+
+///|
+fn RendererSession::queue_image_completion_diagnostic(
+  self : RendererSession,
+  source~ : String,
+  code~ : String,
+  message~ : String,
+) -> Unit {
+  let image_source = image_completion_source_label(source)
+  self.image_completion_diagnostics.push(
+    @diagnostics.DiagnosticEvent::new(
+      code~,
+      severity=@diagnostics.DiagnosticSeverity::Info,
+      domain=@diagnostics.DiagnosticDomain::Render,
+      message=message + "; image_source=" + image_source,
+      source="renderer-session",
+      detail=Some("image_source=" + image_source),
+    ),
+  )
+}
+
+///|
+fn RendererSession::take_image_completion_diagnostics(
+  self : RendererSession,
+) -> Array[@diagnostics.DiagnosticEvent] {
+  let diagnostics = self.image_completion_diagnostics.copy()
+  self.image_completion_diagnostics = []
+  diagnostics
+}
+
+///|
+fn image_completion_source_label(source : String) -> String {
+  if source.has_prefix("data:") {
+    let parts = source.split(",").to_array()
+    if parts.length() > 0 {
+      parts[0].to_owned() + " (inline payload omitted)"
+    } else {
+      "inline image payload omitted"
+    }
+  } else {
+    source
+  }
+}
+
+///|
+fn render_frame_result_with_diagnostics(
+  result : RenderFrameResult,
+  diagnostics : Array[@diagnostics.DiagnosticEvent],
+) -> RenderFrameResult {
+  if diagnostics.is_empty() {
+    return result
+  }
+  let merged = result.diagnostics.copy()
+  merged.append(diagnostics)
+  RenderFrameResult::new(
+    presented=result.presented,
+    queued=result.queued,
+    cache_hit_count=result.cache_hit_count,
+    cache_miss_count=result.cache_miss_count,
+    cache_update_count=result.cache_update_count,
+    cache_evict_count=result.cache_evict_count,
+    diagnostics=merged,
+  )
 }
 
 ///|

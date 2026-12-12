@@ -98,6 +98,7 @@ fn SkiaRasterRenderer::render_frame_result(
       source=diagnostic.command(),
     )
   })
+  diagnostics.append(self.take_image_diagnostics())
   // A requested sub-rect or empty region that degraded to a full redraw is an
   // observable contract event, not a silent optimization choice. Only emit it
   // when the request was not already full so ordinary first/resize frames stay

@@ -53,6 +53,10 @@ struct RendererHandle {
   decoded_image_cache : Map[String, NativeDecodedImage]
   failed_images : Map[String, Bool]
   image_lifecycle : @render_common.ImageResourceLifecycle
+  mut image_diagnostics : Array[NativeImageDiagnosticRecord]
+  mut gpu_diagnostics : Array[@diagnostics.DiagnosticEvent]
+  mut gpu_fallback_reported : Bool
+  mut surface_failure_reported : Bool
   font_cache : NativeTextCache
   glyph_atlas : GlyphAtlas
   mut visual_vertices : Array[VisualVertex]
@@ -436,6 +440,10 @@ fn create_with_surface(
     decoded_image_cache: Map([]),
     failed_images: Map([]),
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
+    image_diagnostics: [],
+    gpu_diagnostics: [],
+    gpu_fallback_reported: false,
+    surface_failure_reported: false,
     font_cache: NativeTextCache::new_with_engine(text_engine),
     glyph_atlas: GlyphAtlas::new(width=atlas_width, height=atlas_height),
     visual_vertices: [],
@@ -820,6 +828,7 @@ fn RendererHandle::render_wgpu(
     (Some(surface), Some(device), Some(queue), Some(visual_pipeline)) => {
       let surface_texture = surface.get_current_texture()
       if surface_texture.is_success() {
+        self.surface_failure_reported = false
         let texture = surface_texture.take_texture()
         surface_texture.release()
         let view = texture.create_view()
@@ -868,6 +877,12 @@ fn RendererHandle::render_wgpu(
         self.present_count += 1
       } else {
         surface_texture.release()
+        if !self.surface_failure_reported {
+          self.surface_failure_reported = true
+          self.queue_gpu_fallback(
+            "native WGPU drawable acquisition failed; frame was dropped",
+          )
+        }
       }
     }
     _ => ()

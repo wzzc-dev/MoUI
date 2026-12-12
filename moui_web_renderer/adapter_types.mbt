@@ -184,6 +184,9 @@ pub struct WebGpuWasmRenderer {
   priv mut last_calls : Array[WebGpuHostCall]
   priv mut last_fallback_plan : @render.RendererCommandPlan
   priv image_lifecycle : @render_common.ImageResourceLifecycle
+  priv mut image_diagnostics : Array[WebImageDiagnosticRecord]
+  priv mut gpu_diagnostics : Array[@diagnostics.DiagnosticEvent]
+  priv mut submission_failure_reported : Bool
   priv layer_cache : WebGpuLayerCommandCache
   priv text_paragraph_cache : @render_common.TextParagraphCache
 }

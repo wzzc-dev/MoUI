@@ -176,6 +176,94 @@ test "reset_caches reports a session without a renderer reset path" {
 }
 
 ///|
+fn diagnostic_test_submission() -> @render.RenderFrameSubmission {
+  @render.RenderFrameSubmission::new(
+    token=@render.FrameToken::new(surface_generation=1, sequence=1),
+    frame=@core.DrawFrame::new(
+      commands=[],
+      damage=@core.DamageRegion::full("diagnostic session test"),
+    ),
+  )
+}
+
+///|
+fn has_render_diagnostic(
+  result : @render.RenderFrameResult,
+  code : String,
+) -> Bool {
+  for diagnostic in result.diagnostics {
+    if diagnostic.code == code {
+      return true
+    }
+  }
+  false
+}
+
+///|
+test "renderer session exposes stale image completion diagnostics" {
+  let records : Array[@render.ImageResourceRecord] = [
+    @render.ImageResourceRecord::loading("stale.png"),
+  ]
+  let session = image_test_session(
+    records=() => records.copy(),
+    generation=None,
+    apply=_ => true,
+  )
+  let events = session.drain_events()
+  guard events.length() == 1 else { fail("expected one image load request") }
+  guard events[0] is @render.ImageLoadRequested(request) else {
+    fail("expected an image load request")
+  }
+  let completion = @render.RendererImageLoadCompletion::new(
+    token=request.token(),
+    result=@render.ImageResourceLoadCompletion::ready(
+      request.source(),
+      width=1,
+      height=1,
+    ),
+  )
+  guard session.apply_image_load_completion(completion) is Applied(_) else {
+    fail("expected the first completion to apply")
+  }
+  guard session.apply_image_load_completion(completion) is Stale else {
+    fail("expected the repeated completion to be stale")
+  }
+  let result = session.render_frame(diagnostic_test_submission())
+  assert_true(has_render_diagnostic(result, "render.image.stale_completion"))
+}
+
+///|
+test "renderer session exposes disposed image completion diagnostics" {
+  let records : Array[@render.ImageResourceRecord] = [
+    @render.ImageResourceRecord::loading("dispose.png"),
+  ]
+  let session = image_test_session(
+    records=() => records.copy(),
+    generation=None,
+    apply=_ => true,
+  )
+  let events = session.drain_events()
+  guard events.length() == 1 else { fail("expected one image load request") }
+  guard events[0] is @render.ImageLoadRequested(request) else {
+    fail("expected an image load request")
+  }
+  let completion = @render.RendererImageLoadCompletion::new(
+    token=request.token(),
+    result=@render.ImageResourceLoadCompletion::ready(
+      request.source(),
+      width=1,
+      height=1,
+    ),
+  )
+  session.dispose()
+  guard session.apply_image_load_completion(completion) is Disposed else {
+    fail("expected a disposed completion")
+  }
+  let result = session.render_frame(diagnostic_test_submission())
+  assert_true(has_render_diagnostic(result, "render.image.disposed_completion"))
+}
+
+///|
 test "lifecycle generation wiring rescans exactly when records change" {
   let lifecycle = @render_common.ImageResourceLifecycle::new()
   let records_pulls = Ref(0)
