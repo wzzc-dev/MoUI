@@ -16,7 +16,7 @@ matching, ordering, failure text), not `assert_true(true)`.
 its own `tools/moon.work` with `members = ["."]`, so the command scopes to the
 `wzzc-dev/moui_tools` module. Running `moon test` from the repository root with
 no paths instead walks the workspace and its nested modules (thousands of
-tests), and a bare module path (`moon test moui_p5`) only runs the module's root
+tests), and a bare module path (`moon test some_module`) only runs the module's root
 package — subpackages need explicit paths.
 
 ## Why

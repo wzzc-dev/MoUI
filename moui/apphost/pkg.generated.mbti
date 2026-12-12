@@ -99,6 +99,7 @@ pub(all) struct HostRuntimeDriver {
 }
 pub fn HostRuntimeDriver::begin_redraw(Self) -> Unit
 pub fn HostRuntimeDriver::diagnostics_sink(Self) -> @diagnostics.DiagnosticSink
+pub fn HostRuntimeDriver::discard_pending_redraw(Self) -> Unit
 pub fn HostRuntimeDriver::dispatch(Self, @backend.Event) -> @backend.EventResult
 pub fn HostRuntimeDriver::dispatch_action_command_with_services(Self, @core.ActionCommand, @backend.HostServiceBridge) -> @backend.EventResult
 pub fn HostRuntimeDriver::dispatch_command_with_services(Self, @core.CommandIntent, @backend.HostServiceBridge) -> @backend.EventResult
@@ -114,9 +115,12 @@ pub fn HostRuntimeDriver::event_result(Self) -> @backend.EventResult
 pub fn HostRuntimeDriver::finish_redraw(Self) -> Unit
 pub fn HostRuntimeDriver::focused_text_input(Self) -> @core.TextInputState
 pub fn HostRuntimeDriver::keyboard_command_intent(Self, @core.KeyboardEvent) -> @core.CommandIntent?
+pub fn HostRuntimeDriver::mark_presentation_submitted(Self) -> Unit
+pub fn HostRuntimeDriver::needs_presentation(Self) -> Bool
 pub fn HostRuntimeDriver::new(runtime~ : @runtime.AppRuntime, schedule_redraw~ : () -> Unit, frame_clock? : (() -> Double)?, hooks? : HostDriverHooks?) -> Self
 pub fn HostRuntimeDriver::perform_semantics_action(Self, @runtime.PerformSemanticsActionRequest) -> Result[@runtime.SemanticsActionReceipt, @runtime.SemanticsActionDispatchError]
 pub fn HostRuntimeDriver::pointer_cursor(Self) -> @core.CursorStyle
+pub fn HostRuntimeDriver::presentation_done(Self) -> Unit
 pub fn HostRuntimeDriver::read_semantics(Self, since? : @core.SemanticsGeneration) -> Result[@runtime.SemanticsRead, @runtime.SemanticsReadError]
 pub fn HostRuntimeDriver::request_redraw(Self) -> Unit
 pub fn HostRuntimeDriver::request_redraw_if_needed(Self) -> Unit

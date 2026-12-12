@@ -25,7 +25,6 @@ This file is generated from repository manifests and validator reports.
 | ./moui_i18n |
 | ./moui_richtext |
 | ./moui_markdown |
-| ./moui_p5 |
 | ./moui_webview |
 | ./moui_devtools |
 | ./moui_agent |
@@ -48,7 +47,6 @@ This file is generated from repository manifests and validator reports.
 | ./examples/harmonyos_demo |
 | ./examples/button_freeze_probe |
 | ./examples/showcase |
-| ./examples/p5_sketch |
 | ./examples/disabled_input_demo |
 | ./examples/design_systems |
 | ./examples/excel |
@@ -77,8 +75,8 @@ This file is generated from repository manifests and validator reports.
 | animation sugar (moui/animation/pkg.generated.mbti) | 25 | 5 | 0 |
 | text sugar (moui/text/pkg.generated.mbti) | 27 | 6 | 0 |
 | state sugar (moui/state/pkg.generated.mbti) | 23 | 4 | 0 |
-| runtime facade (moui/runtime/pkg.generated.mbti) | 808 | 532 | 19 |
-| apphost facade (moui/apphost/pkg.generated.mbti) | 201 | 97 | 6 |
+| runtime facade (moui/runtime/pkg.generated.mbti) | 809 | 533 | 19 |
+| apphost facade (moui/apphost/pkg.generated.mbti) | 205 | 101 | 6 |
 | core (moui/core/pkg.generated.mbti) | 3133 | 1310 | 166 |
 | views facade (moui/views/pkg.generated.mbti) | 763 | 365 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
@@ -115,7 +113,6 @@ This file is generated from repository manifests and validator reports.
 | HarmonyOS Demo | examples/harmonyos_demo | no |
 | Button Freeze Probe | examples/button_freeze_probe | no |
 | Showcase | examples/showcase | yes |
-| p5 Sketch | examples/p5_sketch | no |
 | Disabled Input Demo | examples/disabled_input_demo | no |
 | Design Systems | examples/design_systems | no |
 | Excel Viewer | examples/excel | yes |

@@ -325,7 +325,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // SemanticsInspectorEntry::semantic_id / description (+2 lines): the
       // offline agent report exposes the app-authored address and description
       // already present on the committed node.
-      max_lines: 808,
+      // AppRuntime::needs_presentation (+1 line): the host pump asks the
+      // runtime engine whether a frame still owes visible work; the decision
+      // stays shared instead of being re-derived by each renderer.
+      max_lines: 809,
       max_pub_lines: 535,
       max_pub_all_lines: 19,
       required_tokens: [
@@ -368,8 +371,12 @@ fn package_budgets() -> Array[PackageBudget] {
       // host passes through MacosHostAppOptions/LinuxHostAppOptions to override
       // semantics reads/actions, focused text input and frame augmentation.
       // Production host paths keep the defaults.
-      max_lines: 201,
-      max_pub_lines: 100,
+      // Shared idle-frame gate (+4 lines, +4 pub declarations): the driver
+      // owns the request generations and scheduler cancellation that the
+      // desktop and embedded host workflows share, so no renderer needs a
+      // private copy of the clean-tick policy.
+      max_lines: 205,
+      max_pub_lines: 101,
       max_pub_all_lines: 6,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "\"wzzc-dev/moui/runtime\"", "\"wzzc-dev/moui/backend\"",
@@ -526,8 +533,8 @@ fn package_budgets() -> Array[PackageBudget] {
       // entries above (RgbaImage, on_pointer/on_key, KeyboardEvent.code,
       // on_keyboard_input, StrokeCap/StrokeJoin, PathSpec, blend modes)
       // shipped without their ceiling raise; this registration clears
-      // the standing drift. W2 (moui_p5 extraction) renamed that buffer to
-      // the neutral RgbaBuffer and added its PNG encode entry: measured
+      // the standing drift. The later buffer extraction renamed it to the
+      // neutral RgbaBuffer and added its PNG encode entry: measured
       // 3059 / 1294 / 158.
       // 0.9.0 tree/label/menu increment: View::on_context_menu_key (+1 pub),
       // the keyboard route for the menu key that had only a pointer path.

@@ -93,6 +93,7 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0079 | [Pre-1.0 public API freeze for tier entry packages](0079-pre-1.0-api-freeze.md) | 2026-12-04 | Accepted |
 | 0080 | [Sun renderer externalization](0080-sun-renderer-externalization.md) | 2026-12-11 | Accepted |
 | 0081 | [TUI output stack externalization](0081-tui-output-stack-externalization.md) | 2026-12-12 | Accepted |
+| 0082 | [p5 creative coding moves to mo_creative](0082-p5-creative-coding-moved-to-mo-creative.md) | 2026-12-12 | Accepted |
 
 <!-- Add new entries here: -->
 <!-- | 0001 | [View generic parameter](0001-view-generic-parameter-default.md) | 2026-06-25 | Accepted | -->

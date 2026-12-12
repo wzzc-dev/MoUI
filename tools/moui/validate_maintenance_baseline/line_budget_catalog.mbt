@@ -437,7 +437,11 @@ fn file_budgets() -> Array[FileBudget] {
     // dispatch they wrap; `pointer_position` and `set_host_overlay` are the two
     // facts the view-level context-menu fallback reads back from the runtime,
     // so they stay in the same host-facing cluster.
-    { path: "moui/runtime/runtime.mbt", max_lines: 557, },
+    // 552 -> 575 (2026-12-12, idle frames): `AppRuntime::needs_presentation`
+    // is the shared dirty-since-present predicate the window-hosted and
+    // embedded pumps consult before building a frame; it stays beside the
+    // phase predicates it composes.
+    { path: "moui/runtime/runtime.mbt", max_lines: 575, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the

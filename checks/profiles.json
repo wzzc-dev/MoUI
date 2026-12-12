@@ -634,18 +634,6 @@
           ]
         },
         {
-          "name": "p5 addon tests",
-          "argv": [
-            "moon",
-            "test",
-            "moui_p5",
-            "moui_p5/moui",
-            "moui_p5/http",
-            "--target",
-            "native"
-          ]
-        },
-        {
           "name": "WebView addon tests",
           "argv": [
             "moon",
@@ -711,16 +699,6 @@
             "moon",
             "test",
             "examples/custom_control/app",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "p5 Sketch demo tests",
-          "argv": [
-            "moon",
-            "test",
-            "examples/p5_sketch/skia_raster",
             "--target",
             "native"
           ]

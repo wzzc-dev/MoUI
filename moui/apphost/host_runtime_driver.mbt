@@ -7,6 +7,13 @@ pub(all) struct HostRuntimeDriver {
   frame_clock : (() -> Double)?
   mut close_requested : Bool
   mut frame_time_ms : Double
+  // An explicit host redraw or input event must still be presented even when
+  // the runtime happens to stay clean. Generations keep a request that lands
+  // while an asynchronous frame is queued from being retired by that older
+  // frame's completion.
+  priv mut presentation_request_generation : Int32
+  priv mut presentation_submitted_generation : Int32
+  priv mut presentation_presented_generation : Int32
   // Host-owned overrides for platform state a bridge host carries outside the
   // runtime tree. See `host_driver_hooks.mbt`.
   priv hooks : HostDriverHooks?
@@ -28,6 +35,9 @@ pub fn HostRuntimeDriver::new(
     frame_clock,
     close_requested: false,
     frame_time_ms: 0.0,
+    presentation_request_generation: 0,
+    presentation_submitted_generation: 0,
+    presentation_presented_generation: 0,
     hooks,
     context_menu: None,
   }
@@ -40,6 +50,12 @@ pub fn HostRuntimeDriver::dispatch(
   self : HostRuntimeDriver,
   event : @backend_host.Event,
 ) -> @backend_host.EventResult {
+  match event {
+    MaximizedChanged(_) => ()
+    _ =>
+      self.presentation_request_generation = self.presentation_request_generation +
+        1
+  }
   match event {
     Resized(metrics) => {
       self.runtime.dispatch_event(Resize(metrics.logical_size))
@@ -125,6 +141,8 @@ pub fn HostRuntimeDriver::dispatch_platform_view(
   event : @core.PlatformViewEvent,
 ) -> Unit {
   self.runtime.dispatch_event(PlatformView(id, event))
+  self.presentation_request_generation = self.presentation_request_generation +
+    1
   self.request_redraw()
 }
 
@@ -460,6 +478,8 @@ fn keyboard_service_command_intent(
 
 ///|
 pub fn HostRuntimeDriver::request_redraw(self : HostRuntimeDriver) -> Unit {
+  self.presentation_request_generation = self.presentation_request_generation +
+    1
   self.scheduler.request()
 }
 
@@ -486,6 +506,46 @@ pub fn HostRuntimeDriver::request_redraw_if_needed(
 ) -> Unit {
   if self.runtime.needs_redraw() {
     self.scheduler.request_dirty()
+  }
+}
+
+///|
+/// Whether a host frame would do work: either the runtime owns pending work or
+/// the host explicitly asked for presentation (input, resize, expose, platform
+/// view, or an app-host redraw request).
+pub fn HostRuntimeDriver::needs_presentation(self : HostRuntimeDriver) -> Bool {
+  self.presentation_request_generation > self.presentation_presented_generation ||
+  self.runtime.needs_presentation()
+}
+
+///|
+/// Retire a redraw request that has no presentation work. This must not
+/// advance the animation clock or dispatch `Redraw`, because a clean tick is
+/// not a frame.
+pub fn HostRuntimeDriver::discard_pending_redraw(
+  self : HostRuntimeDriver,
+) -> Unit {
+  self.scheduler.cancel()
+}
+
+///|
+/// Snapshot the requests covered by the submission that is about to render.
+/// Requests that arrive afterward stay newer than the snapshot and keep the
+/// presentation latch set when this submission completes.
+pub fn HostRuntimeDriver::mark_presentation_submitted(
+  self : HostRuntimeDriver,
+) -> Unit {
+  self.presentation_submitted_generation = self.presentation_request_generation
+}
+
+///|
+/// Clear the explicit-presentation latch after a frame has actually reached
+/// the renderer. Only the snapshot that submission covered is retired, so a
+/// queued or failed submission keeps any newer request set for the retry.
+pub fn HostRuntimeDriver::presentation_done(self : HostRuntimeDriver) -> Unit {
+  if self.presentation_submitted_generation >
+    self.presentation_presented_generation {
+    self.presentation_presented_generation = self.presentation_submitted_generation
   }
 }
 
