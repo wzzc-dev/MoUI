@@ -51,7 +51,7 @@
       "capability": "notifications",
       "status": "degraded",
       "phase": "P1",
-      "note": "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel; matching-host click/action L3 evidence remains pending."
+      "note": "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel. The 2026-12-12 matching-host P5 probe on zcdeMac-mini.local could not exercise the API because it was not packaged: send and cancel both returned code=unavailable message=macOS notifications require an app bundle; use `moui run macos` or `moui package macos`. Existing packaged-app evidence remains permission-denied, so click/action L3 is still missing and the row stays degraded. Evidence: PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/notifications.txt."
     },
     {
       "platform": "windows",
@@ -259,9 +259,9 @@
     {
       "platform": "macos",
       "capability": "clipboard",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "The platform-neutral clipboard capability row is not promoted by this Linux P5 batch. The existing macOS host clipboard bridge is not claimed available here because no matching-host round-trip evidence was captured for this capability entry."
+      "note": "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real Skia-window probe wrote and read back text MOUI_P5_CLIPBOARD_1797088107543, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110 (https://github.com/wzzc-dev/MoUI/pull/110); matching-host logs PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/clipboard.txt."
     },
     {
       "platform": "windows",
@@ -280,9 +280,9 @@
     {
       "platform": "macos",
       "capability": "file_dialog",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "The platform-neutral file-dialog capability row is not promoted by this Linux P5 batch. The existing macOS AppKit dialog bridge is not claimed available here because no matching-host interaction evidence was captured for this capability entry."
+      "note": "macOS AppKit NSOpenPanel/NSSavePanel and directory-picker dialogs are wired through the existing file-dialog bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64): the native Open panel returned /private/tmp/p5-open-proof.txt, the native Save panel returned /private/tmp/p5-save-proof.txt, and the native directory picker returned /private/tmp; cancel paths for all three modes also returned a cancelled result. Save records the selected path; file creation is not claimed. Evidence: native probe PR #110 (https://github.com/wzzc-dev/MoUI/pull/110); matching-host logs PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/file-dialog-*.txt."
     },
     {
       "platform": "windows",
@@ -301,9 +301,9 @@
     {
       "platform": "macos",
       "capability": "system_menu",
-      "status": "planned",
+      "status": "available",
       "phase": "P5",
-      "note": "The platform-neutral system application-menu capability row is not promoted by this Linux P5 batch. No macOS matching-host application-menu evidence was captured for this capability entry."
+      "note": "macOS application-menu installation is wired through the native window backend. Matching-host evidence on 2026-12-12 at zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) installed a real menu-bar item titled P5Probe; System Events read the item label [P5 Menu Action], AX-clicked it, and a screenshot shows the item highlighted. The probe does not print the app command dispatch, so this row does not claim that dispatch logging was observed. Evidence: native probe PR #110 (https://github.com/wzzc-dev/MoUI/pull/110); matching-host logs and screenshot PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/system-menu.txt."
     },
     {
       "platform": "windows",
@@ -324,7 +324,7 @@
       "capability": "system_volume",
       "status": "planned",
       "phase": "P5",
-      "note": "SystemVolumeState and the system-volume.get/set-level/set-muted contract exist platform-neutrally, but no macOS native implementation or matching-host volume evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "SystemVolumeState and the system-volume.get/set-level/set-muted contract exist platform-neutrally, but macOS has no native volume handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented: system-volume.get; the row remains planned. Evidence: PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/system-volume.txt."
     },
     {
       "platform": "windows",
@@ -345,7 +345,7 @@
       "capability": "display_info",
       "status": "planned",
       "phase": "P5",
-      "note": "DisplayInfo and display.list exist platform-neutrally, but no macOS native implementation or matching-host display enumeration evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "DisplayInfo and display.list exist platform-neutrally, but macOS has no native display-enumeration handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented: display.list; the row remains planned. Evidence: PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/display-info.txt."
     },
     {
       "platform": "windows",
@@ -366,7 +366,7 @@
       "capability": "power_management",
       "status": "planned",
       "phase": "P5",
-      "note": "PowerStatus and the power.status/power.set-sleep-inhibited contract exist platform-neutrally, but no macOS native implementation or matching-host power evidence is included in this Linux P5 batch; the row remains planned."
+      "note": "PowerStatus and the power.status/power.set-sleep-inhibited contract exist platform-neutrally, but macOS has no native power handler. On 2026-12-12 the matching-host probe on zcdeMac-mini.local returned code=unavailable message=macOS platform channel operation is not implemented for power.status and power.set-sleep-inhibited; the row remains planned. Evidence: PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/power.txt."
     },
     {
       "platform": "windows",
