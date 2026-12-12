@@ -56,6 +56,7 @@ test "Windows association channel rejects handler identity mismatches" {
 }
 
 ///|
+#cfg(not(platform="windows"))
 test "Windows association registration is unavailable outside Windows" {
   let identity = windows_association_test_identity()
   let response = @windows.dispatch_windows_platform_channel(
@@ -74,6 +75,7 @@ test "Windows association registration is unavailable outside Windows" {
 }
 
 ///|
+#cfg(not(platform="windows"))
 test "Windows explicit and compatibility unregister are unavailable outside Windows" {
   let identity = windows_association_test_identity()
   for
