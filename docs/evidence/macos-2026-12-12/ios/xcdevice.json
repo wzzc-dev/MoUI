@@ -1,0 +1,37 @@
+[
+  {
+    "ignored" : false,
+    "modelCode" : "Mac16,10",
+    "simulator" : false,
+    "modelName" : "Mac mini",
+    "operatingSystemVersion" : "26.3 (25D125)",
+    "identifier" : "00008132-001459D91E45001C",
+    "platform" : "com.apple.platform.macosx",
+    "architecture" : "arm64e",
+    "interface" : "usb",
+    "available" : true,
+    "name" : "My Mac",
+    "modelUTI" : "com.apple.macmini-2024"
+  },
+  {
+    "ignored" : false,
+    "modelCode" : "iPhone18,4",
+    "simulator" : false,
+    "modelName" : "iPhone Air",
+    "error" : {
+      "code" : -27,
+      "failureReason" : "",
+      "description" : "Browsing on the local area network for zc的iPhone",
+      "recoverySuggestion" : "Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.\nThe device must be opted into Developer Mode to connect wirelessly.",
+      "domain" : "com.apple.dt.deviceprep"
+    },
+    "operatingSystemVersion" : "26.3.1 (23D8133)",
+    "identifier" : "00008150-001E43AE2688401C",
+    "platform" : "com.apple.platform.iphoneos",
+    "architecture" : "arm64e",
+    "interface" : "usb",
+    "available" : false,
+    "name" : "zc的iPhone",
+    "modelUTI" : "com.apple.com.apple.iphone-air-1"
+  }
+]

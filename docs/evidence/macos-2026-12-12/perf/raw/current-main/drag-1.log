@@ -1,0 +1,2 @@
+macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1280x960
+MoUI macOS drag smoke: frames=40 p50_ms=16.798708200454712 p95_ms=22.34487497806549 max_ms=28.403833389282227 fps=56.80093579503262

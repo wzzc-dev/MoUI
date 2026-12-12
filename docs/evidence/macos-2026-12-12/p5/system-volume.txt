@@ -1,0 +1,4 @@
+macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1920x1280
+MOUI_P5_START mode=system_volume
+MOUI_P5_VOLUME_GET_FAILURE code=unavailable message=macOS platform channel operation is not implemented: system-volume.get
+MOUI_P5_DONE mode=system_volume

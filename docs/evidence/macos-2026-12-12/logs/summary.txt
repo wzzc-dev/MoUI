@@ -1,0 +1,14 @@
+macOS platform evidence summary:
+  skia_commit=6d73578a36506d10bc044e920cc71037982e481d
+  showcase_exit_status=0
+  showcase_first_frame_status=passed
+  showcase_route_status=passed
+  showcase_route_marker=macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=2200x1360
+  showcase_route_verifier=/Users/zc/orca/workspaces/MoUI/eel/scripts/verify-macos-route-markers.mjs
+  showcase_route_verification_log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/macos-route-marker-verification.log
+  showcase_route_reproduce=bash scripts/macos-platform-evidence.sh --log-dir artifacts/platform-evidence/macos --run-showcase-smoke --no-ime-smoke
+  ime_runtime_markers=passed
+  preflight_log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/macos-platform-evidence-preflight.log
+  showcase_log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/showcase-macos-skia-first-frame.log
+  ime_log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/ime-text-input-fixture.log
+  summary_log=/Users/zc/orca/workspaces/MoUI/eel/artifacts/platform-evidence/macos-macmini-2026-12-12/macos-platform-evidence-summary.log

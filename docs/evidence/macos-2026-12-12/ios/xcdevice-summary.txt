@@ -1,0 +1,2 @@
+My Mac | 00008132-001459D91E45001C | available=True | com.apple.platform.macosx
+zc的iPhone | 00008150-001E43AE2688401C | available=False | com.apple.platform.iphoneos

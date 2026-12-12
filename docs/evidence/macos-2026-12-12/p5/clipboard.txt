@@ -1,0 +1,9 @@
+macOS renderer route: presenter_route=skia-hybrid; surface_route=metal-gpu; surface_gpu=true; gpu_context=available; present_kind=host-gpu-surface; dimensions=1920x1280
+MOUI_P5_START mode=clipboard
+MOUI_P5_CLIPBOARD_WRITE_TEXT_OK text=MOUI_P5_CLIPBOARD_1797088107543
+MOUI_P5_CLIPBOARD_READ_TEXT_OK text=MOUI_P5_CLIPBOARD_1797088107543
+MOUI_P5_CLIPBOARD_READ_IMAGE_FAILURE code=unavailable message=clipboard does not contain image
+MOUI_P5_CLIPBOARD_WRITE_IMAGE_OK bytes=69
+MOUI_P5_CLIPBOARD_READ_IMAGE_AFTER_WRITE_OK mime=application/octet-stream bytes=69
+MOUI_P5_CLIPBOARD_WRITE_TEXT_FINAL_OK text=MOUI_P5_CLIPBOARD_1797088107543
+MOUI_P5_DONE mode=clipboard
