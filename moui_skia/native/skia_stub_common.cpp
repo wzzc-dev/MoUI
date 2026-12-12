@@ -1,9 +1,12 @@
 #include "skia_stub_common.h"
 
+#include <atomic>
 #include <cmath>
 #if defined(__ANDROID__)
 #include <android/log.h>
 #endif
+
+static std::atomic<uint64_t> g_moonbit_skia_font_generation(0);
 
 static uint32_t moonbit_skia_regular_object_header(
   uint32_t pointer_field_offset_words,
@@ -528,6 +531,10 @@ MoonbitSkiaFont* moonbit_skia_make_font_wrapper(
     )
   );
   wrapper->font = font;
+  wrapper->generation = g_moonbit_skia_font_generation.fetch_add(
+    1,
+    std::memory_order_relaxed
+  );
   return wrapper;
 }
 
