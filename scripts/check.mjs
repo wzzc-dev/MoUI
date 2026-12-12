@@ -18,7 +18,7 @@ const catalogPath = resolve(repoRoot, "checks/profiles.json");
 
 const usage = () => {
   console.error(
-    "Usage: node scripts/check.mjs --profile <pr|daily|platform|theme|full> [--dry-run] [--json] [--list] [--skip-submodule-init]",
+    "Usage: node scripts/check.mjs --profile <pr|daily|platform|theme|full|matrix> [--dry-run] [--json] [--list] [--skip-submodule-init]",
   );
 };
 

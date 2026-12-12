@@ -147,6 +147,60 @@ one workspace-wide `moon info`, and fails only when generation creates new
 differences. This keeps the check useful in a dirty working tree while a clean
 CI checkout still rejects uncommitted public-interface drift.
 
+### Declared vs executed test matrix
+
+`moon test <module path>` runs only that module's root package. For example,
+`moon test moui/views --target native` does not execute
+`moui/views/button`, `moui/views/text`, or any other subpackage. Pass every
+package explicitly when the goal is to prove the tree ran:
+
+```sh
+moon test moui/views moui/views/button moui/views/text --target native
+```
+
+`node scripts/run-skia-test-matrix.mjs` owns the explicit package list for the
+key native and Web groups and reports two different numbers per group:
+
+- **declared**: test entries printed by `moon test ... --outline`;
+- **executed**: the `Total tests: N` line from the actual `moon test` run.
+
+The matrix fails when those numbers differ, when the run has any failure, or
+when MoonBit omits the `Total tests` line. It writes
+`artifacts/test-matrix/report.json` plus per-group logs under
+`artifacts/test-matrix/logs/`; both are local/CI evidence and stay out of git.
+
+The native groups cover `moui/core`, `moui/runtime`, `moui/views` and every
+views subpackage, the host-independent `moui/backend` tree and `accesskit`,
+`moui/render`, `moui/services`, `moui/apphost`, `moui_skia_renderer`,
+`moui_richtext`, and `moui_tui_renderer`. The Web groups cover
+`moui_web_renderer`, `moui/backend/web`, and the Showcase wasm-gc build.
+Host-specific backend packages such as `moui/backend/linux` stay in the
+`platform` profile, where their portal/runtime environment is part of the
+contract.
+
+On Linux, every native Skia link needs the Vulkan loader development symlink
+(`libvulkan-dev` on Debian/Ubuntu); `moui_skia/build.mbtx` appends `-lvulkan`
+even for CPU-only raster tests. Without the development package the link fails
+with `cannot find -lvulkan`. The CI job installs the package and verifies
+`/usr/lib/<arch>-linux-gnu/libvulkan.so` before running the matrix. A no-root
+developer fallback for one shell is a temporary linker directory:
+
+```sh
+tmp=$(mktemp -d)
+ln -s /usr/lib/$(uname -m)-linux-gnu/libvulkan.so.1 "$tmp/libvulkan.so"
+LIBRARY_PATH="$tmp" node scripts/run-skia-test-matrix.mjs
+```
+
+The matrix forces `MOUI_SKIA_STUB_MODE=build` by default so native stub C++
+changes are compiled from the checkout instead of being hidden by a stale
+published stub archive. Pass `--stub-mode auto` only when explicitly testing
+the published asset path. The same run is available through the profile
+facade:
+
+```sh
+sh scripts/check.sh --profile matrix
+```
+
 ### Accessibility evidence
 
 Accessibility has three evidence levels. L1 package tests validate the committed semantics contract, generation checks, focus/modal behavior, and Agent wire shape. L2 queries and operates the real platform tree through AX,
@@ -542,6 +596,7 @@ sh scripts/check.sh --profile daily
 sh scripts/check.sh --profile platform
 sh scripts/check.sh --profile theme
 sh scripts/check.sh --profile full
+sh scripts/check.sh --profile matrix
 ```
 
 CI profile jobs use the shell wrapper. `pr` is composite: `pr-static` (script lint,
@@ -574,8 +629,10 @@ check for `moui agent init --here`. Install the CLI first with
 `run_scaffold_smoke=true` after publishing (matrix: Ubuntu, macOS, Windows).
 
 `ci.yml` also runs `sh scripts/check.sh --profile platform` for Linux platform
-contracts. The Windows MSVC job keeps its MSVC/build/package steps explicit and
-only verifies the PowerShell wrapper parses the PR profile:
+contracts, and a separate Linux `linux-test-matrix` job installs
+`libvulkan-dev`, runs `node scripts/run-skia-test-matrix.mjs`, and uploads the
+counted report/log artifact. The Windows MSVC job keeps its MSVC/build/package
+steps explicit and only verifies the PowerShell wrapper parses the PR profile:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\check.ps1 -Profile Pr -DryRun -Json -SkipSubmoduleInit
@@ -587,7 +644,8 @@ opportunistic Linux protocol/cache sanity, then `checks/profiles.json` owns the
 host-specific backend/provider package steps. `theme` covers Design Systems
 addon diagnostics, and `full` adds full-workspace hotspot scanning, text
 diagnostics, capture scaffolds, theme checks, platform checks, and current-host
-native example builds.
+native example builds. `matrix` is the explicit native-Skia plus Web wasm-gc
+execution matrix described in "Declared vs executed test matrix".
 
 The PR profile validates the checked-in performance budget catalog and its
 MoonBit validator without downloading a renderer. The macOS `benchmark-scaffold`

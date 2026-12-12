@@ -79,8 +79,8 @@
     },
     {
       "path": "moui_skia/native/skia_stub_common.cpp",
-      "maxLines": 1800,
-      "reason": "Existing shared native Skia bridge implementation. Raised 1725->1800 2026-11-03 (three 25-line quanta, measured 1799) for the one-shot Android font-resolution diagnostics (typeface requested/resolved, font-mgr health) added with the Android paragraph font-family fix."
+      "maxLines": 1825,
+      "reason": "Existing shared native Skia bridge implementation. Raised 1725->1800 2026-11-03 (three 25-line quanta, measured 1799) for the one-shot Android font-resolution diagnostics (typeface requested/resolved, font-mgr health) added with the Android paragraph font-family fix. Raised 1800->1825 2026-12-13 (one 25-line quantum, measured 1806) for the monotonic font-wrapper generation that keys the glyph-mapping cache and prevents recycled wrapper addresses from returning stale glyph runs."
     },
     {
       "path": "moui_richtext/editor_source_mapping.mbt",

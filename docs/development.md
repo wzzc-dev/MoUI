@@ -11,6 +11,25 @@ fails, first run `moon update`, inspect the resolved package version, and check
 whether the failure is a registry/cache/dependency issue before changing MoUI
 code.
 
+For native Skia work on Debian/Ubuntu, install the documented Linux dependency
+set before testing:
+
+```sh
+sh scripts/set_linux_deps.sh
+```
+
+That includes `libvulkan-dev`. Native Skia tests link `-lvulkan`, so a
+runtime-only `libvulkan.so.1` is not sufficient; verify the development symlink
+exists at `/usr/lib/$(uname -m)-linux-gnu/libvulkan.so`. For a no-root session,
+point `LIBRARY_PATH` at a temporary directory containing a `libvulkan.so`
+symlink, as documented in [Testing](testing.md#declared-vs-executed-test-matrix).
+Run the explicit Skia/Web matrix with:
+
+```sh
+node scripts/run-skia-test-matrix.mjs
+sh scripts/check.sh --profile matrix
+```
+
 ## Workspace Members
 
 `moon.work` is the source of truth for workspace membership. The generated

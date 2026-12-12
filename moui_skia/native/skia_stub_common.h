@@ -351,6 +351,7 @@ struct MoonbitSkiaFont {
 #else
   void* font;
 #endif
+  uint64_t generation;
 };
 
 struct MoonbitSkiaTypeface {

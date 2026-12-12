@@ -390,13 +390,15 @@ static int32_t moonbit_skia_font_text_to_glyphs_utf8_at(
   // the loop O(N^2) over the text length, which dominated large-document
   // coverage checks (every keystroke re-maps the edited block twice). The
   // loop always issues the whole run against the same (font, text) pair, so
-  // memoize the most recent mapping and answer per-index reads from it.
-  // The font pointer is part of the key but is never dereferenced while
-  // cached; a mismatch (including a freed font's recycled address) simply
-  // recomputes with the wrapper of the current call.
+  // memoize the most recent mapping and answer per-index reads from it. The
+  // wrapper address alone is not a stable identity: the allocator can recycle
+  // it for a different SkFont after the previous wrapper is finalized. Match
+  // the wrapper's monotonically increasing generation as well; the pointer is
+  // only retained for debugging and is never dereferenced while cached.
   static thread_local struct {
     bool valid = false;
     MoonbitSkiaFont* font = nullptr;
+    uint64_t generation = 0;
     std::vector<unsigned char> text;
     std::vector<SkGlyphID> glyphs;
   } cache;
@@ -405,12 +407,14 @@ static int32_t moonbit_skia_font_text_to_glyphs_utf8_at(
     ? 0
     : static_cast<size_t>(Moonbit_array_length(text));
   const bool cache_matches = cache.valid && cache.font == wrapper &&
+    cache.generation == wrapper->generation &&
     cache.text.size() == text_length &&
     (text_length == 0 ||
       memcmp(cache.text.data(), text, text_length) == 0);
   if (!cache_matches) {
     cache.valid = false;
     cache.font = wrapper;
+    cache.generation = wrapper->generation;
     cache.text.assign(
       static_cast<const unsigned char*>(text),
       static_cast<const unsigned char*>(text) + text_length

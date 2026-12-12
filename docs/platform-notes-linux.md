@@ -118,9 +118,16 @@ Linux runtime requirements are intentionally native:
   forcing or falling back to the X11 backend. For repeatable headless checks,
   run Weston with the headless backend and point `WAYLAND_DISPLAY` at its
   socket, or run `Xvfb` and point `DISPLAY` at it.
-- A usable Vulkan stack only when running WGPU diagnostics. Headless software
-  validation can use Mesa llvmpipe through `vulkan-swrast`/Lavapipe when
-  hardware Vulkan is not available.
+- The Vulkan loader development symlink (`libvulkan-dev` on Debian/Ubuntu) for
+  every native Skia link. `moui_skia/build.mbtx` appends `-lvulkan`, so the
+  linker needs `/usr/lib/<arch>-linux-gnu/libvulkan.so`; a runtime-only
+  `libvulkan.so.1` is not enough and fails with `cannot find -lvulkan` even for
+  CPU-only raster tests. Install it with `sh scripts/set_linux_deps.sh` or
+  `sudo apt-get install -y libvulkan-dev`, and use
+  `LIBRARY_PATH=<dir-with-libvulkan.so>` only as a documented no-root
+  developer fallback. A usable Vulkan device is still required only when
+  running WGPU diagnostics; headless software validation can use Mesa llvmpipe
+  through `vulkan-swrast`/Lavapipe when hardware Vulkan is not available.
 - Wayland development headers and generated xdg-shell protocol sources, plus
   X11 development headers (`libx11-dev`, `libxext-dev`, `libxrandr-dev`) for
   the `wzzc-dev/window@0.5.4-0.2.13` native stubs.
