@@ -48,10 +48,7 @@ fn ElementNode::dispatch_keyboard(
       let (frame, child_frames) = match
         layout.event_geometry_for(self.id, Transform2D::identity()) {
         Some(geometry) => geometry
-        None => (
-          Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
-          [],
-        )
+        None => (Rect::new(x=0.0, y=0.0, width=0.0, height=0.0), [])
       }
       self.dispatch_view_event_with_geometry(
         self.view_node,

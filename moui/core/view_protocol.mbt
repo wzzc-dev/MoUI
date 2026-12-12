@@ -505,40 +505,40 @@ pub fn[Msg] ViewEventResult::observed(message : Msg) -> ViewEventResult[Msg] {
 ///|
 /// Consume an event without a repaint or message.
 pub fn[Msg] ViewEventResult::consumed() -> ViewEventResult[Msg] {
-  { ..ViewEventResult::ignored(), handled: true }
+  { ..ViewEventResult::ignored(), handled: true, }
 }
 
 ///|
 /// Consume an event and stop further propagation.
 pub fn[Msg] ViewEventResult::stopped() -> ViewEventResult[Msg] {
-  { ..ViewEventResult::ignored(), handled: true, stop_propagation: true }
+  { ..ViewEventResult::ignored(), handled: true, stop_propagation: true, }
 }
 
 ///|
 /// Consume an event and suppress the runtime routing default after dispatch.
 pub fn[Msg] ViewEventResult::preventing_default() -> ViewEventResult[Msg] {
-  { ..ViewEventResult::ignored(), handled: true, prevent_default: true }
+  { ..ViewEventResult::ignored(), handled: true, prevent_default: true, }
 }
 
 ///|
 pub fn[Msg] ViewEventResult::with_handled(
   self : ViewEventResult[Msg],
 ) -> ViewEventResult[Msg] {
-  { ..self, handled: true }
+  { ..self, handled: true, }
 }
 
 ///|
 pub fn[Msg] ViewEventResult::with_stop_propagation(
   self : ViewEventResult[Msg],
 ) -> ViewEventResult[Msg] {
-  { ..self, stop_propagation: true }
+  { ..self, stop_propagation: true, }
 }
 
 ///|
 pub fn[Msg] ViewEventResult::with_prevent_default(
   self : ViewEventResult[Msg],
 ) -> ViewEventResult[Msg] {
-  { ..self, prevent_default: true }
+  { ..self, prevent_default: true, }
 }
 
 ///|
@@ -727,9 +727,7 @@ pub fn[Node : ViewNode, Msg] View::from_node(
   capture_event~ : (Node, ViewEventContext) -> ViewEventResult[Msg] = (
     _node,
     _context,
-  ) => {
-    ViewEventResult::ignored()
-  },
+  ) => ViewEventResult::ignored(),
   text_command~ : (Node, ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ] = (_node, _context, _intent, _paste_text) => {

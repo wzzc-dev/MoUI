@@ -12,10 +12,7 @@ impl @core.ViewNode for EventPropagationTestNode with fn identity(_self) {
 }
 
 ///|
-impl @core.ViewNode for EventPropagationTestNode with fn layout(
-  _self,
-  context,
-) {
+impl @core.ViewNode for EventPropagationTestNode with fn layout(_self, context) {
   @core.ViewLayoutResult::new(
     size=context.constraints.constrain(@core.Size::new(width=40.0, height=20.0)),
   )
@@ -88,8 +85,7 @@ test "event propagation result defaults preserve legacy routing" {
   assert_true(stopped.stop_propagation)
   assert_false(stopped.prevent_default)
 
-  let prevented : @core.ViewEventResult[String] =
-    @core.ViewEventResult::preventing_default()
+  let prevented : @core.ViewEventResult[String] = @core.ViewEventResult::preventing_default()
   assert_true(prevented.handled)
   assert_false(prevented.stop_propagation)
   assert_true(prevented.prevent_default)
@@ -115,9 +111,8 @@ test "on_capture and on_event run separate handlers without double dispatch" {
       ),
     ),
   )
-  let capture_view : @core.View[String] = @core.View::from_node(
-    EventPropagationTestNode::{},
-  ).on_capture(context => {
+  let capture_view : @core.View[String] = @core.View::from_node(EventPropagationTestNode::{
+  }).on_capture(context => {
     capture_phases.push(context.phase)
     @core.ViewEventResult::observed("capture")
   })
@@ -132,9 +127,8 @@ test "on_capture and on_event run separate handlers without double dispatch" {
   // The ordinary event hook is inert: capture and bubble are separate hooks.
   assert_false(capture_view.event(event_context).handled)
 
-  let event_view : @core.View[String] = @core.View::from_node(
-    EventPropagationTestNode::{},
-  ).on_event(context => {
+  let event_view : @core.View[String] = @core.View::from_node(EventPropagationTestNode::{
+  }).on_event(context => {
     bubble_phases.push(context.phase)
     @core.ViewEventResult::observed("bubble")
   })

@@ -20,9 +20,7 @@ impl @core.ViewNode for EventProbeNode with fn identity(self) {
 
 ///|
 impl @core.ViewNode for EventProbeNode with fn layout(self, context) {
-  @core.ViewLayoutResult::new(
-    size=context.constraints.constrain(self.size),
-  )
+  @core.ViewLayoutResult::new(size=context.constraints.constrain(self.size))
 }
 
 ///|
@@ -43,10 +41,10 @@ fn event_probe_view(
   focusable~ : Bool = false,
   policy~ : @core.KeyboardPolicy = @core.KeyboardPolicy::Passthrough,
 ) -> @core.View[String] {
-  @core.View::from_node(
-    EventProbeNode::{ kind, size, focusable, policy },
-    event=(_node, context) => event(context),
-  )
+  @core.View::from_node(EventProbeNode::{ kind, size, focusable, policy, }, event=(
+    _node,
+    context,
+  ) => event(context))
 }
 
 ///|
@@ -64,9 +62,7 @@ fn propagation_pointer(
   position : @core.Point,
   phase : @core.PointerPhase,
 ) -> @runtime.InputDispatchResult {
-  runtime.dispatch_pointer_input(
-    @core.PointerEvent::new(position~, phase~),
-  )
+  runtime.dispatch_pointer_input(@core.PointerEvent::new(position~, phase~))
 }
 
 ///|
@@ -96,16 +92,8 @@ test "pointer dispatch runs capture, target, then bubble with visible phases" {
     on_message=Some(capture),
   )
   ignore(runtime.layout())
-  ignore(
-    propagation_pointer(
-      runtime,
-      @core.Point::new(x=10.0, y=10.0),
-      Down,
-    ),
-  )
-  assert_true(
-    phases == ["capture:capture", "target:target", "bubble:bubble"],
-  )
+  ignore(propagation_pointer(runtime, @core.Point::new(x=10.0, y=10.0), Down))
+  assert_true(phases == ["capture:capture", "target:target", "bubble:bubble"])
   assert_true(received == ["capture", "target", "bubble"])
 }
 
@@ -131,13 +119,7 @@ test "capture stop propagation prevents target and bubble delivery" {
     on_message=Some(capture),
   )
   ignore(runtime.layout())
-  ignore(
-    propagation_pointer(
-      runtime,
-      @core.Point::new(x=10.0, y=10.0),
-      Down,
-    ),
-  )
+  ignore(propagation_pointer(runtime, @core.Point::new(x=10.0, y=10.0), Down))
   assert_true(phases == ["capture"])
   assert_true(received == ["capture"])
 }
@@ -164,13 +146,7 @@ test "target stop propagation prevents the parent bubble handler" {
     on_message=Some(capture),
   )
   ignore(runtime.layout())
-  ignore(
-    propagation_pointer(
-      runtime,
-      @core.Point::new(x=10.0, y=10.0),
-      Down,
-    ),
-  )
+  ignore(propagation_pointer(runtime, @core.Point::new(x=10.0, y=10.0), Down))
   assert_true(phases == ["target"])
   assert_true(received == ["target"])
 }
@@ -197,13 +173,7 @@ test "prevent_default consumes without stopping ordinary bubble delivery" {
     on_message=Some(capture),
   )
   ignore(runtime.layout())
-  ignore(
-    propagation_pointer(
-      runtime,
-      @core.Point::new(x=10.0, y=10.0),
-      Down,
-    ),
-  )
+  ignore(propagation_pointer(runtime, @core.Point::new(x=10.0, y=10.0), Down))
   assert_true(phases == ["target", "bubble"])
   assert_true(received == ["bubble"])
 }
@@ -221,7 +191,7 @@ fn propagation_scroll_runtime(
     height=160.0,
   )
   let surface = if capture_move {
-    button.on_capture(context =>
+    button.on_capture(context => {
       match context.event {
         Pointer(event) =>
           match event.phase {
@@ -230,7 +200,7 @@ fn propagation_scroll_runtime(
           }
         _ => @core.ViewEventResult::ignored()
       }
-    )
+    })
   } else {
     button
   }
@@ -247,8 +217,7 @@ fn propagation_scroll_runtime(
           offsets.push(offset)
           ""
         }),
-      ) : @core.View[String]
-    ),
+      ) : @core.View[String]),
     size=@core.Size::new(width=220.0, height=120.0),
   )
   ignore(runtime.layout())
@@ -256,18 +225,34 @@ fn propagation_scroll_runtime(
 }
 
 ///|
-fn propagation_captured_drag(
-  runtime : @runtime.AppRuntime,
-) -> Unit {
+fn propagation_captured_drag(runtime : @runtime.AppRuntime) -> Unit {
   let frame = pointer_frame_of(runtime.draw_commands(), "ScrollSurface")
   let start = @core.Point::new(
     x=frame.origin.x + frame.size.width / 2.0,
     y=frame.origin.y + frame.size.height / 2.0,
   )
   ignore(propagation_pointer(runtime, start, Down))
-  ignore(propagation_pointer(runtime, @core.Point::new(x=start.x, y=start.y - 20.0), Move))
-  ignore(propagation_pointer(runtime, @core.Point::new(x=start.x, y=start.y - 40.0), Move))
-  ignore(propagation_pointer(runtime, @core.Point::new(x=start.x, y=start.y - 40.0), Up))
+  ignore(
+    propagation_pointer(
+      runtime,
+      @core.Point::new(x=start.x, y=start.y - 20.0),
+      Move,
+    ),
+  )
+  ignore(
+    propagation_pointer(
+      runtime,
+      @core.Point::new(x=start.x, y=start.y - 40.0),
+      Move,
+    ),
+  )
+  ignore(
+    propagation_pointer(
+      runtime,
+      @core.Point::new(x=start.x, y=start.y - 40.0),
+      Up,
+    ),
+  )
 }
 
 ///|
@@ -307,12 +292,12 @@ test "overlay covering blocks in-flow capture but outside taps reach it" {
     on_click="base-clicked",
     width=80.0,
     height=30.0,
-  ).on_capture(context =>
+  ).on_capture(context => {
     match context.event {
       Pointer(_) => @core.ViewEventResult::observed("base-capture")
       _ => @core.ViewEventResult::ignored()
     }
-  )
+  })
   let root = @views.overlay_host(base, [
     @views.PresentationSpec::new(
       id="propagation-popup",
@@ -356,7 +341,7 @@ test "an active pointer capture bypasses overlay covering" {
     on_click="base-clicked",
     width=80.0,
     height=30.0,
-  ).on_capture(context =>
+  ).on_capture(context => {
     match context.event {
       Pointer(event) if event.phase == Move => {
         base_moves.push("base-move")
@@ -364,13 +349,13 @@ test "an active pointer capture bypasses overlay covering" {
       }
       _ => @core.ViewEventResult::ignored()
     }
-  )
+  })
   let popup = @views.button(
     "PopupAction",
     on_click="popup-clicked",
     width=120.0,
     height=30.0,
-  ).on_capture(context =>
+  ).on_capture(context => {
     match context.event {
       Pointer(event) if event.phase == Move => {
         popup_captures.push("popup-move")
@@ -378,7 +363,7 @@ test "an active pointer capture bypasses overlay covering" {
       }
       _ => @core.ViewEventResult::ignored()
     }
-  )
+  })
   let root = @views.overlay_host(base, [
     @views.PresentationSpec::new(
       id="capture-popup",
@@ -419,12 +404,12 @@ test "keyboard capture runs before the focused target" {
   let target = @views.text("KeyboardTarget", width=60.0, height=24.0)
     .on_key(_event => "keyboard-target")
     .key("keyboard-probe")
-  let root = @views.column([target], spacing=0.0).on_capture(context =>
+  let root = @views.column([target], spacing=0.0).on_capture(context => {
     match context.event {
       Keyboard(_) => @core.ViewEventResult::observed("keyboard-capture")
       _ => @core.ViewEventResult::ignored()
     }
-  )
+  })
   let runtime = @runtime.AppRuntime::new_view(
     root~,
     size=@core.Size::new(width=200.0, height=120.0),
@@ -444,13 +429,13 @@ test "keyboard capture stop propagation prevents the focused target" {
   let target = @views.text("KeyboardTarget", width=60.0, height=24.0)
     .on_key(_event => "keyboard-target")
     .key("keyboard-stop-probe")
-  let root = @views.column([target], spacing=0.0).on_capture(context =>
+  let root = @views.column([target], spacing=0.0).on_capture(context => {
     match context.event {
       Keyboard(_) =>
         @core.ViewEventResult::observed("keyboard-capture").with_stop_propagation()
       _ => @core.ViewEventResult::ignored()
     }
-  )
+  })
   let runtime = @runtime.AppRuntime::new_view(
     root~,
     size=@core.Size::new(width=200.0, height=120.0),
@@ -473,11 +458,12 @@ fn propagation_shortcut_scope(
     kind~,
     size=@core.Size::new(width=60.0, height=20.0),
     policy=@core.KeyboardPolicy::ShortcutScope,
-    event=context =>
+    event=context => {
       match context.event {
         Keyboard(event) if event.key == "K" => on_shortcut(event)
         _ => @core.ViewEventResult::ignored()
-      },
+      }
+    },
   )
 }
 
@@ -485,20 +471,14 @@ fn propagation_shortcut_scope(
 test "shortcut scope stop propagation blocks sibling scopes" {
   let calls : Array[String] = []
   let received : Array[String] = []
-  let first = propagation_shortcut_scope(
-    kind="shortcut-scope-stop",
-    on_shortcut=_event => {
-      calls.push("first")
-      @core.ViewEventResult::stopped()
-    },
-  )
-  let second = propagation_shortcut_scope(
-    kind="shortcut-scope-sibling",
-    on_shortcut=_event => {
-      calls.push("second")
-      @core.ViewEventResult::observed("second")
-    },
-  )
+  let first = propagation_shortcut_scope(kind="shortcut-scope-stop", on_shortcut=_event => {
+    calls.push("first")
+    @core.ViewEventResult::stopped()
+  })
+  let second = propagation_shortcut_scope(kind="shortcut-scope-sibling", on_shortcut=_event => {
+    calls.push("second")
+    @core.ViewEventResult::observed("second")
+  })
   let runtime = @runtime.AppRuntime::new_view(
     root=(@views.column([first, second], spacing=0.0) : @core.View[String]),
     size=@core.Size::new(width=200.0, height=120.0),
@@ -515,20 +495,14 @@ test "shortcut scope stop propagation blocks sibling scopes" {
 test "shortcut scope without stop still lets the sibling observe" {
   let calls : Array[String] = []
   let received : Array[String] = []
-  let first = propagation_shortcut_scope(
-    kind="shortcut-scope-pass",
-    on_shortcut=_event => {
-      calls.push("first")
-      @core.ViewEventResult::observed("first")
-    },
-  )
-  let second = propagation_shortcut_scope(
-    kind="shortcut-scope-pass-sibling",
-    on_shortcut=_event => {
-      calls.push("second")
-      @core.ViewEventResult::observed("second")
-    },
-  )
+  let first = propagation_shortcut_scope(kind="shortcut-scope-pass", on_shortcut=_event => {
+    calls.push("first")
+    @core.ViewEventResult::observed("first")
+  })
+  let second = propagation_shortcut_scope(kind="shortcut-scope-pass-sibling", on_shortcut=_event => {
+    calls.push("second")
+    @core.ViewEventResult::observed("second")
+  })
   let runtime = @runtime.AppRuntime::new_view(
     root=(@views.column([first, second], spacing=0.0) : @core.View[String]),
     size=@core.Size::new(width=200.0, height=120.0),
