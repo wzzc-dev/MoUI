@@ -365,3 +365,21 @@ test "on_pointer focuses the surface so on_key receives keyboard events" {
   runtime.dispatch_event(TextInput(@core.TextInputEvent::InsertText("日")))
   assert_true(received.contains("text:日"))
 }
+
+///|
+test "needs_presentation stays set while a fling animation is in flight" {
+  let received : Array[Double] = []
+  let runtime = fling_runtime(received~)
+  ignore(runtime.draw_frame())
+  fling_drag(runtime~)
+  assert_true(runtime.needs_redraw())
+  assert_true(runtime.needs_presentation())
+  let mut time_ms = 156.0
+  let mut ticks = 0
+  while ticks < 40 && runtime.needs_redraw() {
+    time_ms = time_ms + 200.0
+    fling_frame(runtime~, time_ms~)
+    ticks = ticks + 1
+  }
+  assert_false(runtime.needs_presentation())
+}

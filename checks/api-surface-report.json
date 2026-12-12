@@ -46,15 +46,15 @@
     {
       "label": "runtime facade",
       "path": "moui/runtime/pkg.generated.mbti",
-      "lines": 808,
-      "public_declarations": 532,
+      "lines": 809,
+      "public_declarations": 533,
       "pub_all_declarations": 19
     },
     {
       "label": "apphost facade",
       "path": "moui/apphost/pkg.generated.mbti",
-      "lines": 201,
-      "public_declarations": 97,
+      "lines": 205,
+      "public_declarations": 101,
       "pub_all_declarations": 6
     },
     {

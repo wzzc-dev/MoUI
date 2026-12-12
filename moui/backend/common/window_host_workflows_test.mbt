@@ -171,6 +171,124 @@ test "last window close follows owner teardown order exactly once" {
 }
 
 ///|
+test "clean host ticks skip render and present after the first frame" {
+  let lifecycle = workflow_test_lifecycle()
+  let frames = @window_frame.WindowFrameStates::new()
+  let images = @window_image.WindowImageTaskStates::new()
+  let trace : Array[String] = []
+  let render_count = Ref(0)
+  let renderer = @render.RendererSession::new(
+    resize=_ => (),
+    render_frame=_ => {
+      render_count.val = render_count.val + 1
+      @render.RenderFrameResult::new(presented=true)
+    },
+    text_system=() => @core.TextSystem::fallback(),
+    present_count=() => render_count.val,
+    dispose=() => trace.push("renderer"),
+  )
+  let id = workflow_open_window(lifecycle, "idle")
+  assert_true(
+    @common.attach_window_surface(
+      lifecycle,
+      frames,
+      images,
+      id,
+      renderer,
+      workflow_test_actions(trace),
+    ),
+  )
+  let input = @window_input.WindowInputState::new()
+  ignore(
+    @common.run_window_redraw(lifecycle, frames, images, input, id, render=(
+      renderer,
+      _slot,
+      submission,
+    ) => renderer.render_frame(submission)),
+  )
+  inspect(render_count.val, content="1")
+  ignore(
+    @common.run_window_redraw(lifecycle, frames, images, input, id, render=(
+      renderer,
+      _slot,
+      submission,
+    ) => renderer.render_frame(submission)),
+  )
+  inspect(render_count.val, content="1")
+  match lifecycle.runtime_slot_lookup(id) {
+    Some(slot) => assert_false(slot.driver.event_result().redraw_requested)
+    None => fail("runtime slot must stay registered")
+  }
+}
+
+///|
+test "explicit input and redraw requests still present a clean runtime" {
+  let lifecycle = workflow_test_lifecycle()
+  let frames = @window_frame.WindowFrameStates::new()
+  let images = @window_image.WindowImageTaskStates::new()
+  let trace : Array[String] = []
+  let render_count = Ref(0)
+  let renderer = @render.RendererSession::new(
+    resize=_ => (),
+    render_frame=_ => {
+      render_count.val = render_count.val + 1
+      @render.RenderFrameResult::new(presented=true)
+    },
+    text_system=() => @core.TextSystem::fallback(),
+    present_count=() => render_count.val,
+    dispose=() => trace.push("renderer"),
+  )
+  let id = workflow_open_window(lifecycle, "input")
+  assert_true(
+    @common.attach_window_surface(
+      lifecycle,
+      frames,
+      images,
+      id,
+      renderer,
+      workflow_test_actions(trace),
+    ),
+  )
+  let input = @window_input.WindowInputState::new()
+  let redraw = () => {
+    ignore(
+      @common.run_window_redraw(lifecycle, frames, images, input, id, render=(
+        renderer,
+        _slot,
+        submission,
+      ) => renderer.render_frame(submission)),
+    )
+  }
+  redraw()
+  inspect(render_count.val, content="1")
+  let slot = match lifecycle.runtime_slot_lookup(id) {
+    Some(slot) => slot
+    None => fail("runtime slot must stay registered")
+  }
+  ignore(
+    slot.driver.dispatch(
+      Pointer(
+        @core.PointerEvent::new(
+          position=@core.Point::new(x=10.0, y=10.0),
+          phase=Move,
+        ),
+      ),
+    ),
+  )
+  redraw()
+  inspect(render_count.val, content="2")
+  ignore(slot.driver.dispatch(RedrawRequested))
+  redraw()
+  inspect(render_count.val, content="3")
+  let resized = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=400.0, height=300.0),
+  )
+  ignore(slot.driver.dispatch(Resized(resized)))
+  redraw()
+  inspect(render_count.val, content="4")
+}
+
+///|
 test "closing one of two windows preserves the other owners and services" {
   let lifecycle = workflow_test_lifecycle()
   let frames = @window_frame.WindowFrameStates::new()

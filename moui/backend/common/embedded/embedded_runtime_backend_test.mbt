@@ -54,6 +54,9 @@ test "hosted runtime core owns shared render resize and dispose lifecycle" {
   inspect(render_count.val, content="1")
   inspect(completion_drain_count.val, content="1")
   inspect(core.present_count(), content="1")
+  ignore(core.render_frame())
+  inspect(render_count.val, content="1")
+  assert_false(core.redraw_requested())
   let resized = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=160.0, height=120.0),
   )

@@ -296,6 +296,7 @@ pub fn run_window_redraw(
         let prior = drain_renderer_events(renderer, images.lookup(id))
         let prior_presented = frame_state.accept_present_completions(prior)
         if prior_presented {
+          slot.driver.presentation_done()
           sync_text_input_session(lifecycle, input)
           sync_pointer_cursor(lifecycle, input, id)
           if finish_presented(slot) {
@@ -304,16 +305,26 @@ pub fn run_window_redraw(
         }
         return prior_presented
       }
+      if frame_state.presented_count() > 0 && !slot.driver.needs_presentation() {
+        // A host loop can wake us without new runtime work. Retiring the
+        // scheduler request keeps that tick from re-arming a redraw loop.
+        slot.driver.discard_pending_redraw()
+        return false
+      }
       slot.driver.begin_redraw()
       let draw_frame = slot.driver.draw_frame()
       guard frame_state.prepare_submission(draw_frame) is Some(submission) else {
         slot.driver.finish_redraw()
         return false
       }
+      slot.driver.mark_presentation_submitted()
       let result = render(renderer, slot, submission)
       let completions = drain_renderer_events(renderer, images.lookup(id))
       slot.driver.finish_redraw()
       let presented = frame_state.finish_submission(result, completions)
+      if presented {
+        slot.driver.presentation_done()
+      }
       sync_text_input_session(lifecycle, input)
       // A frame is the other way the hit chain changes without a pointer
       // sample: the declaring view can unmount, or a rebuild can move the

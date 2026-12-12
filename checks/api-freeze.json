@@ -2617,6 +2617,7 @@
         "pub fn AppRuntime::layout(Self) -> @core.LayoutResult",
         "pub fn AppRuntime::needs_layout(Self) -> Bool",
         "pub fn AppRuntime::needs_paint(Self) -> Bool",
+        "pub fn AppRuntime::needs_presentation(Self) -> Bool",
         "pub fn AppRuntime::needs_rebuild(Self) -> Bool",
         "pub fn AppRuntime::needs_redraw(Self) -> Bool",
         "pub fn[Model, Msg] AppRuntime::new_program(program~ : @core.Program[Model, Msg], size~ : @core.Size, environment? : @core.Environment, state_transport? : @core.ProgramStateTransport?, transient_transport? : @core.ProgramStateTransport?) -> Self",
@@ -6341,6 +6342,22 @@
       ],
       "removed": [],
       "declarationCount": 3085
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.10.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/runtime!fn:AppRuntime::needs_presentation"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3086
     }
   ]
 }
