@@ -46,16 +46,16 @@
     {
       "label": "runtime facade",
       "path": "moui/runtime/pkg.generated.mbti",
-      "lines": 809,
-      "public_declarations": 533,
-      "pub_all_declarations": 19
+      "lines": 824,
+      "public_declarations": 539,
+      "pub_all_declarations": 21
     },
     {
       "label": "apphost facade",
       "path": "moui/apphost/pkg.generated.mbti",
-      "lines": 205,
-      "public_declarations": 101,
-      "pub_all_declarations": 6
+      "lines": 229,
+      "public_declarations": 111,
+      "pub_all_declarations": 8
     },
     {
       "label": "core",
@@ -109,8 +109,8 @@
     {
       "label": "skia renderer",
       "path": "moui_skia_renderer/pkg.generated.mbti",
-      "lines": 326,
-      "public_declarations": 186,
+      "lines": 330,
+      "public_declarations": 189,
       "pub_all_declarations": 8
     },
     {
