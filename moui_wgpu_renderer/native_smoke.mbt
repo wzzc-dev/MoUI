@@ -263,9 +263,9 @@ fn create_headless_proof_renderer(
     white_texture: Some(white_texture),
     white_view: Some(white_view),
     white_bind_group: Some(white_bind_group),
-    image_cache: Map([]),
-    decoded_image_cache: Map([]),
-    failed_images: Map([]),
+    image_cache: NativeImageCache::new(),
+    decoded_image_cache: NativeImageCache::new(),
+    failed_images: NativeFailedImageCache::new(),
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
     font_cache: NativeTextCache::new_with_engine(text_engine),
     glyph_atlas: GlyphAtlas::new(width=atlas_width, height=atlas_height),
@@ -738,8 +738,8 @@ fn assert_native_smoke_async_second_frame(
     native_smoke_fail("native WGPU smoke async image completion was not late")
   }
   match completion.status {
-    ImageLoadReady => ignore(renderer.failed_images.remove(completion.source))
-    ImageLoadFailed => renderer.failed_images[completion.source] = true
+    ImageLoadReady => renderer.remove_native_failed_image(completion.source)
+    ImageLoadFailed => renderer.cache_native_failed_image(completion.source)
   }
   assert_native_smoke_image_status(renderer, source, ImageReady)
   let second_frame = renderer.render_offscreen_proof_frame(commands)

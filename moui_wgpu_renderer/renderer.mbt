@@ -134,16 +134,17 @@ pub fn WgpuRenderer::apply_image_resource_load_completion(
   if changed {
     match completion.status {
       ImageLoadReady => {
-        ignore(self.backend.failed_images.remove(completion.source))
+        self.backend.remove_native_failed_image(completion.source)
         if completion.has_decoded_rgba_payload() {
-          self.backend.decoded_image_cache[completion.source] = {
+          self.backend.cache_decoded_native_image(completion.source, {
             width: completion.width,
             height: completion.height,
             data: completion.decoded_pixels,
-          }
+          })
         }
       }
-      ImageLoadFailed => self.backend.failed_images[completion.source] = true
+      ImageLoadFailed =>
+        self.backend.cache_native_failed_image(completion.source)
     }
   }
   changed

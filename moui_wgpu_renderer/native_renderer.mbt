@@ -49,9 +49,9 @@ struct RendererHandle {
   mut white_texture : @wgpu_mbt.Texture?
   mut white_view : @wgpu_mbt.TextureView?
   mut white_bind_group : @wgpu_mbt.BindGroup?
-  image_cache : Map[String, NativeImageResource]
-  decoded_image_cache : Map[String, NativeDecodedImage]
-  failed_images : Map[String, Bool]
+  image_cache : NativeImageCache[NativeImageResource]
+  decoded_image_cache : NativeImageCache[NativeDecodedImage]
+  failed_images : NativeFailedImageCache
   image_lifecycle : @render_common.ImageResourceLifecycle
   font_cache : NativeTextCache
   glyph_atlas : GlyphAtlas
@@ -432,9 +432,9 @@ fn create_with_surface(
     white_texture: Some(white_texture),
     white_view: Some(white_view),
     white_bind_group: Some(white_bind_group),
-    image_cache: Map([]),
-    decoded_image_cache: Map([]),
-    failed_images: Map([]),
+    image_cache: NativeImageCache::new(),
+    decoded_image_cache: NativeImageCache::new(),
+    failed_images: NativeFailedImageCache::new(),
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
     font_cache: NativeTextCache::new_with_engine(text_engine),
     glyph_atlas: GlyphAtlas::new(width=atlas_width, height=atlas_height),
@@ -531,12 +531,7 @@ fn RendererHandle::dispose(self : RendererHandle) -> Unit {
     Some(buffer) => buffer.release()
     None => ()
   }
-  for resource in self.image_cache.values() {
-    resource.release()
-  }
-  self.image_cache.clear()
-  self.decoded_image_cache.clear()
-  self.failed_images.clear()
+  self.reset_native_image_caches()
   match self.image_pipeline {
     Some(pipeline) => pipeline.release()
     None => ()
