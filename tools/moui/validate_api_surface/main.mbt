@@ -550,8 +550,12 @@ fn package_budgets() -> Array[PackageBudget] {
       // consumes it; renderers never see it), so it belongs beside the
       // existing drag/gesture event protocol in core. Measured
       // 3134 / 1310 / 166; CommandIntent::Interrupt makes it 3135 (+1 line, +0 pub).
-      max_lines: 3135,
-      max_pub_lines: 1310,
+      // Slot-owned spring modifiers (plan spring-animation P2): View::spring_offset,
+      // View::spring_opacity, View::spring_scale and SpringState::with_velocity
+      // add four public declarations across four generated lines. Measured
+      // 3137 / 1314 / 166.
+      max_lines: 3137,
+      max_pub_lines: 1314,
       max_pub_all_lines: 166,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
