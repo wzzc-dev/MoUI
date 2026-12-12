@@ -78,9 +78,9 @@ This file is generated from repository manifests and validator reports.
 | animation sugar (moui/animation/pkg.generated.mbti) | 25 | 5 | 0 |
 | text sugar (moui/text/pkg.generated.mbti) | 27 | 6 | 0 |
 | state sugar (moui/state/pkg.generated.mbti) | 23 | 4 | 0 |
-| runtime facade (moui/runtime/pkg.generated.mbti) | 809 | 533 | 19 |
+| runtime facade (moui/runtime/pkg.generated.mbti) | 822 | 539 | 20 |
 | apphost facade (moui/apphost/pkg.generated.mbti) | 205 | 101 | 6 |
-| core (moui/core/pkg.generated.mbti) | 3133 | 1310 | 166 |
+| core (moui/core/pkg.generated.mbti) | 3268 | 1356 | 179 |
 | views facade (moui/views/pkg.generated.mbti) | 763 | 365 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
 | render protocols (moui/render/pkg.generated.mbti) | 656 | 286 | 32 |
@@ -146,12 +146,12 @@ This file is generated from repository manifests and validator reports.
 
 ## Documentation Catalog
 
-Published documents: 23.
+Published documents: 24.
 
 | Group | Documents |
 |---|---:|
 | Get Started (get-started) | 5 |
-| Guides (guides) | 12 |
+| Guides (guides) | 13 |
 | Examples (examples) | 5 |
 | Platforms (platforms) | 0 |
 | Architecture & API (architecture-api) | 1 |

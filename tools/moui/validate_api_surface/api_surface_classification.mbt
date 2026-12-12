@@ -97,7 +97,13 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // View::draggable/drop_target/drag_declaration/dispatch_drag channels,
       // and the ViewNode drag_declaration default. Cross-runtime pointer
       // protocol, no control vocabulary. Measured 1322.
-      max_count: 1322,
+      // Timeline animation (plan animation-timeline): EasingCurve and its
+      // cubic-bezier/back constructors, Keyframe/ScalarTrack/PointTrack/
+      // ColorTrack, Timeline/Sequence/Parallel/Stagger sampling, and
+      // TimelinePlayer playback. This is renderer-neutral motion protocol,
+      // the same family as Spring/Transition; property tracks reuse
+      // animated_value/point/color. Measured 1368.
+      max_count: 1368,
     },
     {
       path: "moui/core/pkg.generated.mbti",
@@ -172,7 +178,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // terminal renderer.
       // ADR 0059 moved the host pump to moui/apphost; the runtime diagnostic
       // surface is now the tree/state engine plus semantics DTOs.
-      max_count: 534,
+      // The caller-owned timeline hook adds set/clear_timeline_driver and the
+      // TimelineTick tri-state latch: it lets the runtime stop requesting
+      // frames without owning or globally registering players. Measured 539.
+      max_count: 539,
     },
     {
       path: "moui/runtime/pkg.generated.mbti",
@@ -282,7 +291,7 @@ fn core_api_surface_name_tokens() -> Array[String] {
     "Semantic", "Shader", "Shadow", "Size", "SliderTheme", "Spacing", "State", "Subscription",
     "Surface", "Text", "Theme", "Thumb", "Tone", "Transform", "Transition", "Typography",
     "View", "VisualStyle", "TaskScope", "CancelToken", "Spring", "StrokeCap", "StrokeJoin",
-    "RgbaBuffer",
+    "RgbaBuffer", "Timeline", "Keyframe", "Track",
   ]
 }
 

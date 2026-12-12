@@ -141,6 +141,28 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
       // once every animation settles (`active_animations` flips false) this
       // becomes a passive clock update with no extra redraw.
       self.animfocus.now_ms = frame.time_ms
+      // Caller-owned timelines advance through the installed driver. `Active`
+      // holds the frame-budget latch; `Completed` releases it but still dirties
+      // the root once so the terminal sample is painted. `Idle` means the
+      // timeline did not advance and must not request another frame.
+      let (timeline_active, timeline_dirty) = match
+        self.animfocus.timeline_driver {
+        Some(driver) =>
+          match driver(frame) {
+            Idle => (false, false)
+            Active => (true, true)
+            Completed => (false, true)
+          }
+        None => (false, false)
+      }
+      self.animfocus.timeline_active = timeline_active
+      if timeline_dirty {
+        // Timeline samples can be read by any painted node, and the runtime
+        // does not own the track-to-element mapping. Mark the root so the
+        // paint pass has concrete damage bounds without requiring every
+        // consumer to report `ViewPaintPlan.animating`.
+        self.mark_dirty(self.element_tree.id())
+      }
       if self.animfocus.active_animations {
         self.dirty.needs_paint = true
         self.dirty.needs_redraw = true

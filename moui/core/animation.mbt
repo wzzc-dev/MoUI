@@ -132,6 +132,143 @@ pub fn Easing::sample(self : Easing, progress : Double) -> Double {
 }
 
 ///|
+/// Timing curve used by timeline keyframes. It mirrors the four transition
+/// easings and adds the two curves motion specs most often need next:
+/// a CSS-style cubic bezier and a back-out overshoot.
+///
+/// `CubicBezier` takes control points `(x1, y1)` and `(x2, y2)` with x in
+/// `[0, 1]`, exactly like CSS `cubic-bezier()`. `Back(overshoot)` is an
+/// ease-out-back curve; `0` degrades to a smooth cubic and the conventional
+/// UI overshoot is `1.70158`. Curves are sampled in `[0, 1]` and pinned at
+/// both endpoints. `Back` and cubic beziers with y outside `[0, 1]` may
+/// overshoot; callers animating a bounded quantity (opacity, alpha) must
+/// clamp the sampled property themselves.
+#derive(Eq, Debug, ToJson)
+pub(all) enum EasingCurve {
+  Linear
+  EaseIn
+  EaseOut
+  EaseInOut
+  CubicBezier(Point, Point)
+  Back(Double)
+}
+
+///|
+pub extend EasingCurve with Debug::{to_repr}
+
+///|
+pub extend EasingCurve with Eq::{not_equal, equal}
+
+///|
+pub extend EasingCurve with ToJson::{to_json}
+
+///|
+/// Adapt the four transition easings to the timeline curve type.
+pub fn EasingCurve::from_easing(easing : Easing) -> EasingCurve {
+  match easing {
+    Linear => Linear
+    EaseIn => EaseIn
+    EaseOut => EaseOut
+    EaseInOut => EaseInOut
+  }
+}
+
+///|
+pub fn Easing::to_curve(self : Easing) -> EasingCurve {
+  EasingCurve::from_easing(self)
+}
+
+///|
+/// Build a CSS-style cubic bezier. Control-point x coordinates are clamped to
+/// `[0, 1]` when sampled, which keeps the x mapping monotonic.
+pub fn EasingCurve::cubic_bezier(
+  x1~ : Double = 0.42,
+  y1~ : Double = 0.0,
+  x2~ : Double = 0.58,
+  y2~ : Double = 1.0,
+) -> EasingCurve {
+  CubicBezier(Point::new(x=x1, y=y1), Point::new(x=x2, y=y2))
+}
+
+///|
+/// Build an ease-out-back curve. `overshoot` is clamped to `[0, 5]`.
+pub fn EasingCurve::back(overshoot~ : Double = 1.70158) -> EasingCurve {
+  Back(clamp_double(overshoot, 0.0, 5.0))
+}
+
+///|
+pub fn EasingCurve::sample(self : EasingCurve, progress : Double) -> Double {
+  let t = clamp_double(progress, 0.0, 1.0)
+  match self {
+    Linear => t
+    EaseIn => t * t
+    EaseOut => 1.0 - (1.0 - t) * (1.0 - t)
+    EaseInOut =>
+      if t < 0.5 {
+        2.0 * t * t
+      } else {
+        1.0 - (-2.0 * t + 2.0) * (-2.0 * t + 2.0) / 2.0
+      }
+    CubicBezier(start, end) => cubic_bezier_sample(start, end, t)
+    Back(overshoot) => back_out_sample(t, clamp_double(overshoot, 0.0, 5.0))
+  }
+}
+
+///|
+fn cubic_bezier_coordinate(
+  control1 : Double,
+  control2 : Double,
+  u : Double,
+) -> Double {
+  let inverse = 1.0 - u
+  3.0 * inverse * inverse * u * control1 +
+  3.0 * inverse * u * u * control2 +
+  u * u * u
+}
+
+///|
+fn cubic_bezier_sample(start : Point, end : Point, progress : Double) -> Double {
+  if progress <= 0.0 {
+    return 0.0
+  }
+  if progress >= 1.0 {
+    return 1.0
+  }
+  let x1 = clamp_double(start.x, 0.0, 1.0)
+  let x2 = clamp_double(end.x, 0.0, 1.0)
+  // Bisection is slower than Newton but cannot diverge on degenerate control
+  // points where the x derivative approaches zero. 24 steps put the
+  // parameter error below 1e-7, which is far below a display pixel.
+  let mut low = 0.0
+  let mut high = 1.0
+  for _ in 0..<24 {
+    let middle = (low + high) / 2.0
+    if cubic_bezier_coordinate(x1, x2, middle) < progress {
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+  let u = (low + high) / 2.0
+  cubic_bezier_coordinate(start.y, end.y, u)
+}
+
+///|
+fn back_out_sample(progress : Double, overshoot : Double) -> Double {
+  if progress <= 0.0 {
+    return 0.0
+  }
+  if progress >= 1.0 {
+    return 1.0
+  }
+  let shifted = progress - 1.0
+  let coefficient = overshoot + 1.0
+  1.0 +
+  coefficient * shifted * shifted * shifted +
+  overshoot * shifted * shifted
+}
+
+///|
 fn Tween::new(from~ : Double, to~ : Double, easing~ : Easing = Linear) -> Tween {
   { from, to, easing, }
 }

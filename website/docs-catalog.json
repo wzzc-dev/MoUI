@@ -236,6 +236,20 @@
     },
     {
       "group": "guides",
+      "slug": "animation-timeline",
+      "title": "Animation Timelines",
+      "path": "docs/animation-timeline.md",
+      "summary": "Keyframe timelines, composition, playback control, and frame-budget semantics.",
+      "keywords": [
+        "animation",
+        "timeline",
+        "keyframe",
+        "easing",
+        "frame budget"
+      ]
+    },
+    {
+      "group": "guides",
       "slug": "app-templates",
       "title": "App Templates",
       "path": "docs/app-templates.md",
@@ -736,6 +750,20 @@
             "MoonBit"
           ],
           "localizedPath": "docs/zh-Hans/canvas-and-custom-paint.md"
+        },
+        {
+          "group": "guides",
+          "slug": "animation-timeline",
+          "title": "\u52a8\u753b\u65f6\u95f4\u7ebf",
+          "summary": "\u5173\u952e\u5e27\u65f6\u95f4\u7ebf\u3001\u7ec4\u5408\u3001\u64ad\u653e\u63a7\u5236\u4e0e\u5e27\u9884\u7b97\u8bed\u4e49\u3002",
+          "keywords": [
+            "\u52a8\u753b",
+            "\u65f6\u95f4\u7ebf",
+            "\u5173\u952e\u5e27",
+            "\u7f13\u52a8",
+            "\u5e27\u9884\u7b97"
+          ],
+          "localizedPath": "docs/zh-Hans/animation-timeline.md"
         },
         {
           "group": "guides",

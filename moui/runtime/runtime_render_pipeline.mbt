@@ -50,7 +50,8 @@ fn RuntimeState::settle_rebuild_wakeup(self : RuntimeState) -> Unit {
     !self.dirty.needs_rebuild &&
     !self.dirty.needs_layout &&
     !self.dirty.needs_paint &&
-    !self.animfocus.active_animations {
+    !self.animfocus.active_animations &&
+    !self.animfocus.timeline_active {
     self.dirty.needs_redraw = false
     self.dirty.rebuild_wakeup_redraw = false
   }
@@ -347,10 +348,11 @@ fn RuntimeState::render_current_tree(self : RuntimeState) -> Unit {
   self.animfocus.active_animations = self.render_tree.root.animating ||
     !self.exiting_overlays.is_empty()
   // If an animation is still in flight, request another frame right after the
-  // paint that observed it. This is evaluated after `active_animations` is
-  // updated, so once a transition settles the flag flips false and the redraw
-  // loop stops naturally instead of ticking one extra frame forever.
-  if self.animfocus.active_animations {
+  // paint that observed it. This is evaluated after `active_animations` and
+  // the timeline latch are updated, so once everything settles the flag flips
+  // false and the redraw loop stops naturally instead of ticking one extra
+  // frame forever.
+  if self.animfocus.active_animations || self.animfocus.timeline_active {
     self.dirty.needs_redraw = true
     match self.redraw_callback {
       Some(callback) => callback()

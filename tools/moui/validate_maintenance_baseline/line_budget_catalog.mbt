@@ -441,7 +441,10 @@ fn file_budgets() -> Array[FileBudget] {
     // is the shared dirty-since-present predicate the window-hosted and
     // embedded pumps consult before building a frame; it stays beside the
     // phase predicates it composes.
-    { path: "moui/runtime/runtime.mbt", max_lines: 575, },
+    // 575 -> 601 (2026-12-13, animation timeline): the caller-owned driver
+    // install/clear pair and its tri-state frame-budget contract live beside
+    // the redraw callback and advance_time hooks they cooperate with.
+    { path: "moui/runtime/runtime.mbt", max_lines: 601, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the

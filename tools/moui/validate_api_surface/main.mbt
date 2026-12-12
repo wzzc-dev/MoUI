@@ -328,9 +328,13 @@ fn package_budgets() -> Array[PackageBudget] {
       // AppRuntime::needs_presentation (+1 line): the host pump asks the
       // runtime engine whether a frame still owes visible work; the decision
       // stays shared instead of being re-derived by each renderer.
-      max_lines: 809,
-      max_pub_lines: 535,
-      max_pub_all_lines: 19,
+      // Timeline hook (+13 lines, +4 pub, +1 pub(all)): set/clear_timeline_driver
+      // and the TimelineTick tri-state let a caller-owned player hold or
+      // release the redraw latch; TimelineTick's enum and derived trait lines
+      // account for the pub(all) growth. Measured 822 / 539 / 20.
+      max_lines: 822,
+      max_pub_lines: 539,
+      max_pub_all_lines: 20,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",
         "pub fn[Model, Msg] new_program_with_dimensions(", "pub fn[Msg] new_view(",
@@ -550,9 +554,14 @@ fn package_budgets() -> Array[PackageBudget] {
       // consumes it; renderers never see it), so it belongs beside the
       // existing drag/gesture event protocol in core. Measured
       // 3134 / 1310 / 166; CommandIntent::Interrupt makes it 3135 (+1 line, +0 pub).
-      max_lines: 3135,
-      max_pub_lines: 1310,
-      max_pub_all_lines: 166,
+      // Timeline animation (plan animation-timeline) adds the renderer-neutral
+      // keyframe/composition/playback protocol and EasingCurve: measured
+      // 3268 lines / 1356 pub / 179 pub(all). The 46 advanced-protocol
+      // declarations reuse the existing animation family instead of creating
+      // app-facing control vocabulary.
+      max_lines: 3268,
+      max_pub_lines: 1356,
+      max_pub_all_lines: 179,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
         "pub(all) struct SurfaceMetrics", "SurfaceMetrics::from_logical", "SurfaceMetrics::new",

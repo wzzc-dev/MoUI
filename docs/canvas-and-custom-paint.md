@@ -131,6 +131,11 @@ MoUI animation for apps is mostly **app-sampled**:
   moving target with velocity handoff — retargeting mid-flight keeps the
   current speed instead of restarting from rest.
 - `@moui/animation` re-exports easing, transition, and spring types.
+- `@core.Timeline` / `@core.TimelinePlayer` add keyframe tracks
+  (scalar/point/color), sequence/parallel/stagger composition, and
+  pause/resume/cancel/seek playback. A runtime driver advances caller-owned
+  players and releases the redraw latch when they settle; see
+  [Animation timelines](animation-timeline.md).
 - `@views.animated_canvas` is for looping canvas motion: the draw callback
   receives `now_ms` from the runtime paint clock and the paint plan is marked
   animating so the host keeps requesting frames without a `TimerSource`.

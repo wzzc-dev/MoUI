@@ -110,6 +110,11 @@ adapters that produce the same `@core.Theme`:
   visuals. `View::transition` and `View::presence` apply those samples through
   existing opacity, offset, scale, and foreground modifiers, including a
   reduced-motion shortcut.
+- `Timeline` / `TimelinePlayer` build longer keyframe motion from the same
+  samplers: sequence, parallel, and stagger compositions; scalar, point, and
+  color tracks; cubic-bezier and back curves; and deterministic
+  pause/resume/cancel/seek control. See
+  [Animation timelines](animation-timeline.md).
 - `ImageFit::Contain/Cover/Stretch/ScaleDown/FitWidth/FitHeight` records image intent, with
   source, opacity, and rounded clipping preserved in the view spec.
 - Native Skia and WebGPU renderers keep visible draw-command support on the
