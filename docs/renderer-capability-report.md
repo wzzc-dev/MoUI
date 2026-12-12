@@ -257,6 +257,32 @@ record presentation only for the host that produced them. Linux Skia is the nati
 and text observation; the Linux native WGPU/fontconfig provider remains diagnostic
 and must not be cited as Skia-route readiness.
 
+### Renderer resource budgets
+
+Skia caches are renderer-session state, not process globals. Decoded images
+have a 32 MiB byte budget per renderer. Each entry is charged
+`width * height * 4 + 4 KiB` (N32 premultiplied pixels plus key/bookkeeping
+overhead), so tiny images are bounded by count as well as bytes. Admission
+evicts least-recently-used entries until the new image fits. An image larger
+than the budget stays as the only resident entry (the cache is then bounded by
+that one image); a later admission evicts it normally. Eviction drops only the
+renderer-owned pixels: the image lifecycle record remains Ready, so the next
+draw re-decodes the source instead of showing a failed placeholder.
+
+Failed decodes are bounded to 256 keys, least-recently-failed first. Evicting a
+failed key drops both its negative-cache entry and its Failed lifecycle record,
+so the lifecycle store is bounded with it. A synchronous lookup retries once
+the failed key has been evicted, and an explicit reload/mark-loading completion
+retries the source.
+`reset_host_caches` and `dispose` clear the decoded-image map/accounting and
+the failed-image map.
+
+The other Skia caches follow the same owner-local pattern: retained-layer and
+picture caches evict to a 3x-surface byte budget capped at 64 MiB, shaping is
+capped at 256 entries, and the shared paragraph cache uses 4096 entries / 16 MiB
+of source text. This release adds no public image-budget tuning API; tests
+override the private budget/capacity fields.
+
 When real Skia is linked, the renderer creates a CPU `raster_n32_premul` surface
 using physical pixels through `moui_skia`'s `SurfaceTargetDescriptor` and
 `Surface::for_target` value-layer surface contract, scales the canvas by the
