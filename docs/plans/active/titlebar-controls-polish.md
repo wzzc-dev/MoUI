@@ -1,7 +1,7 @@
 # Titlebar controls polish (close/minimize/maximize + titlebar)
 
-Status: active (Phase 1 + 2 landed; Phase 4 evidence captured)
-- **Last reviewed**: 2026-11-21
+Status: active (Phases 1, 2, and Linux CSD AT-SPI semantics landed; Phase 4 evidence captured)
+- **Last reviewed**: 2026-12-12
 Parent issue: #24 (completion beyond PR #26)
 Branch: `feature/cursor-and-window-chrome` (lands in PR #26)
 Companion: wzzc-dev/window PR #3 (merged, 0.5.4-0.2.13 published)
@@ -39,14 +39,12 @@ Confirmed decisions (user, 2026-11-18):
   tokens (background highlight + icon color); no hardcoded colors.
 - Maximize button renders maximize or restore icon depending on the
   window's observed `maximized` state (Windows behavior).
-- Semantics: titlebar container and each button expose role + accessible
-  names ("关闭", "最小化", "最大化", "还原") through the existing ViewNode
-  semantics pipeline.
-  Implementation finding: the CSD band is host-painted `DrawCommand` chrome,
-  not a view subtree, so the ViewNode semantics pipeline cannot see it.
-  Host-chrome accessibility needs an AT-SPI-level design on the Linux host
-  (window titlebar objects under the window's accessibility entry) and is
-  recorded as its own follow-up slice rather than faked here.
+- Semantics: the CSD band is host-painted `DrawCommand` chrome, not a view
+  subtree. The Linux AT-SPI host therefore publishes a synthetic
+  "Window controls" panel under the window root with push-button children,
+  stable reserved IDs, slot-matched frames, enabled state, and activate
+  actions. This is an additive host-chrome adapter, not a fabricated ViewNode
+  subtree.
 - Insets API: the titlebar's occupied space (left/right/bottom/height) is
   exposed through platform services so app chrome can lay out against it
   (mygo's `c.TitleBar()` model). Non-CSD platforms report system values
@@ -78,6 +76,32 @@ design above is retired.
   48 → 36 while held, `78_p11_pressed.png`); protocol traces
   (`app_wl2.log`, `app_wl3.log`).
 
+### Phase 3 — Linux CSD titlebar AT-SPI semantics (done)
+
+- `moui/backend/linux/linux_titlebar_atspi.mbt` builds the synthetic plan;
+  `linux_atspi_host.mbt` republishes only when its fingerprint changes,
+  relinks it after full/delta commits, removes hidden buttons, and drops the
+  subtree when CSD is inactive or the policy exposes no buttons.
+- Container and button IDs reserve `2^64-256..2^64-1`, stay stable across
+  rebuilds and maximize/restore, and fail closed if a committed runtime node
+  occupies the range. Frames come from `linux_titlebar_button_slot_rect`.
+- AT-SPI `DoAction(0)` on a synthetic button routes through
+  `activate_titlebar_button`, the same `WindowRequest` path as pointer release.
+  Ordinary runtime actions still use `driver.perform_semantics_action`.
+- Evidence: `dbus-run-session -- node
+  scripts/record-linux-csd-titlebar-evidence.mjs --require-passed --skip-build`
+  passed L2 on `ubunutu2404` (Ubuntu 24.04.3 LTS, kernel `6.8.0-147-generic`,
+  x86_64; Weston 13 headless, isolated D-Bus, libatspi 2.52.0) at commit
+  `0d6c9fff05fb`. It observed one container plus Close/Minimize/Maximize,
+  frames `[1064,0,28,32]`, `[1028,0,28,32]`, and `[992,0,28,32]`,
+  Maximize→Restore→Maximize, root `ICONIFIED`, close bus disappearance, and
+  clean lifecycle disposal. The manifest is
+  `artifacts/accessibility/linux-csd-titlebar/manifest.json` (sha256
+  `980d910376a7d9168acdb886dcf95c22ef9fd75f0cdd0641e55a9db0ee347eb1`);
+  the existing `scripts/record-linux-accessibility-evidence.mjs` Probe remains
+  unchanged and passes. This is L2 AT-SPI client evidence, not screen-reader
+  L3.
+
 ### Follow-ups
 
 - Restore geometry under weston: `unset_maximized` on a fully maximized CSD
@@ -87,8 +111,6 @@ design above is retired.
   choice belongs to the window crate's restore sizing (prefer saved
   restore_width on `pending_unmaximize` when the compositor echoes the
   maximized size). Recorded for the next window slice.
-- CSD semantics: host-painted chrome needs an AT-SPI-level design (see
-  Phase 1 finding).
 - Runtime palette refresh on system theme switch (currently frozen at
   creation).
 

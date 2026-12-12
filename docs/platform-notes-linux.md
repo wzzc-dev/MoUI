@@ -360,6 +360,27 @@ an unavailable response when the configured desktop menu tool is absent.
 
 Linux AT-SPI accessibility stays behind `backend/linux`: committed snapshots/deltas publish through GDBus, actions return through the shared runtime entrypoint, and windows tear down cleanly. On matching host `ubunutu2404` (Ubuntu 24.04.5 LTS, kernel `6.8.0-147-generic`, x86_64; Weston 13.0.0 headless, isolated `dbus-run-session`, libatspi 2.52.0), `dbus-run-session -- node scripts/record-linux-accessibility-evidence.mjs --require-passed --skip-build` then `node scripts/validate-linux-accessibility-evidence.mjs` passed L2 at commit `0931366ad9ced42a21785333a68e58dcc6e587c5` with 12/12 IDs, 14/14 actions, real dialog open/dismiss, focus/live signals, generation-tracked runtime receipts, clean disposal, and hashed host/commit artifact provenance; tree, action, focus, dialog, lifecycle, host, commit, or artifact drift fails closed. The L2 manifest sha256 is `dac6a40c2e41acf14f0b095ec51dc7b905d313036a12932af30831132fd5f228`; the separately kept Showcase build log is `artifacts/accessibility/linux/build-host-0931366.log` (`2640ec1d93c0aa3bc7afcf86ba996e77a0798df9814915b9dcfc7da6edf8183c`).
 
+The Linux CSD titlebar is host-painted chrome, so it publishes an additive
+synthetic AT-SPI subtree rather than fabricated ViewNodes. Attached
+client-decorated windows link a "Window controls" panel under the committed
+window root with Close, Minimize, and Maximize/Restore `push button` children;
+the reserved high ID range is stable across rebuilds and maximize/restore,
+frames come from `linux_titlebar_button_slot_rect`, and disabled or hidden
+buttons are not published as actionable. Full/delta commits relink the panel,
+unchanged fingerprints avoid duplicate nodes, and dispose removes every
+synthetic node. AT-SPI `DoAction(0)` enters `activate_titlebar_button`, the
+same `WindowRequest` path as pointer release; ordinary view nodes remain on the
+generation-checked runtime semantics path. On 2026-12-12,
+`dbus-run-session -- node scripts/record-linux-csd-titlebar-evidence.mjs
+--require-passed --skip-build` passed L2 on `ubunutu2404` (Ubuntu 24.04.3 LTS,
+kernel `6.8.0-147-generic`, x86_64; Weston 13 headless, libatspi 2.52.0) at
+commit `0d6c9fff05fb`, observing all three buttons plus Maximize→Restore→
+Maximize, minimize `ICONIFIED`, close bus disappearance, and clean lifecycle
+disposal. The manifest is `artifacts/accessibility/linux-csd-titlebar/manifest.json`
+(sha256 `980d910376a7d9168acdb886dcf95c22ef9fd75f0cdd0641e55a9db0ee347eb1`),
+and `scripts/record-linux-accessibility-evidence.mjs` still passes unchanged.
+This is L2 AT-SPI client evidence, not screen-reader L3.
+
 This raises only L2 AT-SPI client capability, so `native_accessibility_bridge_available=true` means a real client can query and operate the Probe tree. The L2 record itself does not claim a physical desktop session, screen-reader navigation, spoken output, keyboard focus traversal, the optional libatspi action cache, or Vulkan/GPU; session-bus object export and package tests alone remain insufficient matching-host evidence. Linux screen-reader L3 is a separate fail-closed lane, and the L2 record is not rewritten or promoted. On 2026-12-07 an owner-authorized (`wzzc-dev`, `owner-authorized-assisted`) interactive GNOME X11 session on the same host/OS/architecture and commit ran system `/usr/bin/orca` 46.1 (`46.1-1ubuntu1`, PID `3946833`) with speech-dispatcher 0.12.0~rc2 (`0.12.0~rc2-2build3`, PID `3946806`) over PulseAudio/PipeWire sink `alsa_output.pci-0000_00_03.0.analog-stereo` on `/dev/snd/pcmC0D0p`. The producer was launched inside the GNOME session (VNC operator display), not from SSH: `session.ssh=false`, `session.interactive=true`, `session.headless=false`, and `screenReaderControlAutomationUsed=false`. Real Orca navigation observed all 11 navigable Probe controls with the exact commands recorded in the manifest and captured the actual speech-log output; `a11y.separator` remains structural native evidence, not a navigation/speech event. The Showcase binary built from the same commit has sha256 `43b36f168a39a6d77cfcc469e98e757acf0c769b3d7866efc9512a5d757096e7`. The passed L3 manifest sha256 is `8f1d7048b3e88f2bc1dc110e66ba8cb1a124e14f51c356c1dc34f78e89761ef4`; the Orca speech log sha256 is `902bb47309f0ed3974ee00420187c97369ed62ba81aea222b58cb77e9a6babf7`. `node scripts/validate-linux-orca-evidence.mjs --manifest artifacts/accessibility/linux/orca-full/manifest.json --require-passed` passed on the recording host. Headless Weston/Xvfb, SSH ttys, Orca-CLI substitutes, missing audio, partial records, and placeholders are rejected; physical display, exhaustive control/state parity, and future desktop versions remain unverified. See `scripts/linux-orca-evidence.md`.
 
 ### Remaining Gaps
