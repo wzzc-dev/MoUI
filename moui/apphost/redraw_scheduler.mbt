@@ -61,6 +61,11 @@ pub fn RedrawScheduler::finish_redraw(self : RedrawScheduler) -> Unit {
 }
 
 ///|
+fn RedrawScheduler::cancel(self : RedrawScheduler) -> Unit {
+  self.state = RedrawIdle
+}
+
+///|
 pub fn RedrawScheduler::set_schedule(
   self : RedrawScheduler,
   schedule : () -> Unit,

@@ -421,3 +421,62 @@ test "cache evicts least recently used entries at the entry cap" {
   }
   inspect(cache.count(), content="2")
 }
+
+///|
+test "paragraph cache defaults are lazy bounds, not an allocation" {
+  let cache = TextParagraphCache::new()
+  inspect(cache.capacity, content="4096")
+  inspect(cache.text_budget_bytes, content="16777216")
+  inspect(cache.count(), content="0")
+  inspect(cache.text_bytes(), content="0")
+  let input = @core.TextLayoutInput::new(
+    text="hello",
+    font=@core.FontSpec::new(),
+  )
+  ignore(
+    cache.layout_paragraph("test", input, text_paragraph_cache_test_result),
+  )
+  inspect(cache.count(), content="1")
+  // The budget tracks source text only; layout results are charged by their
+  // renderer owner, not pre-reserved by the shared cache.
+  inspect(cache.text_bytes(), content="5")
+}
+
+///|
+test "paragraph cache evicts by source-text byte budget" {
+  let cache = TextParagraphCache::new(capacity=16, text_budget_bytes=5)
+  let calls = Ref(0)
+  let compute = input => {
+    calls.val = calls.val + 1
+    text_paragraph_cache_test_result(input)
+  }
+  let font = @core.FontSpec::new()
+  let short = @core.TextLayoutInput::new(text="abc", font~)
+  let long = @core.TextLayoutInput::new(text="wxyz", font~)
+  ignore(cache.layout_paragraph("test", short, compute))
+  ignore(cache.layout_paragraph("test", long, compute))
+  inspect(cache.count(), content="1")
+  inspect(cache.text_bytes(), content="4")
+  ignore(cache.layout_paragraph("test", short, compute))
+  inspect(calls.val, content="3")
+  inspect(cache.text_bytes(), content="3")
+}
+
+///|
+test "paragraph cache rejects one text larger than its byte budget" {
+  let cache = TextParagraphCache::new(capacity=16, text_budget_bytes=4)
+  let calls = Ref(0)
+  let compute = input => {
+    calls.val = calls.val + 1
+    text_paragraph_cache_test_result(input)
+  }
+  let input = @core.TextLayoutInput::new(
+    text="12345",
+    font=@core.FontSpec::new(),
+  )
+  ignore(cache.layout_paragraph("test", input, compute))
+  ignore(cache.layout_paragraph("test", input, compute))
+  inspect(calls.val, content="2")
+  inspect(cache.count(), content="0")
+  inspect(cache.text_bytes(), content="0")
+}

@@ -311,6 +311,7 @@ pub fn EmbeddedRuntimeBackendCore::render_frame(
       prior_completions,
     )
     if prior_presented {
+      self.driver.presentation_done()
       let state = self.driver.event_result()
       if !state.needs_redraw && !state.redraw_requested {
         return @render.RenderFrameResult::new(presented=true)
@@ -320,6 +321,10 @@ pub fn EmbeddedRuntimeBackendCore::render_frame(
       presented=prior_presented,
       queued=frame_state.pending(),
     )
+  }
+  if frame_state.presented_count() > 0 && !self.driver.needs_presentation() {
+    self.driver.discard_pending_redraw()
+    return @render.RenderFrameResult::new(presented=false)
   }
   let phase_start = (self.frame_clock)()
   self.driver.begin_redraw()
@@ -332,6 +337,7 @@ pub fn EmbeddedRuntimeBackendCore::render_frame(
     self.driver.finish_redraw()
     return @render.RenderFrameResult::new(queued=true)
   }
+  self.driver.mark_presentation_submitted()
   let prepare_ms = (self.frame_clock)() - prepare_start
   ignore(host_bridge.sync_platform_views(draw_frame.platform_views))
   let gpu_start = (self.frame_clock)()
@@ -340,7 +346,10 @@ pub fn EmbeddedRuntimeBackendCore::render_frame(
   let drain_start = (self.frame_clock)()
   let completions = drain_embedded_renderer_events(renderer, image_state)
   let finish_start = (self.frame_clock)()
-  ignore(frame_state.finish_submission(result, completions))
+  let presented = frame_state.finish_submission(result, completions)
+  if presented {
+    self.driver.presentation_done()
+  }
   self.driver.finish_redraw()
   let finish_ms = (self.frame_clock)() - finish_start
   let sync_start = (self.frame_clock)()

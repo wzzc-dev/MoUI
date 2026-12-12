@@ -413,6 +413,24 @@ pub fn AppRuntime::needs_paint(self : AppRuntime) -> Bool {
 }
 
 ///|
+/// Whether the next host frame still owes visible or host-observable work.
+///
+/// `needs_redraw` covers ordinary input/animation requests, while the phase
+/// flags keep the decision honest for work scheduled directly during rebuild,
+/// layout, paint, or platform-view synchronization. The accumulated damage is
+/// included because a paint pass can land before the host asks for its next
+/// frame; dropping that frame would also drop its damage. Semantics-only work
+/// is excluded: hosts commit semantics independently of presentation.
+pub fn AppRuntime::needs_presentation(self : AppRuntime) -> Bool {
+  self.state.dirty.needs_redraw ||
+  self.state.dirty.needs_rebuild ||
+  self.state.dirty.needs_layout ||
+  self.state.dirty.needs_paint ||
+  self.state.dirty.needs_platform ||
+  self.state.dirty.accumulated_damage.kind() != "empty"
+}
+
+///|
 pub fn AppRuntime::dirty_count(self : AppRuntime) -> Int32 {
   self.state.dirty_count()
 }
