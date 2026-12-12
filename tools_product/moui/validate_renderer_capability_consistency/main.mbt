@@ -12,13 +12,10 @@
 ///   (provider `skia-raster`, `SkiaRasterNative`)
 /// - "Native wgpu diagnostic"   <- `@render_wgpu.wgpu_provider_capabilities`
 ///   (provider `wgpu`, `NativeWgpu`)
-/// - "Terminal cell ANSI"       <- `@render_tui.tui_feature_capabilities()`
-///   (provider `tui-ansi`, `TerminalAnsiNative`)
 ///
-/// The terminal column is checked in code because the TUI path claims nothing
-/// a cell grid cannot draw: an `Image` row that says `supported` here is a
-/// documentation lie about a placeholder, so an unlinked column would be worse
-/// than no column.
+/// The terminal ANSI column is intentionally absent: the TUI output stack is
+/// external (`wzzc-dev/MoUI-TUI`) and owns its capability catalog and real-PTY
+/// evidence. MoUI keeps only the public enum/label compatibility surface.
 ///
 /// The "Web wasm-gc" column is intentionally out of scope: its self-report
 /// lives in `moui_web_renderer`, a `wasm-gc`-only package that a
@@ -37,8 +34,7 @@ fn usage() -> String {
     #|Usage: tools/moui/validate_renderer_capability_consistency [--repo-root PATH]
     #|
     #|Checks that docs/renderer-capability-report.md table statuses match the
-    #|renderer capability self-reports in moui/render/{skia,wgpu} and the
-    #|terminal cell projector in moui_tui_renderer.
+    #|renderer capability self-reports in moui/render/{skia,wgpu}.
     #|
   )
 }
@@ -118,7 +114,6 @@ struct ReportRow {
   feature_name : String
   skia : String
   wgpu : String
-  tui : String
   metal : String
 }
 
@@ -131,7 +126,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
   let mut line_no = 0
   let mut skia_col = -1
   let mut wgpu_col = -1
-  let mut tui_col = -1
   let mut metal_col = -1
   for line in text.split("\n") {
     line_no += 1
@@ -142,7 +136,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
         match header[i] {
           "Skia raster native" => skia_col = i
           "Native wgpu diagnostic" => wgpu_col = i
-          "Terminal cell ANSI" => tui_col = i
           "Native direct GPU" => metal_col = i
           _ => ()
         }
@@ -154,7 +147,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
       if cells[0] != "---" &&
         skia_col >= 0 &&
         wgpu_col >= 0 &&
-        tui_col >= 0 &&
         metal_col >= 0 &&
         cells.length() > metal_col {
         rows.push({
@@ -162,7 +154,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
           feature_name: cells[0],
           skia: cells[skia_col],
           wgpu: cells[wgpu_col],
-          tui: cells[tui_col],
           metal: cells[metal_col],
         })
       }
@@ -208,7 +199,6 @@ fn code_statuses() -> Array[ColumnRule] {
     provider_id="wgpu",
     backend=@render.RendererBackendKind::NativeWgpu,
   )
-  let tui_caps = @render_tui.tui_feature_capabilities()
   let metal_caps = @render_metal.metal_feature_capabilities()
   [
     {
@@ -220,11 +210,6 @@ fn code_statuses() -> Array[ColumnRule] {
       column_label: "Native wgpu diagnostic",
       provider_id: "wgpu",
       status_of: status_by_feature(wgpu_caps),
-    },
-    {
-      column_label: "Terminal cell ANSI",
-      provider_id: "tui-ansi",
-      status_of: status_by_feature(tui_caps),
     },
     {
       column_label: "Native direct GPU",
@@ -240,7 +225,6 @@ fn report_cell(row : ReportRow, label : String) -> String {
   match label {
     "Skia raster native" => row.skia
     "Native wgpu diagnostic" => row.wgpu
-    "Terminal cell ANSI" => row.tui
     "Native direct GPU" => row.metal
     _ => row.skia
   }

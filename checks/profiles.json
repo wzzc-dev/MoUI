@@ -359,6 +359,21 @@
           ]
         },
         {
+          "name": "TUI output-stack isolation guard",
+          "argv": [
+            "node",
+            "scripts/validate-tui-isolation.mjs"
+          ]
+        },
+        {
+          "name": "TUI output-stack isolation guard tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/validate-tui-isolation.test.mjs"
+          ]
+        },
+        {
           "name": "release module dependency closures",
           "argv": [
             "node",

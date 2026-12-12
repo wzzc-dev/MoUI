@@ -90,9 +90,7 @@ Release line **`0.10.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
 | `moui_wgpu_renderer` | `renderers/wgpu` | diagnostic | `renderers` |
 | `moui_metal_renderer` | `renderers/metal` | diagnostic | `renderers` |
-| `moui_tui_renderer` | `renderers/tui` | lab | `renderers` |
 | `moui_agent` | `addons/agent` | product | `addons` |
-| `moui_tui_host` | `addons/terminal-host` | lab | `addons` |
 | `moui_devtools` | `addons/devtools` | product | `addons` |
 | `moui_i18n` | `addons/i18n` | product | `addons` |
 | `moui_richtext` | `addons/richtext` | product | `addons` |

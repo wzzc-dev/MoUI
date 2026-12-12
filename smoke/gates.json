@@ -785,37 +785,6 @@
       ]
     },
     {
-      "id": "tui.pty-interaction-smoke",
-      "tier": "nightly",
-      "kind": "real-terminal-interaction-smoke",
-      "host": "any",
-      "purpose": "Drive the native terminal entries of examples/tui_layers and examples/counter inside a real POSIX PTY and decode their ANSI byte streams back into a cell grid, so focus traversal, bordered-list selection, file-tree folding, keypress-without-submit, mouse click and wheel, resize reflow with no ghosting, and theme-to-ANSI color delivery are asserted against what a terminal actually displays instead of against renderer internals. tui_layers is the single two-pane acceptance app since tui-hardening H5 (it absorbed the split demo's startup-clip, single-rebuild and pane-cycling assertions); counter carries the label-row-is-click-row invariant that only a button whose label is the control can show. Frame completeness is content-anchored (each case waits for the needle that proves its frame landed, then a short confirmation flush), so the suite runs unattended: the nightly MoUI Runtime Gates workflow executes it on ubuntu-24.04.",
-      "defaultDevCheck": false,
-      "commands": [
-        {
-          "argv": [
-            "sh",
-            "scripts/tui-pty-smoke.sh"
-          ],
-          "mode": "run"
-        }
-      ],
-      "result": {
-        "type": "exit-code"
-      },
-      "ci": {
-        "workflow": ".github/workflows/moui-runtime-gates.yml",
-        "gate": "nightly"
-      },
-      "docs": [
-        "docs/testing.md",
-        "docs/plans/done/INDEX.md"
-      ],
-      "artifacts": [
-        "artifacts/smoke/tui-pty-smoke/raw-stream.log"
-      ]
-    },
-    {
       "id": "linux.native-hot-reload",
       "tier": "nightly",
       "kind": "native-hot-reload-smoke",

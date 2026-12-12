@@ -5,8 +5,9 @@ MoUI. It owns the cell grid, VT/ANSI parser, scrollback, alternate screen,
 selection and copy behavior. It does not depend on MoUI runtime, backends or
 any TUI renderer.
 
-Use this module from terminal applications. `moui_tui_renderer` is the TUI
-rendering backend that projects MoUI semantics into ANSI, and `moui_tui_host`
-owns the raw-mode TTY loop and composition for terminal apps. The module also
-owns `encode_key`, the keyboard encoder whose key vocabulary is shared with
-`moui_tui_host`'s byte decoder.
+Use this module from terminal applications. The experimental
+`moui_tui_renderer` / `moui_tui_host` output stack lives in the external
+`wzzc-dev/MoUI-TUI` repository (ADR 0081), while the featured Skia terminal
+emulator and its PTY helper remain in this repository. This module also owns
+`encode_key`, the keyboard encoder whose key vocabulary the external TUI host
+decoder consumes.

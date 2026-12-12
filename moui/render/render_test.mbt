@@ -62,6 +62,15 @@ test "renderer descriptor models backend family selection and presentation" {
 }
 
 ///|
+test "terminal ANSI compatibility labels remain in the public render surface" {
+  let backend = @render.RendererBackendKind::TerminalAnsiNative
+  assert_true(backend.family() == @render.RendererFamily::Terminal)
+  inspect(backend.label(), content="terminal-ansi-native")
+  inspect(backend.short_label(), content="tui")
+  inspect(@render.RendererFamily::Terminal.label(), content="terminal")
+}
+
+///|
 test "wgpu surface contract distinguishes native and web canvas sources" {
   let contract = @render.WgpuSurfaceContract::new(
     source=WebCanvasSurface,

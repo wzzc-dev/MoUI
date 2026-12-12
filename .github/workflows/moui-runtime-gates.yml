@@ -20,11 +20,6 @@ on:
         required: false
         default: false
         type: boolean
-      run_tui_pty_smoke:
-        description: Run the TUI real-PTY interaction smoke (examples terminal entries in a POSIX PTY).
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -142,42 +137,6 @@ jobs:
             artifacts/example-smoke/macos/
           if-no-files-found: warn
 
-  tui-pty-smoke:
-    name: TUI real-PTY interaction smoke
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    needs: catalog
-    if: ${{ github.event_name == 'schedule' || inputs.run_tui_pty_smoke }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Set up MoonBit
-        uses: ./.github/actions/setup-moonbit
-
-      - name: Install dependencies
-        run: |
-          moon version --all
-          sh scripts/ci-moon-update.sh
-
-      # `wzzc-dev/window` generates its Wayland protocol bindings in its
-      # prebuild on Linux, and the terminal examples resolve that module even
-      # though this smoke never opens a window. Without xdg-shell.xml the
-      # build stops before the PTY session starts.
-      - name: Install Wayland prebuild dependencies
-        run: bash scripts/set_linux_deps.sh --wayland
-
-      - name: Run TUI real-PTY interaction smoke
-        run: node scripts/smoke-gate.mjs --suite tui.pty-interaction-smoke --run
-
-      - name: Upload TUI PTY smoke artifacts
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v6
-        with:
-          name: tui-pty-interaction-smoke
-          path: artifacts/smoke/tui-pty-smoke/
-          if-no-files-found: warn
-
   summary:
     name: Runtime Gates summary
     if: ${{ always() }}
@@ -186,7 +145,6 @@ jobs:
       - web-runtime-presentation
       - window-hosted-hostsim
       - macos-real-skia
-      - tui-pty-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -202,7 +160,6 @@ jobs:
             echo "| Web runtime presentation | ${{ needs['web-runtime-presentation'].result }} |"
             echo "| Window-hosted host-sim | ${{ needs['window-hosted-hostsim'].result }} |"
             echo "| macOS real Skia | ${{ needs['macos-real-skia'].result }} |"
-            echo "| TUI real-PTY interaction | ${{ needs['tui-pty-smoke'].result }} |"
             echo ""
             echo "Web runtime presentation observes Chrome only; non-Chrome families are recorded separately in \`checks/web-browser-support.json\`."
             echo "Portable gates run on ubuntu-24.04 so a macOS runner shortage cannot cancel them."

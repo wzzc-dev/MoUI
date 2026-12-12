@@ -18,7 +18,7 @@
 /// - `moui_wgpu_renderer`
 /// - `moui_sun_renderer` (external MoUI-Sun lab)
 /// - `moui_web_renderer` and `moui_web_renderer/canvas2d`
-/// - `moui_tui_renderer`
+/// - `moui_tui_renderer` (external `wzzc-dev/MoUI-TUI` lab)
 #derive(Eq, Debug, ToJson)
 pub(all) enum RendererBackendKind {
   NativeWgpu

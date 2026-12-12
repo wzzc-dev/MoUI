@@ -18,9 +18,9 @@ fn char_string(cp : Int32) -> String {
 ///|
 /// 键盘事件 → 终端输入字节序列。
 ///
-/// 键名词表与 `moui_tui_host/decode.mbt` 的解码侧一一对应:终端把
-/// `@core.KeyboardEvent` 编成字节,host 把字节解回同名事件。返回 None 表示
-/// 该按键不应透传给终端(如修饰键单独按下)。
+/// 键名词表与外部 `wzzc-dev/MoUI-TUI` 中 `moui_tui_host` 的解码侧一一对应:
+/// 终端把 `@core.KeyboardEvent` 编成字节,host 把字节解回同名事件。返回 None
+/// 表示该按键不应透传给终端(如修饰键单独按下)。
 pub fn encode_key(event : @core.KeyboardEvent) -> String? {
   if !event.pressed {
     return None

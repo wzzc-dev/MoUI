@@ -202,16 +202,6 @@
       "retirement": "Retire if parked for two reviews with no product path or if the mainline renderer covers the experiment."
     },
     {
-      "name": "wzzc-dev/moui_tui_renderer",
-      "owner": "renderers/tui",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "ANSI renderer, terminal smoke, or release-stage change; at least quarterly.",
-      "evidence": "provider manifest, TUI renderer tests, and PTY smoke evidence",
-      "graduation": "Promote only with a terminal product-intent ADR and browser/console coverage beyond the PTY proof.",
-      "retirement": "Retire if unused for two reviews or no terminal host selects the renderer."
-    },
-    {
       "name": "wzzc-dev/moui_agent",
       "owner": "addons/agent",
       "intent": "product",
@@ -220,16 +210,6 @@
       "evidence": "package tests, MCP integration tests, agent integration tests, and runtime inspector contracts",
       "graduation": "Already public; retain while supported agent integrations use the protocol, host, or stdio transport.",
       "retirement": "Remove if no supported agent integration imports it for two reviews."
-    },
-    {
-      "name": "wzzc-dev/moui_tui_host",
-      "owner": "addons/terminal-host",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Terminal host, console evidence, or release-stage change; at least quarterly.",
-      "evidence": "package tests, TUI PTY smoke, and host documentation",
-      "graduation": "Promote only as part of an approved terminal product route.",
-      "retirement": "Retire if unused for two reviews or the cell renderer experiment ends."
     },
     {
       "name": "wzzc-dev/moui_devtools",

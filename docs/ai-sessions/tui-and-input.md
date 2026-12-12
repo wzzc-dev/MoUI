@@ -1,8 +1,10 @@
 # TUI output path and pointer/input parity (2026-10)
 
 Durable summary of the terminal output path and the input/pointer parity arc.
-Canonical: `docs/renderer-capability-report.md` (Terminal column),
-`docs/plans/active/pointer-input-parity.md`, `moui_tui_renderer/AGENTS.md`.
+Historical record: the TUI output implementation was externalized to
+`wzzc-dev/MoUI-TUI` on 2026-12-12 (ADR 0081). Current TUI ownership and
+evidence live in that repository; this page keeps the pre-move session facts.
+Canonical parity context remains `docs/plans/active/pointer-input-parity.md`.
 
 ## 2026-10-15 — TUI output path (S0–S7)
 
