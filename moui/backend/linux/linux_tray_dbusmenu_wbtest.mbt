@@ -142,7 +142,17 @@ fn tray_test_lookup(
 }
 
 ///|
+fn tray_test_host_supported() -> Bool {
+  // The non-Linux stub returns empty bytes, so these white-box checks only
+  // run where the real GLib-backed tray helper is compiled in.
+  linux_tray_test_parse_actions(b"").length() > 0
+}
+
+///|
 test "Linux dbusmenu action blob maps stable node ids in action order" {
+  if !tray_test_host_supported() {
+    return
+  }
   let (_, parsed) = tray_test_parse(
     tray_test_encode_actions([("open", "Open"), ("quit", "Quit")]),
     "valid",
@@ -160,6 +170,9 @@ test "Linux dbusmenu action blob maps stable node ids in action order" {
 
 ///|
 test "Linux dbusmenu node lookup maps clicked ids and rejects missing nodes" {
+  if !tray_test_host_supported() {
+    return
+  }
   let blob = tray_test_encode_actions([("open", "Open"), ("quit", "Quit")])
   let first = tray_test_lookup(blob, 1, "first")
   assert_true(tray_test_bool(first, "ok"))
@@ -181,6 +194,9 @@ test "Linux dbusmenu node lookup maps clicked ids and rejects missing nodes" {
 
 ///|
 test "Linux dbusmenu action blob rejects malformed and duplicate actions" {
+  if !tray_test_host_supported() {
+    return
+  }
   let malformed = [
     b"\x01\x00", b"\xff\xff\xff\xff\x00\x00\x00\x00", b"\x03\x00\x00\x00ab", b"\x00\x00\x00\x00\x01\x00\x00\x00A",
     b"\x01\x00\x00\x00\xff\x01\x00\x00\x00A", b"\x01\x00\x00\x00\x00\x01\x00\x00\x00A",
@@ -201,6 +217,9 @@ test "Linux dbusmenu action blob rejects malformed and duplicate actions" {
 
 ///|
 test "Linux dbusmenu empty action blob is a valid empty menu" {
+  if !tray_test_host_supported() {
+    return
+  }
   let (_, parsed) = tray_test_parse(b"", "empty")
   assert_true(tray_test_bool(parsed, "ok"))
   assert_eq(tray_test_nodes(parsed).length(), 0)
@@ -208,6 +227,9 @@ test "Linux dbusmenu empty action blob is a valid empty menu" {
 
 ///|
 test "Linux dbusmenu model rebuilds on update and clears on remove" {
+  if !tray_test_host_supported() {
+    return
+  }
   let lifecycle = tray_test_object(
     tray_test_json(
       linux_tray_test_menu_lifecycle(
