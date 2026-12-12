@@ -209,8 +209,8 @@
     },
     {
       "path": "moui_cli/capture/screenshot.mbt",
-      "maxLines": 1525,
-      "reason": "Existing CLI screenshot implementation covering project resolution, generated probe package, renderer selection, PNG encoding, and agent baseline capture; measured 1502 before the 2026-12-02 package split, quantized to the 1525 ceiling for the 25-line policy step."
+      "maxLines": 1550,
+      "reason": "Existing CLI screenshot implementation covering project resolution, generated probe package, renderer selection, PNG encoding, and agent baseline capture. Registered at 1550 on 2026-12-13 (measured 1540) after the render-error-boundary session diagnostics added the checked draw-frame path and staged session_fail helpers across the template and drive helper."
     },
     {
       "path": "moui/views/controls/picker_control.mbt",
