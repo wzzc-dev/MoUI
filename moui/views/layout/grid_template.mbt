@@ -67,14 +67,7 @@ pub fn GridItem::new(
   min_height~ : Double? = None,
   max_height~ : Double? = None,
 ) -> GridItem {
-  {
-    column_span,
-    row_span,
-    min_width,
-    max_width,
-    min_height,
-    max_height,
-  }
+  { column_span, row_span, min_width, max_width, min_height, max_height, }
 }
 
 ///|
@@ -188,16 +181,26 @@ impl @core.ViewNode for GridTemplateLayout with fn layout(self, ctx) {
   for placement in placements {
     let spec = grid_item_at(self.items, placement.item)
     let span_width = grid_span_extent(
-      column_widths, placement.column, placement.column_span, column_gap,
+      column_widths,
+      placement.column,
+      placement.column_span,
+      column_gap,
     )
     let span_height = grid_span_extent(
-      row_heights, placement.row, placement.row_span, row_gap,
+      row_heights,
+      placement.row,
+      placement.row_span,
+      row_gap,
     )
     let frame_width = grid_clamp_extent(
-      span_width, spec.min_width, spec.max_width,
+      span_width,
+      spec.min_width,
+      spec.max_width,
     )
     let frame_height = grid_clamp_extent(
-      span_height, spec.min_height, spec.max_height,
+      span_height,
+      spec.min_height,
+      spec.max_height,
     )
     let x = container.mirrored_x(
       x=column_origins[placement.column],
@@ -286,10 +289,7 @@ fn grid_normalize_item(item : GridItem) -> GridItem {
 }
 
 ///|
-fn grid_normalize_max(
-  minimum : Double?,
-  maximum : Double?,
-) -> Double? {
+fn grid_normalize_max(minimum : Double?, maximum : Double?) -> Double? {
   match (minimum, maximum) {
     (Some(minimum), Some(maximum)) => Some(max_double(minimum, maximum))
     _ => maximum
@@ -347,19 +347,15 @@ fn grid_column_widths(
       if fr_total > 0.0 && free > 0.0 {
         for index, track in columns {
           match track {
-            Fr(weight) => {
-              widths[index] = free *
-                max_double(0.0, weight) /
-                fr_total
-            }
+            Fr(weight) =>
+              widths[index] = free * max_double(0.0, weight) / fr_total
             Fixed(_) => ()
           }
         }
       }
     }
-    None => {
+    None =>
       grid_intrinsic_fr_widths(widths, columns, sizes, placements, gap, items~)
-    }
   }
   widths
 }
@@ -386,9 +382,9 @@ fn grid_intrinsic_fr_widths(
       )
       let mut fixed_covered = 0.0
       let mut fr_weight = 0.0
-      for column_index in placement.column..<(
-            placement.column + placement.column_span
-          ) {
+      for
+        column_index in placement.column..<(placement.column +
+        placement.column_span) {
         match columns[column_index] {
           Fixed(width) => fixed_covered += max_double(0.0, width)
           Fr(weight) => fr_weight += max_double(0.0, weight)
@@ -398,16 +394,15 @@ fn grid_intrinsic_fr_widths(
         let internal_gaps = gap *
           max_int(0, placement.column_span - 1).to_double()
         let remaining = max_double(
-          0.0, content_width - fixed_covered - internal_gaps,
+          0.0,
+          content_width - fixed_covered - internal_gaps,
         )
-        for column_index in placement.column..<(
-              placement.column + placement.column_span
-            ) {
+        for
+          column_index in placement.column..<(placement.column +
+          placement.column_span) {
           match columns[column_index] {
             Fr(weight) => {
-              let share = remaining *
-                max_double(0.0, weight) /
-                fr_weight
+              let share = remaining * max_double(0.0, weight) / fr_weight
               widths[column_index] = max_double(widths[column_index], share)
             }
             Fixed(_) => ()
@@ -520,9 +515,7 @@ fn grid_occupy_area(
 }
 
 ///|
-fn grid_row_count_from_placements(
-  placements : Array[GridPlacement],
-) -> Int32 {
+fn grid_row_count_from_placements(placements : Array[GridPlacement]) -> Int32 {
   let mut rows = 0
   for placement in placements {
     let end = placement.row + placement.row_span
@@ -549,7 +542,8 @@ fn grid_row_heights(
     if placement.row_span == 1 && placement.row < row_count {
       let spec = grid_item_at(items, placement.item)
       let target = grid_item_target_height(
-        spec, grid_child_height(sizes, placement.item),
+        spec,
+        grid_child_height(sizes, placement.item),
       )
       heights[placement.row] = max_double(heights[placement.row], target)
     }
@@ -567,21 +561,20 @@ fn grid_row_heights(
         let internal_gaps = row_gap *
           max_int(0, placement.row_span - 1).to_double()
         let target = grid_item_target_height(
-          spec, grid_child_height(sizes, placement.item),
-        ) + internal_gaps
+            spec,
+            grid_child_height(sizes, placement.item),
+          ) +
+          internal_gaps
         let mut current = internal_gaps
-        for row_index in placement.row..<(
-              placement.row + placement.row_span
-            ) {
+        for row_index in placement.row..<(placement.row + placement.row_span) {
           current += heights[row_index]
         }
         if target > current {
           let deficit = target - current
           let share = deficit / placement.row_span.to_double()
           let mut assigned = 0.0
-          for row_index in placement.row..<(
-                placement.row + placement.row_span - 1
-              ) {
+          for
+            row_index in placement.row..<(placement.row + placement.row_span - 1) {
             heights[row_index] += share
             assigned += share
           }
@@ -604,10 +597,7 @@ fn grid_child_height(sizes : Array[@core.Size], index : Int32) -> Double {
 }
 
 ///|
-fn grid_item_target_height(
-  spec : GridItem,
-  content_height : Double,
-) -> Double {
+fn grid_item_target_height(spec : GridItem, content_height : Double) -> Double {
   grid_clamp_extent(content_height, spec.min_height, spec.max_height)
 }
 
@@ -623,10 +613,7 @@ fn grid_clamp_extent(
 }
 
 ///|
-fn grid_track_origins(
-  tracks : Array[Double],
-  gap : Double,
-) -> Array[Double] {
+fn grid_track_origins(tracks : Array[Double], gap : Double) -> Array[Double] {
   let origins : Array[Double] = []
   let mut offset = 0.0
   for index, track in tracks {

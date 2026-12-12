@@ -1637,6 +1637,7 @@
         "pub fn[Msg] form_workflow_bar(summary~ : @form.FormValidationSummary, primary~ : @controls.StateViewAction[Msg], secondary? : @controls.StateViewAction[Msg]?, focus_scope? : @core.FocusScope?, focus_invalid? : @controls.StateViewAction[Msg]?, valid_message? : String, invalid_title? : String, status? : String, theme? : @core.Theme, style? : @style.FormValidationStyle, width? : Double) -> @core.View[Msg]",
         "pub fn[Msg] frame(@core.View[Msg], width? : Double, height? : Double, min_width? : Double, min_height? : Double, max_width? : Double, max_height? : Double) -> @core.View[Msg]",
         "pub fn[Msg] grid(Array[@core.View[Msg]], columns? : Int32, row_spacing? : Double, column_spacing? : Double) -> @core.View[Msg]",
+        "pub fn[Msg] grid_template(children~ : Array[@core.View[Msg]], template~ : @layout.GridTemplate, items? : Array[@layout.GridItem], kind? : String, key? : String?) -> @core.View[Msg]",
         "pub fn[Msg] icon(@style.IconName, size? : Double, color? : @core.Color, weight? : Double) -> @core.View[Msg]",
         "pub fn[Msg] icon_svg(String, size? : Double, color? : @core.Color, stroke_width? : Double, label? : String) -> @core.View[Msg]",
         "pub fn[Msg] image(String, width? : Double, height? : Double, opacity? : Double, corner_radius? : Double, fit? : @core.ImageFit, accessibility_label? : String) -> @core.View[Msg]",
@@ -1831,6 +1832,9 @@
         "pub using @form {type FormValidationResult}",
         "pub using @form {type FormValidationRule}",
         "pub using @form {type FormValidationSummary}",
+        "pub using @layout {type GridItem}",
+        "pub using @layout {type GridTemplate}",
+        "pub using @layout {type GridTrack}",
         "pub using @layout {type ScrollToIndexIntent}",
         "pub using @layout {type SectionListSection}",
         "pub using @navigation {type BreadcrumbItem}",
@@ -6358,6 +6362,25 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3086
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.10.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/views"
+      ],
+      "added": [
+        "moui/views!fn:grid_template",
+        "moui/views!using:pub using @layout {type GridItem}",
+        "moui/views!using:pub using @layout {type GridTrack}",
+        "moui/views!using:pub using @layout {type GridTemplate}"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3090
     }
   ]
 }

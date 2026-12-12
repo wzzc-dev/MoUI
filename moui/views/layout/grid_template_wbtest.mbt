@@ -26,7 +26,7 @@ fn responsive_grid_layout(
     node,
     direction_test_context(
       child_sizes=sizes,
-      constraints=constraints,
+      constraints~,
       direction=LeftToRight,
     ),
   )
@@ -39,10 +39,10 @@ fn responsive_approx(left : Double, right : Double) -> Bool {
 
 ///|
 test "grid_template 1fr 1fr divides bounded width evenly" {
-  let node = responsive_grid_node(
-    [GridTrack::fr(1.0), GridTrack::fr(1.0)],
-    [GridItem::new(), GridItem::new()],
-  )
+  let node = responsive_grid_node([GridTrack::fr(1.0), GridTrack::fr(1.0)], [
+    GridItem::new(),
+    GridItem::new(),
+  ])
   let result = responsive_grid_layout(
     node,
     [size_of(10.0, 10.0), size_of(10.0, 10.0)],
@@ -90,21 +90,22 @@ test "grid_template column span covers track plus internal gap" {
   )
   // free = 200 - 12 = 188; each fr track is 188 / 3.
   let track = 188.0 / 3.0
-  assert_true(responsive_approx(result.child_frames[0].size.width, track * 2.0 + 6.0))
-  assert_true(responsive_approx(result.child_frames[1].origin.x, track * 2.0 + 12.0))
+  assert_true(
+    responsive_approx(result.child_frames[0].size.width, track * 2.0 + 6.0),
+  )
+  assert_true(
+    responsive_approx(result.child_frames[1].origin.x, track * 2.0 + 12.0),
+  )
   assert_true(responsive_approx(result.size.width, 200.0))
 }
 
 ///|
 test "grid_template row span distributes auto height across rows" {
-  let node = responsive_grid_node(
-    [GridTrack::fr(1.0)],
-    [
-      GridItem::new(row_span=2),
-      GridItem::new(),
-      GridItem::new(),
-    ],
-  )
+  let node = responsive_grid_node([GridTrack::fr(1.0)], [
+    GridItem::new(row_span=2),
+    GridItem::new(),
+    GridItem::new(),
+  ])
   let result = responsive_grid_layout(
     node,
     [size_of(10.0, 50.0), size_of(10.0, 10.0), size_of(10.0, 10.0)],
@@ -118,18 +119,15 @@ test "grid_template row span distributes auto height across rows" {
 
 ///|
 test "grid_template min and max sizes overflow or leave slack" {
-  let node = responsive_grid_node(
-    [GridTrack::fr(1.0), GridTrack::fr(1.0)],
-    [
-      GridItem::new(
-        min_width=Some(70.0),
-        max_width=Some(70.0),
-        min_height=Some(40.0),
-        max_height=Some(40.0),
-      ),
-      GridItem::new(max_width=Some(30.0), max_height=Some(5.0)),
-    ],
-  )
+  let node = responsive_grid_node([GridTrack::fr(1.0), GridTrack::fr(1.0)], [
+    GridItem::new(
+      min_width=Some(70.0),
+      max_width=Some(70.0),
+      min_height=Some(40.0),
+      max_height=Some(40.0),
+    ),
+    GridItem::new(max_width=Some(30.0), max_height=Some(5.0)),
+  ])
   let result = responsive_grid_layout(
     node,
     [size_of(10.0, 10.0), size_of(10.0, 10.0)],
@@ -177,10 +175,10 @@ test "grid_template auto rows use each row's content and gaps" {
 
 ///|
 test "grid_template intrinsic width follows each fr track's content" {
-  let node = responsive_grid_node(
-    [GridTrack::fr(1.0), GridTrack::fr(1.0)],
-    [GridItem::new(), GridItem::new()],
-  )
+  let node = responsive_grid_node([GridTrack::fr(1.0), GridTrack::fr(1.0)], [
+    GridItem::new(),
+    GridItem::new(),
+  ])
   let result = responsive_grid_layout(
     node,
     [size_of(30.0, 10.0), size_of(50.0, 10.0)],
@@ -193,19 +191,19 @@ test "grid_template intrinsic width follows each fr track's content" {
 
 ///|
 test "grid_template can be nested inside another template" {
-  let inner = responsive_grid_node(
-    [GridTrack::fr(1.0), GridTrack::fr(1.0)],
-    [GridItem::new(), GridItem::new()],
-  )
+  let inner = responsive_grid_node([GridTrack::fr(1.0), GridTrack::fr(1.0)], [
+    GridItem::new(),
+    GridItem::new(),
+  ])
   let inner_result = responsive_grid_layout(
     inner,
     [size_of(10.0, 20.0), size_of(10.0, 30.0)],
     @core.Constraints::loose(size_of(120.0, 100.0)),
   )
-  let outer = responsive_grid_node(
-    [GridTrack::fr(1.0), GridTrack::fr(1.0)],
-    [GridItem::new(), GridItem::new()],
-  )
+  let outer = responsive_grid_node([GridTrack::fr(1.0), GridTrack::fr(1.0)], [
+    GridItem::new(),
+    GridItem::new(),
+  ])
   let outer_result = responsive_grid_layout(
     outer,
     [inner_result.size, size_of(10.0, 10.0)],
