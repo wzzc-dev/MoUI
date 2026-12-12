@@ -172,7 +172,11 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // terminal renderer.
       // ADR 0059 moved the host pump to moui/apphost; the runtime diagnostic
       // surface is now the tree/state engine plus semantics DTOs.
-      max_count: 534,
+      // Render error boundary (+5 public declarations): the typed render
+      // error/failure surfaces, their accessors, and the checked draw entry
+      // join the runtime diagnostic bucket so failures stay reportable instead
+      // of aborting the frame.
+      max_count: 539,
     },
     {
       path: "moui/runtime/pkg.generated.mbti",

@@ -375,6 +375,17 @@ pub fn AppRuntime::draw_frame(self : AppRuntime) -> @core.DrawFrame {
 }
 
 ///|
+/// Checked render entry for hosts that own a failure boundary. The unchecked
+/// `draw_frame` degrades to the last committed tree and records diagnostics;
+/// this variant propagates the typed failure so a CLI can map it to an exit
+/// code.
+pub fn AppRuntime::draw_frame_checked(
+  self : AppRuntime,
+) -> @core.DrawFrame raise RuntimeRenderError {
+  self.state.try_build_draw_frame()
+}
+
+///|
 /// Opt this host into semantics-carrying draw frames.
 ///
 /// A non-pixel renderer (terminal output) projects the committed tree from the

@@ -80,6 +80,10 @@ priv struct RuntimeState {
   mut devtools_sample_observer : (() -> Unit)?
   mut devtools_last_sample_ms : Double
   diagnostics : @diagnostics.DiagnosticSink
+  /// Test-only fault injection for the layout fixpoint. Production runtimes
+  /// always keep this false; whitebox tests flip it to prove the render
+  /// pipeline degrades instead of aborting.
+  layout_instability_injected : Ref[Bool]
   semantics : SemanticsSubsystem
 }
 
@@ -172,6 +176,7 @@ fn RuntimeState::new_runtime_view_node(
     devtools_sample_observer: None,
     devtools_last_sample_ms: 0.0,
     diagnostics: @diagnostics.DiagnosticSink::new(capacity=64),
+    layout_instability_injected: Ref(false),
     semantics: SemanticsSubsystem::new(),
   }
   state.mark_dirty(state.element_tree.id())
@@ -453,13 +458,42 @@ fn RuntimeState::frame_background(self : RuntimeState) -> Color {
 
 ///|
 fn RuntimeState::build_draw_frame(self : RuntimeState) -> DrawFrame {
+  try self.try_build_draw_frame() catch {
+    err => {
+      self.record_render_failure(err)
+      // Keep the last committed trees on screen instead of aborting the
+      // process. The full-surface damage re-presents that stable frame; the
+      // dirty flags stay set so the next host tick retries the fixpoint.
+      self.emit_draw_frame(
+        semantics=self.frame_semantics_payload(),
+        force_full_damage=true,
+      )
+    }
+  } noraise {
+    frame => frame
+  }
+}
+
+///|
+fn RuntimeState::try_build_draw_frame(
+  self : RuntimeState,
+) -> DrawFrame raise RuntimeRenderError {
   self.stats.draw_command_build_count = self.stats.draw_command_build_count + 1
   let semantics = self.frame_semantics_payload()
+  self.rebuild_if_possible()
+  self.ensure_render_tree_checked()
+  self.emit_draw_frame(semantics~, force_full_damage=false)
+}
+
+///|
+fn RuntimeState::emit_draw_frame(
+  self : RuntimeState,
+  semantics~ : SemanticsFramePayload?,
+  force_full_damage~ : Bool,
+) -> DrawFrame {
   let commands : Array[DrawCommand] = Array(
     capacity=self.stats.last_command_count.max(64),
   )
-  self.rebuild_if_possible()
-  self.ensure_render_tree()
   self.render_tree.root.collect_frame_commands(commands)
   self.append_exiting_overlay_commands(commands)
   let overlay_bounds = self.render_tree.root.overlay_bounds()
@@ -481,7 +515,11 @@ fn RuntimeState::build_draw_frame(self : RuntimeState) -> DrawFrame {
   // Ship the union of damage across every paint pass since the last frame
   // build (event handling can paint mid-batch), then start accumulating for
   // the next frame.
-  let damage = self.dirty.accumulated_damage
+  let damage = if force_full_damage {
+    DamageRegion::full("render pipeline degraded")
+  } else {
+    self.dirty.accumulated_damage
+  }
   self.dirty.accumulated_damage = DamageRegion::empty()
   DrawFrame::new(
     commands~,

@@ -32,6 +32,49 @@ pub fn SkiaRendererError::message(self : SkiaRendererError) -> String {
 }
 
 ///|
+/// The renderer lifecycle phase that rejected the operation. Session owners
+/// can report this without parsing the human-readable message.
+pub fn SkiaRendererError::stage(self : SkiaRendererError) -> String {
+  match self {
+    SkiaUnavailable => "init"
+    SurfaceUnavailable => "surface-create"
+    CanvasUnavailable => "canvas"
+    ReadPixelsUnavailable => "readback"
+    GpuContextUnavailable(_) => "gpu-context"
+    PresentFailed(_) => "present"
+  }
+}
+
+///|
+/// Whether the host can keep the session alive by selecting another renderer
+/// or presenter. A missing Skia runtime is not recoverable.
+pub fn SkiaRendererError::recoverable(self : SkiaRendererError) -> Bool {
+  match self {
+    SkiaUnavailable => false
+    _ => true
+  }
+}
+
+///|
+pub fn SkiaRendererError::diagnostic(
+  self : SkiaRendererError,
+) -> @diagnostics.DiagnosticEvent {
+  @diagnostics.DiagnosticEvent::new(
+    code="renderer.skia-failed",
+    severity=@diagnostics.DiagnosticSeverity::Error,
+    domain=@diagnostics.DiagnosticDomain::Render,
+    message=self.message(),
+    source="moui_skia_renderer",
+    detail=Some(
+      "stage=" +
+      self.stage() +
+      "; recoverable=" +
+      self.recoverable().to_string(),
+    ),
+  )
+}
+
+///|
 #derive(Eq, Debug, ToJson)
 pub struct SkiaUnsupportedCommandDiagnostic {
   priv command : String

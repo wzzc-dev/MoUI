@@ -120,6 +120,16 @@ test "screenshot package templates select the requested renderer" {
   // fallback system measures wide system faces differently and clips labels.
   assert_true(skia.contains("runtime.set_text_system(renderer.text_system())"))
   assert_true(sun.contains("runtime.set_text_system(renderer.text_system())"))
+  assert_true(
+    skia.contains("fn[T] session_fail(stage : String, message : String) -> T"),
+  )
+  assert_true(skia.contains("@env.exit(1)"))
+  assert_true(skia.contains("renderer-bind"))
+  assert_true(skia.contains("runtime.draw_frame_checked()"))
+  assert_true(sun.contains("runtime.draw_frame_checked()"))
+  assert_true(!skia.contains("abort(\"moui screenshot"))
+  assert_true(!sun.contains("abort(\"moui screenshot"))
+  assert_true(!skia.contains("write_or_abort"))
 }
 
 ///|
