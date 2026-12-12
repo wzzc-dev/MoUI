@@ -175,18 +175,19 @@ normalized through `Event::DragDrop` and dispatched to
 The `@render_wgpu.native(...)` diagnostic factory installs the
 `moui_text_providers/directwrite` provider
 through the same renderer/runtime boundary used by macOS CoreText and composes
-it with `moui_text_providers/cosmic_text` as fallback. That provider is currently an
-explicit scaffold using `moui_text_providers/text_protocol` for UTF-32 input encoding,
-private versioned measurement payload parsing, a versioned registration
-payload, and a generic shaped-run envelope for glyph placements plus
-DirectWrite-private raster payloads. It also routes raster glyph bytes through
-the shared single-channel raster parser. Its native stub advertises the
-DirectWrite integration point while returning no platform layout/raster data,
-so the composed Cosmic fallback handles native text until the real DirectWrite
-engine lands. Choose `MoonCosmic` through the factory's `text_engine` argument.
+it with `moui_text_providers/cosmic_text` as fallback. Native measurement now
+uses the system `IDWriteFontCollection`, `IDWriteFont::CreateFontFace`, and an
+`IDWriteTextLayout` at `size_key / 64` to emit shaped cluster carets through
+`moui_text_providers/text_protocol`; Windows no longer falls back to Cosmic
+for native measurement. The provider still validates but does not install
+embedded-font registration data, and its run-layout and raster paths remain
+empty, so the composed Cosmic fallback still handles glyph runs, raster data,
+and IME until those slices land. It also routes raster glyph bytes through the
+shared single-channel raster parser. Choose `MoonCosmic` through the factory's
+`text_engine` argument.
 The canonical `examples/showcase/windows_wgpu` entrypoint remains a WGPU
-diagnostic; it selects the DirectWrite scaffold with Moon Cosmic as its
-internal fallback. `examples/showcase/windows_skia` is the Windows Skia
+diagnostic; it selects the DirectWrite measurement provider with Moon Cosmic
+as its internal fallback. `examples/showcase/windows_skia` is the Windows Skia
 mainline and evidence application.
 
 ## Skia Renderer

@@ -548,11 +548,13 @@ jobs:
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File .\scripts\windows\check.ps1 -Profile Pr -DryRun -Json -SkipSubmoduleInit
 
-      - name: Run Windows backend tests
+      - name: Run Windows backend and text tests
         shell: pwsh
         run: |
           . .\scripts\windows\msvc_env.ps1
           moon test moui/backend/windows --target native
+          moon test moui_text_providers/directwrite --target native
+          moon test moui_tests/text_conformance/native --target native --filter '*directwrite*'
           Enable-MsvcC11Atomics
           moon check examples/showcase/windows_skia --target native
 

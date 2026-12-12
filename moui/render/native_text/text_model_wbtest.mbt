@@ -118,6 +118,38 @@ test "native text engine keeps explicit fallback path available" {
 }
 
 ///|
+test "native text measure cache separates base direction" {
+  let cache = NativeTextCache::new_with_engine(
+    native_platform_text_engine(
+      NativePlatformTextProvider::new(
+        id="test-direction-text",
+        measure=input => {
+          let width = if input.direction == RightToLeft { 7.0 } else { 5.0 }
+          Some(
+            NativeTextLayout::new(
+              size=@core.Size::new(width~, height=12.0),
+              baseline=9.0,
+              caret_positions=[0.0, width / 2.0, width],
+            ),
+          )
+        },
+        layout_run=(_run, _scale) => None,
+        raster_glyph=(_cache_key, _payload) => None,
+      ),
+    ),
+  )
+  let font = @core.FontSpec::new(size=12.0, weight=400)
+  let ltr = cache.measure(
+    @core.TextLayoutInput::new(text="ab", font~, direction=LeftToRight),
+  )
+  let rtl = cache.measure(
+    @core.TextLayoutInput::new(text="ab", font~, direction=RightToLeft),
+  )
+  inspect(ltr.size.width, content="5")
+  inspect(rtl.size.width, content="7")
+}
+
+///|
 test "native text engine falls back when platform measure is invalid" {
   let system = native_text_system_with_engine(
     native_platform_text_engine_with_fallback(

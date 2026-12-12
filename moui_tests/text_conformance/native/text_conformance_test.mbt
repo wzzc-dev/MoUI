@@ -400,7 +400,7 @@ test "diagnostic native skia text system drives runtime text field geometry" {
 }
 
 ///|
-test "diagnostic native directwrite scaffold matrix uses cosmic fallback" {
+test "diagnostic native directwrite matrix keeps cosmic fallback for open paths" {
   assert_diagnostic_native_text_matrix(
     @native_text.native_text_system_with_engine(
       @native_text.native_platform_text_engine_with_fallback(
@@ -409,6 +409,132 @@ test "diagnostic native directwrite scaffold matrix uses cosmic fallback" {
       ),
     ),
   )
+}
+
+///|
+#cfg(platform="windows")
+fn directwrite_conformance_font() -> @core.FontSpec {
+  @core.FontSpec::new(size=18.0, weight=400)
+}
+
+///|
+#cfg(platform="windows")
+fn directwrite_conformance_emoji_font() -> @core.FontSpec {
+  @core.FontSpec::new(
+    size=18.0,
+    weight=400,
+    families=@core.FontFamilyStack::new([@core.FontFamily::Emoji]),
+  )
+}
+
+///|
+#cfg(platform="windows")
+fn assert_directwrite_measure_sample(
+  directwrite_system : @core.TextSystem,
+  cosmic_system : @core.TextSystem,
+  text : String,
+  font : @core.FontSpec,
+  tolerance~ : Double,
+  direction~ : @core.LayoutDirection = LeftToRight,
+) -> Unit raise {
+  let input = @core.TextLayoutInput::new(text~, font~, direction~)
+  let measured = directwrite_system.measure_text(input)
+  inspect(measured.size.width > 0.0, content="true")
+  inspect(measured.size.height > 0.0, content="true")
+  inspect(measured.baseline > 0.0, content="true")
+  inspect(
+    measured.caret_positions.length(),
+    content="\{text.to_array().length() + 1}",
+  )
+  inspect(
+    diagnostic_native_carets_are_monotonic(measured.caret_positions),
+    content="true",
+  )
+  inspect(
+    measured.caret_positions[measured.caret_positions.length() - 1] ==
+    measured.size.width,
+    content="true",
+  )
+  let cosmic = cosmic_system.measure_text(input)
+  let delta = (measured.size.width - cosmic.size.width).abs()
+  if delta > tolerance {
+    fail(
+      "DirectWrite width \{measured.size.width} vs Cosmic \{cosmic.size.width} for \{text}",
+    )
+  }
+}
+
+///|
+#cfg(platform="windows")
+test "diagnostic native directwrite measurement conforms on windows" {
+  let directwrite_system = @native_text.native_text_system_with_engine(
+    @directwrite.directwrite_text_engine(),
+  )
+  let cosmic_system = @native_text.native_text_system_with_engine(
+    @cosmic_text.cosmic_text_engine(),
+  )
+  let font = directwrite_conformance_font()
+  let emoji_font = directwrite_conformance_emoji_font()
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "abc",
+    font,
+    tolerance=3.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "你好",
+    font,
+    tolerance=4.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "🙂",
+    emoji_font,
+    tolerance=4.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "a你🙂b",
+    emoji_font,
+    tolerance=5.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "abc אבג def",
+    font,
+    tolerance=5.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "AV",
+    font,
+    tolerance=3.0,
+  )
+  assert_directwrite_measure_sample(
+    directwrite_system,
+    cosmic_system,
+    "אבג",
+    font,
+    tolerance=4.0,
+    direction=RightToLeft,
+  )
+  let a = directwrite_system.measure_text(
+    @core.TextLayoutInput::new(text="A", font~),
+  )
+  let v = directwrite_system.measure_text(
+    @core.TextLayoutInput::new(text="V", font~),
+  )
+  let av = directwrite_system.measure_text(
+    @core.TextLayoutInput::new(text="AV", font~),
+  )
+  inspect(av.size.width < a.size.width + v.size.width - 0.05, content="true")
 }
 
 ///|

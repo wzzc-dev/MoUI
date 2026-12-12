@@ -104,8 +104,10 @@ renderer 模块内部，这样任何 renderer 都能注入一个 provider 而不
   也作为平台默认值的 fallback provider。
 - `moui_text_providers/coretext/`：macOS CoreText/CoreGraphics provider。macOS 默认使用该 provider
   与 Cosmic fallback 组合。
-- `moui_text_providers/directwrite/`：Windows DirectWrite scaffold。在真实 DirectWrite 引擎返回平台布局
-  和栅格数据之前，Windows 默认使用该 scaffold 与 Cosmic fallback 组合。
+- `moui_text_providers/directwrite/`：Windows DirectWrite provider。原生测量通过系统字体集合解析
+  请求的 family/weight/style，使用 `IDWriteTextLayout` 进行 shaping 并输出真实 caret cluster；
+  Windows 原生测量不再回退到 Cosmic。run layout、glyph 栅格、嵌入字体注册和 IME 仍由组合的
+  Cosmic fallback 覆盖。
 - `moui_text_providers/fontconfig/`：Linux fontconfig/FreeType provider 边界。Linux 默认使用该 provider
   与 Cosmic fallback 组合。当 FreeType 和字体可用时，该 provider 可以为显式 emoji family run
   返回来自 Noto Color Emoji 的原生彩色 emoji glyph；更广泛的 shaping、测量和非 emoji 栅格数据

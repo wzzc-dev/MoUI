@@ -362,7 +362,7 @@ moui_wgpu_renderer/             experimental native wgpu renderer
 moui_text_providers/cosmic_text/  Moon Cosmic provider for renderer-neutral native text
 moui_text_providers/coretext/     macOS CoreText provider for renderer-neutral native text
 moui_text_providers/text_protocol/ shared native measure/run/raster/register bytes protocol
-moui_text_providers/directwrite/  Windows DirectWrite provider scaffold
+moui_text_providers/directwrite/  Windows DirectWrite provider (native measurement; run/raster open)
 moui_text_providers/fontconfig/   Linux fontconfig/HarfBuzz/FreeType provider scaffold
 moui_tests/tooling/           quickcheck and pixelmatch integration tests
 moui_tests/text_conformance/  opt-in native/Web text diagnostic matrix

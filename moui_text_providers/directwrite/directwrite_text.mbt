@@ -64,8 +64,17 @@ fn directwrite_measure_layout(
     windows_directwrite_measure_utf32(
       @text_protocol.native_utf32_bytes(input.text),
       @text_protocol.native_font_spec_bytes(input.font),
+      directwrite_direction_code(input.direction),
     ),
   )
+}
+
+///|
+fn directwrite_direction_code(direction : @core.LayoutDirection) -> Int32 {
+  match direction {
+    LeftToRight => 0
+    RightToLeft => 1
+  }
 }
 
 ///|
@@ -73,6 +82,7 @@ fn directwrite_measure_layout(
 extern "C" fn windows_directwrite_measure_utf32(
   utf32 : Bytes,
   font_spec : Bytes,
+  direction : Int32,
 ) -> Bytes = "moui_windows_directwrite_measure_utf32"
 
 ///|

@@ -1,5 +1,5 @@
 ///|
-test "directwrite provider is an explicit fallback scaffold" {
+test "directwrite provider is exposed through the native text engine" {
   let system = @native_text.native_text_system_with_engine(
     directwrite_text_engine(),
   )
@@ -7,10 +7,46 @@ test "directwrite provider is an explicit fallback scaffold" {
 }
 
 ///|
+#cfg(not(platform="windows"))
 test "directwrite provider delegates empty stub to shared text protocol" {
   let input = @core.TextLayoutInput::new(
     text="fallback",
     font=@core.FontSpec::new(size=14.0, weight=400),
+  )
+  inspect(directwrite_measure_layout(input) is None, content="true")
+}
+
+///|
+#cfg(platform="windows")
+test "directwrite provider measures shaped text on windows" {
+  let input = @core.TextLayoutInput::new(
+    text="abc",
+    font=@core.FontSpec::new(size=18.0, weight=400),
+  )
+  guard directwrite_measure_layout(input) is Some(layout) else {
+    fail("expected DirectWrite measurement on Windows")
+  }
+  inspect(layout.size().width > 0.0, content="true")
+  inspect(layout.size().height > 0.0, content="true")
+  inspect(layout.baseline() > 0.0, content="true")
+  inspect(layout.caret_positions().length(), content="4")
+  inspect(
+    layout.caret_positions()[layout.caret_positions().length() - 1] ==
+    layout.size().width,
+    content="true",
+  )
+}
+
+///|
+#cfg(platform="windows")
+test "directwrite provider returns empty for a missing family" {
+  let input = @core.TextLayoutInput::new(
+    text="abc",
+    font=@core.FontSpec::new(
+      size=18.0,
+      weight=400,
+      families=@core.FontFamilyStack::named("MoUI Missing Font Fixture"),
+    ),
   )
   inspect(directwrite_measure_layout(input) is None, content="true")
 }
