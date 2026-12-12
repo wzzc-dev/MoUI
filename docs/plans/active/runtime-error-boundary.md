@@ -26,7 +26,8 @@
 - [x] Add fault-injection coverage for missing/duplicate providers, missing
   backend/capability, all-provider rejection, Skia binding failure, layout
   non-convergence, degradation/retry, and checked propagation.
-- [ ] Open PR with the requested gate matrix and the remaining-abort rationale.
+- [x] Open PR with the requested gate matrix and the remaining-abort rationale:
+  https://github.com/wzzc-dev/MoUI/pull/113
 
 ## Decision log
 | Date | Decision |
@@ -40,3 +41,4 @@
 |------|------|
 | 2026-12-12 | Implemented apphost, runtime, Skia, WeChat, and screenshot boundaries. Verified apphost 19/19, runtime 289/289, backend 29/29, CLI 12/12, WeChat 6/6, and Skia 177/177. Bare Skia native linking needs a `libvulkan.so` dev symlink; the installed `libvulkan.so.1` works through a temporary `LIBRARY_PATH` shim. |
 | 2026-12-13 | Exercised the generated screenshot session directly with `--mode bad`: stdout was `moui screenshot session failed [arguments]: unknown --mode bad` and the process exited `1`. |
+| 2026-12-13 | Opened PR https://github.com/wzzc-dev/MoUI/pull/113 with gate evidence, replaced-abort inventory, remaining-abort rationale, and the local Vulkan linker shim note. |
