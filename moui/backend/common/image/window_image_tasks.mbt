@@ -123,6 +123,7 @@ pub struct WindowImageTasks {
   priv request_redraw : () -> Unit
   priv mut tasks : Array[WindowImageTask]
   priv mut scheduled_since_observation : Int32
+  priv mut scope : @core.TaskScope
   priv mut disposed : Bool
 }
 
@@ -136,6 +137,7 @@ pub fn WindowImageTasks::new(
     request_redraw,
     tasks: [],
     scheduled_since_observation: 0,
+    scope: @core.TaskScope::new(),
     disposed: false,
   }
 }
@@ -149,10 +151,12 @@ pub fn WindowImageTasks::schedule(
   if self.disposed || self.contains(request.token()) {
     return false
   }
+  let scope = self.scope
+  let token = scope.token()
   self.tasks.push({ token: request.token(), cancel: None, })
   self.scheduled_since_observation = self.scheduled_since_observation + 1
   let cancel = (self.starter.start_fn)(request, completion => {
-    if self.remove(completion.token()) {
+    if token.is_current(scope) && self.remove(completion.token()) {
       match renderer.apply_image_load_completion(completion) {
         Applied(true) => (self.request_redraw)()
         Applied(false) | Stale | Disposed => ()
@@ -184,6 +188,8 @@ pub fn WindowImageTasks::cancel(self : WindowImageTasks) -> Int32 {
   if self.disposed {
     return 0
   }
+  self.scope.cancel()
+  self.scope = @core.TaskScope::new()
   let tasks = self.tasks
   self.tasks = []
   for task in tasks {

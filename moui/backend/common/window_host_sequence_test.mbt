@@ -10,6 +10,13 @@ test "window host sequence: open, present, close with stale and cross-window int
   let frames = @window_frame.WindowFrameStates::new()
   let images = @window_image.WindowImageTaskStates::new()
   let trace : Array[String] = []
+  let applied = Ref(0)
+  let redraws = Ref(0)
+  let image_request_slot : Ref[@render.RendererImageLoadRequest?] = Ref(None)
+  let image_completion_slot : Ref[(@render.RendererImageLoadCompletion) -> Unit] = Ref(_ => {
+      ()
+    },
+  )
   let services = @window_services.WindowServiceState::new(
     bridge=@backend_host.HostServiceBridge::unavailable(),
     dispose=() => trace.push("services"),
@@ -22,17 +29,21 @@ test "window host sequence: open, present, close with stale and cross-window int
   // attach: both accepted; a duplicate attach on second is rejected and
   // disposes only the rejected renderer session.
   let starter = @window_image.WindowImageTaskStarter::new(start=(
-    _request,
-    _complete,
-  ) => Some(() => trace.push("image-cancel")))
+    request,
+    complete,
+  ) => {
+    image_request_slot.val = Some(request)
+    image_completion_slot.val = complete
+    Some(() => trace.push("image-cancel"))
+  })
   assert_true(
     @common.attach_window_surface(
       lifecycle,
       frames,
       images,
       first,
-      workflow_test_renderer(trace, with_image=true),
-      workflow_test_actions(trace),
+      workflow_test_renderer(trace, with_image=true, applied=Some(applied)),
+      workflow_test_actions(trace, redraws=Some(redraws)),
       image_task_starter=starter,
     ),
   )
@@ -71,6 +82,10 @@ test "window host sequence: open, present, close with stale and cross-window int
     ),
   )
   assert_eq(trace, ["renderer"])
+  guard image_request_slot.val is Some(image_request) else {
+    fail("expected a hanging image request")
+  }
+  inspect(redraws.val, content="0")
 
   // close (first): teardown follows the owner order exactly once; duplicate
   // dispose calls are no-ops. The shared services stay open (second lives).
@@ -93,6 +108,11 @@ test "window host sequence: open, present, close with stale and cross-window int
   assert_eq(trace, [
     "renderer", "image-cancel", "renderer", "platform-views", "native-surface",
   ])
+  // The late completion arrives after close. The image owner's scope, not the
+  // renderer's disposed session, is the first boundary that must drop it.
+  (image_completion_slot.val)(image_request.load())
+  inspect(applied.val, content="0")
+  inspect(redraws.val, content="0")
   // present after dispose is a no-op (stale completion at workflow level).
   ignore(
     @common.run_window_redraw(
