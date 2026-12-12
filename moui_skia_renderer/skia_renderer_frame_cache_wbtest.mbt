@@ -895,6 +895,22 @@ test "skia render_frame skips churny cached layer admission" {
 }
 
 ///|
+test "skia empty layer cache has no eviction candidate" {
+  guard skia_available() else { return }
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    SkiaPresentTarget::new(description="test", present=_ => true),
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  assert_true(renderer.cached_layer_eviction_entry(1L) is None)
+  assert_true(renderer.oldest_cached_layer_entry() is None)
+  inspect(renderer.evict_cached_layers_if_needed(), content="0")
+}
+
+///|
 test "skia render_frame keeps hot cached layer admitted across revisions" {
   guard skia_available() else { return () }
   let target = SkiaPresentTarget::new(description="test", present=_ => true)

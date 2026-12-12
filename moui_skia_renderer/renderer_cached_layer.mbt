@@ -857,11 +857,15 @@ fn SkiaRasterRenderer::evict_cached_layers_if_needed(
   while budget > 0L &&
         self.layer_cache_byte_size() > budget &&
         self.layer_cache.length() > 0 {
-    let (key, entry) = self.cached_layer_eviction_entry(budget)
-    self.layer_cache_total_bytes -= entry.byte_size
-    self.layer_cache.remove(key)
-    self.layer_cache_identity_index.remove(entry.identity)
-    evicted = evicted + 1
+    match self.cached_layer_eviction_entry(budget) {
+      Some((key, entry)) => {
+        self.layer_cache_total_bytes -= entry.byte_size
+        self.layer_cache.remove(key)
+        self.layer_cache_identity_index.remove(entry.identity)
+        evicted = evicted + 1
+      }
+      None => break
+    }
   }
   evicted
 }
@@ -870,7 +874,7 @@ fn SkiaRasterRenderer::evict_cached_layers_if_needed(
 fn SkiaRasterRenderer::cached_layer_eviction_entry(
   self : SkiaRasterRenderer,
   budget : Int64,
-) -> (SkiaLayerCacheKey, SkiaCachedLayerImageEntry) {
+) -> (SkiaLayerCacheKey, SkiaCachedLayerImageEntry)? {
   let mut candidate_key : SkiaLayerCacheKey? = None
   let mut candidate_bytes = 0L
   let mut candidate_last_used = 0
@@ -906,7 +910,7 @@ fn SkiaRasterRenderer::cached_layer_eviction_entry(
     }
   }
   match candidate_key {
-    Some(key) => (key, self.layer_cache[key])
+    Some(key) => Some((key, self.layer_cache[key]))
     None => self.oldest_cached_layer_entry()
   }
 }
@@ -914,7 +918,7 @@ fn SkiaRasterRenderer::cached_layer_eviction_entry(
 ///|
 fn SkiaRasterRenderer::oldest_cached_layer_entry(
   self : SkiaRasterRenderer,
-) -> (SkiaLayerCacheKey, SkiaCachedLayerImageEntry) {
+) -> (SkiaLayerCacheKey, SkiaCachedLayerImageEntry)? {
   let mut oldest_key : SkiaLayerCacheKey? = None
   let mut oldest_tick = 0
   for key, entry in self.layer_cache {
@@ -930,11 +934,10 @@ fn SkiaRasterRenderer::oldest_cached_layer_entry(
         }
     }
   }
-  let key = match oldest_key {
-    Some(k) => k
-    None => abort("oldest_cached_layer_entry called on empty layer cache")
+  match oldest_key {
+    Some(key) => Some((key, self.layer_cache[key]))
+    None => None
   }
-  (key, self.layer_cache[key])
 }
 
 ///|

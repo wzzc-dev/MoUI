@@ -20,6 +20,13 @@ pub fn[Msg] new_view(root~ : @core.View[Msg], size~ : @core.Size, environment? :
 pub fn[Msg] subscription_plan_summary(@core.Subscription[Msg]) -> SubscriptionPlanSummary
 
 // Errors
+pub(all) suberror RuntimeRenderError {
+  RuntimeLayoutNotStable(RuntimeRenderFailure)
+}
+pub fn RuntimeRenderError::diagnostic(Self) -> @diagnostics.DiagnosticEvent
+pub fn RuntimeRenderError::message(Self) -> String
+pub fn RuntimeRenderError::recoverable(Self) -> Bool
+pub fn RuntimeRenderError::stage(Self) -> String
 
 // Types and methods
 #derive(Eq, @debug.Debug, @json.ToJson)
@@ -68,6 +75,7 @@ pub fn AppRuntime::dispatch_presentation_host_close(Self) -> Bool
 pub fn AppRuntime::drain_diagnostics(Self) -> Array[@diagnostics.DiagnosticEvent]
 pub fn AppRuntime::draw_commands(Self) -> Array[@core.DrawCommand]
 pub fn AppRuntime::draw_frame(Self) -> @core.DrawFrame
+pub fn AppRuntime::draw_frame_checked(Self) -> @core.DrawFrame raise RuntimeRenderError
 pub fn AppRuntime::environment(Self) -> @core.Environment
 pub fn AppRuntime::focus_key(Self, String) -> Bool
 pub fn AppRuntime::focus_next(Self) -> Bool
@@ -550,6 +558,13 @@ pub fn RuntimeInspectorSnapshot::superseded_effect_task_key_count(Self) -> Int32
 pub fn RuntimeInspectorSnapshot::superseded_effect_task_keys(Self) -> Array[String]
 pub fn RuntimeInspectorSnapshot::to_json(Self) -> @json.Json
 pub fn RuntimeInspectorSnapshot::to_repr(Self) -> @debug.Repr
+
+pub(all) struct RuntimeRenderFailure {
+  stage : String
+  message : String
+  recoverable : Bool
+}
+pub fn RuntimeRenderFailure::new(stage~ : String, message~ : String, recoverable~ : Bool) -> Self
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum SemanticsActionDispatchError {

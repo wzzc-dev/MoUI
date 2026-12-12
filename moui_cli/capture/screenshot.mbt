@@ -396,12 +396,21 @@ pub fn screenshot_package_main(
       #|    },
       #|  )
       #|  let renderer = @render.create_with_present_target(metrics, target) catch {
-      #|    _ => abort("moui screenshot: could not create the sun renderer")
+      #|    err =>
+      #|      session_fail(
+      #|        "renderer-bind",
+      #|        "could not create the sun renderer: " + err.message(),
+      #|      )
       #|  } noraise {
       #|    renderer => renderer
       #|  }
       #|  runtime.set_text_system(renderer.text_system())
-      #|  let frame_result = renderer.render_frame(runtime.draw_frame())
+      #|  let draw_frame = runtime.draw_frame_checked() catch {
+      #|    err => session_fail("render-pass", err.message())
+      #|  } noraise {
+      #|    frame => frame
+      #|  }
+      #|  let frame_result = renderer.render_frame(draw_frame)
       #|  runtime.push_diagnostics(frame_result.diagnostics)
     )
   } else {
@@ -419,12 +428,21 @@ pub fn screenshot_package_main(
       #|    },
       #|  )
       #|  let renderer = @render.create_with_present_target(metrics, target) catch {
-      #|    _ => abort("moui screenshot: could not create the skia renderer")
+      #|    err =>
+      #|      session_fail(
+      #|        "renderer-bind",
+      #|        "could not create the skia renderer: " + err.message(),
+      #|      )
       #|  } noraise {
       #|    renderer => renderer
       #|  }
       #|  runtime.set_text_system(renderer.text_system())
-      #|  let frame_result = renderer.render_frame(runtime.draw_frame())
+      #|  let draw_frame = runtime.draw_frame_checked() catch {
+      #|    err => session_fail("render-pass", err.message())
+      #|  } noraise {
+      #|    frame => frame
+      #|  }
+      #|  let frame_result = renderer.render_frame(draw_frame)
       #|  runtime.push_diagnostics(frame_result.diagnostics)
     )
   }
@@ -442,6 +460,12 @@ pub fn screenshot_package_main(
     #|}
     #|
     #|///|
+    #|fn[T] session_fail(stage : String, message : String) -> T {
+    #|  println("moui screenshot session failed [" + stage + "]: " + message)
+    #|  @env.exit(1)
+    #|}
+    #|
+    #|///|
     #|fn arg_value(args : Array[String], flag : String) -> String? {
     #|  let mut index = 0
     #|  while index < args.length() {
@@ -454,9 +478,9 @@ pub fn screenshot_package_main(
     #|}
     #|
     #|///|
-    #|fn write_or_abort(path : String, data : Bytes) -> Unit {
+    #|fn write_or_fail(path : String, data : Bytes) -> Unit {
     #|  if screenshot_write(@utf8.encode(path[:], bom=false) + b"\x00", data) != 0 {
-    #|    abort("moui screenshot: could not write " + path)
+    #|    session_fail("io", "could not write " + path)
     #|  }
     #|}
     #|
@@ -482,7 +506,7 @@ pub fn screenshot_package_main(
     #|  let scheme = arg_value(args, "--scheme").unwrap_or("light")
     #|  let mode = arg_value(args, "--mode").unwrap_or("shot")
     #|  if mode != "shot" && mode != "inspect"__DRIVE_MODE_CHECK__ {
-    #|    abort("moui screenshot: unknown --mode " + mode)
+    #|    session_fail("arguments", "unknown --mode " + mode)
     #|  }
     #|  let environment = match scheme {
     #|    "dark" => @core.Environment::neutral().with_system_scheme(@core.Dark)
@@ -508,20 +532,24 @@ pub fn screenshot_package_main(
     #|      "report": runtime.inspector_snapshot().to_json(),
     #|      "diagnostics": Json::array(diagnostics_json),
     #|    }
-    #|    write_or_abort(
+    #|    write_or_fail(
     #|      out + "/inspect.json",
     #|      @utf8.encode(value.stringify(indent=2) + "\n", bom=false),
     #|    )
     #|  } else {
     #|    let shot = match captured.val {
     #|      Some(value) => value
-    #|      None => abort("moui screenshot: the renderer presented no frame")
+    #|      None =>
+    #|        session_fail(
+    #|          "render-pass",
+    #|          "the renderer presented no frame",
+    #|        )
     #|    }
-    #|    write_or_abort(out + "/shot.rgba", shot.pixels)
+    #|    write_or_fail(out + "/shot.rgba", shot.pixels)
     #|    let meta : String = "width=" + shot.width.to_string() +
     #|      "\nheight=" + shot.height.to_string() +
     #|      "\nrowBytes=" + shot.row_bytes.to_string() + "\n"
-    #|    write_or_abort(out + "/shot.meta", @utf8.encode(meta[:], bom=false))
+    #|    write_or_fail(out + "/shot.meta", @utf8.encode(meta[:], bom=false))
     #|  }
     #|}
   template
@@ -540,7 +568,12 @@ pub fn screenshot_package_main(
         #|      captured,
         #|      out,
         #|      render=fn() {
-        #|        let frame_result = renderer.render_frame(runtime.draw_frame())
+        #|        let draw_frame = runtime.draw_frame_checked() catch {
+        #|          err => session_fail("render-pass", err.message())
+        #|        } noraise {
+        #|          frame => frame
+        #|        }
+        #|        let frame_result = renderer.render_frame(draw_frame)
         #|        runtime.push_diagnostics(frame_result.diagnostics)
         #|      },
         #|    )
@@ -1051,11 +1084,11 @@ pub fn screenshot_drive_helper_source() -> String {
     #|    None => return Err("the renderer presented no frame")
     #|  }
     #|  let file = name + ".rgba"
-    #|  write_or_abort(out + "/" + file, shot.pixels)
+    #|  write_or_fail(out + "/" + file, shot.pixels)
     #|  let meta : String = "width=" + shot.width.to_string() +
     #|    "\nheight=" + shot.height.to_string() +
     #|    "\nrowBytes=" + shot.row_bytes.to_string() + "\n"
-    #|  write_or_abort(out + "/" + name + ".meta", @utf8.encode(meta[:], bom=false))
+    #|  write_or_fail(out + "/" + name + ".meta", @utf8.encode(meta[:], bom=false))
     #|  let fields : Map[String, Json] = Map([])
     #|  fields["file"] = Json::string(file)
     #|  fields["width"] = Json::number(shot.width.to_double())
@@ -1167,7 +1200,7 @@ pub fn screenshot_drive_helper_source() -> String {
     #|  fields["diagnostics"] = Json::array(
     #|    diagnostics.map(event => event.to_json()),
     #|  )
-    #|  write_or_abort(
+    #|  write_or_fail(
     #|    out + "/drive.json",
     #|    @utf8.encode(
     #|      Json::object(fields).stringify(indent=2) + "\n",

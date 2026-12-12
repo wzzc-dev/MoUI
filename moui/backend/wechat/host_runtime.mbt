@@ -60,12 +60,33 @@ fn run_app_internal(
   )
   state.renderer_providers = renderer_providers
   state.surface_id = options.canvas_id
-  state.attach_surface(
-    options.logical_width,
-    options.logical_height,
-    options.scale_factor,
-  )
+  try
+    state.attach_surface(
+      options.logical_width,
+      options.logical_height,
+      options.scale_factor,
+    )
+  catch {
+    err => {
+      state.report_attach_failure(err)
+      return
+    }
+  } noraise {
+    _ => ()
+  }
   wechat_render_frame()
+}
+
+///|
+fn WechatState::report_attach_failure(
+  self : WechatState,
+  err : @apphost.AppHostError,
+) -> Unit {
+  err.report()
+  match self.driver {
+    Some(driver) => driver.diagnostics_sink().push(err.diagnostic())
+    None => ()
+  }
 }
 
 ///|
@@ -74,7 +95,7 @@ fn WechatState::attach_surface(
   logical_width : Double,
   logical_height : Double,
   scale_factor : Double,
-) -> Unit {
+) -> Unit raise @apphost.AppHostError {
   let metrics = @core.SurfaceMetrics::new(
     logical_size=@core.Size::new(width=logical_width, height=logical_height),
     physical_size=@core.Size::new(
@@ -87,25 +108,22 @@ fn WechatState::attach_surface(
     surface_id=self.surface_id,
     metrics~,
   )
-  match
-    @apphost.resolve_renderer_session(self.renderer_providers, host_surface) {
-    Some(resolution) => {
-      match self.surface {
-        Some(surface) => surface.dispose()
-        None => ()
-      }
-      let surface = resolution
-      self.surface = Some(surface)
-      match self.driver {
-        Some(driver) => driver.set_text_system(surface.text_system())
-        None => ()
-      }
-      self.needs_render = true
-      self.surface_generation = self.surface_generation + 1
-      self.next_sequence = 1
-    }
-    None => abort("wechat backend: no renderer accepts the host canvas surface")
+  let session = @apphost.resolve_renderer_session_checked(
+    self.renderer_providers,
+    host_surface,
+  )
+  match self.surface {
+    Some(surface) => surface.dispose()
+    None => ()
   }
+  self.surface = Some(session)
+  match self.driver {
+    Some(driver) => driver.set_text_system(session.text_system())
+    None => ()
+  }
+  self.needs_render = true
+  self.surface_generation = self.surface_generation + 1
+  self.next_sequence = 1
 }
 
 ///|
@@ -195,7 +213,11 @@ pub fn wechat_surface_created(
   height : Double,
   scale_factor : Double,
 ) -> Unit {
-  state.attach_surface(width, height, scale_factor)
+  try state.attach_surface(width, height, scale_factor) catch {
+    err => state.report_attach_failure(err)
+  } noraise {
+    _ => ()
+  }
 }
 
 ///|

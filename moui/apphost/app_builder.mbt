@@ -93,6 +93,15 @@ pub struct AppBuilder {
 }
 
 ///|
+/// A validated launch request plus the platform entry that owns the native
+/// event loop. `AppBuilder::prepare` produces this before any host resources
+/// are touched, so configuration failures never reach platform code.
+priv struct AppLaunchPlan {
+  request : AppLaunchRequest
+  backend : PlatformEntry
+}
+
+///|
 pub fn run_app(title : String, runtime : AppRuntime) -> AppBuilder {
   {
     title,
@@ -152,26 +161,75 @@ pub fn AppBuilder::capability_policy(
 
 ///|
 pub fn AppBuilder::run(self : AppBuilder) -> Unit {
+  ignore(self.run_exit_code())
+}
+
+///|
+/// Validate and launch, propagating a typed `AppHostError` instead of using a
+/// process abort. CLI and host session boundaries should use this entry when
+/// they need to map the failure to a non-zero exit code.
+pub fn AppBuilder::run_checked(self : AppBuilder) -> Unit raise AppHostError {
+  let plan = self.prepare()
+  plan.backend.launch(plan.request)
+}
+
+///|
+/// Launch and return the process-style status for the session: `0` when the
+/// launch closure ran, `1` when apphost rejected the composition. The failure
+/// is always reported; it is never swallowed.
+pub fn AppBuilder::run_exit_code(self : AppBuilder) -> Int32 {
+  let plan = try self.prepare() catch {
+    err => {
+      err.report()
+      return 1
+    }
+  } noraise {
+    plan => plan
+  }
+  plan.backend.launch(plan.request)
+  0
+}
+
+///|
+fn AppBuilder::prepare(self : AppBuilder) -> AppLaunchPlan raise AppHostError {
   if self.renderer_providers.is_empty() {
-    abort("apphost.run_app: at least one renderer provider is required")
+    raise AppHostRendererProviderMissing(
+      AppHostFailure::new(
+        stage="validate",
+        message="at least one renderer provider is required",
+        recoverable=true,
+      ),
+    )
   }
   validate_renderer_provider_ids(self.renderer_providers)
   validate_app_builder_capability_policy(self)
   let backend = match self.backend {
     Some(backend) => backend
-    None => abort("apphost.run_app: a platform backend is required")
+    None =>
+      raise AppHostPlatformBackendMissing(
+        AppHostFailure::new(
+          stage="validate",
+          message="a platform backend is required",
+          recoverable=true,
+        ),
+      )
   }
-  backend.launch({
-    title: self.title,
-    runtime: self.runtime,
-    renderer_providers: self.renderer_providers,
-    window_requests: self.window_requests,
-    capability_policy: self.capability_policy,
-  })
+  {
+    request: {
+      title: self.title,
+      runtime: self.runtime,
+      renderer_providers: self.renderer_providers,
+      window_requests: self.window_requests,
+      capability_policy: self.capability_policy,
+    },
+    backend,
+  }
 }
 
 ///|
-fn validate_app_builder_capability_policy(builder : AppBuilder) -> Unit {
+fn validate_app_builder_capability_policy(
+  builder : AppBuilder,
+) -> Unit raise AppHostError {
   match builder.capability_policy {
     None => ()
     Some(policy) => {
@@ -180,11 +238,18 @@ fn validate_app_builder_capability_policy(builder : AppBuilder) -> Unit {
       )
       let problems = plan.policy_problems(policy)
       if !problems.is_empty() {
-        for problem in problems {
-          println("apphost capability: " + problem)
-        }
         if policy.fail_on_missing {
-          abort("apphost.run_app: required renderer capabilities are missing")
+          raise AppHostRendererCapabilitiesMissing(
+            AppHostFailure::new(
+              stage="capability-preflight",
+              message=problems.join("; "),
+              recoverable=true,
+            ),
+          )
+        } else {
+          for problem in problems {
+            println("apphost capability: " + problem)
+          }
         }
       }
     }
@@ -194,12 +259,18 @@ fn validate_app_builder_capability_policy(builder : AppBuilder) -> Unit {
 ///|
 fn validate_renderer_provider_ids(
   providers : Array[@render.RendererProvider],
-) -> Unit {
+) -> Unit raise AppHostError {
   let seen : Map[String, Unit] = Map([])
   for provider in providers {
     let id = provider.id()
     if seen.contains(id) {
-      abort("apphost.run_app: duplicate renderer provider id: " + id)
+      raise AppHostRendererProviderDuplicate(
+        AppHostFailure::new(
+          stage="validate",
+          message="duplicate renderer provider id: " + id,
+          recoverable=true,
+        ),
+      )
     }
     seen[id] = ()
   }
@@ -212,23 +283,13 @@ pub async fn AppBuilder::run_async_pump(
   self : AppBuilder,
   frame_interval_ms~ : Int32 = 8,
 ) -> Unit {
-  if self.renderer_providers.is_empty() {
-    abort("apphost.run_app: at least one renderer provider is required")
+  let plan = try self.prepare() catch {
+    err => {
+      err.report()
+      return
+    }
+  } noraise {
+    plan => plan
   }
-  validate_renderer_provider_ids(self.renderer_providers)
-  validate_app_builder_capability_policy(self)
-  let backend = match self.backend {
-    Some(backend) => backend
-    None => abort("apphost.run_app: a platform backend is required")
-  }
-  backend.launch_async_pump(
-    {
-      title: self.title,
-      runtime: self.runtime,
-      renderer_providers: self.renderer_providers,
-      window_requests: self.window_requests,
-      capability_policy: self.capability_policy,
-    },
-    frame_interval_ms,
-  )
+  plan.backend.launch_async_pump(plan.request, frame_interval_ms)
 }

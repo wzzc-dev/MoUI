@@ -75,8 +75,8 @@ This file is generated from repository manifests and validator reports.
 | animation sugar (moui/animation/pkg.generated.mbti) | 25 | 5 | 0 |
 | text sugar (moui/text/pkg.generated.mbti) | 27 | 6 | 0 |
 | state sugar (moui/state/pkg.generated.mbti) | 23 | 4 | 0 |
-| runtime facade (moui/runtime/pkg.generated.mbti) | 809 | 533 | 19 |
-| apphost facade (moui/apphost/pkg.generated.mbti) | 205 | 101 | 6 |
+| runtime facade (moui/runtime/pkg.generated.mbti) | 824 | 539 | 21 |
+| apphost facade (moui/apphost/pkg.generated.mbti) | 229 | 111 | 8 |
 | core (moui/core/pkg.generated.mbti) | 3133 | 1310 | 166 |
 | views facade (moui/views/pkg.generated.mbti) | 763 | 365 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
@@ -84,7 +84,7 @@ This file is generated from repository manifests and validator reports.
 | core diagnostics (moui/core/diagnostics/pkg.generated.mbti) | 69 | 21 | 3 |
 | render common (moui/render/common/pkg.generated.mbti) | 387 | 153 | 12 |
 | native text model (moui/render/native_text/pkg.generated.mbti) | 96 | 46 | 1 |
-| skia renderer (moui_skia_renderer/pkg.generated.mbti) | 326 | 186 | 8 |
+| skia renderer (moui_skia_renderer/pkg.generated.mbti) | 330 | 189 | 8 |
 | webgpu adapter (moui_web_renderer/pkg.generated.mbti) | 190 | 92 | 2 |
 | native wgpu renderer (moui_wgpu_renderer/pkg.generated.mbti) | 119 | 55 | 2 |
 | native metal renderer (moui_metal_renderer/pkg.generated.mbti) | 57 | 13 | 0 |

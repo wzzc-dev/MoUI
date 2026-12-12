@@ -19,11 +19,26 @@ pub fn install_platform_view_plugins(Array[@backend.PlatformViewPlugin], (UInt64
 
 pub fn resolve_renderer_session(Array[@render.RendererProvider], @render.HostSurface) -> @render.RendererSession?
 
+pub fn resolve_renderer_session_checked(Array[@render.RendererProvider], @render.HostSurface) -> @render.RendererSession raise AppHostError
+
 pub fn run_app(String, @runtime.AppRuntime) -> AppBuilder
 
 pub fn sync_platform_view_plugins(Array[@backend.PlatformViewPlugin], UInt64, @core.DrawFrame, content_offset? : Double) -> Unit
 
 // Errors
+pub(all) suberror AppHostError {
+  AppHostRendererProviderMissing(AppHostFailure)
+  AppHostPlatformBackendMissing(AppHostFailure)
+  AppHostRendererProviderDuplicate(AppHostFailure)
+  AppHostRendererCapabilitiesMissing(AppHostFailure)
+  AppHostRendererBindingFailed(AppHostFailure)
+}
+pub fn AppHostError::code(Self) -> String
+pub fn AppHostError::diagnostic(Self) -> @diagnostics.DiagnosticEvent
+pub fn AppHostError::message(Self) -> String
+pub fn AppHostError::recoverable(Self) -> Bool
+pub fn AppHostError::report(Self) -> Unit
+pub fn AppHostError::stage(Self) -> String
 
 // Types and methods
 pub struct AppBuilder {
@@ -40,7 +55,16 @@ pub fn AppBuilder::render(Self, @render.RendererProvider) -> Self
 pub fn AppBuilder::render_all(Self, Array[@render.RendererProvider]) -> Self
 pub fn AppBuilder::run(Self) -> Unit
 pub async fn AppBuilder::run_async_pump(Self, frame_interval_ms? : Int32) -> Unit
+pub fn AppBuilder::run_checked(Self) -> Unit raise AppHostError
+pub fn AppBuilder::run_exit_code(Self) -> Int32
 pub fn AppBuilder::window_requests(Self, @backend.WindowRequests) -> Self
+
+pub(all) struct AppHostFailure {
+  stage : String
+  message : String
+  recoverable : Bool
+}
+pub fn AppHostFailure::new(stage~ : String, message~ : String, recoverable~ : Bool) -> Self
 
 pub struct AppLaunchRequest {
   title : String

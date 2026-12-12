@@ -328,9 +328,13 @@ fn package_budgets() -> Array[PackageBudget] {
       // AppRuntime::needs_presentation (+1 line): the host pump asks the
       // runtime engine whether a frame still owes visible work; the decision
       // stays shared instead of being re-derived by each renderer.
-      max_lines: 809,
-      max_pub_lines: 535,
-      max_pub_all_lines: 19,
+      // Render error boundary (+15 lines, +4 pub, +2 pub(all)):
+      // RuntimeRenderError / RuntimeRenderFailure plus the typed accessors and
+      // AppRuntime::draw_frame_checked keep recoverable layout failures in the
+      // runtime diagnostic surface instead of aborting the process.
+      max_lines: 824,
+      max_pub_lines: 539,
+      max_pub_all_lines: 21,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",
         "pub fn[Model, Msg] new_program_with_dimensions(", "pub fn[Msg] new_view(",
@@ -375,9 +379,13 @@ fn package_budgets() -> Array[PackageBudget] {
       // owns the request generations and scheduler cancellation that the
       // desktop and embedded host workflows share, so no renderer needs a
       // private copy of the clean-tick policy.
-      max_lines: 205,
-      max_pub_lines: 101,
-      max_pub_all_lines: 6,
+      // Apphost error boundary (+24 lines, +10 pub, +2 pub(all)):
+      // AppHostError / AppHostFailure, the checked session resolver, and the
+      // checked/non-zero launch entries make composition failures observable
+      // at CLI and platform host boundaries.
+      max_lines: 229,
+      max_pub_lines: 111,
+      max_pub_all_lines: 8,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "\"wzzc-dev/moui/runtime\"", "\"wzzc-dev/moui/backend\"",
         "\"wzzc-dev/moui/render\"", "pub struct AppBuilder", "pub struct AppLaunchRequest",
@@ -805,8 +813,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // fallback reason, target, and draw/copy/present timing, plus the
       // capability report that separates persistent backing from drawable
       // retention.
-      max_lines: 326,
-      max_pub_lines: 186,
+      // +4 lines / +3 pub: SkiaRendererError stage, recoverability, and
+      // diagnostic accessors let renderer-binding failures degrade through the
+      // provider rejection path with a machine-readable diagnostic.
+      max_lines: 330,
+      max_pub_lines: 189,
       max_pub_all_lines: 8,
       required_tokens: [
         "SkiaRasterRenderer", "skia_available", "skia_image_load_completion",

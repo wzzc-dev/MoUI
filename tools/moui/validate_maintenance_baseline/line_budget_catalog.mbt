@@ -441,7 +441,11 @@ fn file_budgets() -> Array[FileBudget] {
     // is the shared dirty-since-present predicate the window-hosted and
     // embedded pumps consult before building a frame; it stays beside the
     // phase predicates it composes.
-    { path: "moui/runtime/runtime.mbt", max_lines: 575, },
+    // 575 -> 586 (2026-12-12, render error boundary):
+    // `AppRuntime::draw_frame_checked` is the typed frame entry for CLI and
+    // host sessions, and it stays beside the unchecked degradation entry it
+    // mirrors.
+    { path: "moui/runtime/runtime.mbt", max_lines: 586, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the

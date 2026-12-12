@@ -58,18 +58,41 @@ fn RuntimeState::settle_rebuild_wakeup(self : RuntimeState) -> Unit {
 
 ///|
 fn RuntimeState::ensure_render_tree(self : RuntimeState) -> Unit {
+  try self.ensure_render_tree_checked() catch {
+    err => self.record_render_failure(err)
+  } noraise {
+    _ => ()
+  }
+}
+
+///|
+fn RuntimeState::ensure_render_tree_checked(
+  self : RuntimeState,
+) -> Unit raise RuntimeRenderError {
   self.rebuild_if_possible()
   if self.dirty.needs_layout || self.dirty.needs_paint {
+    self.ensure_layout_tree_checked()
     self.render_current_tree()
   }
   if self.dirty.needs_platform {
-    self.refresh_platform_tree()
+    self.refresh_platform_tree_checked()
   }
 }
 
 ///|
 fn RuntimeState::refresh_platform_tree(self : RuntimeState) -> Unit {
-  self.ensure_layout_tree()
+  try self.refresh_platform_tree_checked() catch {
+    err => self.record_render_failure(err)
+  } noraise {
+    _ => ()
+  }
+}
+
+///|
+fn RuntimeState::refresh_platform_tree_checked(
+  self : RuntimeState,
+) -> Unit raise RuntimeRenderError {
+  self.ensure_layout_tree_checked()
   self.platform_tree = {
     root: self.element_tree.root.platform_with_environment(
       self.layout_tree.root,
@@ -87,17 +110,64 @@ fn RuntimeState::refresh_platform_tree(self : RuntimeState) -> Unit {
 
 ///|
 fn RuntimeState::ensure_layout_tree(self : RuntimeState) -> Unit {
-  let mut passes = 0
-  while self.dirty.needs_rebuild || self.dirty.needs_layout {
-    if passes >= 64 {
-      abort("runtime layout did not stabilize after 64 passes")
-    }
-    passes = passes + 1
-    self.layout_current_tree()
+  try self.ensure_layout_tree_checked() catch {
+    err => self.record_render_failure(err)
+  } noraise {
+    _ => ()
   }
+}
+
+///|
+fn RuntimeState::ensure_layout_tree_checked(
+  self : RuntimeState,
+) -> Unit raise RuntimeRenderError {
+  ignore(
+    settle_layout_fixpoint(
+      needs_work=() => {
+        self.dirty.needs_rebuild ||
+        self.dirty.needs_layout ||
+        self.layout_instability_injected.val
+      },
+      layout_once=() => self.layout_current_tree(),
+      max_passes=runtime_layout_fixpoint_limit(),
+    ),
+  )
   // Overlay/presentation placement runs after the layout fixpoint so anchor
   // resolution never re-enters layout and never keys layout caches.
   self.apply_overlay_placements()
+}
+
+///|
+fn runtime_layout_fixpoint_limit() -> Int32 {
+  64
+}
+
+///|
+/// Drive a layout fixpoint with an injected work predicate. Production passes
+/// the runtime's dirty flags; tests pass a predicate that never settles to
+/// exercise the typed failure without relying on a hostile view tree.
+fn settle_layout_fixpoint(
+  needs_work~ : () -> Bool,
+  layout_once~ : () -> Unit,
+  max_passes~ : Int32,
+) -> Int32 raise RuntimeRenderError {
+  let mut passes = 0
+  while needs_work() {
+    if passes >= max_passes {
+      raise RuntimeLayoutNotStable(
+        RuntimeRenderFailure::new(
+          stage="layout",
+          message="runtime layout did not stabilize after " +
+            max_passes.to_string() +
+            " passes",
+          recoverable=true,
+        ),
+      )
+    }
+    passes = passes + 1
+    layout_once()
+  }
+  passes
 }
 
 ///|
