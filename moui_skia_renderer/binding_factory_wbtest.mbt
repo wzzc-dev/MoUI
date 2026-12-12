@@ -38,3 +38,23 @@ test "Skia platform policy requires a display handle only on Linux" {
   ).unwrap()
   assert_true(skia_native_surface_error(Linux, linux) is None)
 }
+
+///|
+test "Skia binding construction failure is a recoverable rejection" {
+  let result = skia_gpu_binding_failure(
+    GpuContextUnavailable("fault-injection"),
+  )
+  match result {
+    Rejected(reason) => {
+      assert_true(reason.contains("skia-hybrid unavailable"))
+      assert_true(reason.contains("failed to create Skia GPU context"))
+      assert_true(reason.contains("stage=gpu-context"))
+      assert_true(reason.contains("recoverable=true"))
+    }
+    Bound(_) => fail("expected the injected binding failure to be rejected")
+  }
+  match skia_gpu_binding_failure(SkiaUnavailable) {
+    Rejected(reason) => assert_true(reason.contains("recoverable=false"))
+    Bound(_) => fail("expected unavailable Skia to be rejected")
+  }
+}

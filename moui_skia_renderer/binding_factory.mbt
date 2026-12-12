@@ -146,10 +146,27 @@ pub fn gpu(
           .image_source()
           .unwrap_or(@render.HostImageSource::unavailable()),
         image_decoder=Some(image_decoder),
-      )
+      ) catch {
+        err => return skia_gpu_binding_failure(err)
+      }
       on_session_bound(session)
       Bound(session)
     },
+  )
+}
+
+///|
+fn skia_gpu_binding_failure(
+  err : SkiaRendererError,
+) -> @render.RendererBindResult {
+  Rejected(
+    "skia-hybrid unavailable: " +
+    err.message() +
+    " (stage=" +
+    err.stage() +
+    "; recoverable=" +
+    err.recoverable().to_string() +
+    ")",
   )
 }
 
@@ -208,7 +225,7 @@ fn create_skia_gpu_host_renderer(
   font_resolution : SkiaFontResolution,
   image_source~ : @render.HostImageSource = @render.HostImageSource::unavailable(),
   image_decoder~ : @render.RendererImageDecoder? = None,
-) -> @render.RendererSession {
+) -> @render.RendererSession raise SkiaRendererError {
   let route = NativePlatformSurface::surface_route(platform)
   let damage_capability = skia_gpu_surface_damage_capability(route)
   // The host window's current physical size. Direct3D swap chains are resized
@@ -512,18 +529,19 @@ fn create_skia_raster_host_renderer(
   native_surface~ : @render.NativeSurface? = None,
   platform~ : NativeGpuPlatform? = None,
   route_reported~ : Ref[Bool]? = None,
-) -> @render.RendererSession {
+) -> @render.RendererSession raise SkiaRendererError {
   let reported = match route_reported {
     Some(reported) => reported
     None => Ref(false)
   }
-  create_with_present_target(
+  let renderer = create_with_present_target(
     metrics,
     target,
     font_resolution~,
     async_image_loading=true,
     surface_damage=@render.SubRect,
-  ).to_renderer_session_with_presented_hook(
+  )
+  renderer.to_renderer_session_with_presented_hook(
     image_source~,
     image_decoder~,
     native_surface~,
@@ -536,9 +554,7 @@ fn create_skia_raster_host_renderer(
         None => ()
       }
     },
-  ) catch {
-    err => abort(err.message())
-  }
+  )
 }
 
 ///|
