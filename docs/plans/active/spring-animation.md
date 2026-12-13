@@ -1,7 +1,7 @@
 # Plan: Spring physics for transitions and app-driven motion
 
 - **Status**: active
-- **Last reviewed**: 2026-11-10
+- **Last reviewed**: 2026-12-12
 - **Goal**: Give MoUI motion physical character and interruption continuity.
   The existing pipeline (`View::transition` / `View::presence` sampling a
   `TransitionSpec` into style modifiers, `ViewPaintPlan.animating` frame
@@ -42,5 +42,25 @@
 - [x] `moui/animation` re-exports the new types.
 - [x] `docs/canvas-and-custom-paint.md` animation section and the
       `View::transition` row in `docs/view-catalog.md` mention springs.
-- [ ] `moon info` + committed mbti diffs; api-surface budgets ratcheted with
+- [x] App-facing view-slot integration: `View::spring_offset`,
+      `View::spring_opacity`, and `View::spring_scale` own their
+      `SpringState` in a keyed `ViewStateSlot`; `FrameTick` advances by
+      `now_ms - last_ms`; target changes keep velocity; paint samples offset /
+      opacity / scale and reports `animating` only until settled; reduced
+      motion jumps to the target with a static plan.
+- [x] Deterministic view tests cover a 0 → 1 → 0.2 reversal, mid-flight
+      sampling, velocity handoff, exact settling, static plans, reduced
+      motion, rebuild survival, layout-pass survival, and per-key sibling
+      isolation.
+- [x] Runtime frame-pump test proves a settled spring stops requesting
+      redraws and no later clock advance consumes a frame.
+- [x] `docs/canvas-and-custom-paint.md` animation section and the modifier
+      table in `docs/view-catalog.md` document the slot-owned spring path.
+- [x] `moon info` + committed mbti diffs; api-surface budgets ratcheted with
       justification; static validators pass.
+
+## Progress
+
+| Date | Evidence |
+|---|---|
+| 2026-12-13 | P2 view-slot integration landed on `wzzc-dev/moui-spring-slot`: `moon test moui/core --target native` 235/235, `moon test moui/views --target native` 42/42, `moon test moui/runtime --target native` 287/287. New coverage: `core/spring_view_test.mbt` (deterministic reversal, settle/static plan, reduced motion, rebuild/key isolation) and `runtime/spring_frame_pump_test.mbt` (idle frame pump stops after settle). |

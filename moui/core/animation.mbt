@@ -678,6 +678,17 @@ pub fn SpringState::new(value~ : Double = 0.0) -> SpringState {
 }
 
 ///|
+/// Construct a spring state from a value and its current velocity. Slot
+/// codecs use this to restore an in-flight spring exactly; ordinary motion
+/// starts from rest through `SpringState::new`.
+pub fn SpringState::with_velocity(
+  value~ : Double,
+  velocity~ : Double,
+) -> SpringState {
+  { value, velocity, }
+}
+
+///|
 pub fn SpringState::value(self : SpringState) -> Double {
   self.value
 }

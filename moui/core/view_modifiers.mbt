@@ -111,6 +111,78 @@ pub fn[Msg] View::scale(
 }
 
 ///|
+/// Animate a paint-time translation from a `ViewStateSlot`-owned spring. The
+/// first target starts from the slot's initial value (`0, 0`); later target
+/// changes keep the current velocity, so reversing mid-flight hands the
+/// momentum to the new destination instead of restarting. `reduced_motion`
+/// snaps to the target and never marks the paint plan animating.
+pub fn[Msg] View::spring_offset(
+  self : View[Msg],
+  dx~ : Double = 0.0,
+  dy~ : Double = 0.0,
+  spec~ : SpringSpec = SpringSpec::snappy(),
+  key? : String,
+  reduced_motion~ : Bool = false,
+) -> View[Msg] {
+  self.apply_modifier(
+    SpringModifier::{
+      property: Offset,
+      target_x: dx,
+      target_y: dy,
+      spec,
+      key: key.unwrap_or("default"),
+      reduced_motion,
+    }.to_any_modifier(),
+  )
+}
+
+///|
+/// Animate a child subtree's opacity with a slot-owned spring. The sampled
+/// value is clamped to `0..1` for paint; the unclamped spring state still
+/// carries its velocity across target changes.
+pub fn[Msg] View::spring_opacity(
+  self : View[Msg],
+  target~ : Double,
+  spec~ : SpringSpec = SpringSpec::snappy(),
+  key? : String,
+  reduced_motion~ : Bool = false,
+) -> View[Msg] {
+  self.apply_modifier(
+    SpringModifier::{
+      property: Opacity,
+      target_x: target,
+      target_y: 0.0,
+      spec,
+      key: key.unwrap_or("default"),
+      reduced_motion,
+    }.to_any_modifier(),
+  )
+}
+
+///|
+/// Animate a child subtree's scale with one spring per axis. Underdamped
+/// specs may overshoot the target (the visible bounce) before settling.
+pub fn[Msg] View::spring_scale(
+  self : View[Msg],
+  sx~ : Double = 1.0,
+  sy~ : Double = 1.0,
+  spec~ : SpringSpec = SpringSpec::snappy(),
+  key? : String,
+  reduced_motion~ : Bool = false,
+) -> View[Msg] {
+  self.apply_modifier(
+    SpringModifier::{
+      property: Scale,
+      target_x: sx,
+      target_y: sy,
+      spec,
+      key: key.unwrap_or("default"),
+      reduced_motion,
+    }.to_any_modifier(),
+  )
+}
+
+///|
 /// Apply a transition. `progress` is the normalized 0..1 position for
 /// progress-driven callers; pass `elapsed_ms` instead to let a spring (or the
 /// fixed duration) drive the sample. When both are provided, `elapsed_ms`

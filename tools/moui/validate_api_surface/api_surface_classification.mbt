@@ -97,7 +97,12 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // View::draggable/drop_target/drag_declaration/dispatch_drag channels,
       // and the ViewNode drag_declaration default. Cross-runtime pointer
       // protocol, no control vocabulary. Measured 1322.
-      max_count: 1322,
+      // P2 slot-owned springs add View::spring_offset/spring_opacity/
+      // spring_scale and SpringState::with_velocity (+4): property-level
+      // animation protocol that paint consumes through the cross-runtime
+      // ViewPaintPlan, with the spring state stored in a node-scoped slot.
+      // Measured 1326.
+      max_count: 1326,
     },
     {
       path: "moui/core/pkg.generated.mbti",

@@ -873,6 +873,7 @@
         "pub fn SpringState::to_repr(Self) -> @debug.Repr",
         "pub fn SpringState::value(Self) -> Double",
         "pub fn SpringState::velocity(Self) -> Double",
+        "pub fn SpringState::with_velocity(value~ : Double, velocity~ : Double) -> Self",
         "pub fn StopsGradientSpec::color_at(Self, Double) -> Color",
         "pub fn StopsGradientSpec::edge_colors(Self) -> (Color, Color)",
         "pub fn StopsGradientSpec::equal(Self, Self) -> Bool",
@@ -1189,6 +1190,9 @@
         "pub fn[Msg] View::semantics_text_metadata(Self[Msg], SemanticsTextValue) -> Self[Msg]",
         "pub fn[Msg] View::semantics_url(Self[Msg], String) -> Self[Msg]",
         "pub fn[Msg] View::shadow(Self[Msg], ShadowStyle, radius? : Double) -> Self[Msg]",
+        "pub fn[Msg] View::spring_offset(Self[Msg], dx? : Double, dy? : Double, spec? : SpringSpec, key? : String, reduced_motion? : Bool) -> Self[Msg]",
+        "pub fn[Msg] View::spring_opacity(Self[Msg], target~ : Double, spec? : SpringSpec, key? : String, reduced_motion? : Bool) -> Self[Msg]",
+        "pub fn[Msg] View::spring_scale(Self[Msg], sx? : Double, sy? : Double, spec? : SpringSpec, key? : String, reduced_motion? : Bool) -> Self[Msg]",
         "pub fn[Msg] View::text_command(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> TextCommandResult",
         "pub fn[Msg] View::text_command_result(Self[Msg], ViewEventContext, CommandIntent, paste_text? : String?) -> ViewTextCommandResult[Msg]",
         "pub fn[Msg] View::text_input_state(Self[Msg], ViewPaintContext) -> TextInputState?",
@@ -6462,6 +6466,25 @@
       ],
       "removed": [],
       "declarationCount": 3100
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.10.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [
+        "moui/core!fn:View::spring_scale",
+        "moui/core!fn:View::spring_offset",
+        "moui/core!fn:View::spring_opacity",
+        "moui/core!fn:SpringState::with_velocity"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3104
     }
   ]
 }

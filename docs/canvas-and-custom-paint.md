@@ -127,6 +127,13 @@ MoUI animation for apps is mostly **app-sampled**:
 - `TransitionSpec::with_spring` drives the transition with spring physics
   (`SpringSpec::gentle` / `snappy` / `bouncy` damping-ratio presets); springs
   settle deterministically and respect reduced motion.
+- `View::spring_offset` / `View::spring_opacity` / `View::spring_scale` own an
+  app-driven `SpringState` in a per-element `ViewStateSlot`. A `FrameTick`
+  advances it by `now_ms - last_ms`, paint samples the slot, and a target
+  change keeps the current velocity instead of restarting from zero. The
+  paint plan reports `animating` only until the spring settles; reduced motion
+  jumps to the target and returns a static plan. The translation/scale are
+  paint-time scopes, so they do not change layout or hit-testing.
 - For app-driven values, `@core.SpringState::advance` integrates toward a
   moving target with velocity handoff — retargeting mid-flight keeps the
   current speed instead of restarting from rest.
