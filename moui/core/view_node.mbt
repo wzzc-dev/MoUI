@@ -215,6 +215,7 @@ priv struct ViewAdapter[Msg] {
   semantics_action_handlers : Array[ViewSemanticsActionHandler[Msg]]
   children_snapshot : Array[View[Msg]]
   event_fn : (ViewEventContext) -> ViewEventResult[Msg]
+  capture_event_fn : (ViewEventContext) -> ViewEventResult[Msg]
   drag_fn : (ViewDragContext) -> ViewDragResult[Msg]
   text_command_fn : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
@@ -233,6 +234,7 @@ fn[Msg] ViewAdapter::new(
   semantics_action_handlers~ : Array[ViewSemanticsActionHandler[Msg]],
   children~ : Array[View[Msg]],
   event~ : (ViewEventContext) -> ViewEventResult[Msg],
+  capture_event~ : (ViewEventContext) -> ViewEventResult[Msg],
   drag~ : (ViewDragContext) -> ViewDragResult[Msg],
   text_command~ : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
@@ -253,6 +255,7 @@ fn[Msg] ViewAdapter::new(
     // adapter must own its copy.
     children_snapshot: children.copy(),
     event_fn: event,
+    capture_event_fn: capture_event,
     drag_fn: drag,
     text_command_fn: text_command,
   }
@@ -269,6 +272,14 @@ fn[Msg] ViewAdapter::event(
   context : ViewEventContext,
 ) -> ViewEventResult[Msg] {
   (self.event_fn)(context)
+}
+
+///|
+fn[Msg] ViewAdapter::capture_event(
+  self : ViewAdapter[Msg],
+  context : ViewEventContext,
+) -> ViewEventResult[Msg] {
+  (self.capture_event_fn)(context)
 }
 
 ///|
@@ -320,6 +331,25 @@ fn[Msg, NextMsg] ViewAdapter::map(
         activated: result.activated,
         focused: result.focused,
         captured: result.captured,
+        handled: result.handled,
+        stop_propagation: result.stop_propagation,
+        prevent_default: result.prevent_default,
+        state: result.state,
+        text_control: result.text_control,
+        dirty: result.dirty,
+        messages: result.messages.map(message => map(message)),
+      }
+    },
+    capture_event=context => {
+      let result = self.capture_event(context)
+      {
+        changed: result.changed,
+        activated: result.activated,
+        focused: result.focused,
+        captured: result.captured,
+        handled: result.handled,
+        stop_propagation: result.stop_propagation,
+        prevent_default: result.prevent_default,
         state: result.state,
         text_control: result.text_control,
         dirty: result.dirty,

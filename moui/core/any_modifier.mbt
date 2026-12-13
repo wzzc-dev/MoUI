@@ -24,6 +24,9 @@ pub(all) struct AnyModifier[Msg] {
   paint : (ViewPaintContext) -> ViewPaintPlan
   /// Handle events intercepted by this modifier.
   event : (ViewEventContext) -> ViewEventResult[Msg]
+  /// Handle the capture phase before the target sees the event. Defaults to
+  /// an inert result so ordinary modifiers never run twice.
+  capture_event : (ViewEventContext) -> ViewEventResult[Msg]
   /// Drag-and-drop role declared by this modifier. The runtime recognizer reads
   /// it off the element tree; the modifier itself captures no pointer events.
   drag_declaration : DragDeclaration
@@ -68,6 +71,7 @@ pub fn[Msg] noop_modifier() -> AnyModifier[Msg] {
     },
     paint: fn(_ctx) { ViewPaintPlan::empty() },
     event: fn(_ctx) { ViewEventResult::ignored() },
+    capture_event: fn(_ctx) { ViewEventResult::ignored() },
     drag_declaration: DragDeclaration::none(),
     drag: fn(_ctx) { ViewDragResult::none() },
     semantics: ViewSemanticsInfo::new(),

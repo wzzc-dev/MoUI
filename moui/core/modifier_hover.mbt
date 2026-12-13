@@ -70,6 +70,9 @@ fn[Msg] OnHoverModifier::to_any_modifier(
               // presses to this element and mis-attribute clicks and drags
               // inside the hoverable region.
               captured: false,
+              handled: false,
+              stop_propagation: false,
+              prevent_default: false,
               state: Some({ ..ctx.state, hovered, }),
               text_control: None,
               // Repaint only on a real transition; a continuous pointer stream

@@ -65,6 +65,7 @@ fn click_test_context(
     frame: click_test_frame(),
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: true,
     state: session.state,
     text_control: session.control,

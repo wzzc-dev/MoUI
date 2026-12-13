@@ -34,7 +34,9 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [grid-layout.md](grid-layout.md) | `canonical` | Responsive `grid_template`, `fr`, spans, gaps, auto rows, and min/max constraints |
 | [animation-timeline.md](animation-timeline.md) | `canonical` | Keyframe timelines, composition, playback control, and frame budget |
 | [custom-control-sdk.md](custom-control-sdk.md) | `canonical` | Package-local `ViewNode` controls, conformance, and migration |
-| [addon-package-guide.md](addon-package-guide.md) | `canonical` | Third-party addon packages: module layout, stable extension surface, versioning, publication || [views-api-guide.md](views-api-guide.md) | `deep` | Views API usage |
+| [event-propagation.md](event-propagation.md) | `canonical` | Capture/target/bubble phases, result controls, overlay and shortcut-scope priority |
+| [addon-package-guide.md](addon-package-guide.md) | `canonical` | Third-party addon packages: module layout, stable extension surface, versioning, publication |
+| [views-api-guide.md](views-api-guide.md) | `deep` | Views API usage |
 | [tea-program-model.md](tea-program-model.md) | `canonical` | Program / Effect / Subscription model |
 | [task-lifecycle.md](task-lifecycle.md) | `canonical` | Effect/Subscription/ServiceTask/image/GPU ownership, cancellation, and teardown order |
 | [diagnostics.md](diagnostics.md) | `canonical` | DiagnosticEvent envelope, caller-owned sink, and producer/consumer map |

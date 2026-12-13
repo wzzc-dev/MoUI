@@ -75,6 +75,7 @@ fn spring_test_event_ctx(
     frame: @core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0),
     child_frames: [@core.Rect::new(x=0.0, y=0.0, width=100.0, height=100.0)],
     event: @core.FrameTick(@core.Frame::new(time_ms=now_ms, delta_ms=16.0)),
+    phase: @core.EventPhase::Target,
     focused: false,
     state,
     text_control: {

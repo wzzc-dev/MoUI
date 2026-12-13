@@ -536,6 +536,9 @@ fn[Msg] scroll_container_drag_event(
         activated: false,
         focused: false,
         captured: true,
+        handled: false,
+        stop_propagation: false,
+        prevent_default: false,
         state: Some(
           ctx.state
           .without_slot(scroll_motion_state_slot())
@@ -638,6 +641,9 @@ fn[Msg] scroll_container_drag_event(
           // Keep the pointer stream alive without making the ancestor appear
           // to have started a drag. This preserves a child button click.
           captured: false,
+          handled: false,
+          stop_propagation: false,
+          prevent_default: false,
           state: Some(next_context),
           text_control: None,
           dirty: ViewClean,
@@ -671,6 +677,9 @@ fn[Msg] scroll_container_drag_event(
         activated: dispatch && on_scroll is Some(_),
         focused: false,
         captured: true,
+        handled: false,
+        stop_propagation: false,
+        prevent_default: false,
         state: Some(state_context),
         text_control: None,
         dirty: if moved {
@@ -755,6 +764,9 @@ fn[Msg] scroll_container_drag_event(
         activated: false,
         focused: false,
         captured: true,
+        handled: false,
+        stop_propagation: false,
+        prevent_default: false,
         state: Some(state_context),
         text_control: None,
         dirty: if settling || starts_fling {
@@ -1014,6 +1026,9 @@ fn[Msg] scroll_indicator_event_result(
     activated: should_move && on_scroll is Some(_),
     focused: false,
     captured: true,
+    handled: false,
+    stop_propagation: false,
+    prevent_default: false,
     state: Some(next_state),
     text_control: None,
     dirty: ViewLayoutDirty,

@@ -125,6 +125,7 @@ test "view map maps direct event messages" {
     event: Pointer(
       @core.PointerEvent::new(position=@core.Point::new(x=5.0, y=5.0), phase=Up),
     ),
+    phase: @core.EventPhase::Bubble,
     focused: false,
     state: view_test_state(),
     text_control: view_test_text_control(),
@@ -158,6 +159,7 @@ test "view map maps nested children" {
             phase=Up,
           ),
         ),
+        phase: @core.EventPhase::Bubble,
         focused: false,
         state: view_test_state(),
         text_control: view_test_text_control(),

@@ -3,6 +3,9 @@ priv struct ElementEventResult {
   changed : Bool
   activated : Bool
   captured : Bool
+  handled : Bool
+  stop_propagation : Bool
+  prevent_default : Bool
   capture_target : ElementId?
   focused : ElementId?
   deliveries : Array[() -> Unit]
@@ -15,6 +18,9 @@ fn ElementEventResult::empty() -> ElementEventResult {
     changed: false,
     activated: false,
     captured: false,
+    handled: false,
+    stop_propagation: false,
+    prevent_default: false,
     capture_target: None,
     focused: None,
     deliveries: [],

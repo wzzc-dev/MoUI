@@ -107,8 +107,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // ColorTrack, Timeline/Sequence/Parallel/Stagger sampling, and
       // TimelinePlayer playback. This is renderer-neutral motion protocol,
       // the same family as Spring/Transition; property tracks reuse
-      // animated_value/point/color. Measured 1372 after also merging P2 springs.
-      max_count: 1372,
+      // animated_value/point/color. EventPhase and its derived methods (+13)
+      // add capture/target/bubble dispatch phase protocol; no control
+      // vocabulary. Measured 1385 after also merging event propagation.
+      max_count: 1385,
     },
     {
       path: "moui/core/pkg.generated.mbti",
@@ -374,6 +376,7 @@ fn classify_api_surface_line(path : String, line : String) -> String? {
   if path == "moui/core/pkg.generated.mbti" {
     if line_has_any_token(line, core_api_surface_name_tokens()) ||
       line_has_any_prefix(line, core_api_surface_function_prefixes()) ||
+      line.contains("EventPhase") ||
       line.contains("to_any_modifier") ||
       line.contains("noop_modifier") {
       return Some("advanced_core_protocol")

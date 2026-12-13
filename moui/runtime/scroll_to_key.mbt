@@ -163,6 +163,7 @@ fn ElementNode::dispatch_event_to_target(
             text_system,
             environment~,
             style~,
+            phase=@core.EventPhase::Target,
           ),
         )
       None => None

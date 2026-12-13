@@ -20,6 +20,7 @@ fn pinch_test_context(
     frame: @core.Rect::new(x=0.0, y=0.0, width=300.0, height=300.0),
     child_frames: [],
     event,
+    phase: Bubble,
     focused: false,
     state,
     text_control: {

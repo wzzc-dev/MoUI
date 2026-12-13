@@ -55,6 +55,7 @@ fn ElementNode::dispatch_view_text_command(
       frame: Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
       child_frames: [],
       event: Keyboard(KeyboardEvent::new(key="", pressed=false)),
+      phase: @core.EventPhase::Bubble,
       focused: true,
       state: self.control.view_context(true),
       text_control: self.control.text_context(),

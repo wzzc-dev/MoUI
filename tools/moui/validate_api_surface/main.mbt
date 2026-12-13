@@ -574,9 +574,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // 3268 lines / 1356 pub / 179 pub(all). The 46 advanced-protocol
       // declarations reuse the existing animation family instead of creating
       // app-facing control vocabulary.
-      max_lines: 3272,
-      max_pub_lines: 1360,
-      max_pub_all_lines: 179,
+      // Event propagation adds EventPhase plus the explicit result controls:
+      // measured 3297 / 1373 / 180.
+      max_lines: 3297,
+      max_pub_lines: 1373,
+      max_pub_all_lines: 180,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
         "pub(all) struct SurfaceMetrics", "SurfaceMetrics::from_logical", "SurfaceMetrics::new",

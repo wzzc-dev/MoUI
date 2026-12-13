@@ -21,6 +21,7 @@ fn downstream_event_context() -> @core.ViewEventContext {
     frame: @core.Rect::new(x=0.0, y=0.0, width=40.0, height=20.0),
     child_frames: [],
     event: CloseRequested,
+    phase: Bubble,
     focused: false,
     state: {
       focused: false,

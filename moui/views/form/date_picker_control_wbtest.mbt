@@ -70,6 +70,7 @@ fn datepicker_test_event_context(
     frame,
     child_frames: [],
     event,
+    phase: @core.EventPhase::Target,
     focused: false,
     state,
     text_control: datepicker_test_text_control(),

@@ -26,6 +26,7 @@ fn inline_edit_test_context(
     frame: @core.Rect::new(x=0.0, y=0.0, width=240.0, height=32.0),
     child_frames: [],
     event,
+    phase: @core.EventPhase::Bubble,
     focused: true,
     state,
     text_control: {

@@ -136,6 +136,7 @@ fn virtual_table_event_context(
     frame,
     child_frames: [],
     event,
+    phase: @core.EventPhase::Target,
     focused: false,
     state,
     text_control: virtual_table_text_control(),

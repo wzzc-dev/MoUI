@@ -478,6 +478,10 @@
       "reason": "Architecture/API reference page kept in the repo for contributors; not part of the public get-started/guides/examples set."
     },
     {
+      "path": "docs/event-propagation.md",
+      "reason": "Architecture/API reference page kept in the repo for contributors; not part of the public get-started/guides/examples set."
+    },
+    {
       "path": "docs/agent-semantics.md",
       "reason": "Architecture/API reference page kept in the repo for contributors; not part of the public get-started/guides/examples set."
     },
