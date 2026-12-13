@@ -4,11 +4,11 @@ version = "0.2.2"
 
 import {
   "moonbitlang/x@0.5.6",
-  "wzzc-dev/moui@0.10.7",
+  "wzzc-dev/moui@0.11.0",
   "wzzc-dev/moui_tools@0.2.2",
-  "wzzc-dev/moui_skia_renderer@0.10.7",
-  "wzzc-dev/moui_wgpu_renderer@0.10.7",
-  "wzzc-dev/moui_metal_renderer@0.10.7",
+  "wzzc-dev/moui_skia_renderer@0.11.0",
+  "wzzc-dev/moui_wgpu_renderer@0.11.0",
+  "wzzc-dev/moui_metal_renderer@0.11.0",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"

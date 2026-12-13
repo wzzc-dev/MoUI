@@ -58,7 +58,7 @@ moui --version --json
 moui doctor
 ```
 
-`moui --version --json` 应报告 `0.10.7`。`moui doctor` 检查所选平台的工具链。在 Windows 上，`moui build|run|package windows` 会自动配置 MSVC；只有直接执行 `moon run ... --target native` 前，才需要先运行 `scripts/windows/msvc_env.ps1`。
+`moui --version --json` 应报告 `0.11.0`。`moui doctor` 检查所选平台的工具链。在 Windows 上，`moui build|run|package windows` 会自动配置 MSVC；只有直接执行 `moon run ... --target native` 前，才需要先运行 `scripts/windows/msvc_env.ps1`。
 
 ### 创建并运行应用
 
@@ -122,8 +122,8 @@ moui agent validate --project . --json
 
 ### Skill pack
 
-`moui-dev` skill pack 只声明固定 argv 命令，版本范围为 `>=0.10.7 <0.11.0`。通过 host 现有的 import → allow → enable 流程导入；启用前校验 `SHA256SUMS`，再调用固定命令，例如 `skill.invoke("moui.validate")`。缺少二进制、版本越界、哈希不匹配或 allowlist 缺失都必须 fail closed。
-包布局见 [skills/moui-dev](skills/moui-dev/README.md)，完整性校验使用 `node scripts/package-agent-skill.mjs --version 0.10.7 --check`。
+`moui-dev` skill pack 只声明固定 argv 命令，版本范围为 `>=0.11.0 <0.12.0`。通过 host 现有的 import → allow → enable 流程导入；启用前校验 `SHA256SUMS`，再调用固定命令，例如 `skill.invoke("moui.validate")`。缺少二进制、版本越界、哈希不匹配或 allowlist 缺失都必须 fail closed。
+包布局见 [skills/moui-dev](skills/moui-dev/README.md)，完整性校验使用 `node scripts/package-agent-skill.mjs --version 0.11.0 --check`。
 
 ### 应用内 MCP router
 
@@ -224,7 +224,7 @@ moon test examples/showcase/app --target native
 
 - [平台就绪声明](docs/platform-readiness-declaration.md)
 - [兼容策略](docs/compatibility-policy.md)
-- [0.10.7 发布说明](docs/releases/0.10.7.md)
+- [0.11.0 发布说明](docs/releases/0.11.0.md)
 - [测试](docs/testing.md)
 
 **框架内部**

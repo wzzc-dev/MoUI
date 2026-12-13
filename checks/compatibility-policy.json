@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "currentReleaseLine": "0.10.x",
+  "currentReleaseLine": "0.11.x",
   "versioning": {
     "scheme": "semver",
     "patch": "post-1.0: bug fixes and documentation only; pre-1.0 (current 0.x): fixes, documentation, and additive public API only; a frozen declaration may not be removed or changed in a patch",

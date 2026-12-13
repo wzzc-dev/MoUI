@@ -2,10 +2,10 @@ name = "wzzc-dev/moui_theme"
 
 preferred_target = "native"
 
-version = "0.10.7"
+version = "0.11.0"
 
 import {
-  "wzzc-dev/moui@0.10.7",
+  "wzzc-dev/moui@0.11.0",
 }
 
 readme = "README.mbt.md"

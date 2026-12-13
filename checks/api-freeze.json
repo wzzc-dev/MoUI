@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseLine": "0.10.x",
+  "releaseLine": "0.11.x",
   "policy": "docs/compatibility-policy.md",
   "packages": [
     {

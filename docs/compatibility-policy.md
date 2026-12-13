@@ -37,9 +37,21 @@ and `apiFreeze`. The freeze covers module entry packages; integration
 subpackages remain governed by their host contracts and the generated-interface
 drift gate.
 
+## 0.11.x Line
+
+The current synchronized line is `0.11.x`. `0.11.0` ("Visual craft fixes and
+design-system trim") advances every public module together with responsive
+grid, spring property animation, event-propagation controls, idle-frame
+presentation, a runtime render-failure boundary, and table virtualization.
+It is breaking for `ThemePreset`/`DesignPreset` consumers and for direct
+`ViewEventContext`/`ViewEventResult` struct literals; migration examples are in
+`docs/releases/0.11.0.md`. `checks/compatibility-policy.json`
+`currentReleaseLine` is the machine-readable source of truth; the docs, module
+manifests, and `docs/compatibility-matrix.md` must agree with it.
+
 ## 0.10.x Line
 
-The current synchronized line is `0.10.x`. `0.10.0` ("Partial repaint
+`0.10.x` is closed: `0.10.0` ("Partial repaint
 observability") advances every public module together and resolves frame
 damage per draw target: the retained raster surface and the Metal persistent
 backing accept sub-rect damage after their first full draw, and the new
@@ -98,10 +110,11 @@ program. The release still moves the synchronized line and every public module
 to `0.4.x` together, and it still passes the external consumer gate. The
 synchronized-line policy (ADR 0065) continued on the `0.5.x` line, then the
 `0.6.x` line, the `0.7.x` line, the `0.8.x` line, the `0.9.x` line, and now
-the `0.10.x` line: each minor advances every public module together with the
+the `0.10.x` line, and now the `0.11.x` line: each minor advances every public
+module together with the
 features recorded in `docs/releases/0.5.0.md`, `docs/releases/0.6.0.md`,
 `docs/releases/0.7.md`, `docs/releases/0.8.0.md`, `docs/releases/0.9.0.md`,
-and `docs/releases/0.10.0.md`.
+`docs/releases/0.10.0.md`, and `docs/releases/0.11.0.md`.
 
 The program does not keep a compatibility layer. Moved public symbols are
 removed from their old package in the same release; in-tree call sites and the

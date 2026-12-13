@@ -75,7 +75,7 @@ MoUI is ready for a preview handoff when the repository can demonstrate:
 | Examples | Showcase remains the default runnable doc; new user-facing framework features have visible Showcase coverage or a recorded reason to skip it. Design Systems is addon diagnostic coverage isolated in the dedicated `moui_theme` preview example. | Mainline app package tests plus Showcase Web wasm-gc builds; `sh scripts/check.sh --profile theme` for addon checks |
 | Guidance freshness | Docs, `AGENTS.md`, and repo-local skills agree after guidance-affecting changes. The guidance-consistency guard is implemented as the MoonBit tool at `tools/moui/validate_guidance_consistency`; run it directly with `moon run tools/moui/validate_guidance_consistency --target native -- --today $(date -u +%F)`, plus manual audit notes in the handoff. |  |
 
-The 0.10.x synchronized module release order, when a release is explicitly
+The 0.11.x synchronized module release order, when a release is explicitly
 authorized, is: base and bindings (`moui`, `moui_skia`,
 `moui_terminal`, `moui_text_providers`); the six renderer modules; the twelve addon modules; then
 the `moui_agent` (MCP router/stdio) and `moui_cli` entrypoints. `checks/release-modules.json`

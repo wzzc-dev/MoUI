@@ -1,12 +1,12 @@
 name = "wzzc-dev/moui_markdown"
 
-version = "0.10.7"
+version = "0.11.0"
 
 preferred_target = "native"
 
 import {
-  "wzzc-dev/moui@0.10.7",
-  "wzzc-dev/moui_richtext@0.10.7",
+  "wzzc-dev/moui@0.11.0",
+  "wzzc-dev/moui_richtext@0.11.0",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"

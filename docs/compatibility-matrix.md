@@ -1,6 +1,6 @@
 # Compatibility Matrix
 
-> Release line: `0.10.x`. Source: `checks/release-modules.json`,
+> Release line: `0.11.x`. Source: `checks/release-modules.json`,
 > `checks/portfolio-governance.json`, and the module manifests. This matrix is
 > a documentation aid; the machine gate is
 > `node scripts/validate-release-module-closures.mjs` with exact workspace pins.
@@ -18,18 +18,18 @@ module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.10.7` | base-bindings |
-| `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.10.7` | base-bindings |
-| `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.10.7` | base-bindings |
+| `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.11.0` | base-bindings |
+| `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.11.0` | base-bindings |
+| `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.11.0` | base-bindings |
 
 ## Renderers
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_skia_renderer` | product | `wzzc-dev/moui@0.10.7` | renderers |
-| `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.10.7` | renderers |
-| `wzzc-dev/moui_wgpu_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
-| `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.10.7` | renderers |
+| `wzzc-dev/moui_skia_renderer` | product | `wzzc-dev/moui@0.11.0` | renderers |
+| `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.11.0` | renderers |
+| `wzzc-dev/moui_wgpu_renderer` | diagnostic | `wzzc-dev/moui@0.11.0` | renderers |
+| `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.11.0` | renderers |
 
 `wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` are maintained in
 [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) and are not part of
@@ -46,23 +46,23 @@ release module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_3d` | lab | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_3d_physics` | lab | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_3d_physics_rapier` | lab | `wzzc-dev/moui@0.10.7` | addons |
-| `wzzc-dev/moui_3d_xr` | lab | `wzzc-dev/moui@0.10.7` | addons |
+| `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_3d` | lab | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_3d_physics` | lab | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_3d_physics_rapier` | lab | `wzzc-dev/moui@0.11.0` | addons |
+| `wzzc-dev/moui_3d_xr` | lab | `wzzc-dev/moui@0.11.0` | addons |
 
 ## Entrypoints
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_cli` | product | `wzzc-dev/moui@0.10.7` | entrypoints |
+| `wzzc-dev/moui_cli` | product | `wzzc-dev/moui@0.11.0` | entrypoints |
 
 ## Policy
 
