@@ -54,6 +54,8 @@ pub fn[Msg] table(Array[TableColumn], Array[Array[String]], selected_row? : Int3
 
 pub fn table_column(id~ : String, label~ : String, width? : Double) -> TableColumn
 
+pub fn[Msg] table_virtualized(Array[TableColumn], Array[Array[String]], selected_row? : Int32?, on_row_select? : ((Int32) -> Msg)?, sort_column? : String, sort_ascending? : Bool, on_sort? : ((String) -> Msg)?, sortable_columns? : Array[String], cell? : ((Int32, TableColumn, String) -> @core.View[Msg])?, empty? : @core.View[Msg]?, theme? : @core.Theme, viewport_height~ : Double, row_height~ : Double, offset~ : @core.Point, on_scroll~ : (@core.Point) -> Msg, overscan? : Int32, request? : @core.ScrollRequest) -> @core.View[Msg]
+
 pub fn tree_item(id~ : String, label~ : String, children? : Array[TreeItem], icon? : @style.IconName?, icon_color? : @core.Color?, dimmed? : Bool) -> TreeItem
 
 pub fn tree_navigation_target(@core.KeyboardEvent, Array[TreeItem], expanded~ : Array[String], active~ : String) -> TreeNavigationTarget?

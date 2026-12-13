@@ -12,6 +12,20 @@ test "table smoke" {
 }
 
 ///|
+test "virtualized table smoke" {
+  let view : @core.View[Unit] = @views.table_virtualized(
+    [@views.table_column(id="name", label="Name", width=120.0)],
+    [["Alice"], ["Bob"], ["Carol"]],
+    viewport_height=120.0,
+    row_height=38.0,
+    offset=@core.Point::new(x=0.0, y=0.0),
+    on_scroll=_ => (),
+  )
+  @common.assert_layouts(view)
+  @common.assert_paints(view)
+}
+
+///|
 test "pagination smoke" {
   let view : @core.View[Unit] = @views.pagination(
     page=1,

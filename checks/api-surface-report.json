@@ -67,8 +67,8 @@
     {
       "label": "views facade",
       "path": "moui/views/pkg.generated.mbti",
-      "lines": 773,
-      "public_declarations": 370,
+      "lines": 775,
+      "public_declarations": 371,
       "pub_all_declarations": 1
     },
     {

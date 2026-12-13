@@ -666,8 +666,9 @@ fn package_budgets() -> Array[PackageBudget] {
       // the additive fixed-height windowing entrypoint; `tree_view` keeps its
       // original signature, so callers opt in explicitly for large trees.
       // grid_template adds +1 constructor and +3 type re-exports (+8 lines).
-      max_lines: 773,
-      max_pub_lines: 370,
+      // table_virtualized adds the fixed-row-height windowed table (+2 lines).
+      max_lines: 775,
+      max_pub_lines: 371,
       max_pub_all_lines: 21,
       required_tokens: views_facade_required_tokens(),
       forbidden_tokens: [

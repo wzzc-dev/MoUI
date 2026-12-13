@@ -78,7 +78,7 @@ This file is generated from repository manifests and validator reports.
 | runtime facade (moui/runtime/pkg.generated.mbti) | 824 | 539 | 21 |
 | apphost facade (moui/apphost/pkg.generated.mbti) | 229 | 111 | 8 |
 | core (moui/core/pkg.generated.mbti) | 3133 | 1310 | 166 |
-| views facade (moui/views/pkg.generated.mbti) | 773 | 370 | 1 |
+| views facade (moui/views/pkg.generated.mbti) | 775 | 371 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
 | render protocols (moui/render/pkg.generated.mbti) | 656 | 286 | 32 |
 | core diagnostics (moui/core/diagnostics/pkg.generated.mbti) | 69 | 21 | 3 |

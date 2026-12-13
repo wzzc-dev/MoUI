@@ -141,6 +141,9 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // grid_template +1：响应式网格模板与 span/min/max 规格的 app-facing
       // 构造面；旧 grid 仍保持固定列行为，不替换也不重命名。
       max_count: 150,
+      // table_virtualized +1：大表固定行高窗口化入口，复用 table 的
+      // header/row/semantics helper，与 table 同属 app-facing 构造词汇。
+      max_count: 151,
     },
     {
       path: "moui/views/pkg.generated.mbti",
