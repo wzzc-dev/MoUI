@@ -69,7 +69,7 @@ moui --version --json
 moui doctor
 ```
 
-`moui --version --json` should report `0.10.7`. `moui doctor` checks the
+`moui --version --json` should report `0.11.0`. `moui doctor` checks the
 selected platform toolchain. On Windows, `moui build|run|package windows`
 configures MSVC automatically; only a direct `moon run ... --target native`
 needs `scripts/windows/msvc_env.ps1` first.
@@ -146,12 +146,12 @@ approval path.
 ### Skill pack
 
 The `moui-dev` skill pack declares only fixed-argv commands and a version range
-of `>=0.10.7 <0.11.0`. Import it through the host's existing
+of `>=0.11.0 <0.12.0`. Import it through the host's existing
 import → allow → enable flow; verify `SHA256SUMS` before enabling, then invoke a
 fixed command such as `skill.invoke("moui.validate")`. A missing binary,
 out-of-range version, hash mismatch, or missing allowlist entry must fail closed.
 See [skills/moui-dev](skills/moui-dev/README.md) for the pack layout and
-`node scripts/package-agent-skill.mjs --version 0.10.7 --check` for integrity
+`node scripts/package-agent-skill.mjs --version 0.11.0 --check` for integrity
 verification.
 
 ### In-app MCP router
@@ -282,7 +282,7 @@ The full catalog is [the docs index](docs/INDEX.md).
 
 - [Platform readiness](docs/platform-readiness-declaration.md)
 - [Compatibility policy](docs/compatibility-policy.md)
-- [0.10.7 release note](docs/releases/0.10.7.md)
+- [0.11.0 release note](docs/releases/0.11.0.md)
 - [Testing](docs/testing.md)
 
 **Framework internals**
