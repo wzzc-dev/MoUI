@@ -61,9 +61,13 @@ test "draw_frame degrades to the last tree and records a diagnostic" {
   assert_true(runtime.dirty.needs_paint)
   assert_true(runtime.dirty.needs_redraw)
   let diagnostics = runtime.diagnostics.drain()
-  inspect(diagnostics.length(), content="1")
+  inspect(diagnostics.length(), content="2")
   inspect(diagnostics[0].code, content="render.layout-unstable")
   assert_true(diagnostics[0].severity == @diagnostics.DiagnosticSeverity::Error)
+  inspect(diagnostics[1].code, content="runtime.frame.full_damage")
+  assert_true(
+    diagnostics[1].severity == @diagnostics.DiagnosticSeverity::Info,
+  )
   // The dirty flag survives the degraded frame so the next host tick retries.
   runtime.layout_instability_injected.val = false
   ignore(runtime.build_draw_frame())

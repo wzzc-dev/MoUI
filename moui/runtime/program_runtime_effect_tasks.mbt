@@ -86,6 +86,7 @@ fn ProgramRuntimeDiagnostics::cancel_effect_tasks_replaced_by_descriptor(
       if task.descriptor.kind() != descriptor.kind() ||
         task.descriptor.label() != descriptor.label() {
         self.record_effect_task_key_supersession(task.descriptor, descriptor)
+        self.emit_effect_supersession(task.descriptor, descriptor, reason)
       }
       self.cancel_effect_task(task, reason)
     } else {

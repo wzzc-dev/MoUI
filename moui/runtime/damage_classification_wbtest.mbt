@@ -300,3 +300,48 @@ test "damage classification: overlay projection close stays full" {
   let frame = runtime.build_draw_frame()
   assert_true(frame.damage is FullSurface(_))
 }
+
+///|
+test "runtime diagnostics: full-damage events deduplicate and re-arm" {
+  let selected = Ref(0)
+  let runtime = damage_classification_runtime(() => {
+    damage_classification_selection_row(selected.val)
+  })
+  let first = runtime.build_draw_frame()
+  assert_true(first.damage is FullSurface(_))
+  let first_events = runtime.diagnostics.snapshot()
+  inspect(first_events.length(), content="1")
+  let first_event = first_events[0]
+  inspect(first_event.code, content="runtime.frame.full_damage")
+  assert_eq(first_event.severity, @diagnostics.DiagnosticSeverity::Info)
+  assert_eq(first_event.domain, @diagnostics.DiagnosticDomain::Runtime)
+  inspect(first_event.source, content="runtime")
+  assert_true(first_event.message.contains("initial frame"))
+  match first_event.frame {
+    Some(frame) => inspect(frame, content="1")
+    None => fail("expected a frame/build counter")
+  }
+  // Activation changes the paint projection, so the forced full reason is the
+  // one the built frame actually carries.
+  selected.val = 1
+  runtime.request_activation_rebuild()
+  let second = runtime.build_draw_frame()
+  assert_eq(second.damage.full_reason(), "activation rebuild")
+  let second_events = runtime.diagnostics.snapshot()
+  inspect(second_events.length(), content="2")
+  assert_true(second_events[1].message.contains("activation rebuild"))
+  // The same reason on consecutive built frames is suppressed.
+  selected.val = 2
+  runtime.request_activation_rebuild()
+  ignore(runtime.build_draw_frame())
+  inspect(runtime.diagnostics.snapshot().length(), content="2")
+  // A non-full frame re-arms the same reason.
+  runtime.request_root_rebuild(reason="no-op projection")
+  let idle = runtime.build_draw_frame()
+  assert_true(idle.damage is Empty)
+  inspect(runtime.diagnostics.snapshot().length(), content="2")
+  selected.val = 3
+  runtime.request_activation_rebuild()
+  ignore(runtime.build_draw_frame())
+  inspect(runtime.diagnostics.snapshot().length(), content="3")
+}

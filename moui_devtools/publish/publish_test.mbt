@@ -144,6 +144,45 @@ test "frame-produced diagnostics reach the runtime sink and DevTools document" {
 }
 
 ///|
+test "devtools publisher exposes a runtime semantics failure" {
+  let root : @core.View[Unit] = @views.text("hello")
+  let runtime = @runtime.AppRuntime::new_view(
+    root~,
+    size=@core.Size::new(width=160.0, height=40.0),
+  )
+  ignore(runtime.layout())
+  match
+    runtime.perform_semantics_action({
+      target: @core.SemanticsTarget::BySemanticId(
+        @core.SemanticId::new("devtools.missing"),
+      ),
+      action: @core.SemanticsAction::Activate,
+      precondition: @runtime.SemanticsGenerationPrecondition::Latest,
+    }) {
+    Err(@runtime.SemanticsActionDispatchError::TargetNotFound(_)) => ()
+    _ => fail("expected missing target rejection")
+  }
+  let path = "/tmp/moui-devtools-runtime-diagnostics-test.json"
+  let publisher = @publish.DevtoolsPublisher::new(
+    path~,
+    snapshot=() => Some(runtime.inspector_snapshot()),
+    trace=() => None,
+    diagnostics=() => runtime.diagnostics_sink().snapshot(),
+  )
+  publisher.publish()
+  let text = @fs.read_file_to_string(path) catch { _ => "" }
+  assert_true(text.contains("runtime.semantics.action_failed"))
+  assert_true(text.contains("target=semantic_id:devtools.missing"))
+  let document = match publisher.document() {
+    Some(value) => value
+    None => fail("expected a DevTools document")
+  }
+  inspect(document.diagnostics.length(), content="1")
+  let response = publisher.respond("{\"method\":\"diagnostics\"}")
+  assert_true(response.contains("runtime.semantics.action_failed"))
+}
+
+///|
 test "devtools responder answers ping without a snapshot" {
   let publisher = @publish.DevtoolsPublisher::new(
     path="",
