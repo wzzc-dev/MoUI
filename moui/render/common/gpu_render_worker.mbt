@@ -73,6 +73,9 @@ pub struct GpuRenderWorker {
   mut next_sequence : Int32
   mut in_flight : GpuRenderWorkerFrame?
   mut pending : GpuRenderWorkerFrame?
+  priv mut scope : @core.TaskScope
+  priv mut in_flight_scope_token : @core.CancelToken?
+  priv mut pending_scope_token : @core.CancelToken?
   controls : Array[@render.RendererControlMessage]
   completions : Array[@render.RenderPresentCompletion]
   mut submitted : Int32
@@ -101,6 +104,9 @@ pub fn GpuRenderWorker::new(
     next_sequence: 1,
     in_flight: None,
     pending: None,
+    scope: @core.TaskScope::new(),
+    in_flight_scope_token: None,
+    pending_scope_token: None,
     controls: [],
     completions: [],
     submitted: 0,
@@ -172,6 +178,7 @@ pub fn GpuRenderWorker::submit(
     ),
   )
   let frame = { token: resolved_token, submitted_at_ms, input, }
+  let scope_token = self.scope.token()
   self.next_sequence = self.next_sequence + 1
   self.submitted = self.submitted + 1
   match self.pending {
@@ -182,7 +189,40 @@ pub fn GpuRenderWorker::submit(
     None => ()
   }
   self.pending = Some(frame)
+  self.pending_scope_token = Some(scope_token)
   @render.RenderFrameResult::new(presented=false, queued=true)
+}
+
+///|
+fn GpuRenderWorker::scope_token_is_current(
+  self : GpuRenderWorker,
+  token : @core.CancelToken?,
+) -> Bool {
+  match token {
+    Some(token) => token.is_current(self.scope)
+    None => false
+  }
+}
+
+///|
+fn GpuRenderWorker::cancel_frames(
+  self : GpuRenderWorker,
+  rotate : Bool,
+) -> Unit {
+  if self.in_flight is Some(_) {
+    self.dropped = self.dropped + 1
+  }
+  if self.pending is Some(_) {
+    self.dropped = self.dropped + 1
+  }
+  self.in_flight = None
+  self.in_flight_scope_token = None
+  self.pending = None
+  self.pending_scope_token = None
+  self.scope.cancel()
+  if rotate {
+    self.scope = @core.TaskScope::new()
+  }
 }
 
 ///|
@@ -194,11 +234,11 @@ fn GpuRenderWorker::apply_control(
     Resize(_) => {
       self.surface_generation = self.surface_generation + 1
       self.in_flight = None
+      self.in_flight_scope_token = None
       true
     }
     Detach => {
-      self.in_flight = None
-      self.pending = None
+      self.cancel_frames(true)
       true
     }
     ContextLoss(_) => {
@@ -206,15 +246,13 @@ fn GpuRenderWorker::apply_control(
         ()
       } else {
         self.state = Lost
-        self.in_flight = None
-        self.pending = None
       }
+      self.cancel_frames(true)
       true
     }
     Shutdown => {
       self.state = Shutdown
-      self.in_flight = None
-      self.pending = None
+      self.cancel_frames(false)
       false
     }
   }
@@ -281,11 +319,16 @@ pub fn GpuRenderWorker::poll(
     match self.pending {
       Some(frame) => {
         self.pending = None
-        if frame.token.surface_generation() != self.surface_generation {
+        let pending_scope_token = self.pending_scope_token
+        self.pending_scope_token = None
+        if !self.scope_token_is_current(pending_scope_token) {
+          self.dropped = self.dropped + 1
+        } else if frame.token.surface_generation() != self.surface_generation {
           self.rejected_generation = self.rejected_generation + 1
           self.dropped = self.dropped + 1
         } else {
           self.in_flight = Some(frame)
+          self.in_flight_scope_token = pending_scope_token
           self.started = self.started + 1
         }
       }
@@ -295,18 +338,24 @@ pub fn GpuRenderWorker::poll(
   match self.in_flight {
     Some(frame) => {
       self.in_flight = None
-      self.completed = self.completed + 1
-      self.completions.push(
-        @render.RenderPresentCompletion::new(
-          token=frame.token,
-          submitted_at_ms=frame.submitted_at_ms,
-          completed_at_ms~,
-          presented_at_ms=0.0,
-          status=Recorded,
-          gpu_context_generation=self.gpu_context_generation,
-        ),
-      )
-      self.state = Idle
+      let in_flight_scope_token = self.in_flight_scope_token
+      self.in_flight_scope_token = None
+      if self.scope_token_is_current(in_flight_scope_token) {
+        self.completed = self.completed + 1
+        self.completions.push(
+          @render.RenderPresentCompletion::new(
+            token=frame.token,
+            submitted_at_ms=frame.submitted_at_ms,
+            completed_at_ms~,
+            presented_at_ms=0.0,
+            status=Recorded,
+            gpu_context_generation=self.gpu_context_generation,
+          ),
+        )
+        self.state = Idle
+      } else {
+        self.dropped = self.dropped + 1
+      }
     }
     None => ()
   }

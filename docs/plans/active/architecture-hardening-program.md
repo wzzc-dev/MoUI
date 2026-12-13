@@ -297,6 +297,14 @@ rule.
 - [ ] `effect_task_supersession`, image completion, and subscription cancel
       tests share the same generation rule.
 
+Current evidence (2026-12-13): `ServiceTask` and `GpuRenderWorker` retain an
+owner scope and check the captured `CancelToken` at completion; the GPU worker
+drops stale pending/in-flight frames after `Detach`, `ContextLoss`, or
+`Shutdown`. This is same-thread value-model coverage only: it does not prove a
+real native GPU thread or cross-platform device-loss recovery. Image-scope
+adoption, the deterministic virtual scheduler, and native/embedded
+teardown-order tests remain open.
+
 ## W8 — Product and governance follow-ups
 
 **Slices**
@@ -404,3 +412,4 @@ simulation.
 | 2026-11-06 | Remaining 0.5.0 slices are recorded in `docs/releases/0.4.0.md`: AppShell/WindowProgram (ADR 0064), image/GPU TaskScope adoption, image/embedded/Agent diagnostic migration, and the re-measured core/runtime split trigger. |
 | 2026-11-07 | Remote-image ownership corrected without a release: `RemoteImageService` joins `moui/services`; the native HTTP/retry/worker implementation moves to `moui/backend/common/services/native`; `moui/image_remote` is deleted; MoMark uses `AppServices::remote_image()` and its composition root installs the native starter. MoMark's standalone CI remains pinned to published `0.4.0`, so it will compile again only after the next base release. |
 | 2026-12-13 | W7 image slice: `WindowImageTasks` owns a private `TaskScope`; `schedule` captures a `CancelToken` before start and applies a completion only while the token is current and the request is still pending. `cancel()` rotates the scope so no-op host handles cannot admit stale completions, `dispose()` is terminal, and the host sequence test fires a post-close completion without advancing the renderer apply or redraw counters. GPU worker control-queue adoption and the virtual scheduler remain. |
+| 2026-12-13 | W7 GPU-worker slice: `GpuRenderWorker` now owns a private `TaskScope`; submitted frames capture its `CancelToken`, `Detach`/`ContextLoss` cancel and rotate the scope, `Shutdown` cancels without rotation, and stale pending/in-flight frames are dropped at the completion boundary without a completion. This remains the same-thread value model, not evidence of a native GPU thread or cross-platform device-loss recovery; image scope adoption, the virtual scheduler, and native/embedded teardown tests remain. |

@@ -99,3 +99,115 @@ test "gpu worker shutdown observes earlier control messages" {
   assert_true(diagnostics.state is Shutdown)
   assert_eq(diagnostics.control_pending, 0)
 }
+
+///|
+/// A frame submitted under the old scope is discarded by `Detach`; the fresh
+/// scope accepts a later frame without counting that valid completion as
+/// dropped.
+test "gpu worker detach drops old scope and accepts a fresh frame" {
+  let worker = @common.GpuRenderWorker::new()
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=10.0, height=10.0),
+  )
+  let input = @render.RenderFrameInput::new(metrics~, commands=[])
+  let old_frame = worker.submit(input, submitted_at_ms=1.0)
+  assert_true(old_frame.queued)
+  ignore(worker.submit_control(Detach))
+  worker.poll(completed_at_ms=2.0)
+  assert_eq(worker.drain_present_completions().length(), 0)
+  let after_detach = worker.diagnostics()
+  assert_eq(after_detach.completed, 0)
+  assert_eq(after_detach.dropped, 1)
+  assert_false(after_detach.pending)
+  assert_false(after_detach.in_flight)
+
+  let fresh_frame = worker.submit(input, submitted_at_ms=3.0)
+  assert_true(fresh_frame.queued)
+  worker.poll(completed_at_ms=4.0)
+  let completions = worker.drain_present_completions()
+  assert_eq(completions.length(), 1)
+  assert_eq(completions[0].token().sequence(), 2)
+  let after_completion = worker.diagnostics()
+  assert_eq(after_completion.completed, 1)
+  assert_eq(after_completion.dropped, 1)
+}
+
+///|
+/// Context loss cancels the old scope. Recovery rotates to a fresh scope, the
+/// old frame never completes, and exactly one later frame completes while the
+/// `dropped` count stays at the cancelled frame.
+test "gpu worker context loss drops old scope through recovery" {
+  let worker = @common.GpuRenderWorker::new()
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=10.0, height=10.0),
+  )
+  let input = @render.RenderFrameInput::new(metrics~, commands=[])
+  let old_frame = worker.submit(input, submitted_at_ms=1.0)
+  assert_true(old_frame.queued)
+  ignore(worker.submit_control(ContextLoss("metal-device-lost")))
+  worker.poll(completed_at_ms=2.0)
+  assert_true(worker.state() is Recovering)
+  assert_eq(worker.drain_present_completions().length(), 0)
+  let after_loss = worker.diagnostics()
+  assert_eq(after_loss.completed, 0)
+  assert_eq(after_loss.dropped, 1)
+
+  worker.poll()
+  assert_true(worker.state() is Recovered)
+  worker.poll()
+  assert_true(worker.state() is Idle)
+  assert_eq(worker.drain_present_completions().length(), 0)
+
+  let fresh_frame = worker.submit(input, submitted_at_ms=3.0)
+  assert_true(fresh_frame.queued)
+  worker.poll(completed_at_ms=4.0)
+  let completions = worker.drain_present_completions()
+  assert_eq(completions.length(), 1)
+  assert_eq(completions[0].token().sequence(), 2)
+  let after_completion = worker.diagnostics()
+  assert_eq(after_completion.completed, 1)
+  assert_eq(after_completion.dropped, 1)
+  assert_eq(after_completion.recovery_count, 1)
+}
+
+///|
+test "gpu worker shutdown drops the active scope without completion" {
+  let worker = @common.GpuRenderWorker::new()
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=10.0, height=10.0),
+  )
+  let input = @render.RenderFrameInput::new(metrics~, commands=[])
+  let old_frame = worker.submit(input, submitted_at_ms=1.0)
+  assert_true(old_frame.queued)
+  ignore(worker.submit_control(Shutdown))
+  worker.poll(completed_at_ms=2.0)
+  let diagnostics = worker.diagnostics()
+  assert_true(diagnostics.state is Shutdown)
+  assert_eq(diagnostics.completed, 0)
+  assert_eq(diagnostics.dropped, 1)
+  assert_false(diagnostics.pending)
+  assert_false(diagnostics.in_flight)
+  assert_eq(worker.drain_present_completions().length(), 0)
+}
+
+///|
+/// The worker's scope token lives in a private field, so these tests exercise
+/// cancellation only through the existing control messages and observable
+/// diagnostics rather than reaching into the token.
+test "gpu worker stale completion does not consume the next frame" {
+  let worker = @common.GpuRenderWorker::new()
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=10.0, height=10.0),
+  )
+  let input = @render.RenderFrameInput::new(metrics~, commands=[])
+  ignore(worker.submit(input, submitted_at_ms=1.0))
+  ignore(worker.submit_control(Detach))
+  worker.poll(completed_at_ms=2.0)
+  ignore(worker.submit(input, submitted_at_ms=3.0))
+  worker.poll(completed_at_ms=4.0)
+  worker.poll(completed_at_ms=5.0)
+  let completions = worker.drain_present_completions()
+  assert_eq(completions.length(), 1)
+  assert_eq(completions[0].token().sequence(), 2)
+  assert_eq(worker.diagnostics().completed, 1)
+}
