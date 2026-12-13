@@ -332,9 +332,15 @@ fn package_budgets() -> Array[PackageBudget] {
       // RuntimeRenderError / RuntimeRenderFailure plus the typed accessors and
       // AppRuntime::draw_frame_checked keep recoverable layout failures in the
       // runtime diagnostic surface instead of aborting the process.
-      max_lines: 824,
-      max_pub_lines: 539,
-      max_pub_all_lines: 21,
+      // Measured 824 / 539 / 21 before timeline animation.
+      // Timeline hook (+13 lines, +4 pub, +1 pub(all)): set/clear_timeline_driver
+      // and the TimelineTick tri-state let a caller-owned player hold or
+      // release the redraw latch; TimelineTick's enum and derived trait lines
+      // account for the pub(all) growth. Measured 837 / 545 / 22 after also
+      // merging the render error boundary.
+      max_lines: 837,
+      max_pub_lines: 545,
+      max_pub_all_lines: 22,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",
         "pub fn[Model, Msg] new_program_with_dimensions(", "pub fn[Msg] new_view(",
@@ -562,9 +568,15 @@ fn package_budgets() -> Array[PackageBudget] {
       // View::spring_opacity, View::spring_scale and SpringState::with_velocity
       // add four public declarations across four generated lines. Measured
       // 3137 / 1314 / 166.
-      max_lines: 3137,
-      max_pub_lines: 1314,
-      max_pub_all_lines: 166,
+      // Measured 3137 / 1314 / 166 before timeline animation.
+      // Timeline animation (plan animation-timeline) adds the renderer-neutral
+      // keyframe/composition/playback protocol and EasingCurve: measured
+      // 3268 lines / 1356 pub / 179 pub(all). The 46 advanced-protocol
+      // declarations reuse the existing animation family instead of creating
+      // app-facing control vocabulary.
+      max_lines: 3272,
+      max_pub_lines: 1360,
+      max_pub_all_lines: 179,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
         "pub(all) struct SurfaceMetrics", "SurfaceMetrics::from_logical", "SurfaceMetrics::new",

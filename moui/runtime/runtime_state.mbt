@@ -757,6 +757,14 @@ priv struct SemanticsSubsystem {
 priv struct AnimFocusState {
   mut now_ms : Double
   mut active_animations : Bool
+  /// Caller-installed timeline driver. It advances caller-owned
+  /// `TimelinePlayer`s and reports whether a timeline is active, finished
+  /// this tick, or fully idle.
+  mut timeline_driver : ((Frame) -> TimelineTick)?
+  /// Latched from an `Active` driver result. Kept separate from
+  /// `active_animations`, which describes the painted view tree and drives
+  /// `FrameTick` delivery into animating subtrees.
+  mut timeline_active : Bool
   mut focused_element : ElementId?
   mut semantic_focused : SemanticsNodeId?
   /// Pointer capture, keyed by `PointerEvent.id`. One slot per stream: a second
@@ -870,6 +878,8 @@ fn AnimFocusState::new() -> AnimFocusState {
   {
     now_ms: 0.0,
     active_animations: false,
+    timeline_driver: None,
+    timeline_active: false,
     focused_element: None,
     semantic_focused: None,
     pointer_captures: Map([]),

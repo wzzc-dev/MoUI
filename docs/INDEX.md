@@ -32,6 +32,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [compatibility-policy.md](compatibility-policy.md) | `canonical` | SemVer, deprecation, quality levels, and external consumers |
 | [view-catalog.md](view-catalog.md) | `canonical` | Public controls coverage |
 | [grid-layout.md](grid-layout.md) | `canonical` | Responsive `grid_template`, `fr`, spans, gaps, auto rows, and min/max constraints |
+| [animation-timeline.md](animation-timeline.md) | `canonical` | Keyframe timelines, composition, playback control, and frame budget |
 | [custom-control-sdk.md](custom-control-sdk.md) | `canonical` | Package-local `ViewNode` controls, conformance, and migration |
 | [addon-package-guide.md](addon-package-guide.md) | `canonical` | Third-party addon packages: module layout, stable extension surface, versioning, publication || [views-api-guide.md](views-api-guide.md) | `deep` | Views API usage |
 | [tea-program-model.md](tea-program-model.md) | `canonical` | Program / Effect / Subscription model |

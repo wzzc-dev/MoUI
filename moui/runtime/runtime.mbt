@@ -472,6 +472,32 @@ pub fn AppRuntime::set_redraw_callback(
 }
 
 ///|
+/// Install the caller-owned timeline driver. The driver runs once per
+/// `FrameTick`. `Active` means at least one timeline still needs frames and
+/// holds the runtime's redraw latch. `Completed` releases the latch but
+/// requests one final paint of the terminal sample. `Idle` does neither, so
+/// a paused, cancelled, or never-started timeline cannot keep the host awake.
+///
+/// The driver is not a global singleton: the caller owns the players and
+/// stores them in app state. One runtime drives one driver; replacing it is
+/// done by calling this method again.
+pub fn AppRuntime::set_timeline_driver(
+  self : AppRuntime,
+  driver : (@core.Frame) -> TimelineTick,
+) -> Unit {
+  self.state.animfocus.timeline_driver = Some(driver)
+}
+
+///|
+/// Remove the timeline driver and drop its frame latch. Any already-scheduled
+/// host frame becomes a clean idle frame; no further animation redraws are
+/// requested.
+pub fn AppRuntime::clear_timeline_driver(self : AppRuntime) -> Unit {
+  self.state.animfocus.timeline_driver = None
+  self.state.animfocus.timeline_active = false
+}
+
+///|
 /// Installs an observer invoked with every `AppEvent` before it is processed.
 /// Replaces any previously installed observer. Passing a no-op effectively
 /// disables observation. This is the additive hook the agent layer consumes;

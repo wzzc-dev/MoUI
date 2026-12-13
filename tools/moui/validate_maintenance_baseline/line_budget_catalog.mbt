@@ -445,7 +445,10 @@ fn file_budgets() -> Array[FileBudget] {
     // `AppRuntime::draw_frame_checked` is the typed frame entry for CLI and
     // host sessions, and it stays beside the unchecked degradation entry it
     // mirrors.
-    { path: "moui/runtime/runtime.mbt", max_lines: 586, },
+    // 586 -> 612 (2026-12-13, animation timeline): the caller-owned driver
+    // install/clear pair and its tri-state frame-budget contract live beside
+    // the redraw callback and advance_time hooks they cooperate with.
+    { path: "moui/runtime/runtime.mbt", max_lines: 612, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the

@@ -1,5 +1,5 @@
 ///|
-fn desktop_capabilities_manifest_path() -> String raise {
+fn desktop_capabilities_manifest_path_from_cwd() -> String raise {
   let candidates = [
     "checks/desktop-capabilities.json", "../checks/desktop-capabilities.json", "../../../checks/desktop-capabilities.json",
     "../../../../checks/desktop-capabilities.json", "../../../../../checks/desktop-capabilities.json",
@@ -45,7 +45,7 @@ test "macos P5 desktop capability matrix matches manifest rows" {
     }
   }
 
-  let path = desktop_capabilities_manifest_path()
+  let path = desktop_capabilities_manifest_path_from_cwd()
   let text = @fs.read_file_to_string(path) catch {
     _ => fail("could not read " + path)
   }

@@ -379,6 +379,14 @@ pub fn ColorScheme::not_equal(Self, Self) -> Bool
 pub fn ColorScheme::to_json(Self) -> @json.Json
 pub fn ColorScheme::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ColorTrack {
+  key : String
+  keyframes : Array[Keyframe[Color]]
+}
+pub fn ColorTrack::new(key~ : String, keyframes~ : Array[Keyframe[Color]]) -> Self
+pub fn ColorTrack::sample(Self, Double, reduced_motion? : Bool) -> Color?
+
 type CommandBinding
 pub fn CommandBinding::new(command~ : ActionCommand, handle~ : () -> Unit) -> Self
 
@@ -778,8 +786,27 @@ pub(all) enum Easing {
 pub fn Easing::equal(Self, Self) -> Bool
 pub fn Easing::not_equal(Self, Self) -> Bool
 pub fn Easing::sample(Self, Double) -> Double
+pub fn Easing::to_curve(Self) -> EasingCurve
 pub fn Easing::to_json(Self) -> @json.Json
 pub fn Easing::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum EasingCurve {
+  Linear
+  EaseIn
+  EaseOut
+  EaseInOut
+  CubicBezier(Point, Point)
+  Back(Double)
+}
+pub fn EasingCurve::back(overshoot? : Double) -> Self
+pub fn EasingCurve::cubic_bezier(x1? : Double, y1? : Double, x2? : Double, y2? : Double) -> Self
+pub fn EasingCurve::equal(Self, Self) -> Bool
+pub fn EasingCurve::from_easing(Easing) -> Self
+pub fn EasingCurve::not_equal(Self, Self) -> Bool
+pub fn EasingCurve::sample(Self, Double) -> Double
+pub fn EasingCurve::to_json(Self) -> @json.Json
+pub fn EasingCurve::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Effect[Msg] {
   NoEffect
@@ -1193,6 +1220,14 @@ pub fn KeyboardShortcut::to_json(Self) -> @json.Json
 pub fn KeyboardShortcut::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Keyframe[T] {
+  offset : Double
+  value : T
+  easing : EasingCurve
+}
+pub fn[T] Keyframe::new(offset~ : Double, value~ : T, easing? : EasingCurve) -> Self[T]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum LayerMask {
   NoMask
   RectMask(Rect)
@@ -1397,6 +1432,14 @@ pub fn Point::to_json(Self) -> @json.Json
 pub fn Point::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct PointTrack {
+  key : String
+  keyframes : Array[Keyframe[Point]]
+}
+pub fn PointTrack::new(key~ : String, keyframes~ : Array[Keyframe[Point]]) -> Self
+pub fn PointTrack::sample(Self, Double, reduced_motion? : Bool) -> Point?
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct PointerEvent {
   position : Point
   phase : PointerPhase
@@ -1575,6 +1618,14 @@ pub fn RoundedRect::new(rect~ : Rect, radius? : Double) -> Self
 pub fn RoundedRect::not_equal(Self, Self) -> Bool
 pub fn RoundedRect::to_json(Self) -> @json.Json
 pub fn RoundedRect::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ScalarTrack {
+  key : String
+  keyframes : Array[Keyframe[Double]]
+}
+pub fn ScalarTrack::new(key~ : String, keyframes~ : Array[Keyframe[Double]]) -> Self
+pub fn ScalarTrack::sample(Self, Double, reduced_motion? : Bool) -> Double?
 
 pub struct ScopedFeature[Parent, Child, ChildMsg, ParentMsg] {
   // private fields
@@ -2533,6 +2584,90 @@ pub fn ThemeSpec::with_density(Self, ThemeDensity) -> Self
 pub fn ThemeSpec::with_preset(Self, ThemePreset) -> Self
 pub fn ThemeSpec::with_reduced_motion(Self, Bool) -> Self
 pub fn ThemeSpec::with_seed(Self, Color?) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Timeline {
+  Clip(TimelineClip)
+  Sequence(Array[Timeline])
+  Parallel(Array[Timeline])
+  Stagger(Array[Timeline], Double)
+}
+pub fn Timeline::clip(duration_ms~ : Double, tracks~ : Array[Track]) -> Self
+pub fn Timeline::duration_ms(Self) -> Double
+pub fn Timeline::parallel(timelines~ : Array[Self]) -> Self
+pub fn Timeline::progress_at(Self, Double) -> Double
+pub fn Timeline::sample(Self, Double, reduced_motion? : Bool) -> TimelineSample
+pub fn Timeline::sample_elapsed(Self, Double, reduced_motion? : Bool) -> TimelineSample
+pub fn Timeline::sequence(timelines~ : Array[Self]) -> Self
+pub fn Timeline::stagger(timelines~ : Array[Self], stagger_ms? : Double) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TimelineClip {
+  duration_ms : Double
+  tracks : Array[Track]
+}
+pub fn TimelineClip::new(duration_ms~ : Double, tracks~ : Array[Track]) -> Self
+pub fn TimelineClip::sample(Self, Double, reduced_motion? : Bool) -> TimelineSample
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TimelinePlayer {
+  // private fields
+}
+pub fn TimelinePlayer::advance(Self, frame~ : Frame) -> Unit
+pub fn TimelinePlayer::cancel(Self) -> Unit
+pub fn TimelinePlayer::elapsed_ms(Self) -> Double
+pub fn TimelinePlayer::is_active(Self) -> Bool
+pub fn TimelinePlayer::new(timeline~ : Timeline) -> Self
+pub fn TimelinePlayer::pause(Self) -> Unit
+pub fn TimelinePlayer::play(Self) -> Unit
+pub fn TimelinePlayer::progress(Self) -> Double
+pub fn TimelinePlayer::resume(Self) -> Unit
+pub fn TimelinePlayer::sample(Self, reduced_motion? : Bool) -> TimelineSample
+pub fn TimelinePlayer::seek(Self, progress~ : Double) -> Unit
+pub fn TimelinePlayer::status(Self) -> TimelineStatus
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TimelineSample {
+  progress : Double
+  tracks : Array[TrackSample]
+}
+pub fn TimelineSample::color(Self, String) -> Color?
+pub fn TimelineSample::point(Self, String) -> Point?
+pub fn TimelineSample::scalar(Self, String) -> Double?
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum TimelineStatus {
+  Idle
+  Playing
+  Paused
+  Completed
+  Cancelled
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Track {
+  Scalar(ScalarTrack)
+  Point(PointTrack)
+  Color(ColorTrack)
+}
+pub fn Track::color(track~ : ColorTrack) -> Self
+pub fn Track::key(Self) -> String
+pub fn Track::point(track~ : PointTrack) -> Self
+pub fn Track::sample(Self, Double, reduced_motion? : Bool) -> TrackSample?
+pub fn Track::scalar(track~ : ScalarTrack) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TrackSample {
+  key : String
+  value : TrackValue
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum TrackValue {
+  Scalar(Double)
+  Point(Point)
+  Color(Color)
+}
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Transform2D {

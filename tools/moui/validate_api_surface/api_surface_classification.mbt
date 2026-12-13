@@ -101,8 +101,14 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // spring_scale and SpringState::with_velocity (+4): property-level
       // animation protocol that paint consumes through the cross-runtime
       // ViewPaintPlan, with the spring state stored in a node-scoped slot.
-      // Measured 1326.
-      max_count: 1326,
+      // Measured 1326 before timeline animation.
+      // Timeline animation (plan animation-timeline): EasingCurve and its
+      // cubic-bezier/back constructors, Keyframe/ScalarTrack/PointTrack/
+      // ColorTrack, Timeline/Sequence/Parallel/Stagger sampling, and
+      // TimelinePlayer playback. This is renderer-neutral motion protocol,
+      // the same family as Spring/Transition; property tracks reuse
+      // animated_value/point/color. Measured 1372 after also merging P2 springs.
+      max_count: 1372,
     },
     {
       path: "moui/core/pkg.generated.mbti",
@@ -145,7 +151,6 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // 共享同一 row/navigation/semantics 实现，不引入第二份 Tree。
       // grid_template +1：响应式网格模板与 span/min/max 规格的 app-facing
       // 构造面；旧 grid 仍保持固定列行为，不替换也不重命名。
-      max_count: 150,
       // table_virtualized +1：大表固定行高窗口化入口，复用 table 的
       // header/row/semantics helper，与 table 同属 app-facing 构造词汇。
       max_count: 151,
@@ -188,7 +193,11 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // error/failure surfaces, their accessors, and the checked draw entry
       // join the runtime diagnostic bucket so failures stay reportable instead
       // of aborting the frame.
-      max_count: 539,
+      // The caller-owned timeline hook adds set/clear_timeline_driver and the
+      // TimelineTick tri-state latch: it lets the runtime stop requesting
+      // frames without owning or globally registering players. Measured 545
+      // after also merging the render error boundary.
+      max_count: 545,
     },
     {
       path: "moui/runtime/pkg.generated.mbti",
@@ -298,7 +307,7 @@ fn core_api_surface_name_tokens() -> Array[String] {
     "Semantic", "Shader", "Shadow", "Size", "SliderTheme", "Spacing", "State", "Subscription",
     "Surface", "Text", "Theme", "Thumb", "Tone", "Transform", "Transition", "Typography",
     "View", "VisualStyle", "TaskScope", "CancelToken", "Spring", "StrokeCap", "StrokeJoin",
-    "RgbaBuffer",
+    "RgbaBuffer", "Timeline", "Keyframe", "Track",
   ]
 }
 
