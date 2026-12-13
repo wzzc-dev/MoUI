@@ -309,6 +309,53 @@ the `auto`-selection leg (DISPLAY-only), and the Wayland regression leg
 Skia first-frame evidence below is recorded on the matching Wayland host; the
 X11 slice is CPU raster only.
 
+### X11 acceptance evidence (2026-12-13)
+
+The full smoke passed on the x86_64 `ubunutu2404` host (Ubuntu 24.04.3 LTS,
+kernel `6.8.0-147-generic`, Xvfb 21.1.12, Weston 13.0.0; the SSH tty had no
+`DISPLAY` or `WAYLAND_DISPLAY`). The run used baseline `origin/main`
+`3f4ccdd4a93f6c16657713e5d0a72beb23b0f69e`:
+
+| Check | Command | Result |
+|---|---|---|
+| Full smoke | `bash scripts/linux-x11-vm-smoke.sh` | exit 0; forced X11, DISPLAY-only `auto` → X11, and headless-Weston Wayland legs all passed |
+| Native backend tests | `dbus-run-session -- moon test moui/backend/linux --target native` | 77/77 passed |
+| Window Linux tests | `moon test window/modules/window/linux --target native` | 16/16 passed |
+
+The smoke's X11 leg printed `moui windowing backend: x11
+(MOUI_LINUX_WINDOWING)`, `MOUILinuxSmoke: present result=0`, the Xlib-style
+handles (`xdg_surface=0x0`, `xdg_toplevel=0x0`), and the full `ready` →
+`destroy requested` → `destroyed` → `finished` chain. The `auto` leg printed
+`moui windowing backend: x11 (auto)` with `DISPLAY` set and no Wayland
+variables; it also completed the same chain. For the regression direction,
+`MOUI_LINUX_WINDOWING=wayland` and `MOUI_LINUX_WINDOWING=auto` with
+`WAYLAND_DISPLAY` set (and `DISPLAY` unset for `auto`) both printed
+`moui windowing backend: wayland ...` and completed the chain under Weston
+13.0.0. Headless Xvfb reports pointer/keyboard as `pending` because no
+operator input exists; that is not an input failure.
+
+One forced-Wayland retry initially printed `moui windowing backend: wayland
+requested but connection failed` because the compositor and client used
+different `XDG_RUNTIME_DIR` values. Re-running with both on the same runtime
+directory passed; this is a harness setup caveat, not an X11 or Wayland
+regression.
+
+The plain `moon test moui/backend/linux --target native` invocation inherited
+an unhealthy ambient session `xdg-desktop-portal` and returned 75/77 because
+the global-shortcut and print portal paths reported generic errors instead of
+`Unavailable`. Re-running the same suite in an isolated `dbus-run-session`
+passed 77/77; no X11 test failed. The isolated run is the portable command
+above. Raw logs and the host/tool/blocker probe are in
+`artifacts/linux-x11-vm/` (`full-smoke-console.log`, `x11-smoke.log`,
+`auto-smoke.log`, `wayland-smoke.log`, `build.log`, `weston.log`,
+`moui-backend-linux-test-dbus-run-session.log`, `window-linux-test.log`,
+`host-identity.log`, and the `selection-*.log` files).
+
+This is x86_64 Xvfb/Weston evidence only. It does not claim a matching
+physical display, an arm64 binary, or the UTM arm64 VM route. The current host
+has no UTM `utmctl`, no `qemu-system-aarch64`/`qemu-aarch64`, no `zig`, and no
+aarch64 sysroot, so the cross-built arm64 acceptance item remains blocked.
+
 For Linux Skia runtime evidence, first run the fail-closed host gate:
 
 ```sh
