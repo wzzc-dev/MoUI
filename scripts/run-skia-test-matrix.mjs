@@ -183,11 +183,6 @@ const nativeGroups = [
     description: "rich text root and code_editor",
     packages: collectPackages("moui_richtext"),
   },
-  {
-    name: "tui-renderer",
-    description: "terminal renderer",
-    packages: ["moui_tui_renderer"],
-  },
 ];
 
 const webGroups = [
