@@ -38,6 +38,11 @@
   },
   "ratchets": [
     {
+      "path": "moui_text_providers/directwrite/windows_directwrite_text.cpp",
+      "maxLines": 2025,
+      "reason": "Existing native DirectWrite provider implementation. Registered at 2025 lines 2026-12-13 (measured 2013) for the run-layout and alpha-glyph-raster slice: DirectWrite shaping/analysis, positioned run-payload emission, and alpha texture rasterization live beside the measure path so the provider keeps one font-resolution and protocol layer."
+    },
+    {
       "path": "moui_skia/native/skia_stub_surface_image_data.cpp",
       "maxLines": 3875,
       "reason": "Existing native Skia surface and image bridge implementation. Raised 3525->3675 2026-10-31 (six 25-line quanta, measured 3667) for the Surface::egl_resize_window C stub (EGL window back-buffer re-wrap) landed with the HarmonyOS window-hosted route. Raised 3675->3750 2026-11-03 (three 25-line quanta, measured 3732) for the HarmonyOS frame-diagnostics instrumentation landed with the scroll/drag frame-starvation fix. Raised 3750->3875 2026-11-08 (five 25-line quanta, measured 3860) for the per-HWND D3D12 swap chain reuse across GPU surface resizes."

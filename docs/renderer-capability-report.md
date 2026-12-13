@@ -178,9 +178,11 @@ registration of app-provided font bytes under the requested family alias, uses
 CoreText glyph runs for glyph ids and positions before atlas upload, and its
 glyph payloads carry PostScript font identity so fallback-font glyph runs can be
 rasterized with the same font that shaped them. Windows composes a DirectWrite
-provider with Cosmic fallback: native measurement now resolves the family stack
-through DirectWrite, while run layout and raster data still fall back. Linux
-composes its fontconfig/FreeType provider with Cosmic fallback. The Linux
+provider with Cosmic fallback: native measurement resolves the family stack
+through DirectWrite, run layout shapes positioned glyph placements with
+`IDWriteTextAnalyzer`, and alpha raster uses `IDWriteGlyphRunAnalysis`;
+embedded-font registration, color glyphs, and native IME still fall back.
+Linux composes its fontconfig/FreeType provider with Cosmic fallback. The Linux
 provider can emit native FreeType RGBA glyphs for explicit emoji-family runs
 when Noto Color Emoji is available, but general measurement, shaping, and
 non-emoji raster data still fall back to Cosmic until the full

@@ -106,8 +106,10 @@ renderer 模块内部，这样任何 renderer 都能注入一个 provider 而不
   与 Cosmic fallback 组合。
 - `moui_text_providers/directwrite/`：Windows DirectWrite provider。原生测量通过系统字体集合解析
   请求的 family/weight/style，使用 `IDWriteTextLayout` 进行 shaping 并输出真实 caret cluster；
-  Windows 原生测量不再回退到 Cosmic。run layout、glyph 栅格、嵌入字体注册和 IME 仍由组合的
-  Cosmic fallback 覆盖。
+  run layout 使用 `IDWriteTextAnalyzer` 输出带位置的 glyph placement，alpha 栅格使用
+  `IDWriteGlyphRunAnalysis` 生成单通道覆盖率掩码。因此 Windows 在原生测量、受支持的单行 LTR
+  run layout 和 alpha glyph 栅格上不再回退到 Cosmic。嵌入字体注册和原生 IME 仍未实现；彩色
+  glyph 或缺失覆盖会返回空载荷，继续由组合的 Cosmic fallback 覆盖。
 - `moui_text_providers/fontconfig/`：Linux fontconfig/FreeType provider 边界。Linux 默认使用该 provider
   与 Cosmic fallback 组合。当 FreeType 和字体可用时，该 provider 可以为显式 emoji family run
   返回来自 Noto Color Emoji 的原生彩色 emoji glyph；更广泛的 shaping、测量和非 emoji 栅格数据
@@ -239,7 +241,8 @@ Web 宿主还路由浏览器 IME composition 事件，并接受聚焦文本控�
 
 应用可以通过 `AppRuntime::register_font_data` 注册嵌入字体字节。原生 WGPU 会把这些字节转发给活动
 provider，并在存在时转发给组合的 fallback provider。CoreText v1 会尝试以请求的 family alias
-进行进程本地注册。未来 DirectWrite 和 fontconfig/HarfBuzz/FreeType 实现应使用同一个 hook 处理私有字体集合。
+进行进程本地注册。DirectWrite 目前只校验注册载荷，尚未安装私有字体集合；未来 DirectWrite 和
+fontconfig/HarfBuzz/FreeType 实现应使用同一个 hook 处理私有字体集合。
 
 远程字体加载有意不包含在当前后端契约中。
 
@@ -351,7 +354,8 @@ CoreText provider 在 14pt、device scale 2.0 下每页约 818 个不同汉字�
 
 Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。Linux 原生 WGPU
 fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合 Cosmic fallback
-处理通用文本。Windows DirectWrite 仍是带 Cosmic fallback 的诊断 provider 路线。
+处理通用文本。Windows DirectWrite 诊断 provider 已实现原生测量、run layout 和受支持单行 LTR run
+的 alpha glyph 栅格；嵌入字体注册、彩色 glyph 和原生 IME 仍走组合 Cosmic fallback。
 
 Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapter 测试保持宿主支撑的 `TextSystem`
 契约确定。
@@ -364,7 +368,8 @@ Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapte
   因此键盘快捷键和原生菜单选择共享同一条选择、剪贴板和 Unicode paste 分发路径。
 - Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。Linux 原生 WGPU
   fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合 Cosmic fallback
-  处理通用文本。Windows DirectWrite 仍是带 Cosmic fallback 的诊断 provider 路线。
+  处理通用文本。Windows DirectWrite 的原生测量、run layout 和受支持单行 LTR run 的 alpha glyph
+  栅格已实现；嵌入字体注册、彩色 glyph 和 IME 仍走组合 Cosmic fallback。
 - Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapter 测试保持宿主支撑的 `TextSystem`
   契约确定。
 - 影响渲染器功能状态的文本变化必须更新
