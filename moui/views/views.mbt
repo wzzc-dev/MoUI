@@ -226,6 +226,7 @@ pub using @data {
   table_column,
   tree_item,
   tree_view,
+  tree_view_virtualized,
   variable_list_metrics,
   variable_virtual_list,
   scroll_to_key,

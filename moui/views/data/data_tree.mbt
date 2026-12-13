@@ -1,4 +1,11 @@
 ///|
+/// Controlled tree rendering from expanded/selected ids.
+///
+/// `tree_view` keeps its original signature and caller-owned scrolling path:
+/// every visible row is built and the caller wraps the tree in its own scroll
+/// view. Large trees use the additive `tree_view_virtualized` entrypoint, which
+/// shares this row/navigation/semantics implementation while instantiating
+/// only the rows intersecting a fixed-height viewport.
 pub fn[Msg] tree_view(
   items : Array[TreeItem],
   expanded~ : Array[String],
@@ -15,33 +22,34 @@ pub fn[Msg] tree_view(
   theme? : @core.Theme,
   width~ : Double = 280.0,
 ) -> @core.View[Msg] {
-  let resolved_theme = @common.views_ambient_theme(theme)
-  let rows : Array[@core.View[Msg]] = []
-  for item in items {
-    append_tree_rows(
-      rows,
-      item,
-      depth=0,
-      expanded~,
-      selected~,
-      on_select~,
-      on_toggle~,
-      on_secondary_tap~,
-      active~,
-      on_activate~,
-      on_secondary_tap_with_frame~,
-      hovered~,
-      on_hover~,
-      indent_guides~,
-      theme=resolved_theme,
-      width~,
-    )
-  }
-  let column = @layout.column(
-    rows,
-    spacing=resolved_theme.spacing_scale.xs,
-    align=Start,
+  tree_view_impl(
+    items,
+    expanded~,
+    selected~,
+    on_select~,
+    on_toggle~,
+    on_secondary_tap~,
+    active~,
+    on_activate~,
+    on_secondary_tap_with_frame~,
+    hovered~,
+    on_hover~,
+    indent_guides~,
+    theme?,
+    width~,
+    row_height=26.0,
   )
+}
+
+///|
+fn[Msg] tree_semantics(
+  content : @core.View[Msg],
+  items : Array[TreeItem],
+  expanded~ : Array[String],
+  selected~ : String,
+  on_select~ : ((String) -> Msg)?,
+  on_toggle~ : ((String) -> Msg)?,
+) -> @core.View[Msg] {
   let handlers : Array[@core.ViewSemanticsActionHandler[Msg]] = []
   let first_id = if items.length() > 0 { items[0].id } else { "" }
   let action_target = if selected != "" { selected } else { first_id }
@@ -71,9 +79,9 @@ pub fn[Msg] tree_view(
     _ => ()
   }
   if handlers.length() == 0 {
-    column.semantics_role(Tree)
+    content.semantics_role(Tree)
   } else {
-    @controls.semantic_action_group_control(column, role=Tree, handlers~)
+    @controls.semantic_action_group_control(content, role=Tree, handlers~)
   }
 }
 
@@ -87,68 +95,4 @@ pub fn tree_item(
   dimmed~ : Bool = false,
 ) -> TreeItem {
   { id, label, children, icon, icon_color, dimmed, }
-}
-
-///|
-fn[Msg] append_tree_rows(
-  rows : Array[@core.View[Msg]],
-  item : TreeItem,
-  depth~ : Int32,
-  expanded~ : Array[String],
-  selected~ : String,
-  on_select~ : ((String) -> Msg)?,
-  on_toggle~ : ((String) -> Msg)?,
-  on_secondary_tap~ : ((String) -> Msg)?,
-  active~ : String,
-  on_activate~ : ((String) -> Msg)?,
-  on_secondary_tap_with_frame~ : ((String, @core.Point, @core.Rect) -> Msg)?,
-  hovered~ : String,
-  on_hover~ : ((String, Bool) -> Msg)?,
-  indent_guides~ : Bool,
-  theme~ : @core.Theme,
-  width~ : Double,
-) -> Unit {
-  let is_expanded = @controls.string_array_contains(expanded, item.id)
-  let is_selected = selected == item.id
-  rows.push(
-    tree_row(
-      item,
-      depth~,
-      expanded=is_expanded,
-      selected=is_selected,
-      active=active == item.id,
-      hovered=hovered == item.id,
-      on_select~,
-      on_toggle~,
-      on_secondary_tap~,
-      on_activate~,
-      on_secondary_tap_with_frame~,
-      on_hover~,
-      indent_guides~,
-      theme~,
-      width~,
-    ),
-  )
-  if is_expanded {
-    for child in item.children {
-      append_tree_rows(
-        rows,
-        child,
-        depth=depth + 1,
-        expanded~,
-        selected~,
-        on_select~,
-        on_toggle~,
-        on_secondary_tap~,
-        active~,
-        on_activate~,
-        on_secondary_tap_with_frame~,
-        hovered~,
-        on_hover~,
-        indent_guides~,
-        theme~,
-        width~,
-      )
-    }
-  }
 }

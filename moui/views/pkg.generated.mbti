@@ -450,6 +450,8 @@ pub fn tree_item(id~ : String, label~ : String, children? : Array[@data.TreeItem
 
 pub fn[Msg] tree_view(Array[@data.TreeItem], expanded~ : Array[String], selected? : String, on_select? : ((String) -> Msg)?, on_toggle? : ((String) -> Msg)?, on_secondary_tap? : ((String) -> Msg)?, active? : String, on_activate? : ((String) -> Msg)?, on_secondary_tap_with_frame? : ((String, @core.Point, @core.Rect) -> Msg)?, hovered? : String, on_hover? : ((String, Bool) -> Msg)?, indent_guides? : Bool, theme? : @core.Theme, width? : Double) -> @core.View[Msg]
 
+pub fn[Msg] tree_view_virtualized(Array[@data.TreeItem], expanded~ : Array[String], selected? : String, on_select? : ((String) -> Msg)?, on_toggle? : ((String) -> Msg)?, on_secondary_tap? : ((String) -> Msg)?, active? : String, on_activate? : ((String) -> Msg)?, on_secondary_tap_with_frame? : ((String, @core.Point, @core.Rect) -> Msg)?, hovered? : String, on_hover? : ((String, Bool) -> Msg)?, indent_guides? : Bool, theme? : @core.Theme, width? : Double, row_height? : Double, viewport_height~ : Double, offset? : @core.Point, overscan? : Int32, on_scroll? : ((@core.Point) -> Msg)?) -> @core.View[Msg]
+
 pub fn update_named_field(Array[@form.FormFieldState], String, @form.FieldAction) -> Array[@form.FormFieldState]
 
 pub fn validate_form(Array[@form.FormFieldState]) -> @form.FormValidationResult
