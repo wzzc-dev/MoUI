@@ -246,8 +246,8 @@ test "directwrite run layout handles scale and rejects unsupported input" {
       font_spec,
       200.0,
       1.0,
-    )
-    is None,
+    ).length() ==
+    0,
     content="true",
   )
   inspect(
@@ -256,8 +256,8 @@ test "directwrite run layout handles scale and rejects unsupported input" {
       font_spec,
       200.0,
       1.0,
-    )
-    is None,
+    ).length() ==
+    0,
     content="true",
   )
   inspect(
@@ -266,8 +266,8 @@ test "directwrite run layout handles scale and rejects unsupported input" {
       font_spec,
       200.0,
       1.0,
-    )
-    is None,
+    ).length() ==
+    0,
     content="true",
   )
 }
