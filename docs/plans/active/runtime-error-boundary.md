@@ -2,43 +2,38 @@
 
 - **Status**: active
 - **Last reviewed**: 2026-12-12
-- **Goal**: Replace recoverable production aborts in apphost assembly, renderer
-  binding, the runtime render pipeline, and CLI/session boundaries with typed,
-  diagnosable failures that can degrade safely or exit non-zero.
-- **Non-goals**: Eliminate every programmer-contract abort, change successful
-  API semantics, add dependencies, or modify the Sun lab / generated bindings.
+- **Goal**: Replace recoverable production aborts in apphost assembly,
+  renderer binding, the runtime render pipeline, and CLI/session boundaries
+  with typed, diagnosable failures that degrade safely or exit non-zero.
+- **Non-goals**: eliminate programmer-contract aborts, change successful API
+  semantics, add dependencies, or modify Sun/generated bindings.
 
-## Acceptance
-- [x] Audit production aborts outside tests/benchmarks and classify the
-  remaining ones by owning contract.
-- [x] Add layer-owned `AppHostError` / `SkiaRendererError` / `RuntimeRenderError`
-  models with stage, message, recoverability, diagnostic, and code accessors.
-- [x] Reject missing, duplicate, or capability-incomplete apphost composition
-  with typed errors before platform launch; expose checked and exit-code launch
-  entries.
-- [x] Convert Skia GPU/raster factory failures into provider rejections or
-  typed renderer errors, and remove the empty-layer-cache eviction abort.
-- [x] Replace the runtime layout-fixpoint abort with `RuntimeRenderError`;
-  unchecked frame builds degrade to the last committed tree, record a
-  diagnostic, and re-arm retry work; checked frames propagate the failure.
-- [x] Report errors without swallowing them at WeChat surface attach and the
-  generated screenshot CLI session boundary; screenshot failures exit `1`.
-- [x] Add fault-injection coverage for missing/duplicate providers, missing
-  backend/capability, all-provider rejection, Skia binding failure, layout
-  non-convergence, degradation/retry, and checked propagation.
-- [x] Open PR with the requested gate matrix and the remaining-abort rationale:
-  https://github.com/wzzc-dev/MoUI/pull/113
+## Acceptance and decisions
 
-## Decision log
-| Date | Decision |
-|------|----------|
-| 2026-12-12 | Keep one small typed error family per owning layer instead of one global error enum, so callers branch by stage without a cross-layer dependency inversion. |
-| 2026-12-12 | Preserve unchecked `draw_frame` as a safe degradation path; add `draw_frame_checked` for hosts that own a failure boundary. |
-| 2026-12-12 | Keep programmer-contract aborts in semantics, scaffold-plan invariants, doctor post-validation invariants, smoke/benchmark harnesses, and the external `window` submodule. |
+- [x] Audited production aborts outside tests/benchmarks by owning contract.
+- [x] Layer-owned `AppHostError` / `SkiaRendererError` / `RuntimeRenderError`
+      expose stage, message, recoverability, diagnostic, and code.
+- [x] Apphost composition rejects missing/duplicate/capability-incomplete
+      providers before launch and exposes checked and exit-code entries.
+- [x] Skia factory failures become provider rejections or typed errors; the
+      empty-layer-cache eviction abort is gone.
+- [x] Layout-fixpoint aborts become `RuntimeRenderError`; unchecked frames
+      degrade to the last committed tree with a diagnostic and retry, checked
+      frames propagate.
+- [x] WeChat attach and screenshot sessions report failures; unknown
+      screenshot modes exit `1`.
+- [x] Fault injection covers provider/backend/capability failures, Skia
+      binding, non-convergence, degradation/retry, and checked propagation.
 
-## Progress
-| Date | Note |
-|------|------|
-| 2026-12-12 | Implemented apphost, runtime, Skia, WeChat, and screenshot boundaries. Verified apphost 19/19, runtime 289/289, backend 29/29, CLI 12/12, WeChat 6/6, and Skia 177/177. Bare Skia native linking needs a `libvulkan.so` dev symlink; the installed `libvulkan.so.1` works through a temporary `LIBRARY_PATH` shim. |
-| 2026-12-13 | Exercised the generated screenshot session directly with `--mode bad`: stdout was `moui screenshot session failed [arguments]: unknown --mode bad` and the process exited `1`. |
-| 2026-12-13 | Opened PR https://github.com/wzzc-dev/MoUI/pull/113 with gate evidence, replaced-abort inventory, remaining-abort rationale, and the local Vulkan linker shim note. |
+One small typed error family per layer avoids a global enum. Unchecked
+`draw_frame` remains the safe degradation path; `draw_frame_checked` is for
+hosts with a failure boundary. Programmer-contract aborts in semantics,
+scaffold-plan invariants, doctor post-validation, smoke/benchmarks, and the
+external `window` submodule remain.
+
+## Evidence
+
+PR #113. 2026-12-12: apphost 19/19, runtime 289/289, backend 29/29, CLI 12/12,
+WeChat 6/6, Skia 177/177. Bare Skia native linking used a `libvulkan.so`
+LIBRARY_PATH shim; installed `libvulkan.so.1` was unchanged. 2026-12-13:
+`screenshot --mode bad` printed the typed session failure and exited `1`.

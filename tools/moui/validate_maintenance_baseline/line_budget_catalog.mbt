@@ -279,7 +279,10 @@ fn file_budgets() -> Array[FileBudget] {
     // 440 -> 450 (2026-11-07, §7 后续切片): facade 透出自动路由转场参数
     // (type RouteTransition/RouteTransitionKind + 四个构造函数)。
     // 450 -> 460 (2026-11-07, colorpicker): facade 透出 color_picker 与默认色板 ramp。
-    { path: "moui/views/views.mbt", max_lines: 460, },
+    // 460 -> 461 (2026-12-13, virtualization): facade re-exports the additive
+    // `tree_view_virtualized` and `table_virtualized` entrypoints; the old
+    // `tree_view` and `table` signatures stay unchanged.
+    { path: "moui/views/views.mbt", max_lines: 461, },
     { path: "moui/views/controls/choice_state.mbt", max_lines: 25, },
     { path: "moui/views/controls/choice_groups.mbt", max_lines: 70, },
     { path: "moui/views/controls/choice_segmented.mbt", max_lines: 60, },

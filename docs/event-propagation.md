@@ -1,148 +1,75 @@
 # Event Propagation Control Plane
 
-MoUI exposes one typed event-routing surface for pointer and keyboard input.
-Handlers can observe the dispatch phase, consume an event, stop later
-deliveries, or suppress a runtime routing default. The default result keeps the
-historical child-first behavior.
+MoUI has one typed routing surface for pointer and keyboard input.
+`ViewEventResult` adds three controls, all defaulting to `false`:
 
-`ViewEventResult` now carries three explicit controls:
+| Field | Meaning |
+|---|---|
+| `handled` | The handler consumed the event, even without a visual change. |
+| `stop_propagation` | Stop delivery to remaining phases, ancestors, or sibling scopes. |
+| `prevent_default` | Suppress the runtime routing default after this delivery. |
 
-| Field | Meaning | Default |
-|---|---|---|
-| `handled` | The handler consumed the event, even without a visual change. | `false` |
-| `stop_propagation` | Stop delivering the event to remaining phases, ancestors, or sibling scopes. | `false` |
-| `prevent_default` | Suppress the runtime routing default after this delivery. | `false` |
+`ViewEventContext.phase` is `Capture` (top-down filtering before the hit or
+focused target), `Target` (hit element for pointer, focused element for
+keyboard), or `Bubble` (child-first pointer unwind and ordinary shortcut-scope
+hook). `.on_capture(...)` and `.on_event(...)` are separate hooks; a capture
+handler never repeats the ordinary handler.
 
-`ViewEventContext.phase` reports the current `EventPhase`:
+Result helpers keep intent explicit: `ignored()`, `observed(msg)`,
+`consumed()`, `stopped()`, `preventing_default()`,
+`with_stop_propagation()`, and `with_prevent_default()`. `message(msg)` keeps
+its historical fields and also sets `handled=true`.
 
-- `Capture`: top-down filtering before the hit or focused target.
-- `Target`: the hit element for pointer input, or the focused element for
-  keyboard input.
-- `Bubble`: the child-first unwind through pointer ancestors, and the ordinary
-  event hook used by shortcut scopes.
+## Pointer order
 
-## Handler API
-
-Use `.on_capture(...)` for a top-down filter and `.on_event(...)` for the
-ordinary target/bubble observer. They are separate hooks: a capture handler
-never runs a view's ordinary event handler a second time.
-
-```moonbit
-let leaf = @views.button("Action", on_click="action")
-let panel = @views.column([leaf], spacing=0.0)
-  .on_capture(context => {
-    if should_block(context.event) {
-      @core.ViewEventResult::stopped()
-    } else {
-      @core.ViewEventResult::ignored()
-    }
-  })
-  .on_event(context => {
-    @core.ViewEventResult::observed("panel-bubble")
-  })
-```
-
-Result helpers keep the intent explicit:
-
-- `ignored()`: no consumption or routing change.
-- `observed(msg)`: emits a message and marks `handled`, without claiming
-  activation or pointer capture.
-- `consumed()`: marks `handled` with no paint change or message.
-- `stopped()`: marks `handled` and `stop_propagation`.
-- `preventing_default()`: marks `handled` and `prevent_default`.
-- `with_stop_propagation()` / `with_prevent_default()` compose either control
-  onto an existing result.
-
-`message(msg)` keeps its historical fields (`changed`, `activated`,
-`captured`, and a message) and additionally sets `handled=true`.
-
-## Pointer Order
-
-The runtime first selects the pointer path:
-
-1. Hoisted overlay surfaces are dispatched top-most first.
-2. A covering overlay blocks in-flow siblings, except for an active pointer
-   capture.
+1. Hoisted overlays dispatch top-most first.
+2. A covering overlay blocks in-flow siblings unless a pointer capture is active.
 3. Capture handlers run top-down on the selected path.
-4. The hit target receives the target handler, with child-first target
-   handling for nested content.
+4. The hit target runs its target handler, child-first for nested content.
 5. Non-activated ancestors receive the bubble handler.
 
-An active pointer-capture stream bypasses ordinary hit testing and overlay
-selection: the runtime routes Move/Up/Cancel directly to the captured target,
-then lets ancestors observe the captured stream as it unwinds. Capture
-handlers on that target path still run before the target.
+An active capture stream bypasses ordinary hit testing and overlay selection,
+routing Move/Up/Cancel to the captured target and unwinding through ancestors;
+capture handlers still precede the target. Capture is a filter: activation,
+focus, capture claims, and gesture ownership in a capture result are ignored,
+though it may update state, emit messages, repaint, and set the three controls.
+The synthetic `Exit` hover-cleanup phase does not run capture handlers. For a
+captured stream, `prevent_default` suppresses scroll-ancestor bubbling and
+`stop_propagation` stops at the current element.
 
-Capture is a filter phase. Activation, focus, pointer-capture claims, and
-gesture ownership reported by a capture result are ignored; those claims
-belong to the target/bubble result. Capture results may still update state,
-emit messages, repaint, and set `handled`/`stop_propagation`/
-`prevent_default`.
+## Keyboard order
 
-The runtime-synthetic `Exit` phase used for hover cleanup does not run capture
-handlers. `Exit` is not a host input phase, and letting a filter suppress it
-would strand hover/press state in descendants.
-
-For a captured pointer stream, `prevent_default` suppresses the runtime's
-scroll-ancestor bubbling default, and `stop_propagation` stops the stream at
-the current element. This lets a gesture recognizer keep ownership without
-also scrolling an enclosing view.
-
-## Keyboard Order
-
-Keyboard routing keeps the existing special passes in front of ordinary
-focused-target delivery:
-
-1. Host drag Escape handling and the top-most dismissal layer stack.
+1. Host drag Escape handling and top-most dismissal layers.
 2. `ShortcutScope` child-first priority dispatch.
-3. On the focused target path, top-down capture handlers.
+3. Top-down capture handlers on the focused target path.
 4. The focused target handler.
 
-Keyboard has no in-tree bubble pass after the focused target. Ancestor capture
-handlers may filter or stop the event, while shortcut scopes remain the
-explicit keyboard priority mechanism.
+Keyboard has no in-tree bubble pass after the focused target; ancestor capture
+handlers may filter or stop, and shortcut scopes remain the priority mechanism.
+`keyboard_shortcut(..., stop_propagation=true)` stops later sibling scopes after
+a match; `prevent_default` consumes the shortcut without activating the scope's
+first child and, on the focused Tab path, suppresses focus-traversal fallback.
 
-`keyboard_shortcut(..., stop_propagation=true)` stops later sibling scopes
-after a match. `prevent_default` on a matched scope consumes the shortcut
-without activating the scope's first child. On the focused Tab path,
-`prevent_default` also suppresses the runtime's focus-traversal fallback.
+## Overlay and capture
 
-## Overlay And Pointer-Capture Relationship
-
-No new overlay rule is introduced. With no capture handler, the overlay
-prepass selects the path exactly as before. Capture handlers then filter that
-selected path:
-
-- A hoisted overlay at the pointer position runs before covered in-flow
-  content.
-- Returned `stop_propagation` stops that selected path, but does not reorder
-  overlay candidates or make a covered view hittable.
-- An in-flow element holding active pointer capture remains reachable even
-  when an overlay covers the point; the captured stream keeps its target.
-- `prevent_default` never bypasses overlay covering or pointer-capture path
-  selection. It only suppresses the documented routing defaults after the
-  event has reached its target.
-
-Capture recursion is top-down inside the dispatch tree, so an ancestor
-capture handler runs before that ancestor's child selection. An explicit
-`stop_propagation` there therefore suppresses the whole subtree, including
-any overlay candidate beneath it. That is the opt-in filter behavior; the
-default `ignored()` result leaves overlay prepass and covering untouched.
+Overlay selection is unchanged: the prepass picks the path, then capture
+handlers filter it. A hoisted overlay runs before covered in-flow content;
+`stop_propagation` stops that path without reordering candidates or making a
+covered view hittable; an in-flow element holding active capture stays
+reachable under an overlay. `prevent_default` never bypasses overlay covering
+or capture path selection. Capture runs top-down, so stopping at an ancestor
+also suppresses its subtree and any overlay candidate beneath it; default
+`ignored()` leaves the prepass untouched.
 
 ## Compatibility
 
-- `ignored()` and `message()` retain the previous routing behavior.
-- Existing event results constructed through the views helpers default all
-  three new fields to `false`.
-- `View::from_node` accepts an optional `capture_event~` callback whose
-  default is `ignored()`, so existing custom nodes are unaffected.
-- Direct `ViewEventContext` and `ViewEventResult` struct literals must add
-  `phase` and the three result controls. Prefer the result helpers above and
-  struct-update syntax (`{ ..context, phase }`) so future fields do not require
-  another full literal rewrite.
-- The ordinary child-first pointer pass, overlay covering, pointer capture,
-  focus scope/trap, `ShortcutScope`, and top-most `Escape` dismissal remain
-  the routing authorities.
+`ignored()` and `message()` keep prior routing. Existing views-helper results
+default the new fields to false, and `View::from_node` accepts an optional
+`capture_event~` callback defaulting to `ignored()`. Direct
+`ViewEventContext`/`ViewEventResult` literals must add `phase` and the three
+controls; prefer the helpers and `{ ..context, phase }`. The ordinary
+child-first pointer pass, overlay covering, pointer capture, focus scope/trap,
+`ShortcutScope`, and top-most `Escape` dismissal remain authoritative.
 
-Regression coverage lives in `moui/core/event_propagation_test.mbt` and
+Regression coverage: `moui/core/event_propagation_test.mbt` and
 `moui/runtime/event_propagation_test.mbt`.

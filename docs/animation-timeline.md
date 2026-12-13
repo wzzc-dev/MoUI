@@ -1,172 +1,63 @@
 # Animation timelines
 
-Status: `canonical`. Timeline types live in `moui/core/animation_timeline.mbt`.
-They are renderer-neutral motion protocol data: the runtime samples them and
-renderers only see the resulting style or paint values.
+Status: `canonical`. The additive timeline API lives in
+`moui/core/animation_timeline.mbt`; it is renderer-neutral motion protocol
+data. Timelines are caller-owned: apps create a `TimelinePlayer`, advance it
+from `FrameTick`, and drop it when settled. There is no global registry, and
+`Easing`, `TransitionSpec`, `SpringSpec`, pressable transitions, and overlay
+fades keep their existing semantics.
 
-## Scope
+## Keyframes and tracks
 
-The timeline API is additive. Existing `Easing`, `TransitionSpec`,
-`SpringSpec`, pressable transitions, and overlay fades keep their current
-semantics. A timeline is caller-owned: create a `TimelinePlayer` in app or
-framework state, advance it from `FrameTick`, and remove it when it settles.
-There is no global mutable animation registry.
+`Keyframe[T]` carries a clamped, normalized `offset` in `[0, 1]`, a typed
+value, and the `EasingCurve` for the segment ending there. Offsets are sorted
+stably, equal offsets keep author order with the last winning, and values hold
+the first/last endpoint without extrapolation. The destination keyframe's
+easing shapes the segment. `ScalarTrack`, `PointTrack`, and `ColorTrack` reuse
+`animated_value`, `animated_point`, and `animated_color`; each track has a
+caller-chosen string key, and `TimelineSample::scalar` / `point` / `color`
+resolves it by key.
 
-## Keyframes and property tracks
+## Easing and composition
 
-`Keyframe[T]` carries a normalized `offset` in `[0, 1]`, a typed `value`, and
-the `EasingCurve` for the segment that ends at that keyframe.
+`EasingCurve` mirrors the four legacy easings and adds CSS-style
+`cubic_bezier(x1~, y1~, x2~, y2~)` with X clamped to `[0, 1]`, plus ease-out
+`back(overshoot~ = 1.70158)` clamped to `[0, 5]`. Both pin 0 to progress 0 and
+1 to progress 1; `Easing::to_curve` adapts the legacy enum. Overshooting
+curves must be clamped by consumers of bounded properties such as opacity.
 
-- Offsets are clamped at construction; a NaN offset becomes `0`.
-- Keyframes are sorted by offset, so authors may pass them in any order.
-  Equal offsets keep author order and the last one wins.
-- Values before the first offset and after the last offset hold the endpoint;
-  there is no extrapolation.
-- The first keyframe's easing is unused because no segment ends there.
-- The destination keyframe's easing shapes the segment.
-
-Three tracks reuse the existing property samplers rather than introducing a
-parallel value model:
-
-| Track | Value | Existing sampler |
-|---|---|---|
-| `ScalarTrack` | opacities, sizes, radii, rotation | `animated_value` |
-| `PointTrack` | offsets, translations, anchors | `animated_point` |
-| `ColorTrack` | background, foreground, border | `animated_color` |
-
-Each track has a caller-chosen string `key`. `TrackSample` and
-`TimelineSample::scalar` / `point` / `color` read the resolved value by key.
-
-```moonbit
-let fade = @core.Timeline::clip(
-  duration_ms=180.0,
-  tracks=[
-    @core.Track::scalar(
-      track=@core.ScalarTrack::new(
-        key="opacity",
-        keyframes=[
-          @core.Keyframe::new(offset=0.0, value=0.0),
-          @core.Keyframe::new(
-            offset=1.0,
-            value=1.0,
-            easing=@core.EasingCurve::cubic_bezier(),
-          ),
-        ],
-      ),
-    ),
-  ],
-)
-```
-
-## Easing curves
-
-`EasingCurve` mirrors the four legacy transition easings and adds:
-
-- `EasingCurve::cubic_bezier(x1~, y1~, x2~, y2~)`: CSS-style control points.
-  X coordinates are clamped to `[0, 1]` for a monotonic time mapping; Y
-  coordinates may leave the range for overshoot.
-- `EasingCurve::back(overshoot~ = 1.70158)`: ease-out-back. Overshoot is
-  clamped to `[0, 5]`; `0` is a smooth cubic. It peaks above `1` before
-  settling.
-
-Both curves are pinned to `0` at progress `0` and `1` at progress `1`.
-`Easing::to_curve` adapts the legacy enum without changing its variants.
-Because these curves can overshoot, clamp bounded properties such as opacity
-and alpha at the consumer.
-
-## Composition and timing
-
-`Timeline` is a clip or a composition. Durations are derived from children;
-there is no second stored duration to drift:
-
-| Composition | Total duration | Sampling |
-|---|---|---|
-| `sequence(timelines)` | sum of child durations | children run back-to-back; completed children hold their final value |
-| `parallel(timelines)` | longest child duration | all children sample against the same elapsed time |
-| `stagger(timelines, stagger_ms)` | `max(i * stagger_ms + child_i.duration)` | child `i` starts at `i * stagger_ms`; not-yet-started children contribute no tracks |
-
-Composition merges samples by track key. When two children write the same key,
-the later active child wins; at the end, the last child's final value wins.
-A clip with zero or negative duration clamps to `0` and samples its final
-values immediately.
+`Timeline::sequence` runs children back-to-back for the sum of durations,
+`parallel` samples every child against one elapsed time for the longest
+duration, and `stagger(timelines, stagger_ms)` starts child `i` at
+`i * stagger_ms` and lasts `max(i * stagger_ms + child_i.duration)`. Samples
+merge by key; the later active child wins, and the final child's value wins at
+the end. Zero or negative clip duration samples its final values immediately.
 
 ## Playback
 
-`TimelinePlayer` owns `elapsed_ms` and a `TimelineStatus`:
+`TimelinePlayer` owns `elapsed_ms` and `TimelineStatus`: `Idle`, `Playing`,
+`Paused`, `Completed`, or `Cancelled`. `play()` starts or restarts after a
+terminal state; `pause()` and `resume()` act only in their matching state;
+`cancel()` freezes the current sample and releases frame ownership;
+`seek(progress~)` clamps to `[0, 1]`, completes at 1, and otherwise stays
+paused; `advance(frame~)` ignores negative deltas and clamps at duration.
+`is_active()` is true only while playing; `progress()` and `sample()` remain
+readable in every state. `Timeline::sample(progress)`,
+`sample_elapsed(elapsed_ms)`, and `progress_at(elapsed_ms)` are the pure form.
 
-| Status | Meaning |
-|---|---|
-| `Idle` | created, not started |
-| `Playing` | `advance` moves time |
-| `Paused` | time is frozen; `resume` continues |
-| `Completed` | reached the end; `seek(<1)` can move back |
-| `Cancelled` | frozen at the cancellation sample; `play` restarts from zero |
+## Reduced motion and frame budget
 
-- `play()` starts or resumes; called after `Completed` or `Cancelled`, it
-  restarts at `0`.
-- `pause()` only acts while playing. `resume()` only acts while paused.
-- `cancel()` freezes `elapsed_ms` and releases frame ownership. It does not
-  rewind or reset values.
-- `seek(progress~)` clamps to `[0, 1]`; `1` completes, any smaller value
-  leaves the player paused.
-- `advance(frame~)` only moves while playing, ignores negative frame deltas,
-  and clamps at the timeline duration.
-- `is_active()` is true only while playing. `progress()` and `sample()` are
-  readable in every state, so a paused or cancelled value can still be
-  painted.
+`reduced_motion=true` resolves progress to 1 and every track to its terminal
+sample; callers should also avoid starting the player. `set_timeline_driver`
+receives a `FrameTick` and returns `TimelineTick`:
 
-`Timeline::sample(progress)` is the pure form for callers that already own a
-clock. `sample_elapsed(elapsed_ms)` converts time to progress, and
-`progress_at(elapsed_ms)` exposes that conversion separately.
+- `Idle` advances nothing and requests no frame. Paused, cancelled, completed,
+  and never-started players stay here.
+- `Active` advances the player, marks the root dirty, and keeps the redraw
+  latch; `needs_presentation()` stays true.
+- `Completed` paints the terminal sample once and releases the latch before
+  that paint, so no follow-up frame is scheduled.
 
-## Reduced motion
-
-`Timeline::sample(..., reduced_motion=true)` and the track/player equivalents
-resolve to the terminal sample immediately: progress is `1` and every track
-holds its final value. A caller that honors reduced motion should also avoid
-starting the player at all; the sampler flag is a deterministic safety net,
-not a substitute for the preference decision.
-
-## Frame budget
-
-The runtime exposes a caller-owned driver hook:
-
-```moonbit
-runtime.set_timeline_driver(fn(frame) {
-  if player.status() != @core.Playing {
-    @runtime.TimelineTick::Idle
-  } else {
-    player.advance(frame=frame)
-    if player.is_active() {
-      @runtime.TimelineTick::Active
-    } else {
-      @runtime.TimelineTick::Completed
-    }
-  }
-})
-```
-
-The tri-state result is the frame-budget boundary:
-
-- `Idle`: the timeline did not advance. The runtime does not mark damage and
-  does not request another frame. Paused, cancelled, completed, and
-  never-started players stay here.
-- `Active`: the timeline still needs frames. The runtime marks the root dirty
-  and keeps the redraw latch.
-- `Completed`: the terminal sample needs one paint, but the latch is released
-  before that paint, so the host does not schedule a follow-up frame.
-
-The driver runs once per `FrameTick`, which is itself driven by the host frame
-pump. An active timeline keeps `needs_presentation()` true; once the timeline
-settles, the scheduler returns to idle. Calling `clear_timeline_driver()`
-drops the latch immediately. Explicit app state changes that alter the visible
-sample should still request one redraw, exactly like any other model change.
-
-## Boundaries and residual work
-
-The runtime does not own track-to-element mapping, so an `Active` tick uses
-full-root damage rather than a per-property damage rect. That is correct and
-keeps tracks renderer-neutral, but a large tree pays more paint work than a
-dedicated property animator would. Per-element animation bindings and
-compositor-layer handoff remain follow-up work; this slice deliberately does
-not add renderer-side animation or a global registry.
+`clear_timeline_driver()` drops the latch. The runtime does not own
+track-to-element mapping, so `Active` uses full-root damage; per-element
+bindings and compositor handoff remain follow-up work.
