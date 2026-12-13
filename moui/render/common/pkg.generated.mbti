@@ -147,6 +147,7 @@ pub struct GpuRenderWorker {
   resource_cache_bytes : Int64
   worker_thread_id : Int32
   mut fail_next_recovery : Bool
+  // private fields
 }
 pub fn GpuRenderWorker::diagnostics(Self) -> GpuRenderWorkerDiagnostics
 pub fn GpuRenderWorker::drain_present_completions(Self) -> Array[@render.RenderPresentCompletion]

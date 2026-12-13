@@ -85,7 +85,7 @@ This file is generated from repository manifests and validator reports.
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
 | render protocols (moui/render/pkg.generated.mbti) | 656 | 286 | 32 |
 | core diagnostics (moui/core/diagnostics/pkg.generated.mbti) | 69 | 21 | 3 |
-| render common (moui/render/common/pkg.generated.mbti) | 387 | 153 | 12 |
+| render common (moui/render/common/pkg.generated.mbti) | 388 | 153 | 12 |
 | native text model (moui/render/native_text/pkg.generated.mbti) | 96 | 46 | 1 |
 | skia renderer (moui_skia_renderer/pkg.generated.mbti) | 326 | 186 | 8 |
 | webgpu adapter (moui_web_renderer/pkg.generated.mbti) | 190 | 92 | 2 |

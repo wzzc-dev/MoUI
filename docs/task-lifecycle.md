@@ -14,7 +14,7 @@ the completion boundary before the callback reaches app state.
 | `TimerSource` | app environment | subscription cancel | frame callback stops after cancel |
 | `RouteSource` | app environment | subscription cancel | route handler removed by token |
 | Renderer image request | `backend/common/image` + renderer session | request token / session dispose | late completion is stale, not applied |
-| GPU worker control queue | `render/common` | worker shutdown / context loss | control messages are never dropped |
+| GPU worker control queue | `render/common` (`GpuRenderWorker`) | private `TaskScope`; `Detach`/`ContextLoss` cancel and rotate, `Shutdown` cancels without rotation | submitted frames capture a `CancelToken`; stale pending or in-flight frames are dropped at the completion boundary, while control messages remain FIFO and are never dropped |
 | Renderer session | `backend/common/frame` | dispose / surface replacement | dispose is idempotent; frame tokens reject stale results |
 
 ## Teardown order
@@ -40,6 +40,6 @@ subscription cancel tests share this rule.
 
 ## Open follow-up
 
-`TaskScope`/`CancelToken` value types are the next step: adopt them in
-`ServiceTask`, image requests, and the GPU worker, then add a deterministic
-virtual scheduler test for native and embedded teardown.
+`TaskScope`/`CancelToken` are adopted by `ServiceTask` and the GPU worker.
+Image requests still use their request token, and the deterministic virtual
+scheduler test for native and embedded teardown remains open.

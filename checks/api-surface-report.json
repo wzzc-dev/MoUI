@@ -95,7 +95,7 @@
     {
       "label": "render common",
       "path": "moui/render/common/pkg.generated.mbti",
-      "lines": 387,
+      "lines": 388,
       "public_declarations": 153,
       "pub_all_declarations": 12
     },
