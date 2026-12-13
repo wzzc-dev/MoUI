@@ -148,6 +148,7 @@ fn view(draft : String) -> @moui.View[Msg] {
 | `popover` | `views/popover_overlay.mbt` | SurfaceStyle | Anchor 加可选 overlay content | `views/tests/smoke` | Showcase Interaction Lab | 使用现有 stack、align 和 container primitive 的 view-level floating overlay。可选 `trap_focus=true` 路径应用 `View::focus_trap`；默认情况下 popover 保持 non-modal。Native context menu 通过 host service。 |
 | `scroll_view` | `views/views.mbt` | N/A | Child semantics | `views/tests/smoke`、`core/advanced_layout_test.mbt` | Showcase、MoMark | 通过 core 发出 clip/offset 行为，并可通过 `on_scroll` 报告 wheel delta。 |
 | `grid` | `views/views.mbt` | N/A | Children preserved | `views/tests/smoke` | Showcase | 固定列 layout。 |
+| `grid_template` | `views/layout/grid_template.mbt` | N/A | Children preserved | `views/layout/grid_template_wbtest.mbt`、`views/grid_facade_test.mbt` | — | 响应式 template：`GridTrack::fixed` / `fr`、行列 gap、每个 child 的 span 和 min/max 约束；row 按内容与 span 自动定高。旧 `grid` 保持固定列行为。详见 [grid-layout.md](../grid-layout.md)。 |
 | `list` | `views/views.mbt` | N/A | 通过 core 的 List/list item role | `views/tests/smoke`、`core/semantics_test.mbt` | Showcase Todo pattern | Eager list layout。 |
 | `lazy_list` | `views/views.mbt` | N/A | List output | `views/tests/smoke` | Showcase | 从 data 取窗口可见 row。 |
 | `lazy_grid` | `views/views.mbt` | N/A | List/grid output | `views/tests/smoke` | Showcase | 从 data 取窗口可见 grid row。 |

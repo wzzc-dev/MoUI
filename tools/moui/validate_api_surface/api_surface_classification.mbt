@@ -138,7 +138,9 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // 应用也能直接命名该控件，与 checkbox 同属 app-facing 构造词汇。
       // tree_view_virtualized +1：大树的固定行高窗口化入口，与 tree_view
       // 共享同一 row/navigation/semantics 实现，不引入第二份 Tree。
-      max_count: 149,
+      // grid_template +1：响应式网格模板与 span/min/max 规格的 app-facing
+      // 构造面；旧 grid 仍保持固定列行为，不替换也不重命名。
+      max_count: 150,
     },
     {
       path: "moui/views/pkg.generated.mbti",

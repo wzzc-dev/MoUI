@@ -66,6 +66,16 @@ impl @core.ViewNode for GridLayout with fn declaration(self) {
 }
 
 ///|
+impl @core.ViewNode for GridTemplateLayout with fn declaration(self) {
+  @common.view_layout_declaration(
+    @common.view_record_key("GridTemplateLayout", [
+      ("template", grid_template_key(self.template)),
+      ("items", grid_items_key(self.items)),
+    ]),
+  )
+}
+
+///|
 impl @core.ViewNode for ListLayout with fn declaration(self) {
   @common.view_layout_declaration(@core.DeclarationKey::double(self.spacing))
 }

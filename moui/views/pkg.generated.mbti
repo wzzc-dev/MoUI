@@ -206,6 +206,8 @@ pub fn[Msg] frame(@core.View[Msg], width? : Double, height? : Double, min_width?
 
 pub fn[Msg] grid(Array[@core.View[Msg]], columns? : Int32, row_spacing? : Double, column_spacing? : Double) -> @core.View[Msg]
 
+pub fn[Msg] grid_template(children~ : Array[@core.View[Msg]], template~ : @layout.GridTemplate, items? : Array[@layout.GridItem], kind? : String, key? : String?) -> @core.View[Msg]
+
 pub fn[Msg] icon(@style.IconName, size? : Double, color? : @core.Color, weight? : Double) -> @core.View[Msg]
 
 pub fn[Msg] icon_svg(String, size? : Double, color? : @core.Color, stroke_width? : Double, label? : String) -> @core.View[Msg]
@@ -609,6 +611,12 @@ pub using @style {type FormValidationStyle}
 pub using @form {type FormValidationSummary}
 
 pub using @style {type FormValidationTheme}
+
+pub using @layout {type GridItem}
+
+pub using @layout {type GridTemplate}
+
+pub using @layout {type GridTrack}
 
 pub using @style {type IconName}
 

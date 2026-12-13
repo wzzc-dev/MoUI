@@ -925,6 +925,30 @@
       }
     },
     {
+      "node": "GridTemplateLayout",
+      "package": "moui/views/layout",
+      "declaration": {
+        "layout": {
+          "kind": "exact",
+          "record": "GridTemplateLayout",
+          "fields": [
+            {
+              "name": "template",
+              "enc": "custom",
+              "fn": "grid_template_key",
+              "path": "template"
+            },
+            {
+              "name": "items",
+              "enc": "custom",
+              "fn": "grid_items_key",
+              "path": "items"
+            }
+          ]
+        }
+      }
+    },
+    {
       "node": "ListLayout",
       "package": "moui/views/layout",
       "declaration": {

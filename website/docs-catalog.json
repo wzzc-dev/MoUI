@@ -380,6 +380,10 @@
       "reason": "Architecture/API reference page kept in the repo for contributors; not part of the public get-started/guides/examples set."
     },
     {
+      "path": "docs/grid-layout.md",
+      "reason": "Layout reference page kept in the repo for contributors; the published view catalog links the stable API contract."
+    },
+    {
       "path": "docs/platform-notes.md",
       "reason": "Platform reference page kept in the repo for maintainers; not part of the public get-started/guides/examples set."
     },

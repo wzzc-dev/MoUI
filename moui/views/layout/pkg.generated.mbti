@@ -23,6 +23,8 @@ pub fn[Msg] grid(Array[@core.View[Msg]], columns? : Int32, row_spacing? : Double
 
 pub fn[Msg] grid_layout(children~ : Array[@core.View[Msg]], columns? : Int32, row_spacing? : Double, column_spacing? : Double, kind? : String, key? : String?) -> @core.View[Msg]
 
+pub fn[Msg] grid_template(children~ : Array[@core.View[Msg]], template~ : GridTemplate, items? : Array[GridItem], kind? : String, key? : String?) -> @core.View[Msg]
+
 pub fn layout_ceil_div(Int32, Int32) -> Int32
 
 pub fn[Msg] list(Array[@core.View[Msg]], spacing? : Double) -> @core.View[Msg]
@@ -58,6 +60,30 @@ pub fn[Msg] wrap(Array[@core.View[Msg]], width? : Double, spacing? : Double, row
 // Errors
 
 // Types and methods
+pub struct GridItem {
+  column_span : Int32
+  row_span : Int32
+  min_width : Double?
+  max_width : Double?
+  min_height : Double?
+  max_height : Double?
+}
+pub fn GridItem::new(column_span? : Int32, row_span? : Int32, min_width? : Double?, max_width? : Double?, min_height? : Double?, max_height? : Double?) -> Self
+
+pub struct GridTemplate {
+  columns : Array[GridTrack]
+  column_gap : Double
+  row_gap : Double
+}
+pub fn GridTemplate::new(columns~ : Array[GridTrack], column_gap? : Double, row_gap? : Double) -> Self
+
+pub enum GridTrack {
+  Fixed(Double)
+  Fr(Double)
+}
+pub fn GridTrack::fixed(Double) -> Self
+pub fn GridTrack::fr(Double) -> Self
+
 pub(all) struct ScrollToIndexIntent {
   index : Int32
   offset : @core.Point
