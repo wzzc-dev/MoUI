@@ -730,6 +730,11 @@
               "name": "placeholder",
               "enc": "string",
               "path": "placeholder"
+            },
+            {
+              "name": "expanded",
+              "enc": "bool",
+              "path": "expanded"
             }
           ]
         }
@@ -739,6 +744,12 @@
       "node": "DatePickerPanel",
       "package": "moui/views/form",
       "generic": true,
+      "self": "_self",
+      "declaration": "uncacheable"
+    },
+    {
+      "node": "DatePickerDayCell",
+      "package": "moui/views/form",
       "self": "_self",
       "declaration": "uncacheable"
     },

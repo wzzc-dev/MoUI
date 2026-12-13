@@ -25,6 +25,7 @@ impl[Msg] @core.ViewNode for DatePickerTrigger[Msg] with fn declaration(self) {
         ("selected", datepicker_value_key(self.selected)),
         ("mode", datepicker_mode_key(self.mode)),
         ("placeholder", @core.DeclarationKey::string(self.placeholder)),
+        ("expanded", @core.DeclarationKey::bool(self.expanded)),
       ]),
     ),
   )
@@ -32,5 +33,10 @@ impl[Msg] @core.ViewNode for DatePickerTrigger[Msg] with fn declaration(self) {
 
 ///|
 impl[Msg] @core.ViewNode for DatePickerPanel[Msg] with fn declaration(_self) {
+  @core.ViewDeclaration::uncacheable()
+}
+
+///|
+impl @core.ViewNode for DatePickerDayCell with fn declaration(_self) {
   @core.ViewDeclaration::uncacheable()
 }

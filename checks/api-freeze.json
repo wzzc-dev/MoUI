@@ -1596,7 +1596,7 @@
         "pub fn[Msg] data_grid_row_semantics(@core.View[Msg], row_index~ : Int32, row_count~ : Int32, column_count~ : Int32) -> @core.View[Msg]",
         "pub fn[Msg] data_grid_semantics(@core.View[Msg], row_count~ : Int32, column_count~ : Int32) -> @core.View[Msg]",
         "pub fn data_grid_viewport(first_row~ : Int32, last_row~ : Int32, first_column~ : Int32, last_column~ : Int32, row_count~ : Int32, column_count~ : Int32, overscan_rows? : Int32, overscan_columns? : Int32, freeze? : @data.DataGridFreezePanes) -> @data.DataGridViewport",
-        "pub fn[Msg] datepicker(selected~ : @core.DateValue, on_select~ : (@core.DateValue) -> Msg, expanded~ : Bool, on_expanded_change~ : (Bool) -> Msg, mode? : @style.DatePickerMode, placeholder? : String, theme? : @core.Theme, style? : @style.PickerStyle, min_date? : @core.DateValue?, max_date? : @core.DateValue?) -> @core.View[Msg]",
+        "pub fn[Msg] datepicker(selected~ : @core.DateValue, on_select~ : (@core.DateValue) -> Msg, expanded~ : Bool, on_expanded_change~ : (Bool) -> Msg, mode? : @style.DatePickerMode, placeholder? : String, theme? : @core.Theme, style? : @style.PickerStyle, min_date? : @core.DateValue?, max_date? : @core.DateValue?, view_month? : @core.DateValue, on_view_month_change? : (@core.DateValue) -> Msg) -> @core.View[Msg]",
         "pub fn default_theme() -> @core.Theme",
         "pub fn description_item(String, String) -> @data.DescriptionItem",
         "pub fn[Msg] description_list(Array[@data.DescriptionItem], theme? : @core.Theme, width? : Double, term_width? : Double, row_height? : Double) -> @core.View[Msg]",
@@ -6444,6 +6444,22 @@
         "moui/views!fn:table_virtualized"
       ],
       "changed": [],
+      "removed": [],
+      "declarationCount": 3100
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.10.x",
+      "release": "0.11.0",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/views"
+      ],
+      "added": [],
+      "changed": [
+        "moui/views!fn:datepicker"
+      ],
       "removed": [],
       "declarationCount": 3100
     }

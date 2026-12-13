@@ -12,6 +12,8 @@ pub fn[Msg] datepicker(
   style? : @style.PickerStyle,
   min_date~ : @core.DateValue? = None,
   max_date~ : @core.DateValue? = None,
+  view_month? : @core.DateValue,
+  on_view_month_change? : (@core.DateValue) -> Msg,
 ) -> @core.View[Msg] {
   // Style is resolved ambient-ly inside date_picker_control so the picker
   // tracks dark-mode / palette changes without the caller rebuilding the tree.
@@ -26,6 +28,8 @@ pub fn[Msg] datepicker(
     min_date~,
     max_date~,
     on_select=Some(on_select),
+    view_month?,
+    on_view_month_change?,
   )
 }
 
