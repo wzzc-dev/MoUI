@@ -64,5 +64,8 @@ pub fn WebGpuWasmRenderer::to_renderer_session(
     apply_image_load_completion=completion => {
       self.apply_image_resource_load_completion(completion)
     },
+    partial_present=@render.Unsupported(
+      "WebGPU presents a full browser canvas frame with no presenter-retained pixels",
+    ),
   )
 }

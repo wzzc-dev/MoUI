@@ -46,6 +46,7 @@ pub struct RendererSession {
   priv platform_view : RendererPlatformViewCapability
   priv gpu_recovery : RendererGpuRecoveryCapability
   priv surface_damage : SurfaceDamageCapability
+  priv partial_present : PartialPresentCapability
 }
 
 ///|
@@ -114,6 +115,11 @@ pub fn RendererSession::new(
   platform_view~ : RendererPlatformViewCapability = RendererPlatformViewCapability::new(),
   gpu_recovery~ : RendererGpuRecoveryCapability = RendererGpuRecoveryCapability::new(),
   surface_damage~ : SurfaceDamageCapability = FullSurfaceOnly,
+  // `SubRect` damage describes redraw retention, not presentation. A presenter
+  // must declare damaged-rect presentation explicitly; the default refuses it.
+  partial_present~ : PartialPresentCapability = Unsupported(
+    "renderer session did not declare damaged-rect presentation",
+  ),
 ) -> RendererSession {
   let drain_events_fn = match drain_events {
     Some(drain) => drain
@@ -143,6 +149,7 @@ pub fn RendererSession::new(
     platform_view,
     gpu_recovery,
     surface_damage,
+    partial_present,
   }
 }
 
@@ -176,6 +183,20 @@ pub fn RendererSession::surface_damage_capability(
   self : RendererSession,
 ) -> SurfaceDamageCapability {
   self.surface_damage
+}
+
+///|
+pub fn RendererSession::partial_present_capability(
+  self : RendererSession,
+) -> PartialPresentCapability {
+  self.partial_present
+}
+
+///|
+pub fn RendererSession::supports_partial_present(
+  self : RendererSession,
+) -> Bool {
+  self.partial_present is DamagedRects
 }
 
 ///|

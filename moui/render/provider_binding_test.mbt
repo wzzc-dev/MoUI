@@ -152,3 +152,143 @@ test "a session with no recovery path refuses rather than claiming success" {
   }
   inspect(message, content="renderer session was built without a recovery path")
 }
+
+///|
+fn partial_present_test_session(
+  surface_damage~ : @render.SurfaceDamageCapability = @render.FullSurfaceOnly,
+  partial_present~ : @render.PartialPresentCapability = @render.Unsupported(
+    "renderer session did not declare damaged-rect presentation",
+  ),
+) -> @render.RendererSession {
+  @render.RendererSession::new(
+    resize=_metrics => (),
+    render_frame=_frame => @render.RenderFrameResult::new(presented=true),
+    text_system=() => @core.TextSystem::fallback(),
+    surface_damage~,
+    partial_present~,
+  )
+}
+
+///|
+fn expect_partial_present_full(
+  decision : @render.PartialPresentFrameDecision,
+  reason_fragment : String,
+) -> Unit raise {
+  match decision {
+    PresentFull(reason) => assert_true(reason.contains(reason_fragment))
+    PresentDamagedRects =>
+      fail("expected a full-surface decision containing: " + reason_fragment)
+  }
+}
+
+///|
+test "partial present defaults to unsupported even with subrect damage" {
+  let session = partial_present_test_session(surface_damage=@render.SubRect)
+  assert_true(session.surface_damage_capability() is @render.SubRect)
+  assert_false(session.supports_partial_present())
+  guard session.partial_present_capability() is @render.Unsupported(reason) else {
+    fail("expected the default partial-present capability to be unsupported")
+  }
+  assert_true(reason.contains("did not declare damaged-rect presentation"))
+}
+
+///|
+test "explicit partial present capability is queryable" {
+  let session = partial_present_test_session(
+    partial_present=@render.PartialPresentCapability::DamagedRects,
+  )
+  assert_true(session.supports_partial_present())
+  assert_true(session.partial_present_capability() is @render.DamagedRects)
+}
+
+///|
+test "partial present frame contract falls back until every gate passes" {
+  let capability = @render.PartialPresentCapability::DamagedRects
+  let rect = @core.Rect::new(x=2.0, y=3.0, width=4.0, height=5.0)
+  let rects = @core.DamageRegion::Rects([rect])
+  let unsupported = @render.PartialPresentCapability::Unsupported(
+    "presenter copies the full frame",
+  )
+  expect_partial_present_full(
+    unsupported.resolve_frame(
+      rects,
+      initialized=true,
+      size_changed=false,
+      retained_pixels=true,
+    ),
+    "presenter copies the full frame",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      rects,
+      initialized=false,
+      size_changed=false,
+      retained_pixels=true,
+    ),
+    "not initialized",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      rects,
+      initialized=true,
+      size_changed=true,
+      retained_pixels=true,
+    ),
+    "size changed",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      rects,
+      initialized=true,
+      size_changed=false,
+      retained_pixels=false,
+    ),
+    "no retained pixels",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      rects,
+      initialized=true,
+      size_changed=false,
+      scope_fallback=Some("cached layer contains scope commands"),
+      retained_pixels=true,
+    ),
+    "scope fallback",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      @core.DamageRegion::Empty,
+      initialized=true,
+      size_changed=false,
+      retained_pixels=true,
+    ),
+    "empty",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      @core.DamageRegion::Rects([]),
+      initialized=true,
+      size_changed=false,
+      retained_pixels=true,
+    ),
+    "empty",
+  )
+  expect_partial_present_full(
+    capability.resolve_frame(
+      @core.DamageRegion::FullSurface("incomplete frame"),
+      initialized=true,
+      size_changed=false,
+      retained_pixels=true,
+    ),
+    "full",
+  )
+  assert_true(
+    capability.resolve_frame(
+      rects,
+      initialized=true,
+      size_changed=false,
+      retained_pixels=true,
+    )
+    is @render.PresentDamagedRects,
+  )
+}

@@ -751,9 +751,13 @@ fn package_budgets() -> Array[PackageBudget] {
       // +11/+6/+1(all) for SurfaceDamageCapability; default FullSurfaceOnly.
       // +1 line / +1 pub (Phase 2C): RendererSession::reset_caches drops
       // source-keyed host caches after a dev-hot plugin swap (ADR 0077).
-      max_lines: 656,
-      max_pub_lines: 286,
-      max_pub_all_lines: 32,
+      // +23 / +11 / +2(all): the fail-closed partial-present contract adds
+      // PartialPresentCapability, PartialPresentFrameDecision, and the optional
+      // RendererSession::new wiring while every current presenter stays
+      // Unsupported. Measured 679 / 297 / 34.
+      max_lines: 679,
+      max_pub_lines: 297,
+      max_pub_all_lines: 34,
       required_tokens: [
         "RendererBackendKind", "RendererDescriptor", "RendererProvider", "RendererBindResult",
         "RendererSession", "HostSurface", "NativeSurface", "FrameToken", "RenderFrameSubmission",
@@ -839,8 +843,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // +4 lines / +3 pub: SkiaRendererError stage, recoverability, and
       // diagnostic accessors let renderer-binding failures degrade through the
       // provider rejection path with a machine-readable diagnostic.
-      max_lines: 330,
-      max_pub_lines: 189,
+      // +1 line / +1 pub: the capability report now exposes its typed
+      // partial-present capability. Measured 331 / 190 / 8.
+      max_lines: 331,
+      max_pub_lines: 190,
       max_pub_all_lines: 8,
       required_tokens: [
         "SkiaRasterRenderer", "skia_available", "skia_image_load_completion",

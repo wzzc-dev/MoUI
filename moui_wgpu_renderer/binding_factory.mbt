@@ -164,5 +164,8 @@ pub fn WgpuRenderer::to_renderer_session(
     image_source~,
     image_decoder~,
     native_surface~,
+    partial_present=@render.Unsupported(
+      "native WGPU presents a full host surface with no presenter-retained pixels",
+    ),
   )
 }

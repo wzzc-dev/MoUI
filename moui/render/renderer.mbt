@@ -127,6 +127,89 @@ pub fn SurfaceDamageCapability::label(self : SurfaceDamageCapability) -> String 
 }
 
 ///|
+/// Whether a presenter can submit only the damaged rectangle. This is a
+/// separate contract from `SurfaceDamageCapability`: accepting `SubRect`
+/// damage can preserve pixels while the presenter still copies or composites a
+/// full frame. The default is explicitly unsupported, so a composition root
+/// cannot turn `SubRect` into a partial-present claim by accident.
+#derive(Eq, Debug, ToJson)
+pub(all) enum PartialPresentCapability {
+  Unsupported(String)
+  DamagedRects
+}
+
+///|
+pub extend PartialPresentCapability with Debug::{to_repr}
+
+///|
+pub extend PartialPresentCapability with Eq::{not_equal, equal}
+
+///|
+pub extend PartialPresentCapability with ToJson::{to_json}
+
+///|
+/// How the presenter must consume a frame after the capability and per-frame
+/// state gates are applied. `PresentDamagedRects` is only valid when all gates
+/// pass; every other case carries the full-surface fallback reason.
+#derive(Eq, Debug, ToJson)
+pub(all) enum PartialPresentFrameDecision {
+  PresentDamagedRects
+  PresentFull(String)
+}
+
+///|
+pub extend PartialPresentFrameDecision with Debug::{to_repr}
+
+///|
+pub extend PartialPresentFrameDecision with Eq::{not_equal, equal}
+
+///|
+pub extend PartialPresentFrameDecision with ToJson::{to_json}
+
+///|
+/// Resolve the partial-present contract for one frame. A presenter that
+/// declares `DamagedRects` must still present a full frame until the surface
+/// has been initialized at its current size, the frame carries a non-empty
+/// sub-rect damage region, no scope command forced a full fallback, and the
+/// presenter retains pixels from the previous frame. `Unsupported` always
+/// reports a full frame with its readable reason.
+pub fn PartialPresentCapability::resolve_frame(
+  self : PartialPresentCapability,
+  damage : @core.DamageRegion,
+  initialized~ : Bool,
+  size_changed~ : Bool,
+  scope_fallback~ : String? = None,
+  retained_pixels~ : Bool,
+) -> PartialPresentFrameDecision {
+  match self {
+    Unsupported(reason) => PresentFull("partial present unsupported: " + reason)
+    DamagedRects =>
+      if !initialized {
+        PresentFull("surface is not initialized")
+      } else if size_changed {
+        PresentFull("surface size changed")
+      } else if !retained_pixels {
+        PresentFull("presenter has no retained pixels")
+      } else {
+        match scope_fallback {
+          Some(reason) => PresentFull("scope fallback: " + reason)
+          None =>
+            match damage {
+              Empty => PresentFull("damage is empty")
+              FullSurface(reason) => PresentFull("damage is full: " + reason)
+              Rects(rects) =>
+                if rects.is_empty() {
+                  PresentFull("damage is empty")
+                } else {
+                  PresentDamagedRects
+                }
+            }
+        }
+      }
+  }
+}
+
+///|
 #derive(Eq, Debug, ToJson)
 pub(all) enum RendererTarget {
   Native

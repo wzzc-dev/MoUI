@@ -125,7 +125,7 @@ pub struct SkiaPartialRepaintReport {
   priv drawable_retained : Bool
   priv persistent_backing : Bool
   priv partial_redraw : Bool
-  priv partial_present : Bool
+  priv partial_present_capability : @render.PartialPresentCapability
 }
 
 ///|
@@ -134,14 +134,14 @@ fn SkiaPartialRepaintReport::new(
   drawable_retained~ : Bool,
   persistent_backing~ : Bool,
   partial_redraw~ : Bool,
-  partial_present~ : Bool,
+  partial_present_capability~ : @render.PartialPresentCapability,
 ) -> SkiaPartialRepaintReport {
   {
     surface_damage,
     drawable_retained,
     persistent_backing,
     partial_redraw,
-    partial_present,
+    partial_present_capability,
   }
 }
 
@@ -177,7 +177,38 @@ pub fn SkiaPartialRepaintReport::partial_redraw(
 pub fn SkiaPartialRepaintReport::partial_present(
   self : SkiaPartialRepaintReport,
 ) -> Bool {
-  self.partial_present
+  self.partial_present_capability is @render.DamagedRects
+}
+
+///|
+pub fn SkiaPartialRepaintReport::partial_present_capability(
+  self : SkiaPartialRepaintReport,
+) -> @render.PartialPresentCapability {
+  self.partial_present_capability
+}
+
+///|
+/// The presentation side owns the distinction between redraw retention and
+/// damaged-rect submission. Retained raster pixels and a persistent Metal
+/// backing both allow partial redraw, but every current presenter still
+/// submits a complete pixel frame.
+fn skia_partial_present_capability(
+  drawable_retained~ : Bool,
+  persistent_backing~ : Bool,
+) -> @render.PartialPresentCapability {
+  if persistent_backing {
+    @render.Unsupported(
+      "Skia Metal backing retains pixels for partial redraw, but each fresh drawable receives a full backing copy",
+    )
+  } else if drawable_retained {
+    @render.Unsupported(
+      "Skia raster retains pixels for partial redraw, but the CPU presenter receives the full pixel frame",
+    )
+  } else {
+    @render.Unsupported(
+      "Skia GPU draws into a fresh full drawable with no retained presenter pixels",
+    )
+  }
 }
 
 ///|
