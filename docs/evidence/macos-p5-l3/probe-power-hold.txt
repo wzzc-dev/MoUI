@@ -1,0 +1,25 @@
+Warning: Dependency `moonbit-community/flate@0.9.0` is deprecated: Use the compression APIs in moonbitlang/core instead.
+  required through examples/excel@0.1.0 -> moonbitlang/mbtexcel@0.3.0 -> moonbit-community/flate@0.9.0
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `examples/pdf_workbench` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_metal_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_skia_renderer` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_tests` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_text_providers` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+Warning: Legacy stdin JSON for prebuild script `build.mbtx` in module `wzzc-dev/moui_webview` is deprecated and will be removed; read `MOON_MOD`, `MOON_BUILD_DIR`, and the other `MOON_*` environment variables instead.
+MOUI_P5_START mode=power_hold
+MOUI_P5_VOLUME_INITIAL level=40 muted=true
+MOUI_P5_VOLUME_SET_LEVEL level=55 muted=true
+MOUI_P5_VOLUME_SET_MUTED_FALSE level=55 muted=false
+MOUI_P5_VOLUME_SET_MUTED_TRUE level=55 muted=true
+MOUI_P5_DISPLAY_LIST_OK count=1
+MOUI_P5_DISPLAY id=86238D1C-CB22-454D-B894-256DF75D0F85 name=27E1N5500LB primary=true width=3840 height=2160 scale=200 refresh_millihz=100000 work=0,30,1920,986
+MOUI_P5_POWER_INITIAL on_ac=true battery_percent=null sleep_inhibited=false
+MOUI_P5_POWER_INHIBIT_TRUE on_ac=true battery_percent=null sleep_inhibited=true
+MOUI_P5_POWER_HOLD_BEGIN
+MOUI_P5_POWER_HOLD_READBACK on_ac=true battery_percent=null sleep_inhibited=true
+MOUI_P5_POWER_INHIBIT_FALSE on_ac=true battery_percent=null sleep_inhibited=false
+MOUI_P5_POWER_FINAL on_ac=true battery_percent=null sleep_inhibited=false
+MOUI_P5_VOLUME_RESTORE_MUTED level=40 muted=true
+MOUI_P5_DONE

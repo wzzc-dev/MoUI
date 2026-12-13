@@ -32,6 +32,10 @@ import {
 } for "test"
 
 import {
+  "moonbitlang/x/fs",
+} for "test"
+
+import {
   "wzzc-dev/moui/views",
 } for "wbtest"
 
@@ -50,6 +54,9 @@ options(
     "macos_print.m",
     "macos_service_host.m",
     "macos_system_info.m",
+    "macos_system_volume.m",
+    "macos_display_info.m",
+    "macos_power_management.m",
     "macos_timer_host.m",
     "macos_perf_clock.c",
     "macos_present.mm",

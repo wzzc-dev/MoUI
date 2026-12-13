@@ -227,6 +227,13 @@ pub fn dispatch_macos_platform_channel(
     }
     "system-info.read" =>
       dispatch_macos_system_info_operation(request, macos_system_info_read)
+    "system-volume.get"
+    | "system-volume.set-level"
+    | "system-volume.set-muted" =>
+      dispatch_macos_system_volume_operation(request.operation, request.payload)
+    "display.list" => dispatch_macos_display_info_operation(request.payload)
+    "power.status" | "power.set-sleep-inhibited" =>
+      dispatch_macos_power_operation(request.operation, request.payload)
     "share.open" => {
       let request = match
         @window_services.decode_share_request_payload(request.payload) {

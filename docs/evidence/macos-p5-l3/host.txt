@@ -1,0 +1,8 @@
+Sat Dec 12 22:26:55 UTC 2026
+23a671f5817916c25ccade2968d20dfbeb06597b
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D125
+arm64
+Apple M4
+launchctl managername=Aqua
