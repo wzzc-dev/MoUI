@@ -36,6 +36,7 @@ fn moonbit_tool_wrapper_budgets() -> Array[WrapperBudget] {
       max_lines: 12,
     },
     { path: "scripts/validate-platform-matrix.mjs", max_lines: 8, },
+    { path: "scripts/validate-platform-provenance.mjs", max_lines: 12, },
     { path: "scripts/validate-skia-entrypoints.mjs", max_lines: 16, },
     {
       path: "scripts/validate-viewnode-declaration-coverage.mjs",
