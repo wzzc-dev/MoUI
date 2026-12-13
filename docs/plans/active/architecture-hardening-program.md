@@ -262,6 +262,9 @@ rule.
 - W6.3 Migrate the existing ad-hoc diagnostic structs for covered cases;
   keep domain-specific detail as payload, not a second envelope.
 - W6.4 Let DevTools and the Agent/MCP surface read the same events.
+- W6.5 Keep Web image load failures on the existing `image_error` /
+  `image_resource_change` payloads until the unified envelope migration owns
+  them; cache eviction must not synthesize a new public diagnostic surface.
 
 **Acceptance**
 
@@ -285,6 +288,13 @@ rule.
   in-flight images → renderer session dispose.
 - W7.4 Add a deterministic virtual scheduler and order tests for native and
   embedded detach/recreate paths.
+- W7.5 Bound the browser image caches at their owner boundary: the WebGPU JS
+  runtime and browser Canvas2D fallback each enforce a 32 MiB decoded-byte
+  budget (`width * height * 4 + 64` header), LRU eviction with one oversized
+  entry allowed alone, a 256-entry failed-source cap, and reset/dispose
+  cleanup. The MoonBit adapter reconciles non-drawn `Ready`/`Failed` records
+  after a frame and resets its lifecycle on dispose; source identity and
+  `image_load` / `image_error` notification semantics stay unchanged.
 
 **Acceptance**
 
@@ -414,3 +424,4 @@ simulation.
 | 2026-12-13 | W7 image slice: `WindowImageTasks` owns a private `TaskScope`; `schedule` captures a `CancelToken` before start and applies a completion only while the token is current and the request is still pending. `cancel()` rotates the scope so no-op host handles cannot admit stale completions, `dispose()` is terminal, and the host sequence test fires a post-close completion without advancing the renderer apply or redraw counters. GPU worker control-queue adoption and the virtual scheduler remain. |
 | 2026-12-13 | W7 GPU-worker slice: `GpuRenderWorker` now owns a private `TaskScope`; submitted frames capture its `CancelToken`, `Detach`/`ContextLoss` cancel and rotate the scope, `Shutdown` cancels without rotation, and stale pending/in-flight frames are dropped at the completion boundary without a completion. This remains the same-thread value model, not evidence of a native GPU thread or cross-platform device-loss recovery; image scope adoption, the virtual scheduler, and native/embedded teardown tests remain. |
 | 2026-12-13 | W6 image/GPU producer slice: Skia raster/hybrid, native WGPU, and the Web WebGPU adapter now emit `render.image.decode_failed`, `render.image.local_file_missing` where distinguishable, `render.image.stale_completion`/`render.image.disposed_completion` through the shared renderer session, and `render.gpu.worker_fallback` on their GPU fallback seams. Events are transition-deduplicated and drain through `RenderFrameResult.diagnostics`; a DevTools publish test covers WindowFrameState → runtime sink → document/responder and `drain_diagnostics`. Canvas2D/WeChat still lacks an image-error source and TUI/embedded-wire/Agent producer migration remains. |
+| 2026-12-13 | W7.5 Web image-cache slice: WebGPU JS and browser Canvas2D now enforce independent owner-local 32 MiB LRU budgets, one oversized-entry allowance, a 256-entry failed-source cap, reset/dispose clearing, and byte-accounting tests. MoonBit records become `ImageDisposed` when an evicted source no longer has a host resource; the WeChat/Skyline Canvas2D bridge remains an explicit unbounded-cache gap. |

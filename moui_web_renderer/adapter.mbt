@@ -332,6 +332,7 @@ pub fn WebGpuWasmRenderer::render(
   let calls = draw_commands_to_host_calls(commands, self.size)
   self.port.submit(calls)
   self.refresh_web_image_commands(commands)
+  self.reconcile_web_image_lifecycle(commands)
   self.last_calls = calls
   self.present_count = self.present_count + 1
 }
@@ -388,6 +389,7 @@ pub fn WebGpuWasmRenderer::text_system(
 ///|
 pub fn WebGpuWasmRenderer::dispose(self : WebGpuWasmRenderer) -> Unit {
   self.port.dispose()
+  self.image_lifecycle.reset()
 }
 
 ///|

@@ -73,6 +73,13 @@
           ]
         },
         {
+          "name": "Web image cache policy tests",
+          "argv": [
+            "node",
+            "scripts/test-web-image-cache-budget.mjs"
+          ]
+        },
+        {
           "name": "performance budget catalog",
           "argv": [
             "node",

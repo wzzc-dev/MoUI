@@ -428,6 +428,21 @@ returns a token-matched completion, and only an applied completion schedules
 the next animation frame. The host does not expose a revision snapshot,
 resource-status mirror, or renderer cache callback to application code.
 
+Browser image residency is bounded inside each JS host runtime. WebGPU and the
+browser Canvas2D fallback own separate per-renderer caches with a 32 MiB
+default budget, charging `width * height * 4 + 64` bytes per loaded image
+(decoded pixels plus a small header), LRU-evicting until within budget while
+allowing one oversized entry to remain alone. Each cache also retains at most
+256 failed sources and evicts the least recently failed source, so a later
+paint can request it again. Reset/dispose clears the image maps, byte
+accounting, and pending callbacks. After each submitted frame the MoonBit
+adapter reconciles non-drawn `Ready`/`Failed` records against
+`image_resource`; a missing host resource becomes `ImageDisposed`, and a later
+paint goes back through `Loading`. `image_load`, `image_error`, source identity,
+and image placement semantics are unchanged. The WeChat/Skyline bridge
+(`moui_web_renderer/canvas2d/canvas2d_runtime.js`) is a separate ABI path and
+remains unbounded; its image budget is an honest follow-up gap.
+
 Clip support maps transformed rectangular clip stacks to per-item scissor
 rectangles. Rounded clip scopes are submitted as offscreen layer scopes with a
 rounded mask, reusing the browser runtime's layer-mask composite path.

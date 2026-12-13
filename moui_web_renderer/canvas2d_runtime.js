@@ -9,16 +9,28 @@
 // All draw commands MUST scale coordinates by scaleX/scaleY computed from
 // (canvas physical size) / (MoonBit logical size).
 
+const IMAGE_CACHE_DEFAULT_BYTES = 32 * 1024 * 1024;
+const IMAGE_CACHE_HEADER_BYTES = 64;
+const IMAGE_FAILED_CACHE_LIMIT = 256;
+
 export function createCanvas2dImports(options = {}) {
   const WEB_FONT_STACK = "system-ui";
   const strings = new Map();
   const surfaces = new Map();
   const renderers = new Map();
+  const disposedImageCacheStats = new Map();
   const pathMeshes = new Map();
   let nextStringHandle = 1;
   let nextSurfaceHandle = 1;
   let nextRendererHandle = 1;
   let nextPathMeshHandle = 1;
+  const imageCacheOptions = options.imageCache ?? {};
+  const imageCacheMaxBytes = Number.isFinite(Number(imageCacheOptions.maxBytes))
+    ? Math.max(0, Number(imageCacheOptions.maxBytes))
+    : IMAGE_CACHE_DEFAULT_BYTES;
+  const imageFailedCacheLimit = Number.isFinite(Number(imageCacheOptions.failedLimit))
+    ? Math.max(0, Number(imageCacheOptions.failedLimit))
+    : IMAGE_FAILED_CACHE_LIMIT;
 
   const createStringHandle = value => {
     const handle = nextStringHandle++;
@@ -578,21 +590,124 @@ export function createCanvas2dImports(options = {}) {
 
   // ---- Image cache ----
 
+  const imageResidentBytes = img => {
+    const width = Math.max(1, img.naturalWidth || img.width || 1);
+    const height = Math.max(1, img.naturalHeight || img.height || 1);
+    return width * height * 4 + IMAGE_CACHE_HEADER_BYTES;
+  };
+
+  const touchLoadedImage = (renderer, key) => {
+    if (!renderer.loadedImages.has(key) || !renderer.imageBytes.has(key)) return;
+    renderer.imageLru.delete(key);
+    renderer.imageLru.set(key, true);
+  };
+
+  const accountLoadedImage = (renderer, key, img) => {
+    if (renderer.imageBytes.has(key)) {
+      touchLoadedImage(renderer, key);
+      return;
+    }
+    const bytes = imageResidentBytes(img);
+    renderer.imageBytes.set(key, bytes);
+    renderer.imageCacheBytes += bytes;
+    renderer.imageLru.set(key, true);
+    enforceImageCacheBudget(renderer);
+  };
+
+  const evictImage = (renderer, key) => {
+    const img = renderer.images.get(key);
+    const loaded = renderer.loadedImages.get(key) ?? img;
+    renderer.images.delete(key);
+    renderer.loadedImages.delete(key);
+    renderer.failedImages.delete(key);
+    renderer.imageLru.delete(key);
+    const bytes = renderer.imageBytes.get(key) ?? 0;
+    renderer.imageBytes.delete(key);
+    renderer.imageCacheBytes = Math.max(0, renderer.imageCacheBytes - bytes);
+    if (loaded) {
+      loaded.onload = undefined;
+      loaded.onerror = undefined;
+    }
+    renderer.imageCacheEvictions += 1;
+  };
+
+  const enforceImageCacheBudget = renderer => {
+    while (renderer.imageCacheBytes > imageCacheMaxBytes && renderer.imageLru.size > 1) {
+      const oldest = renderer.imageLru.keys().next().value;
+      evictImage(renderer, oldest);
+    }
+  };
+
+  const recordImageFailure = (renderer, key) => {
+    const loadedBytes = renderer.imageBytes.get(key) ?? 0;
+    if (loadedBytes) {
+      renderer.imageCacheBytes = Math.max(0, renderer.imageCacheBytes - loadedBytes);
+    }
+    renderer.loadedImages.delete(key);
+    renderer.imageBytes.delete(key);
+    renderer.imageLru.delete(key);
+    renderer.failedImages.delete(key);
+    renderer.failedImages.set(key, true);
+    while (renderer.failedImages.size > imageFailedCacheLimit) {
+      const oldest = renderer.failedImages.keys().next().value;
+      renderer.failedImages.delete(oldest);
+      evictImage(renderer, oldest);
+    }
+  };
+
+  const resetImageCache = renderer => {
+    if (!renderer) return;
+    renderer.imageRevision = (renderer.imageRevision ?? 0) + 1;
+    for (const img of renderer.images.values()) {
+      img.onload = undefined;
+      img.onerror = undefined;
+    }
+    renderer.images.clear();
+    renderer.loadedImages.clear();
+    renderer.failedImages.clear();
+    renderer.imageLru.clear();
+    renderer.imageBytes.clear();
+    renderer.imageCacheBytes = 0;
+    renderer.imageCacheEvictions = 0;
+  };
+
+  const imageCacheStats = renderer => ({
+    bytes: Number(renderer?.imageCacheBytes ?? 0),
+    maxBytes: imageCacheMaxBytes,
+    entries: renderer?.images?.size ?? 0,
+    loaded: renderer?.loadedImages?.size ?? 0,
+    failed: renderer?.failedImages?.size ?? 0,
+    evictions: Number(renderer?.imageCacheEvictions ?? 0),
+    sources: renderer ? [...renderer.images.keys()] : [],
+    lru: renderer ? [...renderer.imageLru.keys()] : [],
+    failedSources: renderer ? [...renderer.failedImages.keys()] : [],
+  });
+
   const ensureImage = (renderer, source) => {
     const key = `${source ?? ""}`;
     if (!key) return undefined;
     const cached = renderer.images.get(key);
     if (cached) {
+      if (renderer.failedImages.has(key)) return undefined;
       if (cached.complete) return cached;
       return undefined;
     }
+    const revision = renderer.imageRevision;
     const img = new Image();
     if (!key.startsWith("data:") && !key.startsWith("blob:")) {
       img.crossOrigin = "anonymous";
     }
     renderer.images.set(key, img);
-    img.onload = () => { renderer.loadedImages.set(key, img); };
-    img.onerror = () => { renderer.failedImages.set(key, true); };
+    img.onload = () => {
+      if (renderer.imageRevision !== revision || renderer.images.get(key) !== img) return;
+      renderer.loadedImages.set(key, img);
+      renderer.failedImages.delete(key);
+      accountLoadedImage(renderer, key, img);
+    };
+    img.onerror = () => {
+      if (renderer.imageRevision !== revision || renderer.images.get(key) !== img) return;
+      recordImageFailure(renderer, key);
+    };
     img.src = key;
     return undefined;
   };
@@ -600,10 +715,19 @@ export function createCanvas2dImports(options = {}) {
   const loadedImage = (renderer, source) => {
     const key = `${source ?? ""}`;
     const img = renderer.loadedImages.get(key);
-    if (img) return img;
+    if (img) {
+      touchLoadedImage(renderer, key);
+      return img;
+    }
     const cached = renderer.images.get(key);
-    if (cached && cached.complete && cached.naturalWidth > 0) {
+    if (
+      cached &&
+      !renderer.failedImages.has(key) &&
+      cached.complete &&
+      cached.naturalWidth > 0
+    ) {
       renderer.loadedImages.set(key, cached);
+      accountLoadedImage(renderer, key, cached);
       return cached;
     }
     return undefined;
@@ -881,6 +1005,11 @@ export function createCanvas2dImports(options = {}) {
         images: new Map(),
         loadedImages: new Map(),
         failedImages: new Map(),
+        imageLru: new Map(),
+        imageBytes: new Map(),
+        imageCacheBytes: 0,
+        imageCacheEvictions: 0,
+        imageRevision: 0,
         presentCount: 0,
         layerCanvas: null,
         renderState: [{
@@ -1235,6 +1364,17 @@ export function createCanvas2dImports(options = {}) {
       if (cached && cached.complete) return Math.max(0, Math.round(cached.naturalHeight || cached.height || 0));
       return 0;
     },
+    renderer_reset_image_cache(rendererHandle) {
+      const renderer = renderers.get(rendererHandle);
+      if (!renderer) return invalidResource();
+      resetImageCache(renderer);
+      return ok();
+    },
+    __moui_image_cache_stats(rendererHandle) {
+      const renderer = renderers.get(rendererHandle);
+      if (renderer) return imageCacheStats(renderer);
+      return disposedImageCacheStats.get(rendererHandle);
+    },
 
     push_clip(rendererHandle, x, y, width, height) {
       const renderer = renderers.get(rendererHandle);
@@ -1547,6 +1687,9 @@ export function createCanvas2dImports(options = {}) {
     renderer_dispose(rendererHandle) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return;
+      resetImageCache(renderer);
+      disposedImageCacheStats.clear();
+      disposedImageCacheStats.set(rendererHandle, imageCacheStats(renderer));
       disposeTextSelectionLayer(renderer.textSelection);
       // Remove the per-renderer SVG color-matrix filter node so repeated
       // create/dispose cycles do not leak DOM nodes.
@@ -1555,9 +1698,6 @@ export function createCanvas2dImports(options = {}) {
         matrixEntry.svg?.remove?.();
         colorMatrixFilters.delete(rendererHandle);
       }
-      renderer.images.clear();
-      renderer.loadedImages.clear();
-      renderer.failedImages.clear();
       renderers.delete(rendererHandle);
     },
   };
