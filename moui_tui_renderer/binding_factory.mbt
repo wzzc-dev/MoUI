@@ -45,5 +45,8 @@ pub fn TuiRenderer::to_renderer_session(
     present_count=() => self.present_count(),
     // 没有 GPU 资源会丢,也不存在 CPU 回退路径:投影器本身就是最终输出。
     recover=_reason => RecoverySucceeded,
+    partial_present=@render.Unsupported(
+      "terminal ANSI emits a full cell delta and is not a damaged-rect pixel presenter",
+    ),
   )
 }

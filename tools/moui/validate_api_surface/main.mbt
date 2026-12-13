@@ -718,11 +718,16 @@ fn package_budgets() -> Array[PackageBudget] {
       // +2 lines again: RendererBackendKind::NativeDirectGpu and
       // RendererFamily::Metal, the identity a no-Skia host GPU surface needs.
       // +11/+6/+1(all) for SurfaceDamageCapability; default FullSurfaceOnly.
+      // +23 lines / +11 pub / +2 pub(all): PartialPresentCapability,
+      // PartialPresentFrameDecision, their derived helpers, the resolve_frame
+      // contract, and the two RendererSession queries. The optional
+      // constructor wiring changes only the existing `new` declaration; it
+      // does not add a second constructor.
       // +1 line / +1 pub (Phase 2C): RendererSession::reset_caches drops
       // source-keyed host caches after a dev-hot plugin swap (ADR 0077).
-      max_lines: 656,
-      max_pub_lines: 286,
-      max_pub_all_lines: 32,
+      max_lines: 679,
+      max_pub_lines: 297,
+      max_pub_all_lines: 34,
       required_tokens: [
         "RendererBackendKind", "RendererDescriptor", "RendererProvider", "RendererBindResult",
         "RendererSession", "HostSurface", "NativeSurface", "FrameToken", "RenderFrameSubmission",
@@ -805,8 +810,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // fallback reason, target, and draw/copy/present timing, plus the
       // capability report that separates persistent backing from drawable
       // retention.
-      max_lines: 326,
-      max_pub_lines: 186,
+      // +1 line / +1 pub: the same report exposes its typed
+      // partial-present capability so callers do not infer present support
+      // from retained pixels.
+      max_lines: 327,
+      max_pub_lines: 187,
       max_pub_all_lines: 8,
       required_tokens: [
         "SkiaRasterRenderer", "skia_available", "skia_image_load_completion",

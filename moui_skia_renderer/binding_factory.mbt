@@ -482,6 +482,7 @@ fn create_skia_gpu_host_renderer(
       fallback_active.val
     }),
     surface_damage=damage_capability,
+    partial_present=skia_gpu_partial_present_capability(route),
     native_surface=Some(native_surface),
   )
 }
@@ -496,6 +497,27 @@ fn skia_gpu_surface_damage_capability(
   match route {
     MetalGpuSurfaceRoute => @render.SubRect
     _ => @render.FullSurfaceOnly
+  }
+}
+
+///|
+/// GPU presentation is still a full-frame submission on every route. Metal
+/// keeps an offscreen backing for partial redraw, but the fresh drawable gets
+/// a full backing copy; direct routes draw and present a full drawable. The
+/// CPU fallback used after GPU loss also presents full pixel frames.
+fn skia_gpu_partial_present_capability(
+  route : SkiaSurfaceRoute,
+) -> @render.PartialPresentCapability {
+  if route is MetalGpuSurfaceRoute {
+    @render.Unsupported(
+      "Skia metal-gpu retains a backing for partial redraw, but each drawable receives a full backing copy; the CPU fallback presents full pixel frames",
+    )
+  } else {
+    @render.Unsupported(
+      "Skia " +
+      route.label() +
+      " presents a fresh full drawable; the CPU fallback presents full pixel frames",
+    )
   }
 }
 

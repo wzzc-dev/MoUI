@@ -79,5 +79,8 @@ fn MetalRenderer::to_renderer_session(
       )
     },
     native_surface~,
+    partial_present=@render.Unsupported(
+      "metal-direct presents a full surface with no presenter-retained pixels",
+    ),
   )
 }

@@ -81,9 +81,9 @@
     {
       "label": "render protocols",
       "path": "moui/render/pkg.generated.mbti",
-      "lines": 656,
-      "public_declarations": 286,
-      "pub_all_declarations": 32
+      "lines": 679,
+      "public_declarations": 297,
+      "pub_all_declarations": 34
     },
     {
       "label": "core diagnostics",
@@ -109,8 +109,8 @@
     {
       "label": "skia renderer",
       "path": "moui_skia_renderer/pkg.generated.mbti",
-      "lines": 326,
-      "public_declarations": 186,
+      "lines": 327,
+      "public_declarations": 187,
       "pub_all_declarations": 8
     },
     {

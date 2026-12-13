@@ -1921,6 +1921,8 @@
         "pub(open) trait NativeSurfaceCapability { fn surface_handle(Self) -> UInt64 fn display_handle(Self) -> UInt64? fn acquire(Self, @core.SurfaceMetrics) -> UInt64? fn present(Self, UInt64) -> Bool fn resize(Self, @core.SurfaceMetrics) -> Unit fn dispose(Self) -> Unit }",
         "pub(all) enum ImageResourceLoadCompletionStatus { ImageLoadReady ImageLoadFailed }",
         "pub(all) enum ImageResourceStatus { ImageLoading ImageReady ImageFailed ImageDisposed }",
+        "pub(all) enum PartialPresentCapability { Unsupported(String) DamagedRects }",
+        "pub(all) enum PartialPresentFrameDecision { PresentDamagedRects PresentFull(String) }",
         "pub(all) enum RecoveryResult { RecoverySucceeded RecoveryFailed(String) FallbackToCpu }",
         "pub(all) enum RenderPresentStatus { Recorded Presented Dropped FallbackToRaster }",
         "pub(all) enum RendererBackendKind { NativeWgpu WebGpuWasm SkiaRasterNative SkiaGpuNative SunRasterNative Canvas2DWasm TerminalAnsiNative NativeDirectGpu }",
@@ -1986,6 +1988,15 @@
         "pub fn NativeSurface::present(Self, UInt64) -> Bool",
         "pub fn NativeSurface::resize(Self, @core.SurfaceMetrics) -> Unit",
         "pub fn NativeSurface::surface_handle(Self) -> UInt64",
+        "pub fn PartialPresentCapability::equal(Self, Self) -> Bool",
+        "pub fn PartialPresentCapability::not_equal(Self, Self) -> Bool",
+        "pub fn PartialPresentCapability::resolve_frame(Self, @core.DamageRegion, initialized~ : Bool, size_changed~ : Bool, scope_fallback? : String?, retained_pixels~ : Bool) -> PartialPresentFrameDecision",
+        "pub fn PartialPresentCapability::to_json(Self) -> @json.Json",
+        "pub fn PartialPresentCapability::to_repr(Self) -> @debug.Repr",
+        "pub fn PartialPresentFrameDecision::equal(Self, Self) -> Bool",
+        "pub fn PartialPresentFrameDecision::not_equal(Self, Self) -> Bool",
+        "pub fn PartialPresentFrameDecision::to_json(Self) -> @json.Json",
+        "pub fn PartialPresentFrameDecision::to_repr(Self) -> @debug.Repr",
         "pub fn PixelFrame::height(Self) -> Int32",
         "pub fn PixelFrame::new(width~ : Int32, height~ : Int32, row_bytes~ : Int32, scale_factor~ : Double, pixels~ : Bytes) -> Self",
         "pub fn PixelFrame::pixels(Self) -> Bytes",
@@ -2170,13 +2181,15 @@
         "pub fn RendererSession::gpu_recovery_count(Self) -> Int32",
         "pub fn RendererSession::image_diagnostics(Self) -> RendererImageDiagnostics",
         "pub fn RendererSession::inject_context_loss(Self) -> Unit",
-        "pub fn RendererSession::new(resize~ : (@core.SurfaceMetrics) -> Unit, render_frame~ : (RenderFrameSubmission) -> RenderFrameResult, drain_events? : (() -> Array[RendererEvent])?, text_system~ : () -> @core.TextSystem, present_count? : () -> Int32, reset_caches? : (() -> Unit)?, recover? : (String) -> RecoveryResult, dispose? : () -> Unit, image_records? : () -> Array[ImageResourceRecord], image_records_generation? : (() -> Int64)?, apply_image_load_completion? : (ImageResourceLoadCompletion) -> Bool, image_source? : HostImageSource, image_decoder? : RendererImageDecoder?, native_surface? : NativeSurface?, platform_view? : RendererPlatformViewCapability, gpu_recovery? : RendererGpuRecoveryCapability, surface_damage? : SurfaceDamageCapability) -> Self",
+        "pub fn RendererSession::new(resize~ : (@core.SurfaceMetrics) -> Unit, render_frame~ : (RenderFrameSubmission) -> RenderFrameResult, drain_events? : (() -> Array[RendererEvent])?, text_system~ : () -> @core.TextSystem, present_count? : () -> Int32, reset_caches? : (() -> Unit)?, recover? : (String) -> RecoveryResult, dispose? : () -> Unit, image_records? : () -> Array[ImageResourceRecord], image_records_generation? : (() -> Int64)?, apply_image_load_completion? : (ImageResourceLoadCompletion) -> Bool, image_source? : HostImageSource, image_decoder? : RendererImageDecoder?, native_surface? : NativeSurface?, platform_view? : RendererPlatformViewCapability, gpu_recovery? : RendererGpuRecoveryCapability, surface_damage? : SurfaceDamageCapability, partial_present? : PartialPresentCapability) -> Self",
+        "pub fn RendererSession::partial_present_capability(Self) -> PartialPresentCapability",
         "pub fn RendererSession::present_count(Self) -> Int32",
         "pub fn RendererSession::recover(Self, String) -> RecoveryResult",
         "pub fn RendererSession::render_frame(Self, RenderFrameSubmission) -> RenderFrameResult",
         "pub fn RendererSession::reset_caches(Self) -> Bool",
         "pub fn RendererSession::resize(Self, @core.SurfaceMetrics) -> Unit",
         "pub fn RendererSession::set_platform_view_draw_fn(Self, (() -> Unit)?) -> Unit",
+        "pub fn RendererSession::supports_partial_present(Self) -> Bool",
         "pub fn RendererSession::surface_damage_capability(Self) -> SurfaceDamageCapability",
         "pub fn RendererSession::text_system(Self) -> @core.TextSystem",
         "pub fn RendererTarget::equal(Self, Self) -> Bool",
@@ -6358,6 +6371,36 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3086
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.10.x",
+      "release": "0.11.0",
+      "releaseNote": "docs/releases/0.11.0.md",
+      "exception": "",
+      "packages": [
+        "moui/render"
+      ],
+      "added": [
+        "moui/render!enum:PartialPresentCapability",
+        "moui/render!enum:PartialPresentFrameDecision",
+        "moui/render!fn:PartialPresentCapability::equal",
+        "moui/render!fn:PartialPresentCapability::to_json",
+        "moui/render!fn:PartialPresentCapability::to_repr",
+        "moui/render!fn:PartialPresentFrameDecision::equal",
+        "moui/render!fn:PartialPresentCapability::not_equal",
+        "moui/render!fn:PartialPresentFrameDecision::to_json",
+        "moui/render!fn:PartialPresentFrameDecision::to_repr",
+        "moui/render!fn:PartialPresentFrameDecision::not_equal",
+        "moui/render!fn:PartialPresentCapability::resolve_frame",
+        "moui/render!fn:RendererSession::supports_partial_present",
+        "moui/render!fn:RendererSession::partial_present_capability"
+      ],
+      "changed": [
+        "moui/render!fn:RendererSession::new"
+      ],
+      "removed": [],
+      "declarationCount": 3099
     }
   ]
 }

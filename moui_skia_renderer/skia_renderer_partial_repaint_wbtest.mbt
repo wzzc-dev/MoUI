@@ -429,6 +429,11 @@ test "default raster provider negotiates subrect and preserves pixels" {
   guard session.surface_damage_capability() is @render.SubRect else {
     fail("default raster provider must negotiate SubRect")
   }
+  assert_false(session.supports_partial_present())
+  guard session.partial_present_capability() is @render.Unsupported(reason) else {
+    fail("default raster provider must not claim partial present")
+  }
+  assert_true(reason.contains("full pixel frame"))
   let red = @core.Color::rgba(r=1.0, g=0.0, b=0.0, a=1.0)
   let blue = @core.Color::rgba(r=0.0, g=0.0, b=1.0, a=1.0)
   let old_rect = @core.Rect::new(x=2.0, y=2.0, width=4.0, height=4.0)
@@ -502,6 +507,28 @@ test "gpu damage capability is only advertised where backing exists" {
 }
 
 ///|
+test "skia GPU routes do not turn backing redraw into partial present" {
+  guard skia_gpu_partial_present_capability(MetalGpuSurfaceRoute)
+    is @render.Unsupported(metal_reason) else {
+    fail("Metal backing must not claim partial present")
+  }
+  assert_true(metal_reason.contains("full backing copy"))
+  for
+    route in [
+      VulkanGpuSurfaceRoute,
+      Direct3DGpuSurfaceRoute,
+      EglGpuSurfaceRoute,
+    ] {
+    guard skia_gpu_partial_present_capability(route)
+      is @render.Unsupported(reason) else {
+      fail("direct GPU route \{route.label()} must not claim partial present")
+    }
+    assert_true(reason.contains("fresh full drawable"))
+    assert_true(reason.contains("CPU fallback"))
+  }
+}
+
+///|
 test "skia partial repaint report separates backing from drawable" {
   guard skia_available() else { return }
   let metrics = @core.SurfaceMetrics::from_logical(
@@ -516,6 +543,39 @@ test "skia partial repaint report separates backing from drawable" {
   assert_false(raster_report.persistent_backing())
   assert_true(raster_report.partial_redraw())
   assert_false(raster_report.partial_present())
+  guard raster_report.partial_present_capability()
+    is @render.Unsupported(reason) else {
+    fail("raster report must keep partial present unsupported")
+  }
+  assert_true(reason.contains("full pixel frame"))
+}
+
+///|
+test "skia partial present reasons distinguish redraw retention from present" {
+  let raster = skia_partial_present_capability(
+    drawable_retained=true,
+    persistent_backing=false,
+  )
+  guard raster is @render.Unsupported(raster_reason) else {
+    fail("retained raster must not claim partial present")
+  }
+  assert_true(raster_reason.contains("full pixel frame"))
+  let backing = skia_partial_present_capability(
+    drawable_retained=false,
+    persistent_backing=true,
+  )
+  guard backing is @render.Unsupported(backing_reason) else {
+    fail("Metal backing must not claim partial present")
+  }
+  assert_true(backing_reason.contains("full backing copy"))
+  let drawable = skia_partial_present_capability(
+    drawable_retained=false,
+    persistent_backing=false,
+  )
+  guard drawable is @render.Unsupported(drawable_reason) else {
+    fail("fresh GPU drawable must not claim partial present")
+  }
+  assert_true(drawable_reason.contains("fresh full drawable"))
 }
 
 ///|
@@ -651,6 +711,11 @@ test "Metal persistent backing partial update matches full reference" {
   assert_true(capability.persistent_backing())
   assert_true(capability.partial_redraw())
   assert_false(capability.partial_present())
+  guard capability.partial_present_capability()
+    is @render.Unsupported(present_reason) else {
+    fail("Metal backing must keep partial present unsupported")
+  }
+  assert_true(present_reason.contains("full backing copy"))
   // Backing pixels are updated only inside the damage union, while the
   // drawable receives the complete backing. GPU readback may be unavailable on
   // a stub build; the report checks above still prove the path was selected.

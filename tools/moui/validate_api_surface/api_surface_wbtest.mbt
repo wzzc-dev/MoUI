@@ -156,7 +156,7 @@ test "classification budgets declare the expected ceilings" {
   )
   assert_eq(
     budget_max_count("moui/render/pkg.generated.mbti", "renderer_contract"),
-    Some(288),
+    Some(299),
   )
   assert_eq(
     budget_max_count("moui/render/pkg.generated.mbti", "required_protocol"),

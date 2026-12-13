@@ -188,6 +188,7 @@ pub struct SkiaPartialRepaintReport {
 }
 pub fn SkiaPartialRepaintReport::drawable_retained(Self) -> Bool
 pub fn SkiaPartialRepaintReport::partial_present(Self) -> Bool
+pub fn SkiaPartialRepaintReport::partial_present_capability(Self) -> @render.PartialPresentCapability
 pub fn SkiaPartialRepaintReport::partial_redraw(Self) -> Bool
 pub fn SkiaPartialRepaintReport::persistent_backing(Self) -> Bool
 pub fn SkiaPartialRepaintReport::surface_damage(Self) -> @render.SurfaceDamageCapability

@@ -29,5 +29,8 @@ pub fn Canvas2DRenderer::to_renderer_session(
     recover=_reason => RecoverySucceeded,
     dispose=() => self.dispose(),
     image_records=() => self.image_resources(),
+    partial_present=@render.Unsupported(
+      "Canvas2D presents a full browser canvas frame with no presenter-retained pixels",
+    ),
   )
 }

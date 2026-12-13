@@ -349,6 +349,7 @@ fn SkiaRasterRenderer::to_renderer_session_with_presented_hook(
     image_source~,
     image_decoder~,
     surface_damage=self.surface_damage,
+    partial_present=self.partial_present_capability(),
     platform_view=@render.RendererPlatformViewCapability::new(
       draw_platform_view_pixels=fn(
         pixels,

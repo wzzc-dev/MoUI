@@ -217,7 +217,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // SurfaceDamageCapability and the session negotiation accessor are
       // renderer-contract surface, not app API; so is
       // RendererSession::reset_caches (Phase 2C, ADR 0077).
-      max_count: 288,
+      // PartialPresentCapability/PartialPresentFrameDecision keep
+      // damaged-rect presentation in the same fail-closed renderer contract
+      // family rather than creating an app-facing capability vocabulary.
+      max_count: 299,
     },
     {
       path: "moui/render/pkg.generated.mbti",

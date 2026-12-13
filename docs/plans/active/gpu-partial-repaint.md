@@ -1,7 +1,7 @@
 # Plan: GPU inter-frame partial repaint
 
 - **Status**: active
-- **Last reviewed**: 2026-11-27
+- **Last reviewed**: 2026-12-13
 - **Goal**: Turn the existing damage bookkeeping into real GPU-side partial
   repaint: present only the damaged region per frame on the GPU routes
   instead of full-surface redraws, with per-renderer swapchain ownership.
@@ -24,6 +24,54 @@
   manifests track window-surface ownership per platform.
 - `benchmarks/app_cached_layer` already measures damage-rect and cache
   hit/miss behavior.
+
+## Contract slice (2026-12-13)
+
+PR #48 landed damage accounting plus Skia partial redraw and retained backing,
+but its `SkiaPartialRepaintReport.partial_present()` stayed `false`: the fresh
+drawable is still filled with a complete copy. That is a redraw optimization,
+not evidence that the presenter submits only damaged rectangles.
+
+The contract-first slice now makes the distinction explicit:
+
+- `@render.PartialPresentCapability` has `Unsupported(reason)` and
+  `DamagedRects`. The only safe default is `Unsupported`; a composition root
+  must declare the capability explicitly when it wires
+  `RendererSession::new(partial_present=...)`.
+- `RendererSession::supports_partial_present()` and
+  `RendererSession::partial_present_capability()` are the per-route query.
+  `surface_damage_capability()` keeps its old meaning and behavior: it reports
+  whether a redraw may retain pixels, not whether presentation may submit a
+  sub-rect.
+- `@render.PartialPresentCapability::resolve_frame(...)` defines the frame
+  boundary. `PresentDamagedRects` is allowed only when all of these hold:
+  the renderer declares `DamagedRects`; the surface is initialized at its
+  current size; the size did not change; the presenter retains pixels from the
+  previous frame; no scope command forced a fallback; and
+  `DrawFrame.damage` is a non-empty `Rects` region. First frame, resize,
+  incomplete/full damage, empty damage, missing retention, and scope fallback
+  all return `PresentFull(reason)`.
+- An explicit `DamagedRects` capability is still a contract declaration, not
+  presenter evidence. No route below has a presenter that submits only the
+  damaged rectangle, so every production binding declares `Unsupported`
+  honestly.
+
+| Route | Surface damage | Retained pixels | Partial redraw | Partial present | Present-side blocker |
+|---|---|---|---|---|---|
+| Skia raster CPU (`raster()`) | `SubRect` | retained raster surface | yes, after first full frame | `Unsupported`: CPU presenter receives the full pixel frame | Present target accepts a complete `PixelFrame`; it has no damage/invalidation rect submission |
+| Skia GPU Metal backing | `SubRect` | offscreen backing; fresh drawable | yes, after backing init | `Unsupported`: each drawable receives a full backing copy | Need damage-aware drawable/blit plus swapchain damage; copying the backing is full-frame |
+| Skia GPU Vulkan/Direct3D/EGL direct | `FullSurfaceOnly` | none | no | `Unsupported`: fresh full drawable | Direct routes draw and present the entire drawable |
+| Skia GPU CPU fallback | same as raster | retained raster surface | yes | `Unsupported`: CPU presenter receives the full pixel frame | Same raster presenter blocker |
+| Metal direct | `FullSurfaceOnly` | none | no | `Unsupported`: full surface, no presenter-retained pixels | Needs drawable damage and a presenter-owned retained surface |
+| Native WGPU diagnostic | `FullSurfaceOnly` | none | no | `Unsupported`: full host surface, no presenter-retained pixels | Needs retained destination plus surface damage |
+| WebGPU wasm | `FullSurfaceOnly` | none | no | `Unsupported`: full browser canvas | Browser present still submits a complete canvas frame |
+| Canvas2D wasm | `FullSurfaceOnly` | none | no | `Unsupported`: full browser canvas | Canvas2D has no presenter-retained damage rect |
+| TUI ANSI | `FullSurfaceOnly` | none | no | `Unsupported`: full cell delta, not a pixel presenter | Cell projection has no damaged-pixel-rect presentation |
+
+This slice does not add matching-host partial-present evidence, does not change
+Linux/Windows/macOS platform behavior, and does not implement a GPU presenter.
+The route table records where a future presenter must prove the contract; it is
+not a support claim.
 
 ## Implementation progress (2026-11-26, issue #45 workstream 1)
 
@@ -78,11 +126,11 @@ promotion manifests remain the evidence route.
 
 ## Slices
 
-1. **Contract first**: extend `RendererSession`/`SurfaceDamageCapability`
-   with a real query (`supports_partial_present()`) and define the damaged-
-   rect presentation semantics for retained layers + the accumulated
-   `DrawFrame.damage` region; document which routes can honor it (Metal
-   drawable damage, Wayland surface damage, D3D12 DirtyRects).
+1. **Contract first (landed 2026-12-13)**: extend `RendererSession` with a
+   fail-closed `PartialPresentCapability` query and document the damaged-rect
+   presentation gates for retained layers plus the accumulated
+   `DrawFrame.damage` region. All current routes remain `Unsupported`; real
+   per-route presenter evidence is still open.
 2. **Skia raster route**: plumb the accumulated damage rect into the CPU
    presenter's present path (surface invalidation rects), giving the
    raster mainline a measurable partial-present baseline.
@@ -96,8 +144,12 @@ promotion manifests remain the evidence route.
 
 ## Acceptance
 
-- [ ] `SurfaceDamageCapability` backed by a real per-route capability query
-      with L1 tests.
+- [x] `PartialPresentCapability` defaults to `Unsupported`, is explicitly
+      wired per route, and cannot be inferred from `SurfaceDamageCapability`.
+- [x] The damaged-rect frame contract and every full-fallback reason are
+      covered by L1 tests; no route claims partial-present support.
+- [ ] At least one real presenter submits only damaged rectangles and records
+      matching-host evidence.
 - [ ] macOS Metal worker presents damaged rects only; frame budget asserts
       present-rect area < full surface for partial updates.
 - [ ] Windows/Linux GPU routes either honor the contract or report
@@ -113,6 +165,7 @@ they remain open until a presenting side consumes the damage region.
 ```sh
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
+sh scripts/check.sh --profile pr-static --skip-submodule-init
 sh scripts/check.sh --profile platform
 scripts/macos-metal-presentation-smoke.sh
 ```
