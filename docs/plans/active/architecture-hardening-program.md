@@ -262,6 +262,9 @@ rule.
 - W6.3 Migrate the existing ad-hoc diagnostic structs for covered cases;
   keep domain-specific detail as payload, not a second envelope.
 - W6.4 Let DevTools and the Agent/MCP surface read the same events.
+- W6.5 Keep Web image load failures on the existing `image_error` /
+  `image_resource_change` payloads until the unified envelope migration owns
+  them; cache eviction must not synthesize a new public diagnostic surface.
 
 **Acceptance**
 
@@ -284,6 +287,13 @@ rule.
   in-flight images → renderer session dispose.
 - W7.4 Add a deterministic virtual scheduler and order tests for native and
   embedded detach/recreate paths.
+- W7.5 Bound the browser image caches at their owner boundary: the WebGPU JS
+  runtime and browser Canvas2D fallback each enforce a 32 MiB decoded-byte
+  budget (`width * height * 4 + 64` header), LRU eviction with one oversized
+  entry allowed alone, a 256-entry failed-source cap, and reset/dispose
+  cleanup. The MoonBit adapter reconciles non-drawn `Ready`/`Failed` records
+  after a frame and resets its lifecycle on dispose; source identity and
+  `image_load` / `image_error` notification semantics stay unchanged.
 
 **Acceptance**
 
@@ -400,3 +410,4 @@ simulation.
 | 2026-11-06 | 0.4.0 published: all 25 public modules returned `200 OK` in base-bindings → renderers → addons → entrypoints order; external consumer base/Skia/Web gates pass against the published packages; commit `c3fc84f6c` and tag `0.4.0` are pushed; GitHub release created. |
 | 2026-11-06 | Remaining 0.5.0 slices are recorded in `docs/releases/0.4.0.md`: AppShell/WindowProgram (ADR 0064), image/GPU TaskScope adoption, image/embedded/Agent diagnostic migration, and the re-measured core/runtime split trigger. |
 | 2026-11-07 | Remote-image ownership corrected without a release: `RemoteImageService` joins `moui/services`; the native HTTP/retry/worker implementation moves to `moui/backend/common/services/native`; `moui/image_remote` is deleted; MoMark uses `AppServices::remote_image()` and its composition root installs the native starter. MoMark's standalone CI remains pinned to published `0.4.0`, so it will compile again only after the next base release. |
+| 2026-12-13 | W7.5 Web image-cache slice: WebGPU JS and browser Canvas2D now enforce independent owner-local 32 MiB LRU budgets, one oversized-entry allowance, a 256-entry failed-source cap, reset/dispose clearing, and byte-accounting tests. MoonBit records become `ImageDisposed` when an evicted source no longer has a host resource; the WeChat/Skyline Canvas2D bridge remains an explicit unbounded-cache gap. |

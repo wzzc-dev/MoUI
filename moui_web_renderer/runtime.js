@@ -12,6 +12,9 @@ const IMAGE_STRIDE_FLOATS = 9;
 const ATLAS_SIZE = 2048;
 const WEB_FONT_STACK = 'system-ui';
 const ADVANCED_STRIDE_FLOATS = 44;
+const IMAGE_CACHE_DEFAULT_BYTES = 32 * 1024 * 1024;
+const IMAGE_CACHE_HEADER_BYTES = 64;
+const IMAGE_FAILED_CACHE_LIMIT = 256;
 
 export function createImageResourceChangeNotifier(callback, scheduleRedraw) {
   const notify = typeof callback === "function" ? callback : undefined;
@@ -47,6 +50,7 @@ export function createWebGpuImports(options = {}) {
   const strings = new Map();
   const surfaces = new Map();
   const renderers = new Map();
+  const disposedImageCacheStats = new Map();
   const threeDSurfaces = new Map();
   const threeDRenderers = new Map();
   const pathMeshes = new Map();
@@ -76,6 +80,13 @@ export function createWebGpuImports(options = {}) {
       // Observation recording is best-effort and must not affect rendering.
     }
   };
+  const imageCacheOptions = options.imageCache ?? {};
+  const imageCacheMaxBytes = Number.isFinite(Number(imageCacheOptions.maxBytes))
+    ? Math.max(0, Number(imageCacheOptions.maxBytes))
+    : IMAGE_CACHE_DEFAULT_BYTES;
+  const imageFailedCacheLimit = Number.isFinite(Number(imageCacheOptions.failedLimit))
+    ? Math.max(0, Number(imageCacheOptions.failedLimit))
+    : IMAGE_FAILED_CACHE_LIMIT;
   const textSelectionOptions = options.textSelection ?? {};
   const textSelectionEnabled = textSelectionOptions.enabled === true;
   const textSelectionClassName =
@@ -1825,6 +1836,103 @@ export function createWebGpuImports(options = {}) {
     }
   };
 
+  const imageEntryResidentBytes = entry => {
+    if (!entry.loaded) return 0;
+    const width = Math.max(1, entry.width || entry.image?.naturalWidth || entry.image?.width || 1);
+    const height = Math.max(1, entry.height || entry.image?.naturalHeight || entry.image?.height || 1);
+    return width * height * 4 + IMAGE_CACHE_HEADER_BYTES;
+  };
+
+  const touchImageResource = (renderer, key) => {
+    if (!renderer.imageLru.has(key)) return;
+    renderer.imageLru.delete(key);
+    renderer.imageLru.set(key, true);
+  };
+
+  const setImageEntryResidentBytes = (renderer, entry, bytes) => {
+    renderer.imageCacheBytes = Math.max(0, renderer.imageCacheBytes - entry.cacheBytes + bytes);
+    entry.cacheBytes = bytes;
+  };
+
+  const releaseImageResource = (renderer, entry) => {
+    if (entry.cacheBytes) {
+      renderer.imageCacheBytes = Math.max(0, renderer.imageCacheBytes - entry.cacheBytes);
+      entry.cacheBytes = 0;
+    }
+    renderer.imageLru.delete(entry.source);
+    if (entry.image) {
+      entry.image.onload = undefined;
+      entry.image.onerror = undefined;
+    }
+    entry.texture?.destroy?.();
+    entry.texture = undefined;
+    entry.sampler = undefined;
+    entry.bindGroup = undefined;
+    if (entry.uploadSource) {
+      entry.uploadSource.width = 0;
+      entry.uploadSource.height = 0;
+      entry.uploadSource = undefined;
+    }
+  };
+
+  const evictImageResource = (renderer, key) => {
+    const entry = renderer.images.get(key);
+    if (!entry) return false;
+    releaseImageResource(renderer, entry);
+    renderer.images.delete(key);
+    renderer.failedImages.delete(key);
+    renderer.imageCacheEvictions += 1;
+    return true;
+  };
+
+  const failImageResource = (renderer, entry) => {
+    entry.loaded = false;
+    entry.failed = true;
+    releaseImageResource(renderer, entry);
+    recordImageFailure(renderer, entry.source);
+  };
+
+  const enforceImageCacheBudget = renderer => {
+    while (renderer.imageCacheBytes > imageCacheMaxBytes && renderer.imageLru.size > 1) {
+      const oldest = renderer.imageLru.keys().next().value;
+      if (!evictImageResource(renderer, oldest)) break;
+    }
+  };
+
+  const recordImageFailure = (renderer, key) => {
+    renderer.failedImages.delete(key);
+    renderer.failedImages.set(key, true);
+    while (renderer.failedImages.size > imageFailedCacheLimit) {
+      const oldest = renderer.failedImages.keys().next().value;
+      renderer.failedImages.delete(oldest);
+      evictImageResource(renderer, oldest);
+    }
+  };
+
+  const resetImageCache = renderer => {
+    if (!renderer) return;
+    renderer.imageRevision = (renderer.imageRevision ?? 0) + 1;
+    for (const entry of renderer.images.values()) {
+      releaseImageResource(renderer, entry);
+    }
+    renderer.images.clear();
+    renderer.failedImages.clear();
+    renderer.imageLru.clear();
+    renderer.imageCacheBytes = 0;
+    renderer.imageCacheEvictions = 0;
+  };
+
+  const imageCacheStats = renderer => ({
+    bytes: Number(renderer?.imageCacheBytes ?? 0),
+    maxBytes: imageCacheMaxBytes,
+    entries: renderer?.images?.size ?? 0,
+    failed: renderer?.failedImages?.size ?? 0,
+    evictions: Number(renderer?.imageCacheEvictions ?? 0),
+    sources: renderer ? [...renderer.images.keys()] : [],
+    lru: renderer ? [...renderer.imageLru.keys()] : [],
+    failedSources: renderer ? [...renderer.failedImages.keys()] : [],
+  });
+
   const ensureImageResource = (renderer, source) => {
     const key = `${source ?? ""}`;
     if (!key) return undefined;
@@ -1839,10 +1947,17 @@ export function createWebGpuImports(options = {}) {
         decodeStarted: false,
         loaded: false,
         failed: false,
+        cacheBytes: 0,
       };
+      const revision = renderer.imageRevision;
       const reportReady = () => {
+        if (renderer.images.get(key) !== entry) return;
         entry.loaded = true;
         entry.failed = false;
+        renderer.failedImages.delete(key);
+        setImageEntryResidentBytes(renderer, entry, imageEntryResidentBytes(entry));
+        renderer.imageLru.set(key, true);
+        enforceImageCacheBudget(renderer);
         reportImageResourceChange({
           source: key,
           status: "ready",
@@ -1851,8 +1966,8 @@ export function createWebGpuImports(options = {}) {
         });
       };
       const reportFailure = diagnostic => {
-        entry.loaded = false;
-        entry.failed = true;
+        if (renderer.images.get(key) !== entry) return;
+        failImageResource(renderer, entry);
         recordRuntimeObservationEvent({
           kind: 91,
           name: "image_error",
@@ -1866,7 +1981,8 @@ export function createWebGpuImports(options = {}) {
         });
       };
       const prepareImage = () => {
-        if (entry.decodeStarted) return;
+        if (entry.decodeStarted || renderer.imageRevision !== revision) return;
+        if (renderer.images.get(key) !== entry) return;
         entry.decodeStarted = true;
         entry.width = image.naturalWidth || image.width || 1;
         entry.height = image.naturalHeight || image.height || 1;
@@ -1903,6 +2019,7 @@ export function createWebGpuImports(options = {}) {
       };
       image.onload = prepareImage;
       image.onerror = () => {
+        if (renderer.imageRevision !== revision || renderer.images.get(key) !== entry) return;
         reportFailure("browser image load failed");
       };
       renderer.images.set(key, entry);
@@ -1911,6 +2028,7 @@ export function createWebGpuImports(options = {}) {
         prepareImage();
       }
     }
+    touchImageResource(renderer, key);
     if (entry.loaded && !entry.texture && !entry.failed) {
       try {
         const width = Math.max(1, entry.width || entry.image.naturalWidth || entry.image.width || 1);
@@ -1920,6 +2038,7 @@ export function createWebGpuImports(options = {}) {
           format: "rgba8unorm",
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
         });
+        entry.texture = texture;
         device.queue.copyExternalImageToTexture(
           { source: entry.uploadSource ?? entry.image },
           { texture },
@@ -1938,13 +2057,13 @@ export function createWebGpuImports(options = {}) {
             { binding: 1, resource: texture.createView() },
           ],
         });
-        entry.texture = texture;
         entry.sampler = sampler;
         entry.bindGroup = bindGroup;
         entry.width = width;
         entry.height = height;
+        setImageEntryResidentBytes(renderer, entry, imageEntryResidentBytes(entry));
       } catch (error) {
-        entry.failed = true;
+        failImageResource(renderer, entry);
         recordRuntimeObservationEvent({
           kind: 91,
           name: "image_texture_error",
@@ -2396,6 +2515,11 @@ export function createWebGpuImports(options = {}) {
         glyphContext,
         glyphs: new Map(),
         images: new Map(),
+        failedImages: new Map(),
+        imageLru: new Map(),
+        imageCacheBytes: 0,
+        imageCacheEvictions: 0,
+        imageRevision: 0,
         atlasTexture,
         atlasSampler,
         atlasBindGroup,
@@ -2772,6 +2896,12 @@ export function createWebGpuImports(options = {}) {
       if (!entry) return 0;
       return Math.max(0, Math.round(entry.height || entry.image?.naturalHeight || entry.image?.height || 0));
     },
+    renderer_reset_image_cache(rendererHandle) {
+      const renderer = renderers.get(rendererHandle);
+      if (!renderer) return invalidResource();
+      resetImageCache(renderer);
+      return ok();
+    },
     push_clip(rendererHandle, x, y, width, height) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return invalidResource();
@@ -2962,16 +3092,23 @@ export function createWebGpuImports(options = {}) {
     },
     renderer_dispose(rendererHandle) {
       const renderer = renderers.get(rendererHandle);
+      if (renderer) {
+        resetImageCache(renderer);
+        disposedImageCacheStats.clear();
+        disposedImageCacheStats.set(rendererHandle, imageCacheStats(renderer));
+      }
       renderer?.atlasTexture?.destroy?.();
       renderer?.whiteTexture?.destroy?.();
       for (const texture of renderer?.frameResources ?? []) {
         texture?.destroy?.();
       }
-      for (const image of renderer?.images?.values?.() ?? []) {
-        image.texture?.destroy?.();
-      }
       disposeTextSelectionLayer(renderer?.textSelection);
       renderers.delete(rendererHandle);
+    },
+    __moui_image_cache_stats(rendererHandle) {
+      const renderer = renderers.get(rendererHandle);
+      if (renderer) return imageCacheStats(renderer);
+      return disposedImageCacheStats.get(rendererHandle);
     },
     __moui_recovery_snapshot() {
       return {
@@ -3199,6 +3336,9 @@ export async function createWebGpuImportsAsync(options = {}) {
       },
       __moui_update_diagnostics: {
         value: state => Object.assign(diagnostics, state),
+      },
+      __moui_image_cache_stats: {
+        value: handle => current.__moui_image_cache_stats?.(handle),
       },
     });
     return stable;
