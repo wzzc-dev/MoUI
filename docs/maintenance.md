@@ -118,7 +118,7 @@ the daily baseline or this refactor. Split those files in focused follow-up
 changes and ratchet their full-only budgets down as each split lands.
 
 The experimental Sun CPU raster stack lives in the external
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab, not in this
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab, not in this
 repository or its root `moon.work`.
 
 ## Diagnostic Routes

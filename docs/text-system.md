@@ -8,7 +8,7 @@ Native Skia is the recommended native renderer/text route, Web uses browser
 WebGPU plus browser text integration, and the native WGPU provider stack below
 remains an explicit diagnostic route for comparing provider behavior.
 The external experimental Sun CPU raster lab
-([`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun)) exposes a
+([`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun)) exposes a
 renderer-backed `TextSystem` over its `moui_sun/text` package, including font registration, fallback-face resolution,
 single-line measurement adapted to core grapheme-stable caret arrays, and
 paragraph geometry driven by the same Sun fallback line plan while preserving

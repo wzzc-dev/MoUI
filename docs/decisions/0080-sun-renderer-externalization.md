@@ -5,7 +5,7 @@
 - **Deciders**: Repo owner; agent-assisted implementation
 - **Related**: ADR 0023, ADR 0026; Stage 1 PR
   [#106](https://github.com/wzzc-dev/MoUI/pull/106), Stage 2 PR
-  [wzzc-dev/MoUI-Sun#1](https://github.com/wzzc-dev/MoUI-Sun/pull/1), Stage 3
+  [moui-mbt/moui_sun#1](https://github.com/moui-mbt/moui_sun/pull/1), Stage 3
   PR [#107](https://github.com/wzzc-dev/MoUI/pull/107)
 
 ## Context
@@ -26,7 +26,7 @@ tooling: `RendererFamily::Sun`, `RendererBackendKind::SunRasterNative`, the
 ## Decision
 
 Move the implementation to the public
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) repository and
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) repository and
 remove the temporary tracked `sun/` copy and `.github/workflows/sun-lab.yml`
 from MoUI.
 
@@ -38,7 +38,7 @@ The migration is complete in three stages:
    assets stayed in a tracked `sun/` workspace while the root guard and
    Skia-only main tests landed.
 2. **Stage 2** created the external repository and moved the lab there. PR
-   [wzzc-dev/MoUI-Sun#1](https://github.com/wzzc-dev/MoUI-Sun/pull/1) merged
+   [moui-mbt/moui_sun#1](https://github.com/moui-mbt/moui_sun/pull/1) merged
    as `b3535f41bb21ec611e3d01a58d7780cc033224e4`. The core modules were
    extracted from MoUI's pre-Stage-1 history at
    `7bfa55c263c8ef443a3020bdf8a2dab9dabd33bf`; module names and versions stayed
@@ -48,7 +48,7 @@ The migration is complete in three stages:
    active plan; the completion record is
    [`docs/plans/done/sun-renderer-externalization.md`](../plans/done/sun-renderer-externalization.md).
 
-`wzzc-dev/MoUI-Sun` is the implementation home for Sun. MoUI retains the
+`moui-mbt/moui_sun` is the implementation home for Sun. MoUI retains the
 public enum, labels, CLI registry mapping, and target suffix so callers do not
 observe an API break; `checks/api-freeze.json` is unchanged. The main
 repository does not claim Sun as a product renderer, does not own its release
@@ -114,9 +114,9 @@ release ambiguity the migration exists to remove.
 
 ## References
 
-- [MoUI-Sun](https://github.com/wzzc-dev/MoUI-Sun)
+- [MoUI-Sun](https://github.com/moui-mbt/moui_sun)
 - [Stage 1 PR #106](https://github.com/wzzc-dev/MoUI/pull/106)
-- [Stage 2 PR #1](https://github.com/wzzc-dev/MoUI-Sun/pull/1)
+- [Stage 2 PR #1](https://github.com/moui-mbt/moui_sun/pull/1)
 - [Stage 3 PR #107](https://github.com/wzzc-dev/MoUI/pull/107)
 - [ADR 0023](0023-sun-experimental-renderer.md)
 - [ADR 0026](0026-release-module-dependency-closures.md)

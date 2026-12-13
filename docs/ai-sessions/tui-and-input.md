@@ -2,7 +2,7 @@
 
 Durable summary of the terminal output path and the input/pointer parity arc.
 Historical record: the TUI output implementation was externalized to
-`wzzc-dev/MoUI-TUI` on 2026-12-12 (ADR 0081). Current TUI ownership and
+`moui-mbt/moui_tui` on 2026-12-12 (ADR 0081). Current TUI ownership and
 evidence live in that repository; this page keeps the pre-move session facts.
 Canonical parity context remains `docs/plans/active/pointer-input-parity.md`.
 

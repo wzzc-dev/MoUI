@@ -61,7 +61,7 @@ stay thin and live under names such as `web_wasm`, `macos_skia`,
 native-host and embedded-runtime (`android_window_hosted`, `ios_window_hosted`,
 `harmonyos_window_hosted`), while its WGPU directories remain explicit
 diagnostic renderer routes. Sun entrypoints are maintained in the external
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab.
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 
 Use the smallest useful loop:
 
@@ -967,7 +967,7 @@ moon build examples/design_systems/macos_skia --target native
 moon build examples/showcase/windows_skia --target native
 moon build examples/pdf_workbench/macos_skia --target native
 moon build examples/showcase/linux_skia --target native
-# Sun entrypoints, after cloning wzzc-dev/MoUI-Sun as ../MoUI-Sun:
+# Sun entrypoints, after cloning moui-mbt/moui_sun as ../MoUI-Sun:
 (cd ../MoUI-Sun && moon build examples/showcase/macos_sun --target native)
 (cd ../MoUI-Sun && moon build examples/showcase/windows_sun --target native)
 (cd ../MoUI-Sun && moon build examples/showcase/linux_sun --target native)

@@ -56,7 +56,7 @@ for (let index = 0; index < args.length; index += 1) {
 
 if (renderer === "sun") {
   console.error(
-    "generate-control-previews: the Sun renderer is external; run its previews from https://github.com/wzzc-dev/MoUI-Sun. This repository supports auto or skia only.",
+    "generate-control-previews: the Sun renderer is external; run its previews from https://github.com/moui-mbt/moui_sun. This repository supports auto or skia only.",
   );
   process.exit(2);
 }

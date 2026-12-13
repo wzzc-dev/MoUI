@@ -84,7 +84,7 @@ surface, written in MoUI itself.
 - `moui_skia/` (`wzzc-dev/moui_skia@0.1.10` in this checkout) is the native
   Skia binding workspace. The experimental Sun CPU raster stack and its
   `moui_sun_renderer` live in the external
-  [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab; base `moui`
+  [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab; base `moui`
   depends on neither.
 - `backend/` defines shared host contracts; platform backends normalize
   window and input events into `Event`.
@@ -273,7 +273,7 @@ moon run examples/showcase/macos_skia --target native
 
 The `examples/showcase/macos_wgpu` entrypoint remains available as a native
 diagnostic. The Sun entrypoint lives in the external
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab. The WGPU route
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab. The WGPU route
 uses CoreText with Cosmic as an internal fallback:
 
 ```sh
@@ -400,7 +400,7 @@ moon run examples/showcase/linux_skia --target native
 
 The `examples/showcase/linux_wgpu` entrypoint remains available as a native
 WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun entrypoint lives
-in the external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab
+in the external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab
 and is built from that checkout.
 
 For headless validation, use a compositor such as Weston headless and set

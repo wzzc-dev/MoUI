@@ -393,12 +393,12 @@ as the hard check; a Skia-capable developer machine verifies the sheets.
 ### External Sun lab
 
 ```sh
-git clone https://github.com/wzzc-dev/MoUI-Sun
+git clone https://github.com/moui-mbt/moui_sun
 ```
 
 Sun implementation tests, Showcase entrypoints, control matrices, and the
 Sun/Skia visual-parity gate live in
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun), including its
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun), including its
 sibling-MoUI setup and CI instructions. They are not gates or dependencies of
 this repository. Headless/Xvfb/CI results there are behavior evidence, not
 physical-desktop L3 evidence.
@@ -708,7 +708,7 @@ renderer, and emits its own runner identity
 validation, because only `--provider skia --surface-route raster` produces the
 runner the committed budgets were reviewed against. Never quote a control-run
 number as a budget result. A `sun` request is rejected with a pointer to the
-external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab; the
+external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab; the
 main repository has no Sun performance provider.
 
 Capture scaffolds write local manifests under ignored `artifacts/` paths for
@@ -791,13 +791,13 @@ as the `moui-agent-mcp-protocol-smoke` artifact.
 ### TUI output stack (external)
 
 The TUI renderer, POSIX host, acceptance apps, and real-PTY gate live in
-[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+[`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) under ADR 0081.
 `moui_terminal` and `examples/terminal` remain main-repository code and keep
 their own PTY helper and tests.
 
 The external Linux/macOS CI runs the sibling pin check, formatting, workspace
 check, renderer/host tests, the compatibility contract test, and the moved
-[tui-pty-smoke.sh](https://github.com/wzzc-dev/MoUI-TUI/blob/main/scripts/tui-pty-smoke.sh)
+[tui-pty-smoke.sh](https://github.com/moui-mbt/moui_tui/blob/main/scripts/tui-pty-smoke.sh)
 against the moved acceptance apps. That gate is real-POSIX-PTY behavior
 evidence, not physical-device L3 or pixel-fidelity evidence. Windows is outside
 the host boundary.

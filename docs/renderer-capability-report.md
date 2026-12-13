@@ -12,7 +12,7 @@ the external Sun CPU raster lab.
 
 **Sun CPU raster is an external experimental renderer (ADR 0023, ADR 0080).**
 Its implementation and tests live in
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun). It is not part of
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun). It is not part of
 the product `auto` selection, is not registered in default composition roots,
 and makes no usability/performance claim. MoUI does not compile or test the
 implementation; this repository retains only the public enum, label,
@@ -27,7 +27,7 @@ native paragraph/bidi readiness without matching-host smoke logs.
 
 **TUI output stack is external (ADR 0081).** `moui_tui_renderer`,
 `moui_tui_host`, the TUI acceptance apps, and the real-PTY evidence live in
-[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI). MoUI keeps only the
+[`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui). MoUI keeps only the
 public `RendererBackendKind::TerminalAnsiNative` / `terminal-ansi-native` /
 `tui` compatibility surface. The external repository owns the TUI capability
 catalog and reports it against its own provider and PTY gate.
@@ -537,11 +537,11 @@ linear-edge approximations rather than per-vertex barycentric shading.
 
 The terminal ANSI cell renderer, POSIX raw-mode host, acceptance apps, and
 PTY evidence moved to
-[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+[`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) under ADR 0081.
 `moui_terminal` (the renderer-independent terminal domain) and
 `examples/terminal` (the featured Skia terminal emulator) remain in this
 repository. The external README and
-[compatibility contract](https://github.com/wzzc-dev/MoUI-TUI/blob/main/checks/tui-compatibility.json)
+[compatibility contract](https://github.com/moui-mbt/moui_tui/blob/main/checks/tui-compatibility.json)
 are the source of truth for the external provider catalog; this report
 intentionally does not duplicate it.
 
@@ -560,7 +560,7 @@ their code self-reports by
 Metal `.mm` stubs, so it runs on macOS and prints a skip line on other hosts);
 the Web column is checked by wasm-side package tests because a native validator
 cannot import `moui_web_renderer`. The TUI column and its catalog live in the
-external `wzzc-dev/MoUI-TUI` repository.
+external `moui-mbt/moui_tui` repository.
 
 For text-related renderer changes, also update `docs/text-system.md`.
 

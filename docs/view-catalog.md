@@ -284,7 +284,7 @@ fn view(draft : String) -> @moui.View[Msg] {
 
 The catalog above stays renderer-neutral. The experimental semantics-to-ANSI
 output stack, its acceptance apps, and its real-PTY gate live in
-[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+[`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) under ADR 0081.
 Its TUI capability catalog and projection contract are maintained there rather
 than duplicated here. `moui_terminal` and the featured `examples/terminal` Skia
 emulator remain in this repository.

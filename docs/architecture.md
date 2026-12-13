@@ -15,7 +15,7 @@ the change intentionally updates the architecture.
 
 The experimental Sun CPU raster renderer is not part of this repository. Its
 implementation and lab live in
-[`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun); MoUI keeps only the
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun); MoUI keeps only the
 public enum, label, CLI-registry, and target-suffix compatibility surface
 (ADR 0023, ADR 0080).
 

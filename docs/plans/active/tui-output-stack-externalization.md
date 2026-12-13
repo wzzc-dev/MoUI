@@ -3,7 +3,7 @@
 - **Status**: active · `repo/architecture`, `external/mo-ui-tui`
 - **Last reviewed**: 2026-12-12
 - **Goal**: Move the experimental TUI output stack to
-  `wzzc-dev/MoUI-TUI` while keeping `moui_terminal`, `examples/terminal`,
+  `moui-mbt/moui_tui` while keeping `moui_terminal`, `examples/terminal`,
   and `TerminalAnsiNative` compatibility in MoUI.
 - **Non-goals**: publish/tag/release, move terminal/Skia code, change the API
   freeze, or invent `--renderer tui`.

@@ -7,7 +7,7 @@ any TUI renderer.
 
 Use this module from terminal applications. The experimental
 `moui_tui_renderer` / `moui_tui_host` output stack lives in the external
-`wzzc-dev/MoUI-TUI` repository (ADR 0081), while the featured Skia terminal
+`moui-mbt/moui_tui` repository (ADR 0081), while the featured Skia terminal
 emulator and its PTY helper remain in this repository. This module also owns
 `encode_key`, the keyboard encoder whose key vocabulary the external TUI host
 decoder consumes.

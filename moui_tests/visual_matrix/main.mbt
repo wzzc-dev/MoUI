@@ -646,7 +646,7 @@ fn matrix_renderer(args : Array[String]) -> MatrixRenderer {
       renderer = match args[index + 1] {
         "sun" =>
           abort(
-            "the Sun renderer is external; run its visual matrix from https://github.com/wzzc-dev/MoUI-Sun instead of the main repository",
+            "the Sun renderer is external; run its visual matrix from https://github.com/moui-mbt/moui_sun instead of the main repository",
           )
         "skia" => Skia
         _ => Auto

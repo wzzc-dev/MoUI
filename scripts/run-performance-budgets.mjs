@@ -71,7 +71,7 @@ for (let index = 0; index < args.length; index += 1) {
 }
 if (provider === "sun") {
   console.error(
-    "the Sun performance provider is external-only; run it from https://github.com/wzzc-dev/MoUI-Sun, not the main repository",
+    "the Sun performance provider is external-only; run it from https://github.com/moui-mbt/moui_sun, not the main repository",
   );
   process.exit(2);
 }

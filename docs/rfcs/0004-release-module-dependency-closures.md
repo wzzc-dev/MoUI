@@ -3,7 +3,7 @@
 Status: Accepted (2026-08-07)
 
 Note (2026-12-11): ADR 0080 moved the Sun implementation and its release
-catalog to the external `wzzc-dev/MoUI-Sun` repository. The decision below
+catalog to the external `moui-mbt/moui_sun` repository. The decision below
 remains the historical record for the original module split; MoUI retains only
 Sun's public enum/label/CLI compatibility surface.
 

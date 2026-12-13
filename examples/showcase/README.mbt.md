@@ -39,7 +39,7 @@ Feature packages only export catalog rows + `view_body` (no second sidebar).
 
 - Skia mainline: `macos_skia`, `linux_skia`, `windows_skia`
 - Diagnostic: `*_wgpu`; Sun entrypoints live in the external
-  [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab
+  [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab
 - Web: `web_wasm`
 - Mobile: `android_window_hosted`, `ios_window_hosted`, `harmonyos_window_hosted`
 

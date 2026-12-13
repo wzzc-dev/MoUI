@@ -4,7 +4,7 @@
 //
 // The main workspace must not depend on the experimental Sun renderer. The
 // renderer implementation and lab-only packages live in the external
-// wzzc-dev/MoUI-Sun repository; this repository retains only the public
+// moui-mbt/moui_sun repository; this repository retains only the public
 // compatibility surface. This is a structural check, not a string mention
 // check: it parses workspace members and module/package dependency
 // declarations, and fails if a local `sun/` copy reappears.
