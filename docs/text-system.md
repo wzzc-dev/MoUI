@@ -178,9 +178,13 @@ any renderer can inject one without importing another renderer:
 - `moui_text_providers/directwrite/`: Windows DirectWrite provider. Native
   measurement resolves the requested family/weight/style through the system
   font collection, shapes with `IDWriteTextLayout`, and emits real caret
-  clusters; Windows therefore no longer uses Cosmic for native measurement.
-  Run layout, glyph raster, embedded-font registration, and IME remain open,
-  so the composed Cosmic fallback still covers those paths.
+  clusters. Run layout uses `IDWriteTextAnalyzer` to emit positioned glyph
+  placements, and alpha raster uses `IDWriteGlyphRunAnalysis` to produce
+  single-channel coverage masks. Windows therefore no longer uses Cosmic for
+  native measurement, supported single-line LTR run layout, or alpha glyph
+  raster. Embedded-font registration and native IME remain open, and color
+  glyphs or missing coverage return empty so the composed Cosmic fallback
+  still covers those paths.
 - `moui_text_providers/fontconfig/`: Linux fontconfig/HarfBuzz/FreeType
   provider. Linux defaults to this provider composed with Cosmic fallback.
   Measurement and run layout share one HarfBuzz shaping path built from
@@ -397,7 +401,8 @@ callbacks.
 Apps can register embedded font bytes through `AppRuntime::register_font_data`.
 Native WGPU forwards those bytes to the active provider and, when present, the
 composed fallback provider. CoreText v1 attempts process-local registration
-under the requested family alias. Future DirectWrite and
+under the requested family alias. DirectWrite validates the registration
+payload but does not install a private collection yet; future DirectWrite and
 fontconfig/HarfBuzz/FreeType implementations should use the same hook for
 private font collections.
 
@@ -474,7 +479,7 @@ The direct-GPU route keeps its own glyph atlas because P14 forbids importing ano
 
 **Platform Text Provider Status**
 
-Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/HarfBuzz/FreeType provider remains diagnostic, but it shapes and measures non-emoji runs natively and only composes Cosmic fallback when shaping/coverage fails or color emoji is unavailable. Windows DirectWrite is a diagnostic provider route whose native measurement is implemented; run layout, glyph raster, embedded-font registration, and IME still use the composed Cosmic fallback.
+Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/HarfBuzz/FreeType provider remains diagnostic, but it shapes and measures non-emoji runs natively and only composes Cosmic fallback when shaping/coverage fails or color emoji is unavailable. Windows DirectWrite is a diagnostic provider route whose native measurement, run layout, and alpha glyph raster are implemented for supported single-line LTR runs; embedded-font registration, color glyphs, and native IME still use the composed Cosmic fallback.
 
 Web can surface browser emoji and font fallback behavior, while stable Web adapter tests keep the host-backed `TextSystem` contract deterministic.
 
@@ -490,8 +495,9 @@ Text changes that affect renderer feature status must update `render/capabilitie
   fontconfig/HarfBuzz/FreeType provider remains diagnostic, shapes and measures
   non-emoji runs natively, and composes Cosmic fallback only when
   shaping/coverage fails or color emoji is unavailable. Windows DirectWrite
-  measurement is native; run layout, glyph raster, embedded-font registration,
-  and IME remain on the composed Cosmic fallback.
+  measurement, run layout, and alpha glyph raster are native for supported
+  single-line LTR runs; embedded-font registration, color glyphs, and IME
+  remain on the composed Cosmic fallback.
 - Web can surface browser emoji and font fallback behavior, while stable Web
   adapter tests keep the host-backed `TextSystem` contract deterministic.
 - Text changes that affect renderer feature status must update

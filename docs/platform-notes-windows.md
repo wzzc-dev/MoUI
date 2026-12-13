@@ -179,16 +179,33 @@ it with `moui_text_providers/cosmic_text` as fallback. Native measurement now
 uses the system `IDWriteFontCollection`, `IDWriteFont::CreateFontFace`, and an
 `IDWriteTextLayout` at `size_key / 64` to emit shaped cluster carets through
 `moui_text_providers/text_protocol`; Windows no longer falls back to Cosmic
-for native measurement. The provider still validates but does not install
-embedded-font registration data, and its run-layout and raster paths remain
-empty, so the composed Cosmic fallback still handles glyph runs, raster data,
-and IME until those slices land. It also routes raster glyph bytes through the
-shared single-channel raster parser. Choose `MoonCosmic` through the factory's
+for native measurement. Run layout uses `IDWriteTextAnalyzer` to shape
+positioned glyph placements, and alpha raster uses `IDWriteGlyphRunAnalysis`
+to return a single-channel `AlphaMask`. Unsupported bidi or newline cases,
+missing family coverage, color fonts, and failed DirectWrite calls return empty
+payloads so the composed Cosmic fallback handles them. The provider still
+validates but does not install embedded-font registration data, and native IME
+remains outside this text-provider slice, so this is not a full native IME or
+color-emoji completion claim. Raster glyph bytes still route through the shared
+single-channel raster parser. Choose `MoonCosmic` through the factory's
 `text_engine` argument.
 The canonical `examples/showcase/windows_wgpu` entrypoint remains a WGPU
 diagnostic; it selects the DirectWrite measurement provider with Moon Cosmic
 as its internal fallback. `examples/showcase/windows_skia` is the Windows Skia
 mainline and evidence application.
+
+## DirectWrite CI And Host Boundary
+
+The Windows-native CI job runs
+`moon test moui_text_providers/directwrite --target native` and
+`moon test moui_tests/text_conformance/native --target native --filter '*directwrite*'`.
+The DirectWrite layout/raster tests are `#cfg(platform="windows")` gated;
+non-Windows builds keep the fail-closed stubs and do not link the Windows
+conformance binary. A Linux or macOS checkout therefore reports that link
+limitation as an environment boundary, while Windows CI is the authoritative
+execution for this slice. The provider resolves only the system DirectWrite
+font collection; it does not install embedded fonts and does not claim color
+emoji RGBA rasterization.
 
 ## Skia Renderer
 

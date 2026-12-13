@@ -537,6 +537,61 @@ test "diagnostic native directwrite measurement conforms on windows" {
   inspect(av.size.width < a.size.width + v.size.width - 0.05, content="true")
 }
 
+///|
+#cfg(platform="windows")
+test "diagnostic native directwrite run layout rasters alpha glyphs on windows" {
+  let run = @core.TextRun::new(
+    text="abc",
+    frame=@core.Rect::new(x=0.0, y=0.0, width=200.0, height=32.0),
+    font=directwrite_conformance_font(),
+    color=@core.Color::black(),
+    align=@core.TextAlign::TextStart,
+  )
+  let cache = @native_text.NativeTextCache::new_with_engine(
+    @directwrite.directwrite_text_engine(),
+  )
+  guard cache.layout_run(run, 1.0) is Some(layout) else {
+    fail("expected DirectWrite run layout on Windows")
+  }
+  inspect(layout.size().width > 0.0, content="true")
+  inspect(layout.size().height > 0.0, content="true")
+  inspect(layout.baseline() > 0.0, content="true")
+  let measured = cache.measure(
+    @core.TextLayoutInput::new(text="abc", font=directwrite_conformance_font()),
+  )
+  inspect(
+    (layout.size().width - measured.size.width).abs() < 0.05,
+    content="true",
+  )
+  guard layout.glyphs().length() > 0 else {
+    fail("expected DirectWrite glyph placements on Windows")
+  }
+  let mut last_x = -1.0
+  for glyph in layout.glyphs() {
+    inspect(glyph.x() >= last_x, content="true")
+    last_x = glyph.x()
+  }
+  let key = layout.glyphs()[0].key()
+  inspect(key.cache_key().length() > 0, content="true")
+  guard cache.raster_glyph(key) is Some(raster) else {
+    fail("expected DirectWrite alpha raster on Windows")
+  }
+  match raster.format() {
+    AlphaMask => ()
+    ColorRgba => fail("expected DirectWrite alpha mask raster")
+  }
+  inspect(raster.width() > 0, content="true")
+  inspect(raster.height() > 0, content="true")
+  let mut visible = 0
+  for index in 0..<raster.pixels().length() {
+    if raster.pixels()[index] != b'\x00' {
+      visible = visible + 1
+    }
+  }
+  inspect(visible > 0, content="true")
+}
+
+///|
 test "diagnostic native fontconfig matrix composes cosmic fallback" {
   assert_diagnostic_native_text_matrix(
     @native_text.native_text_system_with_engine(
