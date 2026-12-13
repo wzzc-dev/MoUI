@@ -11,7 +11,7 @@ Notable dependencies include `moonbitlang/async`, `moonbitlang/x`,
 `moonbitlang/quickcheck`, `wzzc-dev/window`, `wzzc-dev/moui_skia`,
 `Milky2018/*` graphics/text packages, and small utility
 packages such as `mizchi/image`, `mizchi/pixelmatch`, and `mizchi/svg`.
-The external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab
+The external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab
 maintains `wzzc-dev/moui_sun` and `wzzc-dev/moui_sun_renderer` with its own
 dependency and notice inventory; those modules are not main-repository
 dependencies.

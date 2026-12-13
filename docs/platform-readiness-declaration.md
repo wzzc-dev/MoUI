@@ -85,7 +85,7 @@ not promote `checks/platforms/linux.json` or the Linux Wayland runtime claim.
 The ANSI cell path's output stack
 (`moui_tui_renderer` + `moui_tui_host` + acceptance apps + PTY gate) is
 maintained in
-[`wzzc-dev/MoUI-TUI`](https://github.com/wzzc-dev/MoUI-TUI) under ADR 0081.
+[`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) under ADR 0081.
 MoUI keeps the renderer-independent `moui_terminal` domain, the featured
 `examples/terminal` Skia emulator, and the public
 `RendererBackendKind::TerminalAnsiNative` / `terminal-ansi-native` / `tui`

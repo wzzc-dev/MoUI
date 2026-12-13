@@ -96,7 +96,7 @@ Read only what the task needs:
   `wasm-gc`.
 - `moui_wgpu_renderer`: experimental native WGPU renderer.
 - `MoUI-Sun:moui_sun_renderer`: experimental Sun CPU raster renderer in the
-  external [`wzzc-dev/MoUI-Sun`](https://github.com/wzzc-dev/MoUI-Sun) lab.
+  external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 - `moui_tests`: unpublished integration tests, benchmarks, renderer smokes,
   and tester smokes. Production unit tests remain with their owning module.
 - `moui_skia`: Skia binding, native capability manifests, fallback parity, FFI

@@ -4,13 +4,13 @@
 - **Program**: Item 105, Sun renderer isolation and externalization
 - **Base**: MoUI `origin/main`
   `47f71a7416b986ee7f5413a82f92ee6c88c28a1b`
-- **External home**: [wzzc-dev/MoUI-Sun](https://github.com/wzzc-dev/MoUI-Sun)
+- **External home**: [moui-mbt/moui_sun](https://github.com/moui-mbt/moui_sun)
 - **Current MoUI-Sun main**:
   `b3535f41bb21ec611e3d01a58d7780cc033224e4`
 
 ## Outcome
 
-The experimental Sun CPU raster renderer now lives in `wzzc-dev/MoUI-Sun`.
+The experimental Sun CPU raster renderer now lives in `moui-mbt/moui_sun`.
 MoUI no longer contains the renderer implementation, Sun-only examples,
 golden and visual-matrix tests, parity tooling, performance provider, or
 Sun-specific release/catalog ownership. MoUI retains the public compatibility
@@ -23,7 +23,7 @@ surface: `RendererFamily::Sun`, `RendererBackendKind::SunRasterNative`, the
 | Stage | Result | Commit / PR |
 |---|---|---|
 | 1: isolation | Main workspace became Sun-free; Sun-only assets moved under the tracked `sun/` lab; main golden and visual tests became Skia-only; root dependency guard landed. | [PR #106](https://github.com/wzzc-dev/MoUI/pull/106) merged as `47f71a7416b986ee7f5413a82f92ee6c88c28a1b` |
-| 2: external repository | Public `wzzc-dev/MoUI-Sun` created, core history extracted from pre-Stage-1 MoUI, lab bootstrapped with its own CI and release catalog. | [PR #1](https://github.com/wzzc-dev/MoUI-Sun/pull/1) merged as `b3535f41bb21ec611e3d01a58d7780cc033224e4` |
+| 2: external repository | Public `moui-mbt/moui_sun` created, core history extracted from pre-Stage-1 MoUI, lab bootstrapped with its own CI and release catalog. | [PR #1](https://github.com/moui-mbt/moui_sun/pull/1) merged as `b3535f41bb21ec611e3d01a58d7780cc033224e4` |
 | 3: remove local lab | Tracked `sun/` and `.github/workflows/sun-lab.yml` removed; compatibility kept; ADR and documentation updated; unmerged PR opened. | [PR #107](https://github.com/wzzc-dev/MoUI/pull/107), branch `wzzc-dev/moui-sun-remove-lab`; migration commit `cf63351f0e7ad6d663c0178059fb97f86b884bc4` |
 
 ## History and Bootstrap
@@ -49,7 +49,7 @@ Stage 1 evidence:
 Stage 2 evidence:
 
 - MoUI-Sun CI run
-  [48792012679](https://github.com/wzzc-dev/MoUI-Sun/actions/runs/48792012679)
+  [48792012679](https://github.com/moui-mbt/moui_sun/actions/runs/48792012679)
   passed Linux, macOS, and Windows jobs.
 - Linux: 60-cell Sun/Skia parity average `2.4596%` (limit `3`), worst
   `4.7438%` (limit `10`); Xvfb Showcase capture produced
@@ -72,7 +72,7 @@ Stage 3 evidence:
 
 ## Ownership Boundary
 
-`wzzc-dev/MoUI-Sun` owns the Sun implementation, examples, tests, benchmarks,
+`moui-mbt/moui_sun` owns the Sun implementation, examples, tests, benchmarks,
 parity reports, screenshots, CI, and release catalog. MoUI owns the stable
 public compatibility shell and its guards. MoUI does not compile, test,
 publish, or release Sun modules, and no MoonBit publish or tag occurs as part

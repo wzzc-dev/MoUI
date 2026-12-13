@@ -14,7 +14,7 @@
 ///   (provider `wgpu`, `NativeWgpu`)
 ///
 /// The terminal ANSI column is intentionally absent: the TUI output stack is
-/// external (`wzzc-dev/MoUI-TUI`) and owns its capability catalog and real-PTY
+/// external (`moui-mbt/moui_tui`) and owns its capability catalog and real-PTY
 /// evidence. MoUI keeps only the public enum/label compatibility surface.
 ///
 /// The "Web wasm-gc" column is intentionally out of scope: its self-report

@@ -3,7 +3,7 @@
 // Fail-closed guard for the TUI output-stack boundary.
 //
 // The ANSI renderer, POSIX terminal host, acceptance apps, and real-PTY gate
-// live in the external wzzc-dev/MoUI-TUI repository. MoUI keeps the
+// live in the external moui-mbt/moui_tui repository. MoUI keeps the
 // renderer-independent `moui_terminal` domain, the Skia `examples/terminal`
 // emulator, and the public compatibility enum/labels. This guard rejects local
 // copies, workspace membership, implementation imports, stale scripts, and

@@ -51,7 +51,7 @@ desktops). The user provides a UTM arm64 Ubuntu VM as the validation target.
   prebuilt release assets in `skia-provider-lock.json`).
 - First smoke: the external MoUI-Sun lab entrypoint
   `MoUI-Sun:examples/showcase/linux_sun` (pure-MoonBit Sun renderer, no Skia;
-  checkout `wzzc-dev/MoUI-Sun` alongside MoUI) under Xvfb / desktop Xorg;
+  checkout `moui-mbt/moui_sun` alongside MoUI) under Xvfb / desktop Xorg;
   screenshot evidence; then the Skia showcase.
 
 ## Acceptance
