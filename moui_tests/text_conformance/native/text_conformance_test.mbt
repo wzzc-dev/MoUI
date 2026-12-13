@@ -560,7 +560,7 @@ test "diagnostic native directwrite run layout rasters alpha glyphs on windows" 
     @core.TextLayoutInput::new(text="abc", font=directwrite_conformance_font()),
   )
   inspect(
-    (layout.size().width - measured.size().width).abs() < 0.05,
+    (layout.size().width - measured.size.width).abs() < 0.05,
     content="true",
   )
   guard layout.glyphs().length() > 0 else {
