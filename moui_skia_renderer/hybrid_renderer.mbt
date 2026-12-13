@@ -85,7 +85,13 @@ pub fn SkiaHybridRenderer::render_frame(
     self.pending_completions.append(
       completions.filter(c => c.status() is FallbackToRaster),
     )
-    return @render.RenderFrameResult::new(presented=false, queued=false)
+    return @render.RenderFrameResult::new(
+      presented=false,
+      queued=false,
+      diagnostics=skia_gpu_worker_fallback_diagnostics(
+        "GPU render worker exhausted context recovery; using CPU raster",
+      ),
+    )
   }
   let mut recorded_completion : @render.RenderPresentCompletion? = None
   for completion in completions {
@@ -136,4 +142,19 @@ pub fn SkiaRasterRenderer::metrics(
   self : SkiaRasterRenderer,
 ) -> @core.SurfaceMetrics {
   self.metrics
+}
+
+///|
+fn skia_gpu_worker_fallback_diagnostics(
+  message : String,
+) -> Array[@diagnostics.DiagnosticEvent] {
+  [
+    @diagnostics.DiagnosticEvent::new(
+      code="render.gpu.worker_fallback",
+      severity=@diagnostics.DiagnosticSeverity::Warning,
+      domain=@diagnostics.DiagnosticDomain::Render,
+      message~,
+      source="skia-hybrid",
+    ),
+  ]
 }

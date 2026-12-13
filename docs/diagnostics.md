@@ -55,6 +55,33 @@ embedded wire envelope, or the Agent diagnostics surface.
 |---|---|---|
 | `renderer.unsupported_command` | Warning | A draw command or scope could not be honored; source names the command and message carries the reason. |
 | `renderer.damage_fallback` | Info | A requested sub-rect (or empty) damage region was promoted to a full redraw; message carries the reason and detail records requested/effective kinds. Emitted only when the frame did not already request full damage. |
+| `render.image.decode_failed` | Warning | A renderer image decode failed. The message and detail carry a source label with inline `data:` payloads redacted, plus the short failure reason. |
+| `render.image.local_file_missing` | Info | A non-data image source resolves to a local path that is absent before/at decode failure. Emitted only where the route can distinguish a missing path from a codec failure. |
+| `render.image.stale_completion` | Info | An image load completion was rejected because its token is no longer pending or its source no longer matches the pending request. Emitted once per rejected completion. |
+| `render.image.disposed_completion` | Info | An image load completion arrived after the renderer session was disposed. Emitted once per rejected completion. |
+| `render.gpu.worker_fallback` | Warning | A GPU backing, drawable, worker, or submission path fell back to a full/CPU raster path. The message names the fallback; route sources are `skia-hybrid`, `wgpu`, and `webgpu-wasm`. |
+
+Image and GPU events are deduplicated at the lifecycle transition, not per
+frame: a persistent decode failure queues one event when the image resource
+enters `failed`, and later frames in the same failed state queue nothing. A
+successful ready completion clears the pending failure marker, so a later
+failure can produce a new event. Stale/disposed completion events are tied to
+the rejected completion itself and drain with the next `RenderFrameResult`.
+
+## Route coverage
+
+| Route | Image failure | Missing local source | Stale/disposed completion | GPU fallback |
+|---|---|---|---|---|
+| Skia raster | `render.image.decode_failed` | `render.image.local_file_missing` | `RendererSession` emits both codes | `renderer.damage_fallback` (existing); no GPU worker |
+| Skia hybrid GPU | `render.image.decode_failed` | `render.image.local_file_missing` | `RendererSession` emits both codes | `render.gpu.worker_fallback` on worker/GPU presenter fallback |
+| Native WGPU | `render.image.decode_failed` | `render.image.local_file_missing` when a failed completion names an absent local source | `RendererSession` emits both codes | `render.gpu.worker_fallback` for unconfigured image pipeline, drawable acquisition failure, or recovery request |
+| Web WebGPU (wasm-gc) | `render.image.decode_failed` from a browser host image failure | Not emitted: the browser ABI reports an image error, not filesystem path existence | Not emitted by the adapter; `RendererSession` is the producer when a host wraps the adapter in one | `render.gpu.worker_fallback` on host submission failure |
+| Canvas2D / WeChat | Not emitted: the Canvas2D host ABI does not surface an image error source | Not emitted | Not emitted | Not emitted |
+
+The Web Canvas2D/WeChat row is an ABI limitation, not a silent success: no
+event is fabricated without a source. The native WGPU rows are unit/white-box
+coverage; this repository's Linux evidence host has no matching physical GPU,
+so those rows do not claim real-GPU texture/present L3 evidence.
 
 ## Update rule
 

@@ -384,6 +384,9 @@ fn create_skia_gpu_host_renderer(
           )
           result
         } else if activate_fallback(gpu_renderer.metrics()) {
+          let fallback_diagnostics = skia_gpu_worker_fallback_diagnostics(
+            "Skia GPU drawable could not present; using CPU raster",
+          )
           match fallback.val {
             Some(renderer) => {
               let fallback_result = renderer.render_frame(frame)
@@ -392,9 +395,12 @@ fn create_skia_gpu_host_renderer(
                   platform, "skia-raster", renderer, route_reported,
                 )
               }
-              fallback_result
+              skia_frame_result_with_diagnostics(
+                fallback_result, fallback_diagnostics,
+              )
             }
-            None => result
+            None =>
+              skia_frame_result_with_diagnostics(result, fallback_diagnostics)
           }
         } else {
           result
@@ -566,6 +572,27 @@ fn skia_gpu_surface_descriptor(
       metrics.physical_size.width.ceil().max(1.0).to_int(),
       metrics.physical_size.height.ceil().max(1.0).to_int(),
     ),
+  )
+}
+
+///|
+fn skia_frame_result_with_diagnostics(
+  result : @render.RenderFrameResult,
+  extra : Array[@diagnostics.DiagnosticEvent],
+) -> @render.RenderFrameResult {
+  if extra.is_empty() {
+    return result
+  }
+  let diagnostics = result.diagnostics.copy()
+  diagnostics.append(extra)
+  @render.RenderFrameResult::new(
+    presented=result.presented,
+    queued=result.queued,
+    cache_hit_count=result.cache_hit_count,
+    cache_miss_count=result.cache_miss_count,
+    cache_update_count=result.cache_update_count,
+    cache_evict_count=result.cache_evict_count,
+    diagnostics~,
   )
 }
 

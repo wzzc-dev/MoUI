@@ -159,6 +159,7 @@ pub struct SkiaRasterRenderer {
   priv mut failed_image_tick : Int64
   priv failed_image_cache_capacity : Int32
   priv image_lifecycle : @render_common.ImageResourceLifecycle
+  priv mut image_diagnostics : Array[SkiaImageDiagnosticRecord]
   // Renderer-owned image pixels can change without a runtime tree/content
   // revision change (async decode completion). Load completions invalidate
   // exactly the cached layers whose recorded command stream drew that image
@@ -347,6 +348,7 @@ pub fn create_with_present_target_and_route(
     failed_image_tick: 0L,
     failed_image_cache_capacity: skia_failed_image_cache_capacity_default,
     image_lifecycle: @render_common.ImageResourceLifecycle::new(),
+    image_diagnostics: [],
     async_image_loading,
     present_count: 0,
     unsupported_command_count: 0,
@@ -460,7 +462,8 @@ pub fn SkiaRasterRenderer::render_frame(
   self.render_frame_inner(frame) catch {
     err => {
       self.record_unsupported_command("RenderFrame", err.message())
-      @render.RenderFrameResult::new(presented=false)
+      let diagnostics = self.take_image_diagnostics()
+      @render.RenderFrameResult::new(presented=false, diagnostics~)
     }
   }
 }

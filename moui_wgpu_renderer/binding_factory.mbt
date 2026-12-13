@@ -144,11 +144,15 @@ pub fn WgpuRenderer::to_renderer_session(
     render_frame=submission => {
       let frame = submission.frame()
       self.render(frame.commands)
-      @render.RenderFrameResult::new(presented=true)
+      let diagnostics = self.take_frame_diagnostics()
+      @render.RenderFrameResult::new(presented=true, diagnostics~)
     },
     text_system=() => self.text_system(),
     present_count=() => self.present_count(),
-    recover=_reason => FallbackToCpu,
+    recover=reason => {
+      self.report_gpu_fallback("native WGPU recovery requested: " + reason)
+      FallbackToCpu
+    },
     dispose=() => self.dispose(),
     image_records=() => self.image_resources(),
     image_records_generation=Some(() => {

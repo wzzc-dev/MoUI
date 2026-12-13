@@ -13,6 +13,8 @@ import {
   "moonbitlang/x/fs",
   "wzzc-dev/moui/core",
   "wzzc-dev/moui/core/diagnostics",
+  "wzzc-dev/moui/render",
+  "wzzc-dev/moui/backend/common/frame",
   "wzzc-dev/moui/views",
 } for "test"
 
