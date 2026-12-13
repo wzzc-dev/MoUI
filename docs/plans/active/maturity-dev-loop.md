@@ -1,7 +1,7 @@
 # Plan: Dev loop maturity — transient handoff and DevTools
 
 - **Status**: active
-- **Last reviewed**: 2026-12-02
+- **Last reviewed**: 2026-12-13
 - **Goal**: Make `moui dev` preserve framework-owned transient state across a
   restart, and give DevTools a real read-only protocol/client over the existing
   inspector, trace, and diagnostics data.
@@ -45,7 +45,9 @@ Reuse `InspectorReport`, `DevtoolsTrace`, `DiagnosticSink`, and the
    attaches the existing overlay.
 5. Diagnostics: `WindowFrameState::finish_submission` collects
    `RenderFrameResult.diagnostics`; apphost owns the sink; the protocol exposes
-   it. Add full-damage/semantics/effect producers.
+   it. Full-damage, semantics-action-failure, and effect-task supersession
+   producers are implemented. There is no generic effect failure status, so
+   that gap remains open rather than being filled by a fabricated event.
 
 ## Acceptance
 
@@ -79,3 +81,4 @@ Reuse `InspectorReport`, `DevtoolsTrace`, `DiagnosticSink`, and the
 | 2026-11-10 | DevTools v1 landed: versioned `moui_devtools/protocol` document, native `publish` package (inspector/trace/diagnostics providers), `AppRuntime::set_devtools_sample_observer`, `moui inspect`, `moui dev --inspect`, and Web `/__moui/devtools` endpoints. Verified `moui inspect` text/JSON and `moui_devtools/publish` tests. Socket/NDJSON transport is the next transport slice. |
 | 2026-11-10 | Socket/NDJSON transport landed: loopback TCP (POSIX; Windows returns unavailable and falls back to file), non-blocking accept/read sampled by the runtime hook, `snapshot/trace/diagnostics/ping` responder, `moui inspect --port/--method`, and a loopback round-trip test. Web dev server proxies the socket. |
 | 2026-11-10 | Diagnostics wiring landed: `AppRuntime` owns a bounded `DiagnosticSink`; `WindowFrameState` forwards `RenderFrameResult.diagnostics` through its hook into that sink; DevTools providers read `snapshot()`. Runtime and frame-hook tests cover the path. |
+| 2026-12-13 | Runtime producers landed on the existing sink: `runtime.frame.full_damage` (Info, reason-transition dedup with re-arm on a non-full frame), `runtime.semantics.action_failed` (Warning, one event per `Err`), and `runtime.effect.task_superseded` (Warning, kind/label collision only). Routine restarts and runtime-destroy cancellation stay silent; no generic effect-failure event exists. Runtime and DevTools publish tests cover the new path. |

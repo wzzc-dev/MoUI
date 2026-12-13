@@ -47,6 +47,7 @@ priv struct ProgramRuntimeDiagnostics {
   mut ignored_effect_task_dispatch_count : Int32
   mut active_effect_tasks : Array[ActiveProgramEffectTask]
   effect_task_lifecycle : Array[EffectTaskLifecycleSnapshot]
+  mut diagnostics_sink : @diagnostics.DiagnosticSink?
   mut subscription_plan_count : Int32
   mut last_subscription_plan_summary : SubscriptionPlanSummary
   mut started_subscription_count : Int32
@@ -90,6 +91,7 @@ fn ProgramRuntimeDiagnostics::new() -> ProgramRuntimeDiagnostics {
     ignored_effect_task_dispatch_count: 0,
     active_effect_tasks: [],
     effect_task_lifecycle: [],
+    diagnostics_sink: None,
     subscription_plan_count: 0,
     last_subscription_plan_summary: SubscriptionPlanSummary::empty(),
     started_subscription_count: 0,

@@ -63,6 +63,7 @@ test "runtime records effect task key supersession in diagnostics" {
   // Supersession with the identical kind and label is the intended restart
   // pattern, so it stays silent.
   inspect(restarted.superseded_effect_task_key_count(), content="0")
+  inspect(runtime.diagnostics_sink().length(), content="0")
   tap()
   let superseded = runtime.program_runtime_snapshot()
   inspect(superseded.started_effect_task_count(), content="3")
@@ -83,4 +84,24 @@ test "runtime records effect task key supersession in diagnostics" {
     }),
     content="true",
   )
+  let events = runtime.diagnostics_sink().snapshot()
+  inspect(events.length(), content="1")
+  let event = events[0]
+  inspect(event.code, content="runtime.effect.task_superseded")
+  assert_eq(event.severity, @diagnostics.DiagnosticSeverity::Warning)
+  assert_eq(event.domain, @diagnostics.DiagnosticDomain::Runtime)
+  inspect(event.source, content="runtime")
+  match event.detail {
+    Some(detail) => {
+      assert_true(detail.contains("key=download"))
+      assert_true(detail.contains("kind=sync"))
+      assert_true(detail.contains("incoming_kind=fetch"))
+      assert_true(detail.contains("incoming_label=retry"))
+      assert_true(detail.contains("reason=kind_changed"))
+    }
+    None => fail("expected effect supersession detail")
+  }
+  // Runtime-destroy cancellation is teardown noise, not a supersession.
+  runtime.destroy()
+  inspect(runtime.diagnostics_sink().length(), content="1")
 }

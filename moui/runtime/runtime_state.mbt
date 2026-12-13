@@ -80,6 +80,7 @@ priv struct RuntimeState {
   mut devtools_sample_observer : (() -> Unit)?
   mut devtools_last_sample_ms : Double
   diagnostics : @diagnostics.DiagnosticSink
+  mut last_reported_full_damage_reason : String?
   semantics : SemanticsSubsystem
 }
 
@@ -172,6 +173,7 @@ fn RuntimeState::new_runtime_view_node(
     devtools_sample_observer: None,
     devtools_last_sample_ms: 0.0,
     diagnostics: @diagnostics.DiagnosticSink::new(capacity=64),
+    last_reported_full_damage_reason: None,
     semantics: SemanticsSubsystem::new(),
   }
   state.mark_dirty(state.element_tree.id())
@@ -302,6 +304,7 @@ fn RuntimeState::destroy_now(self : RuntimeState) -> Unit {
   self.stats.semantics_recompute_count = 0
   self.stats.draw_command_build_count = 0
   self.stats.last_damage_region = DamageRegion::empty()
+  self.last_reported_full_damage_reason = None
   self.closed = true
   self.semantics.semantics_tree = SemanticsTree::empty()
   self.semantics.committed_semantics = SemanticsSnapshot::empty()
@@ -483,6 +486,7 @@ fn RuntimeState::build_draw_frame(self : RuntimeState) -> DrawFrame {
   // the next frame.
   let damage = self.dirty.accumulated_damage
   self.dirty.accumulated_damage = DamageRegion::empty()
+  self.record_frame_damage_diagnostic(damage)
   DrawFrame::new(
     commands~,
     platform_views~,

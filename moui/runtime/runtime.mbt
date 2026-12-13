@@ -180,7 +180,7 @@ pub fn[Model, Msg] AppRuntime::new_program(
     program_runtime_snapshot_fn: () => program_runtime.snapshot(),
     destroy_program_runtime_fn: Ref(() => ()),
   }
-  runtime_ref.val = Some(runtime)
+  runtime_ref.val = Some(program_runtime.attach_runtime_diagnostics(runtime))
   match transient_transport {
     Some(transport) => {
       runtime.state.dev_transient_transport = Some(transport)
@@ -335,7 +335,7 @@ pub fn AppRuntime::perform_semantics_action(
         program.active_effect_task_count > 0,
       })
     }
-    Err(error) => Err(error)
+    Err(error) => self.state.record_semantics_action_failure(request, error)
   }
 }
 
