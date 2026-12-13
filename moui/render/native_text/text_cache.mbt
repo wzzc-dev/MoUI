@@ -36,11 +36,17 @@ pub fn NativeTextCache::measure(
   self : NativeTextCache,
   input : @core.TextLayoutInput,
 ) -> @core.TextLayoutResult {
+  let direction = match input.direction {
+    LeftToRight => "ltr"
+    RightToLeft => "rtl"
+  }
   let key = input.text +
     "|" +
     input.font.to_json().stringify() +
     "|" +
-    Json(input.max_width).stringify()
+    Json(input.max_width).stringify() +
+    "|" +
+    direction
   match self.measure_cache.get(key) {
     Some(result) => result
     None => {

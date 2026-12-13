@@ -9,6 +9,6 @@ supported_targets = "native"
 
 options(
   link: { "native": { "cc-link-flags": "-lz" } },
-  "native-stub": [ "windows_directwrite_text.c" ],
+  "native-stub": [ "windows_directwrite_text.cpp" ],
   targets: { },
 )

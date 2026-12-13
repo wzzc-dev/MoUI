@@ -174,7 +174,8 @@ registration of app-provided font bytes under the requested family alias, uses
 CoreText glyph runs for glyph ids and positions before atlas upload, and its
 glyph payloads carry PostScript font identity so fallback-font glyph runs can be
 rasterized with the same font that shaped them. Windows composes a DirectWrite
-scaffold provider with Cosmic fallback, and Linux composes its
+Windows composes a DirectWrite provider with Cosmic fallback: native measurement now resolves the family stack
+through DirectWrite, while run layout and raster data still fall back. Linux composes its
 fontconfig/HarfBuzz/FreeType provider with Cosmic fallback. The Linux provider
 shapes measurement and run layout through one HarfBuzz path backed by
 `hb_blob`/`hb_face`/`hb_ot_font` over the same font bytes and face index that

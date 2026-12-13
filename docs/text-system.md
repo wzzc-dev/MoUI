@@ -175,9 +175,12 @@ any renderer can inject one without importing another renderer:
   that select `MoonCosmic`, and as the fallback provider for platform defaults.
 - `moui_text_providers/coretext/`: macOS CoreText/CoreGraphics provider. macOS defaults
   to this provider composed with Cosmic fallback.
-- `moui_text_providers/directwrite/`: Windows DirectWrite scaffold. Windows defaults to
-  this scaffold composed with Cosmic fallback until the real DirectWrite engine
-  returns platform layout and raster data.
+- `moui_text_providers/directwrite/`: Windows DirectWrite provider. Native
+  measurement resolves the requested family/weight/style through the system
+  font collection, shapes with `IDWriteTextLayout`, and emits real caret
+  clusters; Windows therefore no longer uses Cosmic for native measurement.
+  Run layout, glyph raster, embedded-font registration, and IME remain open,
+  so the composed Cosmic fallback still covers those paths.
 - `moui_text_providers/fontconfig/`: Linux fontconfig/HarfBuzz/FreeType
   provider. Linux defaults to this provider composed with Cosmic fallback.
   Measurement and run layout share one HarfBuzz shaping path built from
@@ -471,7 +474,7 @@ The direct-GPU route keeps its own glyph atlas because P14 forbids importing ano
 
 **Platform Text Provider Status**
 
-Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/HarfBuzz/FreeType provider remains diagnostic, but it shapes and measures non-emoji runs natively and only composes Cosmic fallback when shaping/coverage fails or color emoji is unavailable. Windows DirectWrite remains a diagnostic provider route with Cosmic fallback.
+Linux native Skia is the Preview Ready text/render route and continues to use the Skia text system described above. The Linux native WGPU fontconfig/HarfBuzz/FreeType provider remains diagnostic, but it shapes and measures non-emoji runs natively and only composes Cosmic fallback when shaping/coverage fails or color emoji is unavailable. Windows DirectWrite is a diagnostic provider route whose native measurement is implemented; run layout, glyph raster, embedded-font registration, and IME still use the composed Cosmic fallback.
 
 Web can surface browser emoji and font fallback behavior, while stable Web adapter tests keep the host-backed `TextSystem` contract deterministic.
 
@@ -487,7 +490,8 @@ Text changes that affect renderer feature status must update `render/capabilitie
   fontconfig/HarfBuzz/FreeType provider remains diagnostic, shapes and measures
   non-emoji runs natively, and composes Cosmic fallback only when
   shaping/coverage fails or color emoji is unavailable. Windows DirectWrite
-  remains a diagnostic provider route with Cosmic fallback.
+  measurement is native; run layout, glyph raster, embedded-font registration,
+  and IME remain on the composed Cosmic fallback.
 - Web can surface browser emoji and font fallback behavior, while stable Web
   adapter tests keep the host-backed `TextSystem` contract deterministic.
 - Text changes that affect renderer feature status must update

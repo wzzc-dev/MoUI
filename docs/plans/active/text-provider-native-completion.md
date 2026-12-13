@@ -4,7 +4,7 @@
 - **Last reviewed**: 2026-12-12
 - **Goal**: Finish the remaining scaffolded native text provider work: Windows
   DirectWrite shaping/IME and matching-host Windows evidence. Linux
-  fontconfig/HarfBuzz measurement and run layout are complete.
+  fontconfig/HarfBuzz measurement and run layout are complete. Native DirectWrite measurement is implemented; run layout, raster, embedded-font registration, and IME remain open.
 - **Environment note**: fontconfig/HarfBuzz shaping validation completed on
   Ubuntu 24.04.3 with fontconfig 2.15.0 and HarfBuzz 8.3.0; shaping needs no
   display, and the Skia-linked layout regression runs on that host. Windows
@@ -26,13 +26,33 @@
   fallback provider mirrors carets for it — the native providers are the
   natural first consumers once they shape for real.
 
+## Slice 1 progress (2026-12-12)
+
+- DirectWrite native measurement is implemented: the provider resolves the
+  requested family stack, weight, and style through the system
+  `IDWriteFontCollection`, creates the matching `IDWriteFontFace`, and builds
+  an `IDWriteTextLayout` at `size_key / 64`.
+- `GetClusterMetrics` supplies real shaped cluster advances. Carets are emitted
+  per input UTF-32 scalar, with equal positions inside a cluster and advances
+  at cluster ends; surrogate pairs do not add a caret. The base reading
+  direction is passed through to `DWRITE_READING_DIRECTION`, while caret order
+  stays logical.
+- Windows `windows-native` CI now runs the DirectWrite package tests and a
+  Windows-only conformance fixture matrix (`abc`, `你好`, `🙂`, `a你🙂b`,
+  `abc אבג def`, `AV`, plus a pure RTL case) against the Cosmic fallback width
+  within tolerance.
+- Run layout (`layout_run_utf32`), glyph raster, embedded-font registration,
+  and IME remain open. Registered-font payloads are validated but not installed,
+  so the composed Cosmic fallback still covers those paths.
+
 ## Slices
 
 1. **DirectWrite measure path**: font enumeration via `IDWriteFontCollection`,
-   glyph advances/cluster mapping via `IDWriteTextAnalyzer` for
-   `measure_text`, behind the existing `native_text` protocol seam. L1 unit
-   tests compare advances against the Cosmic fallback within tolerance on a
-   fixture matrix (Latin, CJK, emoji, RTL run).
+   glyph advances/cluster mapping via `IDWriteTextLayout` (or
+   `IDWriteTextAnalyzer`) for `measure_text`, behind the existing
+   `native_text` protocol seam. L1 unit tests compare advances against the
+   Cosmic fallback within tolerance on a fixture matrix (Latin, CJK, emoji,
+   RTL run).
 2. **DirectWrite IME request plumbing**: wire `Ime` request surface through
    the Windows backend the way macOS routes `NSTextInputClient`
    (`appkit-setMarkedText` / `appkit-insertText` markers).
@@ -51,6 +71,8 @@
 
 - [ ] `moui_text_providers/directwrite` shapes the fixture matrix without
       the Cosmic fallback; L1 tolerance tests green on Windows.
+      Native DirectWrite measurement is implemented and the fixture matrix is wired into
+      Windows CI; run layout, raster, and IME remain open.
 - [x] `moui_text_providers/fontconfig` shapes and measures non-emoji runs
       through HarfBuzz without `hb_ft_font_create`; `docs/text-system.md`
       describes fallback as shaping/coverage failure only.
