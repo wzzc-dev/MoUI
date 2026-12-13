@@ -66,11 +66,15 @@ class FakeCanvas {
       textBaseline: "alphabetic",
       fillStyle: "white",
       lastText: "",
+      fontFeatureSettings: "normal",
+      fontKerning: "normal",
+      fontVariantLigatures: "normal",
       clearRect() {
         this.lastText = "";
       },
       fillText(text) {
         this.lastText = `${text ?? ""}`;
+        fillFeatureSettings.push(this.fontFeatureSettings ?? "normal");
       },
       drawImage() {},
       getImageData(_x, _y, width, height) {
@@ -85,10 +89,12 @@ class FakeCanvas {
         return { data };
       },
       measureText(text) {
+        measureFeatureSettings.push(this.fontFeatureSettings ?? "normal");
+        const featureWidth = this.fontFeatureSettings?.includes('"tnum" 1') ? 2 : 0;
         return {
-          width: Array.from(`${text ?? ""}`).length * 8,
+          width: Array.from(`${text ?? ""}`).length * 8 + featureWidth,
           actualBoundingBoxLeft: 0,
-          actualBoundingBoxRight: Array.from(`${text ?? ""}`).length * 8,
+          actualBoundingBoxRight: Array.from(`${text ?? ""}`).length * 8 + featureWidth,
           actualBoundingBoxAscent: 12,
           actualBoundingBoxDescent: 4,
         };
@@ -245,6 +251,9 @@ globalThis.__mouiWebRuntimeObservation = {
     observationEvents.push(event);
   },
 };
+
+const measureFeatureSettings = [];
+const fillFeatureSettings = [];
 
 const imports = createWebGpuImports({
   device: fakeDevice,
@@ -755,6 +764,103 @@ assert(imports.present(renderer) === 0, "present for tracking reset failed");
 assert(
   trackedSpan.style.letterSpacing === "0px",
   `tracking change must refresh the span, got ${trackedSpan.style.letterSpacing}`,
+);
+
+// OpenType features use the same payload on measure, glyph painting, and the
+// selectable span. `tnum=1` is deterministic here because the fake measure
+// context widens tabular text by two pixels.
+const featureMeasureWidth = imports.measure_text_width(
+  stringHandle("123"),
+  trackingFamily,
+  trackingStyle,
+  16,
+  400,
+  0,
+  stringHandle("tnum=1"),
+);
+assert(
+  featureMeasureWidth === 24 + 2,
+  `feature measurement should reach the browser context, got ${featureMeasureWidth}`,
+);
+assert(
+  measureFeatureSettings.at(-1) === '"tnum" 1',
+  `expected tnum feature settings on measure, got ${measureFeatureSettings.at(-1)}`,
+);
+assert(
+  !measureFeatureSettings.includes('"kern" 0, "liga" 0, "clig" 0, "calt" 0'),
+  "measurement must not fall back to the old hardcoded disabled-feature override",
+);
+
+assert(imports.begin_frame(renderer, 100, 60) === 0, "begin_frame for feature draw failed");
+assert(
+  imports.draw_text(
+    renderer,
+    stringHandle("fi"),
+    2,
+    2,
+    60,
+    24,
+    trackingFamily,
+    trackingStyle,
+    16,
+    500,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+  ) === 0,
+  "draw_text without features failed",
+);
+assert(imports.present(renderer) === 0, "present without features failed");
+const featureSpan = textSelectionLayer.children.find(child => child.textContent === "fi");
+assert(featureSpan, "feature draw should create a selectable span");
+assert(
+  featureSpan.style.fontFeatureSettings === "normal",
+  `expected normal feature settings before the feature update, got ${featureSpan.style.fontFeatureSettings}`,
+);
+
+assert(imports.begin_frame(renderer, 100, 60) === 0, "begin_frame for feature update failed");
+assert(
+  imports.draw_text(
+    renderer,
+    stringHandle("fi"),
+    2,
+    2,
+    60,
+    24,
+    trackingFamily,
+    trackingStyle,
+    16,
+    500,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    stringHandle("liga=0"),
+  ) === 0,
+  "draw_text with features failed",
+);
+assert(imports.present(renderer) === 0, "present with features failed");
+assert(
+  featureSpan.style.fontFeatureSettings === '"liga" 0',
+  `expected liga=0 on the selectable span, got ${featureSpan.style.fontFeatureSettings}`,
+);
+assert(
+  featureSpan.style.fontKerning === "normal" &&
+    featureSpan.style.fontVariantLigatures === "normal",
+  "selectable span must keep default kerning/ligature policies",
+);
+assert(
+  featureSpan.style.fontFeatureSettings !== '"kern" 0, "liga" 0, "clig" 0, "calt" 0',
+  "selectable span must not use the old hardcoded disabled-feature override",
+);
+assert(
+  fillFeatureSettings.includes('"liga" 0'),
+  "glyph painting must receive the feature settings",
 );
 
 console.log("webgpu runtime radial brush tests: ok");

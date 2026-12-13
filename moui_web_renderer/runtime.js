@@ -268,6 +268,21 @@ export function createWebGpuImports(options = {}) {
 
   const cssPixels = value => `${Number(value) || 0}px`;
 
+  const featureSettingsFromPayload = payload => {
+    const value = `${payload ?? ""}`.trim();
+    if (!value || value === "normal") return "normal";
+    const settings = [];
+    for (const part of value.split(",")) {
+      const separator = part.indexOf("=");
+      if (separator <= 0) continue;
+      const tag = part.slice(0, separator).trim();
+      const featureValue = part.slice(separator + 1).trim();
+      if (!tag || !/^-?\d+$/.test(featureValue)) continue;
+      settings.push(`"${tag}" ${featureValue}`);
+    }
+    return settings.length > 0 ? settings.join(", ") : "normal";
+  };
+
   const cssTextAlign = align => {
     switch (Number(align) || 0) {
       case 1: return "center";
@@ -310,6 +325,7 @@ export function createWebGpuImports(options = {}) {
         size: Math.max(1, Number(font.size) || 14),
         weight: Number(font.weight) || 400,
         letterSpacing: Number(font.letterSpacing) || 0,
+        features: font.features || "",
       },
       align: Number(align) || 0,
     });
@@ -402,9 +418,9 @@ export function createWebGpuImports(options = {}) {
       fontStyle: run.font.style,
       fontSize: cssPixels(run.font.size),
       fontWeight: `${run.font.weight}`,
-      fontKerning: "none",
-      fontVariantLigatures: "none",
-      fontFeatureSettings: '"kern" 0, "liga" 0, "clig" 0, "calt" 0',
+      fontKerning: "normal",
+      fontVariantLigatures: "normal",
+      fontFeatureSettings: featureSettingsFromPayload(run.font.features),
       textRendering: "geometricPrecision",
       lineHeight: cssPixels(Math.max(run.font.size, run.frame.height)),
       textAlign: cssTextAlign(run.align),
@@ -430,6 +446,7 @@ export function createWebGpuImports(options = {}) {
     run.font.size,
     run.font.weight,
     run.font.letterSpacing,
+    run.font.features,
     run.align,
   ].join("\u0000");
 
@@ -1397,7 +1414,8 @@ export function createWebGpuImports(options = {}) {
   const ensureGlyph = (renderer, cluster, font) => {
     const dpr = Number(renderer.surface.scaleFactor) || 1;
     const wantsColorGlyph = isEmojiCluster(cluster);
-    const key = `${dpr}|${font.style}|${font.weight}|${font.size}|${font.family}|${wantsColorGlyph ? "rgba" : "alpha"}|${cluster}`;
+    const featureSettings = featureSettingsFromPayload(font.features);
+    const key = `${dpr}|${font.style}|${font.weight}|${font.size}|${font.family}|${featureSettings}|${wantsColorGlyph ? "rgba" : "alpha"}|${cluster}`;
     const cached = renderer.glyphs.get(key);
     if (cached) return cached;
     const ctx = renderer.glyphContext;
@@ -1405,6 +1423,9 @@ export function createWebGpuImports(options = {}) {
     ctx.font = `${font.style} ${font.weight} ${physicalSize}px ${font.family}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
+    ctx.fontKerning = "normal";
+    ctx.fontVariantLigatures = "normal";
+    ctx.fontFeatureSettings = featureSettings;
     const metrics = ctx.measureText(cluster);
     const left = Math.ceil(Math.max(1, -metrics.actualBoundingBoxLeft));
     const right = Math.ceil(Math.max(1, metrics.actualBoundingBoxRight));
@@ -1418,6 +1439,9 @@ export function createWebGpuImports(options = {}) {
     ctx.clearRect(0, 0, renderer.glyphCanvas.width, renderer.glyphCanvas.height);
     ctx.fillStyle = wantsColorGlyph ? "black" : "white";
     ctx.font = `${font.style} ${font.weight} ${physicalSize}px ${font.family}`;
+    ctx.fontKerning = "normal";
+    ctx.fontVariantLigatures = "normal";
+    ctx.fontFeatureSettings = featureSettings;
     ctx.fillText(cluster, left + padding, ascent + padding);
     const image = ctx.getImageData(0, 0, width, height);
     const pixelSummary = summarizeGlyphPixels(image);
@@ -1699,17 +1723,21 @@ export function createWebGpuImports(options = {}) {
     return clusters > 1 ? spacing * (clusters - 1) : 0;
   };
 
-  const measureTextWidth = (text, family, style, size, weight, letterSpacing) => {
+  const measureTextWidth = (text, family, style, size, weight, letterSpacing, features) => {
     const font = {
       family: family || WEB_FONT_STACK,
       style: style || "normal",
       size: Math.max(1, Number(size) || 14),
       weight: Number(weight) || 400,
+      features: features || "",
     };
     const value = `${text ?? ""}`;
     const tracking = textTrackingWidth(value, letterSpacing);
     if (measureContext) {
       measureContext.font = `${font.style} ${font.weight} ${font.size}px ${font.family}`;
+      measureContext.fontKerning = "normal";
+      measureContext.fontVariantLigatures = "normal";
+      measureContext.fontFeatureSettings = featureSettingsFromPayload(font.features);
       const metrics = measureContext.measureText(value);
       if (metrics.width > 0 || value.length === 0) return metrics.width + tracking;
     }
@@ -1736,12 +1764,13 @@ export function createWebGpuImports(options = {}) {
     }
   };
 
-  const pushTextRun = (renderer, text, x, y, width, height, family, style, size, weight, color, align, letterSpacing) => {
+  const pushTextRun = (renderer, text, x, y, width, height, family, style, size, weight, color, align, letterSpacing, features) => {
     const font = {
       family: family || WEB_FONT_STACK,
       style: style || "normal",
       size: Math.max(1, Number(size) || 14),
       weight: Number(weight) || 400,
+      features: features || "",
     };
     const value = `${text ?? ""}`;
     const spacing = Number(letterSpacing) || 0;
@@ -2320,8 +2349,16 @@ export function createWebGpuImports(options = {}) {
     three_d_available() {
       return true;
     },
-    measure_text_width(text, family, style, size, weight, letterSpacing) {
-      return measureTextWidth(stringValue(text), stringValue(family), stringValue(style), size, weight, letterSpacing);
+    measure_text_width(text, family, style, size, weight, letterSpacing, features) {
+      return measureTextWidth(
+        stringValue(text),
+        stringValue(family),
+        stringValue(style),
+        size,
+        weight,
+        letterSpacing,
+        stringValue(features),
+      );
     },
     register_font_data(family, base64Data) {
       return registerFontData(stringValue(family), stringValue(base64Data));
@@ -2680,10 +2717,25 @@ export function createWebGpuImports(options = {}) {
       pushVisualQuad(renderer, rect, Number(radius) + grow, 2, 0, blur, { x: rect.x, y: rect.y }, { x: rect.x + 1, y: rect.y }, { r, g, b, a }, { r, g, b, a });
       return ok();
     },
-    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing) {
+    draw_text(rendererHandle, text, x, y, width, height, family, style, size, weight, r, g, b, a, align, letterSpacing, features) {
       const renderer = renderers.get(rendererHandle);
       if (!renderer) return invalidResource();
-      pushTextRun(renderer, stringValue(text), x, y, width, height, stringValue(family), stringValue(style), size, weight, { r, g, b, a }, align, letterSpacing);
+      pushTextRun(
+        renderer,
+        stringValue(text),
+        x,
+        y,
+        width,
+        height,
+        stringValue(family),
+        stringValue(style),
+        size,
+        weight,
+        { r, g, b, a },
+        align,
+        letterSpacing,
+        stringValue(features),
+      );
       return ok();
     },
     draw_image(rendererHandle, source, x, y, width, height, opacity, fit) {

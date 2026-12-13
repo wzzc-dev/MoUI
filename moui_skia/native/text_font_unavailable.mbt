@@ -171,12 +171,20 @@ pub fn Font::shape_text_utf8(
   text : Bytes,
   width~ : Float = 1000000000.0,
   left_to_right~ : Bool = true,
+  features~ : Bytes = b"",
 ) -> ShapedTextRun? {
   ignore(self)
   ignore(text)
   ignore(width)
   ignore(left_to_right)
+  ignore(features)
   None
+}
+
+///|
+pub fn Font::shaper_features_supported(self : Font) -> Bool {
+  ignore(self)
+  false
 }
 
 ///|

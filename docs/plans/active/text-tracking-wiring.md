@@ -120,5 +120,6 @@
   measured-width ratio (`moui_web_renderer/adapter_text_image_host.mbt`), so a
   tracked string keeps approximate caret x positions even though its width is
   exact.
-- Feature tags (`FontSpec.features`) stay recorded-but-unconsumed; they are
-  not part of this slice.
+- Feature tags (`FontSpec.features`) are handled by the separate
+  `font-features-wiring.md` slice; paragraph features and prebuilt-stub
+  republish remain follow-ups there.

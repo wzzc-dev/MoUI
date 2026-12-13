@@ -181,6 +181,7 @@ fn submit_host_calls(
             run.color.a,
             text_align_host_code(run.align),
             run.font.letter_spacing.unwrap_or(0.0),
+            host_string(font_feature_host_payload(run.font)),
           ),
         )
       DrawImage(run) =>

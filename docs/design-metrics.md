@@ -243,14 +243,14 @@ in the platform readiness declaration but not implemented yet.
    (`"ABC"` at 16 px, 4 px tracking: 32.898438 → 44.898438), so those lines
    carry one extra trailing gap in reported width. That path only takes effect
    once `moui-skia-stub-release.yml` republishes the stub asset. Line height is
-   applied once by the `text` view re-flow. Feature tags are recorded but
-   unconsumed: a feature has to reach the shaper *before* glyph positions
-   exist, so neither renderer can post-process it the way it post-processes
-   tracking. Skia needs a C++-side `TextStyle::addFontFeature` /
-   `SkShaper::shape` overload **plus a new extern parameter**, and a new extern
-   cannot link against the currently pinned prebuilt stub archive — `tnum`
-   therefore waits on the same `moui-skia-stub-release.yml` republication. Web
-   records it as unsupported: Canvas2D exposes no OpenType feature control.
+   applied once by the `text` view re-flow. OpenType features now reach the
+   source-built Skia HarfBuzz glyph run through the extended shaping ABI, and
+   both Web hosts apply them through CSS `fontFeatureSettings`; the pinned
+   prebuilt Skia stub ignores the trailing feature arguments, so features have
+   no effect there until it is republished. Paragraph text
+   (`Paragraph::layout_utf8`) remains follow-up work in both native and Web
+   paths, and the WebGPU atlas still rasterizes per cluster, which limits
+   cross-cluster ligature substitution.
 2. **Stacked shadows** — `ShadowStyle` is one layer; double shadows wait on
    the paint model.
 3. **System accent on other hosts** — macOS reads `controlAccentColor`;

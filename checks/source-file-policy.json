@@ -99,8 +99,8 @@
     },
     {
       "path": "moui_skia/native/skia_stub_text_font.cpp",
-      "maxLines": 1725,
-      "reason": "Existing native text and font bridge implementation."
+      "maxLines": 1850,
+      "reason": "Existing native text and font bridge implementation. Raised 1725->1850 2026-12-12 (five 25-line quanta, measured 1829) for the FontSpec feature ABI: packed tag/value decoding, SkShaper::Feature run construction, the feature-bearing SkShaper::shape overload for HarfBuzz, and the support-status byte that distinguishes the source-built path from the pinned prebuilt stub that ignores trailing arguments."
     },
     {
       "path": "moui_skia/native/surface_image_data_native.mbt",

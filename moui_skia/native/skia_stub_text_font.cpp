@@ -168,7 +168,12 @@ private:
   bool overflow_ = false;
 };
 
-static std::unique_ptr<SkShaper> moonbit_skia_make_shaper() {
+static std::unique_ptr<SkShaper> moonbit_skia_make_shaper(
+  bool* features_supported
+) {
+  if (features_supported != nullptr) {
+    *features_supported = false;
+  }
   // Always resolve and validate the fallback manager before constructing a
   // shaper.  The legacy CoreText convenience path creates its own font-run
   // iterator; on macOS that iterator can dereference a null manager during
@@ -188,12 +193,18 @@ static std::unique_ptr<SkShaper> moonbit_skia_make_shaper() {
           unicode,
           fallback
         )) {
+      if (features_supported != nullptr) {
+        *features_supported = true;
+      }
       return shaper;
     }
     if (std::unique_ptr<SkShaper> shaper = SkShapers::HB::ShapeThenWrap(
           unicode,
           fallback
         )) {
+      if (features_supported != nullptr) {
+        *features_supported = true;
+      }
       return shaper;
     }
   }
@@ -771,7 +782,9 @@ moonbit_skia_font_shape_text_utf8(
   MoonbitSkiaFont* wrapper,
   moonbit_bytes_t text,
   float width,
-  int32_t left_to_right
+  int32_t left_to_right,
+  moonbit_bytes_t features,
+  moonbit_bytes_t feature_status
 ) {
   if (
     wrapper == nullptr ||
@@ -788,7 +801,10 @@ moonbit_skia_font_shape_text_utf8(
   // Cap layout width so a pathological call cannot force huge run buffers.
   // Callers that want "no wrap" still get effectively unconstrained layout.
   const float layout_width = width > 1.0e7f ? 1.0e7f : width;
-  std::unique_ptr<SkShaper> shaper = moonbit_skia_make_shaper();
+  bool features_supported = false;
+  std::unique_ptr<SkShaper> shaper = moonbit_skia_make_shaper(
+    &features_supported
+  );
   if (shaper == nullptr) {
     return moonbit_skia_make_empty_shaped_text_run();
   }
@@ -798,15 +814,111 @@ moonbit_skia_font_shape_text_utf8(
     return moonbit_skia_make_empty_shaped_text_run();
   }
 
+  const char* utf8 = reinterpret_cast<const char*>(text);
+  size_t utf8_bytes = static_cast<size_t>(Moonbit_array_length(text));
+  std::vector<SkShaper::Feature> shaper_features;
+  bool features_valid = true;
+  if (features != nullptr && Moonbit_array_length(features) > 0) {
+    int32_t feature_bytes = Moonbit_array_length(features);
+    if (feature_bytes % 8 != 0) {
+      features_valid = false;
+    } else {
+      int32_t feature_count = feature_bytes / 8;
+      shaper_features.reserve(static_cast<size_t>(feature_count));
+      for (int32_t index = 0; index < feature_count; ++index) {
+        int32_t offset = index * 8;
+        SkFourByteTag tag = SkSetFourByteTag(
+          static_cast<char>(features[offset]),
+          static_cast<char>(features[offset + 1]),
+          static_cast<char>(features[offset + 2]),
+          static_cast<char>(features[offset + 3])
+        );
+        uint32_t value =
+          static_cast<uint32_t>(features[offset + 4]) |
+          (static_cast<uint32_t>(features[offset + 5]) << 8) |
+          (static_cast<uint32_t>(features[offset + 6]) << 16) |
+          (static_cast<uint32_t>(features[offset + 7]) << 24);
+        shaper_features.push_back({
+          tag,
+          value,
+          0,
+          utf8_bytes
+        });
+      }
+    }
+  }
+  if (
+    features_supported &&
+    features_valid &&
+    feature_status != nullptr &&
+    Moonbit_array_length(feature_status) > 0
+  ) {
+    feature_status[0] = 1;
+  }
+
   MoonbitSkiaShaperRunHandler handler;
-  shaper->shape(
-    reinterpret_cast<const char*>(text),
-    static_cast<size_t>(Moonbit_array_length(text)),
-    *wrapper->font,
-    left_to_right != 0,
-    layout_width,
-    &handler
-  );
+  if (!shaper_features.empty() && features_supported && features_valid) {
+    sk_sp<SkFontMgr> fallback = moonbit_skia_default_font_mgr();
+    std::unique_ptr<SkShaper::FontRunIterator> font_run;
+    if (fallback) {
+      font_run = SkShaper::MakeFontMgrRunIterator(
+        utf8,
+        utf8_bytes,
+        *wrapper->font,
+        fallback
+      );
+    }
+    if (!font_run) {
+      font_run = std::make_unique<SkShaper::TrivialFontRunIterator>(
+        *wrapper->font,
+        utf8_bytes
+      );
+    }
+    auto bidi_run = std::make_unique<SkShaper::TrivialBiDiRunIterator>(
+      left_to_right != 0 ? 0 : 1,
+      utf8_bytes
+    );
+    std::unique_ptr<SkShaper::ScriptRunIterator> script_run;
+#if defined(MOUI_SKIA_HAS_SKSHAPER_HARFBUZZ)
+    script_run = SkShapers::HB::ScriptRunIterator(utf8, utf8_bytes);
+#endif
+    if (!script_run) {
+      script_run = std::make_unique<SkShaper::TrivialScriptRunIterator>(
+        SkSetFourByteTag('L', 'a', 't', 'n'),
+        utf8_bytes
+      );
+    }
+    std::unique_ptr<SkShaper::LanguageRunIterator> language_run =
+      SkShaper::MakeStdLanguageRunIterator(utf8, utf8_bytes);
+    if (!language_run) {
+      language_run =
+        std::make_unique<SkShaper::TrivialLanguageRunIterator>(
+          "en",
+          utf8_bytes
+        );
+    }
+    shaper->shape(
+      utf8,
+      utf8_bytes,
+      *font_run,
+      *bidi_run,
+      *script_run,
+      *language_run,
+      shaper_features.data(),
+      shaper_features.size(),
+      layout_width,
+      &handler
+    );
+  } else {
+    shaper->shape(
+      utf8,
+      utf8_bytes,
+      *wrapper->font,
+      left_to_right != 0,
+      layout_width,
+      &handler
+    );
+  }
   if (!handler.ok()) {
     return moonbit_skia_make_empty_shaped_text_run();
   }
@@ -864,6 +976,8 @@ moonbit_skia_font_shape_text_utf8(
     moonbit_skia_make_int32_array(glyph_count, cluster_buffer)
   );
 #else
+  (void)features;
+  (void)feature_status;
   (void)left_to_right;
   return moonbit_skia_make_empty_shaped_text_run();
 #endif

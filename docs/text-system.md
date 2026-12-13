@@ -85,6 +85,31 @@ The live text path is:
 View[Msg] -> DrawCommand::DrawText(TextRun) -> active TextSystem measurement -> renderer glyph path
 ```
 
+## OpenType Features
+
+`FontSpec.features` is a normalized `(tag, value)` list. `with_feature`
+replaces an existing tag and all callers see the same tag-sorted order, so
+declaration keys and shaping-cache keys are stable across call order.
+
+The normal Skia glyph-run path consumes features when the source-built native
+stub links SkShaper/HarfBuzz: the renderer packs each feature into the shaping
+ABI and the native shaper receives `SkShaper::Feature` ranges covering the UTF-8
+run before glyph positions exist. `SkiaShapingFontKey` includes every tag and
+value, so two `FontSpec`s that differ only in features cannot share a shaped
+layout. The pinned prebuilt stub predates the trailing ABI arguments and
+ignores them; that path is explicitly unsupported/no-effect until the stub is
+republished. The legacy non-HarfBuzz shaper and `EmptyTypeface` fallback make
+no feature claim. Paragraph text is intentionally unchanged in this slice:
+`Paragraph::layout_utf8` still has no feature parameter and is a follow-up.
+
+Both browser hosts consume the MoonBit adapter's canonical payload. WebGPU and
+Canvas2D set `fontFeatureSettings` from it on measurement, painted text, and
+the selectable span, so selection geometry follows the painted font settings.
+WebGPU rasterizes glyphs per cluster, so single-glyph features such as `tnum`
+work directly; a feature that substitutes across cluster boundaries has the
+same per-cluster atlas limitation as the existing glyph cache. Letter-spacing,
+variation axes, weight/style, and family fallback keep their existing paths.
+
 Caret positions, selection geometry, wrapping, clipping, and IME request
 coordinates should all use the same active `TextSystem` that layout uses.
 Rich text runs may contain explicit newline characters; core splits those runs
