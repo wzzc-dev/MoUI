@@ -12,6 +12,7 @@
     "moui_cli",
     "moui_richtext",
     "moui_markdown",
+    "moui_openui",
     "moui_devtools",
     "moui_agent",
     "moui_webview",

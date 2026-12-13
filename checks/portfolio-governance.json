@@ -262,6 +262,16 @@
       "retirement": "Remove or merge if no supported editor imports it for two reviews."
     },
     {
+      "name": "wzzc-dev/moui_openui",
+      "owner": "addons/openui",
+      "intent": "lab",
+      "reviewDate": "2026-12-13",
+      "reviewTrigger": "OpenUI Lang specification, streaming behavior, renderer adapter, or release-stage change; at least quarterly.",
+      "evidence": "package tests on native and wasm-gc, the streaming demo build, conformance cases adapted from the upstream 1.0 fixtures, and the release closure validator",
+      "graduation": "Promote only after repeated host-app use and a product-intent ADR; the renderer track remains a buildathon lab until then.",
+      "retirement": "Retire if no supported app consumes it for two reviews or the upstream OpenUI Lang specification moves beyond the maintained 1.1 surface."
+    },
+    {
       "name": "wzzc-dev/moui_theme",
       "owner": "addons/theme",
       "intent": "product",

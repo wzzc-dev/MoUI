@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/openui_demo/app"
+
+import {
+  "wzzc-dev/moui/core",
+  "wzzc-dev/moui/services",
+  "wzzc-dev/moui_openui",
+}
+
+// Values
+pub fn program() -> @core.Program[Model, Msg]
+
+pub fn program_static() -> @core.Program[Model, Msg]
+
+pub fn program_with_environment(@services.AppEnvironment) -> @core.Program[Model, Msg]
+
+pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
+
+pub fn static_model() -> Model
+
+pub fn update(Model, Msg) -> Model
+
+pub fn view(Model) -> @core.View[Msg]
+
+// Errors
+
+// Types and methods
+pub struct Model {
+  mut stream : @moui_openui.OpenUiStream
+  mut renderer : @moui_openui.OpenUiRenderer
+  mut chunk_index : Int32
+  mut finished : Bool
+  mut events : Int32
+}
+pub fn Model::new() -> Self
+
+pub(all) enum Msg {
+  Tick
+  Ui(@moui_openui.OpenUiEvent)
+  Restart
+  Complete
+}
+
+// Type aliases
+
+// Traits
