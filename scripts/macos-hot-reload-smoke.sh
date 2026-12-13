@@ -180,11 +180,31 @@ assert_kinds() {
   local kinds="${line#*kinds=}"
   kinds="${kinds%% texts=*}"
   local kind
-  for kind in draw_text draw_image draw_shadow push_clip pop_clip fill_rect \
+  for kind in draw_text draw_image draw_shadow fill_rect \
     fill_rounded_rect fill_rounded_rect_brush stroke_rounded_rect_brush \
     push_rounded_clip pop_rounded_clip; do
     [[ ",$kinds," == *",$kind,"* ]] || fail "frame trace is missing command kind: $kind"
   done
+  # The probe's card chrome can resolve to either a rectangular or a rounded
+  # clip pair depending on the current theme/container paint. Require one pair,
+  # but do not require a rectangular clip once the card has rounded corners.
+  local has_rect_clip=0 has_rounded_clip=0
+  if [[ ",$kinds," == *",push_clip,"* && ",$kinds," == *",pop_clip,"* ]]; then
+    has_rect_clip=1
+  fi
+  if [[ ",$kinds," == *",push_rounded_clip,"* && ",$kinds," == *",pop_rounded_clip,"* ]]; then
+    has_rounded_clip=1
+  fi
+  [[ "$has_rect_clip" == 1 || "$has_rounded_clip" == 1 ]] \
+    || fail "frame trace is missing a clip pair"
+}
+
+assert_log_after() {
+  local start_line="$1" pattern="$2" label="$3"
+  local line
+  line="$(grep -n -F "$pattern" "$log" | tail -n 1 | cut -d: -f1)"
+  [[ -n "$line" && "$line" -gt "$start_line" ]] \
+    || fail "$label did not appear after the matching plugin generation"
 }
 
 MOUI_HOT_DEBUG=1 \
@@ -238,6 +258,9 @@ gen2_line="$(grep -n -F "hot plugin ready (generation 2" "$log" | tail -n 1 | cu
 wait_for_frame_after "$gen2_line" "generation 2 state-preserved frame" "${MOUI_HOT_SMOKE_TIMEOUT:-300}" \
   "Hot Reload Probe smoke" "Count: 1" "Shared: shared alpha" >/dev/null
 wait_for_log "moui-devhost: reloaded " "host loaded generation 2"
+wait_for_log "renderer caches reset after generation 2" "generation 2 cache reset"
+assert_log_after "$gen2_line" "renderer caches reset after generation 2" \
+  "generation 2 cache reset"
 [[ "$(find_host_pid)" == "$host_pid" ]] || fail "host pid changed across a reload"
 [[ "$(reload_count)" -gt "$swaps_before" ]] || fail "host did not load generation 2"
 echo "generation 2 loaded; host pid retained; pre-swap Count: 1 preserved"
@@ -250,6 +273,9 @@ wait_for_log "hot plugin ready (generation 3" "generation 3 plugin"
 gen3_line="$(grep -n -F "hot plugin ready (generation 3" "$log" | tail -n 1 | cut -d: -f1)"
 wait_for_frame_after "$gen3_line" "generation 3 shared-widget frame" "${MOUI_HOT_SMOKE_TIMEOUT:-300}" \
   "Hot Reload Probe smoke" "Count: 1" "Shared: shared beta" >/dev/null
+wait_for_log "renderer caches reset after generation 3" "generation 3 cache reset"
+assert_log_after "$gen3_line" "renderer caches reset after generation 3" \
+  "generation 3 cache reset"
 [[ "$(find_host_pid)" == "$host_pid" ]] || fail "host pid changed on the shared-package reload"
 [[ "$(reload_count)" -gt "$swaps_before" ]] || fail "host did not load generation 3"
 echo "generation 3 loaded from the imported widget package; host pid retained"
@@ -273,6 +299,9 @@ wait_for_log "hot plugin ready (generation 4" "generation 4 plugin"
 gen4_line="$(grep -n -F "hot plugin ready (generation 4" "$log" | tail -n 1 | cut -d: -f1)"
 wait_for_frame_after "$gen4_line" "generation 4 recovered frame" "${MOUI_HOT_SMOKE_TIMEOUT:-300}" \
   "Hot Reload Probe smoke" "Shared: shared beta" "Count: 1" >/dev/null
+wait_for_log "renderer caches reset after generation 4" "generation 4 cache reset"
+assert_log_after "$gen4_line" "renderer caches reset after generation 4" \
+  "generation 4 cache reset"
 [[ "$(reload_count)" -gt "$swaps_before" ]] || fail "host did not load generation 4"
 [[ "$(find_host_pid)" == "$host_pid" ]] || fail "host pid changed during recovery"
 echo "generation 4 recovered; host pid retained; Count: 1 preserved"
