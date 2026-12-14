@@ -63,6 +63,27 @@ stream is incomplete, so a host cannot start side effects from a partial
 response. `finish` returns a program equivalent to `parse` of the concatenated
 chunks.
 
+## Edit mode and source round-trip
+
+Merge a complete edit-mode reply after its stream finishes. A reply may wrap
+the patch in an `openui` fence; prose outside the fence is ignored. Patch
+statements replace existing names in place, new names append, `name = null`
+deletes, and unreachable statements are collected only when the merged program
+still has a `root`. State declarations and `$`-named statements are kept, and
+values referenced from a query's or mutation's arguments stay reachable.
+
+```moonbit
+let merged = program.merge(patch)
+let source = merged.to_source()
+let reparsed = parse(source)
+```
+
+`OpenUiProgram::to_source` serializes the complete statement tree, including
+components, values, bindings, actions, queries, mutations, and state
+declarations. `OpenUiStatement::to_source` and `OpenUiExpr::to_source` expose
+the same serialization for individual nodes. `parse(program.to_source())`
+keeps the statement set and order and the evaluated semantics.
+
 ## Default component mapping
 
 The default library keeps the reference positional prop order and maps it to
@@ -130,9 +151,6 @@ outside their parent component.
   not the complete ECMAScript `Number::toString` algorithm. `@Sort` uses a
   deterministic Latin-1 accent-folding approximation rather than full Unicode
   locale collation.
-- Edit-mode merge (OpenUI `language.md` section 7) is not implemented yet;
-  the five editing fixtures are reported as pending P0.2.
-
 ## Fixture provenance
 
 The complete MIT-licensed OpenUI 1.0 fixture tree, including its retained

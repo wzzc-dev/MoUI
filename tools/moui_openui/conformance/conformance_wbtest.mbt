@@ -47,15 +47,11 @@ test "conformance roundtrip source reparses to the same root" {
   let program = @openui.parse_with_library(
     "root = Stack([Text(\"Hi\")])\n", library,
   )
-  let state = @openui.OpenUiStateStore::new()
-  let result = openui_canonical_result(program, library, state)
-  let tree = match result.tree {
-    Some(value) => value
-    None => fail("expected an evaluated tree")
-  }
-  let source = openui_serialize_roundtrip_source(tree)
+  let source = program.to_source()
   assert_true(source.has_prefix("root = "))
   let reparsed = @openui.parse_with_library(source, library)
+  let state = @openui.OpenUiStateStore::new()
+  let result = openui_canonical_result(program, library, state)
   let reparsed_result = openui_canonical_result(
     reparsed,
     library,

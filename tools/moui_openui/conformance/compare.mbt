@@ -202,3 +202,21 @@ fn openui_json_set(items : Array[Json]) -> Array[Json] {
   }
   output
 }
+
+///|
+fn openui_string_arrays_equal(
+  left : Array[String],
+  right : Array[String],
+) -> Bool {
+  if left.length() != right.length() {
+    return false
+  }
+  let mut index = 0
+  while index < left.length() {
+    if left[index] != right[index] {
+      return false
+    }
+    index += 1
+  }
+  true
+}

@@ -6,6 +6,10 @@ import {
 }
 
 // Values
+pub fn merge(String, String) -> OpenUiProgram
+
+pub fn merge_with_library(String, String, OpenUiLibrary) -> OpenUiProgram
+
 pub fn openui_is_digit(Char) -> Bool
 
 pub fn openui_is_ident_continue(Char) -> Bool
@@ -152,6 +156,7 @@ pub(all) enum OpenUiExpr {
 pub fn OpenUiExpr::as_call(Self) -> OpenUiCall?
 pub fn OpenUiExpr::is_component_call(Self) -> Bool
 pub fn OpenUiExpr::refs(Self) -> Array[String]
+pub fn OpenUiExpr::to_source(Self) -> String
 
 pub(all) struct OpenUiFunctionSpec {
   name : String
@@ -196,9 +201,11 @@ pub fn OpenUiProgram::entry(Self) -> String?
 pub fn OpenUiProgram::eval(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> OpenUiEvaluation
 pub fn OpenUiProgram::evaluate(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> OpenUiEvaluation
 pub fn OpenUiProgram::incomplete(Self) -> Bool
+pub fn OpenUiProgram::merge(Self, String, library? : OpenUiLibrary?) -> Self
 pub fn OpenUiProgram::orphans(Self) -> Array[String]
 pub fn OpenUiProgram::source(Self) -> String
 pub fn OpenUiProgram::statements(Self) -> Array[OpenUiStatement]
+pub fn OpenUiProgram::to_source(Self) -> String
 pub fn OpenUiProgram::unresolved(Self) -> Array[String]
 
 pub(all) struct OpenUiPropSpec {
@@ -259,6 +266,7 @@ pub(all) struct OpenUiStatement {
   end : Int32
   source : String
 }
+pub fn OpenUiStatement::to_source(Self) -> String
 
 pub(all) enum OpenUiStatementKind {
   Query

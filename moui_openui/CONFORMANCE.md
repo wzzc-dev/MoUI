@@ -42,8 +42,8 @@ moon test tools/moui_openui/conformance --target native
 
 ## Result matrix
 
-Counts are fixture cases, not files. The current baseline is 54 passed, 0
-failed, and 5 pending out of 59 cases.
+Counts are fixture cases, not files. The current baseline is 59 passed, 0
+failed, and 0 pending out of 59 cases.
 
 | Area | Cases | Passed | Failed | Pending | Notes |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -54,26 +54,17 @@ failed, and 5 pending out of 59 cases.
 | state | 5 | 5 | 0 | 0 | Includes the validation-rules subcase |
 | streaming | 4 | 4 | 0 | 0 | Streamed and batch results are both checked |
 | errors | 12 | 12 | 0 | 0 | Error multisets and structural error objects |
-| editing | 5 | 0 | 0 | 5 | Edit merge is not implemented (P0.2) |
-| **total** | **59** | **54** | **0** | **5** | |
+| editing | 5 | 5 | 0 | 0 | Replace/append, delete, state, fenced prose, no-root |
+| **total** | **59** | **59** | **0** | **0** | |
 
-### Pending cases
+### Editing cases
 
-All pending cases depend on the edit-mode merge described by upstream
-`language.md` section 7. The current package does not merge `patch.oui` into a
-program yet, so the runner reports these cases as pending instead of claiming a
-pass.
-
-| Case | Reason |
-| --- | --- |
-| editing/001-replace-and-add | Edit merge is not implemented; scheduled for P0.2 |
-| editing/002-delete-and-gc | Edit merge is not implemented; scheduled for P0.2 |
-| editing/003-state-delete | Edit merge is not implemented; scheduled for P0.2 |
-| editing/005-fenced-patch | Edit merge is not implemented; scheduled for P0.2 |
-| editing/006-no-root-statement-no-gc | Edit merge is not implemented; scheduled for P0.2 |
+Editing cases merge `patch.oui` into `input.oui` with
+`merge_with_library`, then evaluate the merged program and compare the
+canonical `root`, `state`, and merged `statements` order.
 
 Level-2 `interactions.json` cases are intentionally outside this baseline.
-Those fixtures remain vendored for P0.2/P1 work, but the runner checks the
+Those fixtures remain vendored for P1 interaction work, but the runner checks the
 level-1 canonical program result only.
 
 ## Comparison rules
@@ -89,5 +80,6 @@ present. It also emits structural `errorObjects` for fixture checks.
 - All other fields are compared exactly.
 - Streaming cases must match both the final streamed result and a batch parse
   of the joined chunks.
-- `*-roundtrip-*` cases serialize the evaluated root as a `root = ...`
-  statement, parse it again, and compare the root.
+- `*-roundtrip-*` cases serialize the full program with
+  `OpenUiProgram::to_source()`, parse it again, and compare the root and
+  statement order.

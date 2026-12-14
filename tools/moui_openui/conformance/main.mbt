@@ -15,7 +15,6 @@ struct Options {
 enum CaseStatus {
   Passed
   Failed(Array[String])
-  Pending(String)
 }
 
 ///|
@@ -30,12 +29,11 @@ struct AreaSummary {
   area : String
   passed : Int32
   failed : Int32
-  pending : Int32
 }
 
 ///|
 fn conformance_usage() -> String {
-  "usage: moui_openui_conformance [--fixtures PATH] [--area NAME] [--help]\n\nRuns the vendored OpenUI 1.0 level-1 fixture suite. Editing cases are reported as pending P0.2 until edit merge is implemented."
+  "usage: moui_openui_conformance [--fixtures PATH] [--area NAME] [--help]\n\nRuns the vendored OpenUI 1.0 level-1 fixture suite, including editing cases."
 }
 
 ///|
@@ -178,32 +176,42 @@ fn conformance_run_program_case(
     failures.push(diff)
   }
   if name.contains("-roundtrip-") {
-    match result.tree {
-      Some(tree) => {
-        let source = openui_serialize_roundtrip_source(tree)
-        let reparsed = @openui.parse_with_library(source, library)
-        let reparsed_result = openui_canonical_result(
-          reparsed,
-          library,
-          @openui.OpenUiStateStore::new(),
-        )
-        let expected_root = conformance_json_field(expected, "root")
-        let actual_root = conformance_json_field(reparsed_result.json, "root")
-        match (expected_root, actual_root) {
-          (Some(want), Some(got)) =>
-            if !openui_json_equal(want, got) {
-              failures.push(
-                "roundtrip: expected " +
-                want.stringify() +
-                ", got " +
-                got.stringify(),
-              )
-            }
-          _ =>
-            failures.push("roundtrip: expected and actual root must be present")
+    let source = program.to_source()
+    let reparsed = @openui.parse_with_library(source, library)
+    let reparsed_result = openui_canonical_result(
+      reparsed,
+      library,
+      @openui.OpenUiStateStore::new(),
+    )
+    let expected_root = conformance_json_field(expected, "root")
+    let actual_root = conformance_json_field(reparsed_result.json, "root")
+    match (expected_root, actual_root) {
+      (Some(want), Some(got)) =>
+        if !openui_json_equal(want, got) {
+          failures.push(
+            "roundtrip: expected " +
+            want.stringify() +
+            ", got " +
+            got.stringify(),
+          )
         }
-      }
-      None => failures.push("roundtrip: evaluated tree is missing")
+      _ => failures.push("roundtrip: expected and actual root must be present")
+    }
+    let original_names : Array[String] = []
+    for statement in program.statements() {
+      original_names.push(statement.name)
+    }
+    let reparsed_names : Array[String] = []
+    for statement in reparsed.statements() {
+      reparsed_names.push(statement.name)
+    }
+    if !openui_string_arrays_equal(original_names, reparsed_names) {
+      failures.push(
+        "roundtrip: statement names changed from " +
+        original_names.join(", ") +
+        " to " +
+        reparsed_names.join(", "),
+      )
     }
   }
   if failures.is_empty() {
@@ -365,6 +373,47 @@ fn conformance_run_validation_case(
 }
 
 ///|
+fn conformance_run_editing_case(
+  area : String,
+  name : String,
+  case_dir : String,
+  library : @openui.OpenUiLibrary,
+) -> CaseResult {
+  let input = match
+    conformance_read_text(@tools.join_path(case_dir, "input.oui")) {
+    Ok(value) => value
+    Err(message) => return conformance_error(area, name, message)
+  }
+  let patch = match
+    conformance_read_text(@tools.join_path(case_dir, "patch.oui")) {
+    Ok(value) => value
+    Err(message) => return conformance_error(area, name, message)
+  }
+  let expected = match
+    conformance_read_json(@tools.join_path(case_dir, "expected.json")) {
+    Ok(value) => value
+    Err(message) => return conformance_error(area, name, message)
+  }
+  let merged = @openui.merge_with_library(input, patch, library)
+  let names : Array[String] = []
+  for statement in merged.statements() {
+    names.push(statement.name)
+  }
+  let result = openui_canonical_result(
+    merged,
+    library,
+    @openui.OpenUiStateStore::new(),
+    statements=Some(names),
+  )
+  let failures = conformance_compare_program(expected, result.json, "merged")
+  if failures.is_empty() {
+    { area, name, status: Passed, }
+  } else {
+    { area, name, status: Failed(failures), }
+  }
+}
+
+///|
 fn conformance_case_result(
   area : String,
   name : String,
@@ -372,12 +421,7 @@ fn conformance_case_result(
   library : @openui.OpenUiLibrary,
 ) -> CaseResult {
   if area == "editing" {
-    let result : CaseResult = {
-      area,
-      name,
-      status: Pending("edit merge is not implemented; scheduled for P0.2"),
-    }
-    return result
+    return conformance_run_editing_case(area, name, case_dir, library)
   }
   if conformance_is_file(@tools.join_path(case_dir, "validation.json")) {
     return conformance_run_validation_case(area, name, case_dir)
@@ -416,7 +460,6 @@ fn conformance_summarize(results : Array[CaseResult]) -> Array[AreaSummary] {
   for area in areas {
     let mut passed = 0
     let mut failed = 0
-    let mut pending = 0
     for result in results {
       if result.area != area {
         continue
@@ -424,10 +467,9 @@ fn conformance_summarize(results : Array[CaseResult]) -> Array[AreaSummary] {
       match result.status {
         CaseStatus::Passed => passed += 1
         CaseStatus::Failed(_) => failed += 1
-        CaseStatus::Pending(_) => pending += 1
       }
     }
-    summaries.push({ area, passed, failed, pending, })
+    summaries.push({ area, passed, failed, })
   }
   summaries
 }
@@ -489,24 +531,20 @@ fn conformance_print_results(results : Array[CaseResult]) -> Int32 {
   let summaries = conformance_summarize(results)
   let mut passed = 0
   let mut failed = 0
-  let mut pending = 0
   println("OpenUI 1.0 conformance")
   for summary in summaries {
     println(
       summary.area +
       ": " +
-      (summary.passed + summary.failed + summary.pending).to_string() +
+      (summary.passed + summary.failed).to_string() +
       " cases, " +
       summary.passed.to_string() +
       " passed, " +
       summary.failed.to_string() +
-      " failed, " +
-      summary.pending.to_string() +
-      " pending",
+      " failed",
     )
     passed += summary.passed
     failed += summary.failed
-    pending += summary.pending
   }
   for result in results {
     match result.status {
@@ -516,8 +554,6 @@ fn conformance_print_results(results : Array[CaseResult]) -> Int32 {
           println("  " + detail)
         }
       }
-      CaseStatus::Pending(reason) =>
-        println("PENDING " + result.area + "/" + result.name + ": " + reason)
       CaseStatus::Passed => ()
     }
   }
@@ -527,9 +563,7 @@ fn conformance_print_results(results : Array[CaseResult]) -> Int32 {
     " passed, " +
     failed.to_string() +
     " failed, " +
-    pending.to_string() +
-    " pending, " +
-    (passed + failed + pending).to_string() +
+    (passed + failed).to_string() +
     " total",
   )
   if failed == 0 {
