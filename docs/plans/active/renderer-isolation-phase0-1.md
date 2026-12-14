@@ -6,4 +6,4 @@
 
 ## Acceptance
 
-- [ ] Phase 0 gate and fixture tests plus Phase 1 CLI/docs demotion pass PR checks; WGPU remains explicit Tier 3 diagnostic only.
+- [ ] Phase 0 gate and fixture tests plus Phase 1 CLI/docs demotion pass PR checks; WGPU remains explicit Tier 3 diagnostic only (baseline: 71/71 renderer, 6/6 contract).

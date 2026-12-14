@@ -65,7 +65,7 @@ pub fn package_build_usage() -> String {
     #|  --notary-profile NAME
     #|                      Keychain profile for `xcrun notarytool`; required
     #|                      with --notarize.
-    #|  --renderer NAME     Entrypoint override (auto / skia / wgpu / sun external/lab).
+    #|  --renderer NAME     Entrypoint override (auto / skia / wgpu diagnostic / sun external/lab).
     #|  --release           Build a release artifact (default).
     #|  --debug             Build a debug artifact for package inspection.
     #|  --allow-cross       Skip the host/target guard (advanced).

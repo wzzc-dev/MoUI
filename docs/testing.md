@@ -135,12 +135,12 @@ Design Systems is addon diagnostic coverage. Use
 `sh scripts/check.sh --profile theme` when changing `moui_theme` or
 `examples/design_systems`.
 
-Native WGPU is diagnostic. Use `sh scripts/check.sh --profile full`
-when changing that route or when you need the full-workspace hotspot guard.
-The full profile runs the daily maintenance baseline plus
-`moon run tools/moui/validate_maintenance_baseline --target native -- --scope full`
-to report registered large-file hotspots in addon/tool workspaces without
-expanding the daily gate.
+Native WGPU is a Tier 3 non-blocking diagnostic, never default or `auto`;
+enable it with `--renderer wgpu`. Use `sh scripts/check.sh --profile full` for
+route changes or the workspace hotspot guard; it runs the daily maintenance
+baseline plus `moon run tools/moui/validate_maintenance_baseline --target
+native -- --scope full` to report registered large-file hotspots in addon/tool
+workspaces without expanding the daily gate.
 
 The generated-interface step snapshots tracked `pkg.generated.mbti` files, runs
 one workspace-wide `moon info`, and fails only when generation creates new
