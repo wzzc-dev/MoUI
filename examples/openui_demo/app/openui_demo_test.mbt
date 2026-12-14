@@ -160,3 +160,130 @@ test "live retry drops a partial attempt before replaying the response" {
   assert_true(harness.has_text("fresh"))
   assert_true(harness.has_text("partial") == false)
 }
+
+///|
+test "web query gates live streaming and keeps the canned path" {
+  let environment = @services.AppEnvironment::new()
+  assert_true(
+    @app.stream_mode_from_query("?debug=1") is @app.StreamMode::Canned,
+  )
+  match
+    @app.stream_mode_from_query(
+      "?debug=1&stream_url=http%3A%2F%2F127.0.0.1%3A8787%2Fstream&model=openui-demo&headers=Authorization%3A%20Bearer%20demo%3B%20X-Route%3A%20alpha",
+    ) {
+    @app.StreamMode::Live(config) => {
+      assert_eq(config.stream_url, "http://127.0.0.1:8787/stream")
+      assert_eq(config.model, Some("openui-demo"))
+      assert_eq(config.headers, [
+        ("Authorization", "Bearer demo"),
+        ("X-Route", "alpha"),
+      ])
+    }
+    @app.StreamMode::Canned => fail("stream_url must enable live mode")
+  }
+  let factory_calls : Ref[Int32] = Ref(0)
+  let canned = @app.program_for_query(environment, "?debug=1&model=ignored", config => {
+    factory_calls.val += 1
+    @app.LiveTransport::new(
+      url=config.stream_url,
+      start=_request => (),
+      poll=() => [],
+      cancel=() => (),
+    )
+  })
+  let (canned_model, _) = canned.runtime_init()
+  assert_eq(factory_calls.val, 0)
+  assert_eq(@app.live_status(canned_model), "")
+  let requests : Ref[Array[@app.LiveRequest]] = Ref([])
+  let live = @app.program_for_query(
+    environment,
+    "?debug=1&stream_url=http%3A%2F%2F127.0.0.1%3A8787%2Fstream&model=openui-demo",
+    config => {
+      factory_calls.val += 1
+      @app.LiveTransport::new(
+        url=config.stream_url,
+        headers=config.headers,
+        model=config.model,
+        start=request => requests.val.push(request),
+        poll=() => [],
+        cancel=() => (),
+      )
+    },
+  )
+  let (live_model, _) = live.runtime_init()
+  assert_eq(factory_calls.val, 1)
+  assert_eq(@app.live_status(live_model), "connecting")
+  assert_eq(requests.val.length(), 1)
+  assert_true(
+    requests.val[0].url.has_prefix("http://127.0.0.1:8787/stream?payload="),
+  )
+  assert_true(requests.val[0].payload.contains("\"model\":\"openui-demo\""))
+  assert_true(requests.val[0].payload.contains("Build a revenue dashboard"))
+}
+
+///|
+test "web wire events map chunks, retry, failure, and abort callbacks" {
+  let events : Ref[Array[@app.LiveEvent]] = Ref([])
+  let cancelled : Ref[Bool] = Ref(false)
+  let transport = @app.LiveTransport::new(
+    url="http://127.0.0.1:8787/stream",
+    start=_request => (),
+    poll=() => {
+      let queued = events.val
+      events.val = []
+      queued
+    },
+    cancel=() => cancelled.val = true,
+  )
+  let model = @app.live_model(transport, prompt="Build web live")
+  let wire = "[" +
+    "{\"type\":\"connecting\"}," +
+    "{\"type\":\"connected\"}," +
+    "{\"type\":\"chunk\",\"text\":\"]]>openui:content\\nroot = Stack([t])\\nt = Text(\\\"Web live\\\")\\n\"}," +
+    "{\"type\":\"chunk\",\"text\":\"]]>openui:end\"}," +
+    "{\"type\":\"complete\"}" +
+    "]"
+  let decoded = @app.decode_live_events(wire)
+  assert_eq(decoded.length(), 5)
+  for event in decoded {
+    events.val.push(event)
+  }
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(@app.live_status(model), "stream complete")
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(harness.has_text("Web live"))
+  assert_true(harness.has_text("SSE chunks: 2"))
+  let retrying = @app.decode_live_events(
+    "[{\"type\":\"retrying\",\"attempt\":2,\"delay_ms\":500},{\"type\":\"failed\",\"kind\":\"protocol\",\"message\":\"relay down\"}]",
+  )
+  assert_eq(retrying.length(), 2)
+  for event in retrying {
+    events.val.push(event)
+  }
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(@app.live_status(model), "stream failed: relay down")
+  let failed_harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(failed_harness.has_text("Retries: 1"))
+  assert_eq(@app.decode_live_events("").length(), 0)
+  let malformed = @app.decode_live_events("{not json")
+  assert_eq(malformed.length(), 1)
+  ignore(@app.update(model, @app.Msg::Abort))
+  assert_true(cancelled.val)
+  assert_eq(@app.live_status(model), "aborted")
+}

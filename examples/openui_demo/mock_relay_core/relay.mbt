@@ -94,6 +94,29 @@ pub fn MockRelay::stats(self : MockRelay) -> RelayStats {
 }
 
 ///|
+/// Browser demo headers. CORS is intentionally open because the relay only
+/// serves deterministic demo data on loopback.
+fn relay_headers(
+  extra~ : Array[(String, String)] = [],
+) -> Map[@http.CaseInsensitiveString, String] {
+  let headers : Map[@http.CaseInsensitiveString, String] = Map([])
+  headers.set(@http.CaseInsensitiveString("Access-Control-Allow-Origin"), "*")
+  headers.set(
+    @http.CaseInsensitiveString("Access-Control-Allow-Headers"),
+    "Content-Type, Authorization",
+  )
+  headers.set(
+    @http.CaseInsensitiveString("Access-Control-Allow-Methods"),
+    "GET, OPTIONS",
+  )
+  headers.set(@http.CaseInsensitiveString("Cache-Control"), "no-cache")
+  for (name, value) in extra {
+    headers.set(@http.CaseInsensitiveString(name), value)
+  }
+  headers
+}
+
+///|
 pub fn MockRelay::close(self : MockRelay) -> Unit {
   self.server.close()
 }
@@ -113,16 +136,44 @@ async fn MockRelay::handle(
   conn : @http.ServerConnection,
 ) -> Unit {
   let path = request.path
+  match request.meth {
+    @http.RequestMethod::Options => {
+      let requested = match
+        request.headers.get(
+          @http.CaseInsensitiveString("Access-Control-Request-Headers"),
+        ) {
+        Some(value) => value
+        None => "Content-Type, Authorization"
+      }
+      conn.send_response(
+        204,
+        "No Content",
+        extra_headers=relay_headers(extra=[
+          ("Access-Control-Allow-Headers", requested),
+          ("Access-Control-Max-Age", "600"),
+        ]),
+      )
+      conn.end_response()
+      return
+    }
+    _ => ()
+  }
   if path == "/health" || path.has_prefix("/health?") {
-    conn.send_response(200, "OK", extra_headers={ "Content-Type": "text/plain" })
+    conn.send_response(
+      200,
+      "OK",
+      extra_headers=relay_headers(extra=[("Content-Type", "text/plain")]),
+    )
     let _ = relay_write(conn, "ok\n")
     conn.end_response()
     return
   }
   if !(path == "/stream" || path.has_prefix("/stream?")) {
-    conn.send_response(404, "Not Found", extra_headers={
-      "Content-Type": "text/plain",
-    })
+    conn.send_response(
+      404,
+      "Not Found",
+      extra_headers=relay_headers(extra=[("Content-Type", "text/plain")]),
+    )
     let _ = relay_write(conn, "mock relay: use GET /stream?payload=...\n")
     conn.end_response()
     return
@@ -130,10 +181,14 @@ async fn MockRelay::handle(
   self.stats.requests += 1
   if self.stats.requests <= self.config.fail_first_requests {
     self.stats.failed += 1
-    conn.send_response(503, "Service Unavailable", extra_headers={
-      "Content-Type": "text/plain",
-      "Retry-After": "0",
-    })
+    conn.send_response(
+      503,
+      "Service Unavailable",
+      extra_headers=relay_headers(extra=[
+        ("Content-Type", "text/plain"),
+        ("Retry-After", "0"),
+      ]),
+    )
     let _ = relay_write(conn, "mock relay: forced failure\n")
     conn.end_response()
     return
@@ -146,11 +201,14 @@ async fn MockRelay::handle(
   } else {
     first_response()
   }
-  conn.send_response(200, "OK", extra_headers={
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
-    "X-OpenUI-Mock-Relay": "deterministic",
-  })
+  conn.send_response(
+    200,
+    "OK",
+    extra_headers=relay_headers(extra=[
+      ("Content-Type", "text/event-stream"),
+      ("X-OpenUI-Mock-Relay", "deterministic"),
+    ]),
+  )
   let chunks = split_text(
     "]]>openui:content\n" + source + "]]>openui:end",
     self.config.chunk_chars,

@@ -8,6 +8,10 @@ import {
 }
 
 // Values
+pub fn decode_live_events(String) -> Array[LiveEvent]
+
+pub fn live_config_from_query(String) -> LiveConfig?
+
 pub fn live_model(LiveTransport, prompt? : String) -> Model
 
 pub fn live_request_payload(Model) -> String
@@ -16,7 +20,11 @@ pub fn live_session(Model) -> @moui_openui.OpenUiSession?
 
 pub fn live_status(Model) -> String
 
+pub fn parse_header_list(String) -> Array[(String, String)]
+
 pub fn program() -> @core.Program[Model, Msg]
+
+pub fn program_for_query(@services.AppEnvironment, String, (LiveConfig) -> LiveTransport) -> @core.Program[Model, Msg]
 
 pub fn program_static() -> @core.Program[Model, Msg]
 
@@ -26,6 +34,8 @@ pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
 
 pub fn static_model() -> Model
 
+pub fn stream_mode_from_query(String) -> StreamMode
+
 pub fn update(Model, Msg) -> Model
 
 pub fn view(Model) -> @core.View[Msg]
@@ -33,6 +43,12 @@ pub fn view(Model) -> @core.View[Msg]
 // Errors
 
 // Types and methods
+pub(all) struct LiveConfig {
+  stream_url : String
+  model : String?
+  headers : Array[(String, String)]
+}
+
 pub(all) enum LiveEvent {
   Connecting
   Connected
@@ -78,6 +94,11 @@ pub(all) enum Msg {
   Complete
   Abort
   Retry
+}
+
+pub(all) enum StreamMode {
+  Canned
+  Live(LiveConfig)
 }
 
 // Type aliases

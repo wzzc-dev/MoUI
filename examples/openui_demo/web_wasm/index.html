@@ -53,6 +53,7 @@
     </aside>
     <script type="module">
       import { bootMouiWasmGcApp } from "../../../moui_web_renderer/runtime.js";
+      import { createOpenUiStreamImports } from "./openui_stream.js";
 
       if (new URLSearchParams(window.location.search).get("debug") === "1") {
         document.body.classList.add("debug");
@@ -76,6 +77,7 @@
           import.meta.url,
         ),
         canvasHost: "#canvas-host",
+        imports: { openui_stream: createOpenUiStreamImports() },
         onStatus: setStatus,
         onPrint(ch) {
           if (ch === "\n") {

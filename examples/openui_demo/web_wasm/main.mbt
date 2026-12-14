@@ -7,7 +7,9 @@ pub fn start() -> Unit {
   @apphost.run_app(
     "MoUI OpenUI Demo",
     @runtime.new_program_with_dimensions(
-      program=@openui_demo_app.program_with_environment(environment),
+      program=@openui_demo_app.program_for_query(environment, web_query(), config => {
+        web_transport(config)
+      }),
       width=1040.0,
       height=820.0,
     ),

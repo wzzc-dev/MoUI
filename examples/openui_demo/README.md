@@ -21,6 +21,9 @@ Open:
 http://localhost:8080/examples/openui_demo/web_wasm/index.html?debug=1
 ```
 
+Add `&stream_url=http://127.0.0.1:8787/stream` to stream from the local mock
+relay instead of the canned response; see "Run live in the browser" below.
+
 The page loads the generated `_build/wasm-gc/debug/build/examples/openui_demo/web_wasm/web_wasm.wasm`
 build output and `moui_web_renderer/runtime.js`. If the build output is
 missing, rebuild with the command above.
@@ -44,8 +47,9 @@ Objective-C/AppKit toolchain.
 ## Live model mode
 
 Live mode is opt-in through environment variables; when they are unset the
-macOS entrypoint uses the canned offline stream above and the Web wasm-gc
-build stays fully offline. `OPENUI_DEMO_STREAM_URL` enables the native SSE
+macOS entrypoint uses the canned offline stream above, and the Web wasm-gc
+build stays offline unless its page URL supplies `stream_url`.
+`OPENUI_DEMO_STREAM_URL` enables the native SSE
 transport. `OPENUI_DEMO_MODEL` is optional and is included in the request
 payload. `OPENUI_DEMO_HEADERS` is an optional `Name: Value; Name2: Value2`
 list for relays that need authorization or routing headers.
@@ -98,9 +102,47 @@ The relay listens on port 8787 by default. `--port` or
 control pacing and chunk size. `--fail-after 1` returns HTTP 503 for the first
 `/stream` request, which exercises the transport's retry/backoff path before
 the next attempt succeeds. The demo's **Abort stream** control closes the
-connection mid-stream, and **Retry turn** starts the last turn again. The mock
-relay path is native-only; Web wasm-gc continues to use the canned offline
-stream.
+connection mid-stream, and **Retry turn** starts the last turn again. The same
+relay also drives the Web live demo below.
+
+### Run live in the browser
+
+The Web entry reads `stream_url`, `model`, and `headers` from
+`window.location.search`. `stream_url` opts into live mode; without it the
+page keeps the canned offline stream. `headers` uses the same
+`Name: Value; Name2: Value2` format as `OPENUI_DEMO_HEADERS`. Keep secrets out
+of shared URLs; this query-string path is for local demos only.
+
+From the repository root, start the relay in one terminal:
+
+```sh
+moon run examples/openui_demo/mock_relay --target native
+```
+
+Serve the repository in a second terminal:
+
+```sh
+python3 -m http.server 8080
+```
+
+Open the live page:
+
+```text
+http://localhost:8080/examples/openui_demo/web_wasm/index.html?debug=1&stream_url=http://127.0.0.1:8787/stream
+```
+
+The page fetches the relay cross-origin on `127.0.0.1:8787`, reads the SSE body
+incrementally, and feeds chunks into the same `OpenUiStream` and
+`OpenUiSession` path as native. **Abort stream** aborts the fetch and clears
+pending events; **Retry turn** and **Replay prompt** start a new request
+through the same transport callbacks. Add `&model=openui-demo` to include a
+model name in the request payload. The relay answers CORS preflight and
+streams with `Cache-Control: no-cache`.
+
+The same query parameter works when hosting `index.html` elsewhere, including
+GitHub Pages, but Pages cannot run the MoonBit relay. Use an external,
+CORS-enabled relay and supply credentials through runtime headers rather than
+committed URLs.
 
 For a headless Linux-compatible check, run the relay as above and then:
 
