@@ -1,71 +1,10 @@
 ///|
-fn contract_descriptor() -> @render.RendererDescriptor {
-  @render.RendererDescriptor::new(
-    backend=SkiaRasterNative,
-    family=Skia,
-    presentation=CpuPixelFrame,
-    supported_targets=[Native],
-    capabilities=[],
-    description="renderer contract test",
-  )
-}
-
-///|
-fn contract_surface(
-  native_surface~ : @render.NativeSurface? = None,
-) -> @render.HostSurface {
-  @render.HostSurface::new(
-    surface_id="contract-surface",
-    metrics=@core.SurfaceMetrics::from_logical(
-      size=@core.Size::new(width=120.0, height=80.0),
-      scale_factor=2.0,
-    ),
-    cpu_present=Some(
-      @render.PresentTarget::new(description="contract CPU presenter", present=_ => {
-        true
-      }),
-    ),
-    native_surface~,
-  )
-}
-
-///|
-fn contract_session(
-  present_count~ : () -> Int32 = () => 0,
-  recover~ : (String) -> @render.RecoveryResult = _ => RecoverySucceeded,
-  drain~ : () -> Array[@render.RendererEvent] = () => [],
-  image_records~ : () -> Array[@render.ImageResourceRecord] = () => [],
-  apply_image_load_completion~ : (@render.ImageResourceLoadCompletion) -> Bool = _ => {
-    false
-  },
-  image_source~ : @render.HostImageSource = @render.HostImageSource::unavailable(),
-  image_decoder~ : @render.RendererImageDecoder? = None,
-  native_surface~ : @render.NativeSurface? = None,
-  dispose~ : () -> Unit = () => (),
-) -> @render.RendererSession {
-  @render.RendererSession::new(
-    resize=_ => (),
-    render_frame=_ => @render.RenderFrameResult::new(presented=true),
-    drain_events=Some(drain),
-    text_system=() => @core.TextSystem::fallback(),
-    present_count~,
-    recover~,
-    image_records~,
-    apply_image_load_completion~,
-    image_source~,
-    image_decoder~,
-    native_surface~,
-    dispose~,
-  )
-}
-
-///|
 test "renderer providers bind in order and rejection allocates no session" {
   let calls : Array[String] = []
   let allocations = Ref(0)
   let rejecting = @render.RendererProvider::new(
     id="rejecting",
-    descriptor=contract_descriptor(),
+    descriptor=@testkit.contract_descriptor(),
     capabilities=() => [],
     bind=_surface => {
       calls.push("rejecting")
@@ -74,27 +13,27 @@ test "renderer providers bind in order and rejection allocates no session" {
   )
   let accepting = @render.RendererProvider::new(
     id="accepting",
-    descriptor=contract_descriptor(),
+    descriptor=@testkit.contract_descriptor(),
     capabilities=() => [],
     bind=_surface => {
       calls.push("accepting")
       allocations.val = allocations.val + 1
-      Bound(contract_session())
+      Bound(@testkit.contract_session())
     },
   )
   let skipped = @render.RendererProvider::new(
     id="skipped",
-    descriptor=contract_descriptor(),
+    descriptor=@testkit.contract_descriptor(),
     capabilities=() => [],
     bind=_surface => {
       calls.push("skipped")
-      Bound(contract_session())
+      Bound(@testkit.contract_session())
     },
   )
   assert_true(
     @render_common.resolve_renderer(
       [rejecting, accepting, skipped],
-      contract_surface(),
+      @testkit.contract_surface(),
     )
     is Some(_),
   )
@@ -104,7 +43,7 @@ test "renderer providers bind in order and rejection allocates no session" {
 
 ///|
 test "renderer session surface damage capability defaults to full" {
-  let default_session = contract_session()
+  let default_session = @testkit.contract_session()
   assert_true(
     default_session.surface_damage_capability()
     is @render.SurfaceDamageCapability::FullSurfaceOnly,
@@ -128,13 +67,13 @@ test "one provider creates independent renderer sessions per window" {
   let second_disposals = Ref(0)
   let provider = @render.RendererProvider::new(
     id="independent",
-    descriptor=contract_descriptor(),
+    descriptor=@testkit.contract_descriptor(),
     capabilities=() => [],
     bind=_surface => {
       next_id.val = next_id.val + 1
       let id = next_id.val
       Bound(
-        contract_session(present_count=() => id, dispose=() => {
+        @testkit.contract_session(present_count=() => id, dispose=() => {
           if id == 1 {
             first_disposals.val = first_disposals.val + 1
           } else {
@@ -144,8 +83,14 @@ test "one provider creates independent renderer sessions per window" {
       )
     },
   )
-  let first = @render_common.resolve_renderer([provider], contract_surface())
-  let second = @render_common.resolve_renderer([provider], contract_surface())
+  let first = @render_common.resolve_renderer(
+    [provider],
+    @testkit.contract_surface(),
+  )
+  let second = @render_common.resolve_renderer(
+    [provider],
+    @testkit.contract_surface(),
+  )
   guard (first, second) is (Some(first), Some(second)) else {
     fail("expected two renderer sessions")
   }
@@ -174,7 +119,7 @@ test "renderer session owns recovery image completion and present completion" {
       ),
     ),
   ])
-  let session = contract_session(
+  let session = @testkit.contract_session(
     recover=reason => {
       recovered.push(reason)
       RecoverySucceeded
@@ -240,7 +185,7 @@ test "opaque native surface validates handles and disposes exactly once" {
   inspect(native_surface.surface_handle(), content="7")
   assert_true(native_surface.display_handle() == Some(11UL))
   let renderer_disposals = Ref(0)
-  let session = contract_session(native_surface=Some(native_surface), dispose=() => {
+  let session = @testkit.contract_session(native_surface=Some(native_surface), dispose=() => {
     renderer_disposals.val = renderer_disposals.val + 1
   })
   session.dispose()
@@ -254,13 +199,13 @@ test "renderer-owned native policy can reject an otherwise opaque surface" {
   let allocations = Ref(0)
   let requires_display = @render.RendererProvider::new(
     id="requires-display",
-    descriptor=contract_descriptor(),
+    descriptor=@testkit.contract_descriptor(),
     capabilities=() => [],
     bind=surface => {
       match surface.native_surface() {
         Some(native) if native.display_handle() is Some(_) => {
           allocations.val = allocations.val + 1
-          Bound(contract_session())
+          Bound(@testkit.contract_session())
         }
         _ => Rejected("display handle required")
       }
@@ -272,7 +217,7 @@ test "renderer-owned native policy can reject an otherwise opaque surface" {
   assert_true(
     @render_common.resolve_renderer(
       [requires_display],
-      contract_surface(native_surface=Some(native_surface)),
+      @testkit.contract_surface(native_surface=Some(native_surface)),
     )
     is None,
   )

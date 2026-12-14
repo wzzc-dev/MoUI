@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_renderer_testkit"
+
+import {
+  "wzzc-dev/moui/render",
+}
+
+// Values
+pub fn contract_descriptor() -> @render.RendererDescriptor
+
+pub fn contract_session(present_count? : () -> Int32, recover? : (String) -> @render.RecoveryResult, drain? : () -> Array[@render.RendererEvent], image_records? : () -> Array[@render.ImageResourceRecord], apply_image_load_completion? : (@render.ImageResourceLoadCompletion) -> Bool, image_source? : @render.HostImageSource, image_decoder? : @render.RendererImageDecoder?, native_surface? : @render.NativeSurface?, dispose? : () -> Unit) -> @render.RendererSession
+
+pub fn contract_surface(native_surface? : @render.NativeSurface?) -> @render.HostSurface
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

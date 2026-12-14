@@ -37,6 +37,13 @@
       "releaseStage": "base-bindings"
     },
     {
+      "name": "wzzc-dev/moui_renderer_testkit",
+      "directory": "moui_renderer_testkit",
+      "publication": "public",
+      "role": "tests",
+      "releaseStage": "base-bindings"
+    },
+    {
       "name": "wzzc-dev/moui_skia_renderer",
       "directory": "moui_skia_renderer",
       "publication": "public",

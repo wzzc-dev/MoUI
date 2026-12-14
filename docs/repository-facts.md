@@ -21,6 +21,7 @@ This file is generated from repository manifests and validator reports.
 | ./moui_web_renderer |
 | ./moui_wgpu_renderer |
 | ./moui_metal_renderer |
+| ./moui_renderer_testkit |
 | ./moui_tests |
 | ./moui_i18n |
 | ./moui_richtext |
