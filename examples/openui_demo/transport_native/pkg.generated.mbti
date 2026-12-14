@@ -1,0 +1,68 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/openui_demo/transport_native"
+
+import {
+  "examples/openui_demo/app",
+  "wzzc-dev/moui_openui",
+}
+
+// Values
+pub fn live_env_configured() -> Bool
+
+pub fn live_env_headers() -> Array[(String, String)]
+
+pub fn live_env_model() -> String?
+
+pub fn live_env_url() -> String?
+
+pub fn native_transport_from_env() -> NativeSseTransport?
+
+pub fn parse_header_env(String) -> Array[(String, String)]
+
+pub fn sse_data_payload(String) -> SseData
+
+pub async fn worker_loop(NativeSseTransport) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct NativeSseTransport {
+  // private fields
+}
+pub fn NativeSseTransport::cancel(Self) -> Unit
+pub fn NativeSseTransport::live_transport(Self, url~ : String, headers? : Array[(String, String)], model? : String?) -> @app.LiveTransport
+pub fn NativeSseTransport::new(policy? : @moui_openui.OpenUiRetryPolicy) -> Self
+pub fn NativeSseTransport::poll_events(Self) -> Array[@app.LiveEvent]
+pub fn NativeSseTransport::start(Self, @app.LiveRequest) -> Unit
+
+pub(all) enum SseData {
+  Chunk(String)
+  Done
+  Ignore
+  Error(String)
+}
+
+pub(all) struct SseEvent {
+  event : String?
+  data : String
+  id : String?
+}
+
+pub struct SseParser {
+  mut input : String
+  mut data_lines : Array[String]
+  mut event_name : String?
+  mut event_id : String?
+  mut retry_ms : Int32?
+  mut events : Array[SseEvent]
+}
+pub fn SseParser::drain(Self) -> Array[SseEvent]
+pub fn SseParser::feed(Self, String) -> Unit
+pub fn SseParser::feed_bytes(Self, Bytes) -> Unit
+pub fn SseParser::finish(Self) -> Array[SseEvent]
+pub fn SseParser::new() -> Self
+pub fn SseParser::retry_ms(Self) -> Int32?
+
+// Type aliases
+
+// Traits

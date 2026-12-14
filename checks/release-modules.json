@@ -100,6 +100,13 @@
       "releaseStage": "addons"
     },
     {
+      "name": "wzzc-dev/moui_openui",
+      "directory": "moui_openui",
+      "publication": "public",
+      "role": "addon",
+      "releaseStage": "addons"
+    },
+    {
       "name": "wzzc-dev/moui_theme",
       "directory": "moui_theme",
       "publication": "public",

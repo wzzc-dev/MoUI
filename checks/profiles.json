@@ -656,6 +656,36 @@
           ]
         },
         {
+          "name": "OpenUI addon tests",
+          "argv": [
+            "moon",
+            "test",
+            "moui_openui",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "OpenUI demo app tests",
+          "argv": [
+            "moon",
+            "test",
+            "examples/openui_demo/app",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "OpenUI demo transport tests",
+          "argv": [
+            "moon",
+            "test",
+            "examples/openui_demo/transport_native",
+            "--target",
+            "native"
+          ]
+        },
+        {
           "name": "WebView addon tests",
           "argv": [
             "moon",

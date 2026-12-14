@@ -59,6 +59,7 @@ ViewDeclaration -> ElementTree
 | `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
+| `moui_openui/` | Host-neutral OpenUI Lang 1.1 parser, incremental streamer, evaluator, state store, and Msg-generic `@moui.View` adapter for the reference component set. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
 | `moui_theme/` | Optional addon workspace: Material and Fluent brand adapters, Modern/Sickle labs, and shared source-mapped token diagnostics. |
 | `moui_renderer_testkit/` | Versioned public fixture module for renderer provider/session contract tests; it reuses `@render` contracts and imports no concrete renderer. |
@@ -97,6 +98,7 @@ Release line **`0.11.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_i18n` | `addons/i18n` | product | `addons` |
 | `moui_richtext` | `addons/richtext` | product | `addons` |
 | `moui_markdown` | `addons/markdown` | product | `addons` |
+| `moui_openui` | `addons/openui` | lab | `addons` |
 | `moui_theme` | `addons/theme` | product | `addons` |
 | `moui_webview` | `addons/webview` | product | `addons` |
 | `moui_3d` | `addons/3d` | lab | `addons` |

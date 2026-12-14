@@ -198,4 +198,3 @@ the explicit `skia-raster` choice and the recovery fallback.
 The intended backend order is iOS Metal, Android Vulkan with GLES fallback,
 then HarmonyOS EGL/GLES followed by optional Vulkan. The desktop order is
 macOS Metal, Windows D3D12, Linux Vulkan.
-

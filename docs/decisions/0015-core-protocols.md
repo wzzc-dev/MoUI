@@ -81,7 +81,6 @@ once as the first parameter.
 - Native, wasm-gc, and wasm checks plus API, maintenance, guidance, daily, Web,
   and native Skia validation.
 
-
 ---
 
 ## 0016: Declaration invalidation and committed Agent semantics
@@ -276,4 +275,3 @@ node-local interaction mechanics.
 - [Completed implementation plan](../plans/done/agent-semantic-actions.md)
 - [ADR 0005: Mobile Host Channel Ownership](0005-mobile-host-channel-ownership.md)
 - [ADR 0015: Public object-safe ViewNode with typed View adapters](0015-public-view-node-trait.md)
-

@@ -1,0 +1,130 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/openui_demo/app"
+
+import {
+  "wzzc-dev/moui/core",
+  "wzzc-dev/moui/services",
+  "wzzc-dev/moui_openui",
+}
+
+// Values
+pub fn decode_live_events(String) -> Array[LiveEvent]
+
+pub fn last_host_event(Model) -> String
+
+pub fn live_config_from_query(String) -> LiveConfig?
+
+pub fn live_model(LiveTransport, prompt? : String) -> Model
+
+pub fn live_request_payload(Model) -> String
+
+pub fn live_session(Model) -> @moui_openui.OpenUiSession?
+
+pub fn live_status(Model) -> String
+
+pub fn parse_header_list(String) -> Array[(String, String)]
+
+pub fn program() -> @core.Program[Model, Msg]
+
+pub fn program_for_query(@services.AppEnvironment, String, (LiveConfig) -> LiveTransport) -> @core.Program[Model, Msg]
+
+pub fn program_static() -> @core.Program[Model, Msg]
+
+pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTransport?) -> @core.Program[Model, Msg]
+
+pub fn runtime_events(Model) -> Array[@moui_openui.OpenUiInteractionEvent]
+
+pub fn runtime_field_error(Model, String) -> String?
+
+pub fn runtime_form_valid(Model, String) -> Bool
+
+pub fn runtime_last_blocked_submit(Model) -> @moui_openui.OpenUiBlockedSubmit?
+
+pub fn runtime_mutation_result(Model, String) -> @moui_openui.OpenUiValue?
+
+pub fn runtime_page_valid(Model) -> Bool
+
+pub fn runtime_query_result(Model, String) -> @moui_openui.OpenUiValue?
+
+pub fn runtime_tool_calls(Model) -> Array[@moui_openui.OpenUiToolCall]
+
+pub fn runtime_validation_errors(Model) -> Array[@moui_openui.OpenUiFieldValidation]
+
+pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
+
+pub fn static_model() -> Model
+
+pub fn stream_mode_from_query(String) -> StreamMode
+
+pub fn update(Model, Msg) -> Model
+
+pub fn view(Model) -> @core.View[Msg]
+
+// Errors
+
+// Types and methods
+pub(all) struct LiveConfig {
+  stream_url : String
+  model : String?
+  headers : Array[(String, String)]
+}
+
+pub(all) enum LiveEvent {
+  Connecting
+  Connected
+  Chunk(String)
+  Retrying(Int32, Double)
+  Complete
+  Failed(@moui_openui.OpenUiFailureKind, String)
+}
+
+pub(all) struct LiveRequest {
+  url : String
+  headers : Array[(String, String)]
+  payload : String
+}
+pub fn LiveRequest::new(url~ : String, headers? : Array[(String, String)], payload? : String) -> Self
+
+type LiveRuntime
+
+pub struct LiveTransport {
+  url : String
+  headers : Array[(String, String)]
+  model : String?
+  start_fn : (LiveRequest) -> Unit
+  poll_fn : () -> Array[LiveEvent]
+  cancel_fn : () -> Unit
+}
+pub fn LiveTransport::new(url~ : String, headers? : Array[(String, String)], model? : String?, start~ : (LiveRequest) -> Unit, poll~ : () -> Array[LiveEvent], cancel~ : () -> Unit) -> Self
+
+pub struct Model {
+  mut stream : @moui_openui.OpenUiStream
+  mut renderer : @moui_openui.OpenUiRenderer
+  mut tools : @moui_openui.OpenUiToolRegistry
+  mut runtime : @moui_openui.OpenUiInteractionRuntime?
+  mut runtime_source : String
+  mut last_event : String
+  mut chunk_index : Int32
+  mut finished : Bool
+  mut events : Int32
+  live : LiveRuntime?
+}
+pub fn Model::new() -> Self
+
+pub(all) enum Msg {
+  Tick
+  Ui(@moui_openui.OpenUiEvent)
+  Restart
+  Complete
+  Abort
+  Retry
+}
+
+pub(all) enum StreamMode {
+  Canned
+  Live(LiveConfig)
+}
+
+// Type aliases
+
+// Traits

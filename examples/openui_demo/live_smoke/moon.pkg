@@ -1,0 +1,17 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "wzzc-dev/moui_openui" @openui,
+  "examples/openui_demo/app",
+  "examples/openui_demo/transport_native",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")
+
+options(
+  targets: { "main.mbt": [ "native" ] },
+)

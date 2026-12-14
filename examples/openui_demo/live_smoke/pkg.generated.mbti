@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/openui_demo/live_smoke"
+
+// Values
+
+// Errors
+
+// Types and methods
+type LiveSmokeArgs
+
+// Type aliases
+
+// Traits

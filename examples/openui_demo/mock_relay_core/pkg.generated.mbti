@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "examples/openui_demo/mock_relay_core"
+
+// Values
+pub fn count_user_messages(String?) -> Int32
+
+pub fn first_response() -> String
+
+pub fn follow_up_response() -> String
+
+pub fn request_payload(String) -> String?
+
+pub fn split_text(String, Int32) -> Array[String]
+
+pub fn sse_delta_json(String) -> String
+
+// Errors
+
+// Types and methods
+pub struct MockRelay {
+  // private fields
+}
+pub fn MockRelay::base_url(Self) -> String
+pub fn MockRelay::close(Self) -> Unit
+pub fn MockRelay::health_url(Self) -> String
+pub fn MockRelay::port(Self) -> UInt16
+pub async fn MockRelay::serve_forever(Self) -> Unit
+pub async fn MockRelay::start(RelayConfig) -> Self
+pub fn MockRelay::stats(Self) -> RelayStats
+pub fn MockRelay::stream_url(Self) -> String
+
+pub(all) struct RelayConfig {
+  port : UInt16
+  chunk_ms : Int32
+  chunk_chars : Int32
+  fail_first_requests : Int32
+}
+pub fn RelayConfig::new(port? : UInt16, chunk_ms? : Int32, chunk_chars? : Int32, fail_first_requests? : Int32) -> Self
+
+pub struct RelayStats {
+  mut requests : Int32
+  mut completed : Int32
+  mut failed : Int32
+  mut aborted : Int32
+  mut last_user_messages : Int32
+}
+pub fn RelayStats::new() -> Self
+
+// Type aliases
+
+// Traits

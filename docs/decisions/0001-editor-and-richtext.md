@@ -277,4 +277,3 @@ remain public.
 - `moui/views/text_area_control.mbt` — duplicate cleanup target
 - `docs/moui-app-package-boundary.md` — stale ownership text
 - `.trae/documents/moui-text-richtext-optimization-plan.md` — source planning doc
-

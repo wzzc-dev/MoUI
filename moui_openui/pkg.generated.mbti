@@ -1,0 +1,693 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "wzzc-dev/moui_openui"
+
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui/core",
+}
+
+// Values
+pub fn merge(String, String) -> OpenUiProgram
+
+pub fn merge_with_library(String, String, OpenUiLibrary) -> OpenUiProgram
+
+pub fn openui_is_digit(Char) -> Bool
+
+pub fn openui_is_ident_continue(Char) -> Bool
+
+pub fn openui_is_ident_start(Char) -> Bool
+
+pub fn openui_parse_number(String) -> Double
+
+pub fn openui_prepare_source(String) -> String
+
+pub fn openui_source_incomplete(String) -> Bool
+
+pub fn openui_strip_comments(String) -> String
+
+pub fn openui_validate_rules(OpenUiValue, OpenUiValue) -> Bool
+
+pub fn openui_validation_error(OpenUiValue, OpenUiValue) -> String?
+
+pub fn parse(String) -> OpenUiProgram
+
+pub fn parse_with_library(String, OpenUiLibrary) -> OpenUiProgram
+
+pub fn[Msg] render(OpenUiProgram, (OpenUiEvent) -> Msg, library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> @core.View[Msg]
+
+// Errors
+
+// Types and methods
+pub(all) enum OpenUiAction {
+  Set(String, OpenUiValue)
+  Reset(Array[String])
+  Run(String)
+  ToAssistant(String, OpenUiValue?)
+  OpenUrl(String)
+  CopyToClipboard(String)
+  Custom(String, Array[OpenUiValue])
+}
+pub fn OpenUiAction::name(Self) -> String
+
+pub(all) struct OpenUiActionDefinition {
+  name : String
+  description : String?
+  signature : String?
+  params : Array[OpenUiPropDefinition]
+}
+pub fn OpenUiActionDefinition::new(String, Array[OpenUiPropDefinition], description? : String?, signature? : String?) -> Self
+
+pub(all) struct OpenUiActionSpec {
+  name : String
+  params : Array[OpenUiPropSpec]
+}
+pub fn OpenUiActionSpec::new(String, Array[OpenUiPropSpec]) -> Self
+
+pub(all) enum OpenUiBinaryOp {
+  Add
+  Subtract
+  Multiply
+  Divide
+  Modulo
+  Equal
+  NotEqual
+  Greater
+  Less
+  GreaterEqual
+  LessEqual
+  And
+  Or
+}
+
+pub(all) struct OpenUiBlockedSubmit {
+  form_name : String
+  message : String
+  fields : Array[OpenUiFieldValidation]
+}
+
+pub(all) struct OpenUiCall {
+  name : String
+  args : Array[OpenUiExpr]
+  kind : OpenUiCallKind
+}
+
+pub(all) enum OpenUiCallKind {
+  Component
+  Function
+}
+
+pub(all) struct OpenUiComponentAddition {
+  component : OpenUiComponentDefinition
+  slots : Array[String]?
+}
+pub fn OpenUiComponentAddition::new(OpenUiComponentDefinition, slots? : Array[String]?) -> Self
+
+pub(all) struct OpenUiComponentDefinition {
+  name : String
+  description : String?
+  signature : String?
+  props : Array[OpenUiPropDefinition]
+  root : Bool
+}
+pub fn OpenUiComponentDefinition::new(String, Array[OpenUiPropDefinition], description? : String?, signature? : String?, root? : Bool) -> Self
+
+pub(all) struct OpenUiComponentGroup {
+  name : String
+  components : Array[String]
+  notes : Array[String]
+}
+pub fn OpenUiComponentGroup::new(String, Array[String], notes? : Array[String]) -> Self
+
+pub(all) struct OpenUiComponentSpec {
+  name : String
+  props : Array[OpenUiPropSpec]
+  root : Bool
+}
+pub fn OpenUiComponentSpec::new(String, Array[OpenUiPropSpec], root? : Bool) -> Self
+
+pub(all) struct OpenUiComponentValue {
+  name : String
+  props : Array[(String, OpenUiValue)]
+  statement_id : String?
+}
+pub fn OpenUiComponentValue::prop(Self, String) -> OpenUiValue?
+pub fn OpenUiComponentValue::prop_or_null(Self, String) -> OpenUiValue
+
+pub(all) struct OpenUiDiagnostic {
+  code : String
+  severity : OpenUiSeverity
+  message : String
+  statement_id : String?
+  component : String?
+  path : String?
+  hint : String?
+  start : Int32
+  end : Int32
+}
+pub fn OpenUiDiagnostic::is_fatal(Self) -> Bool
+pub fn OpenUiDiagnostic::new(code~ : String, message~ : String, severity? : OpenUiSeverity, statement_id? : String?, component? : String?, path? : String?, hint? : String?, start? : Int32, end? : Int32) -> Self
+pub fn OpenUiDiagnostic::summary(Self) -> String
+
+pub(all) struct OpenUiEvaluation {
+  values : Map[String, OpenUiValue]
+  root : OpenUiValue?
+  diagnostics : Array[OpenUiDiagnostic]
+  queries : Array[OpenUiQueryDescriptor]
+  mutations : Array[OpenUiMutationDescriptor]
+  state : OpenUiStateStore
+  unresolved : Array[String]
+}
+pub fn OpenUiEvaluation::diagnostics(Self) -> Array[OpenUiDiagnostic]
+pub fn OpenUiEvaluation::mutations(Self) -> Array[OpenUiMutationDescriptor]
+pub fn OpenUiEvaluation::queries(Self) -> Array[OpenUiQueryDescriptor]
+pub fn OpenUiEvaluation::root(Self) -> OpenUiValue?
+pub fn OpenUiEvaluation::state(Self) -> OpenUiStateStore
+pub fn OpenUiEvaluation::value(Self, String) -> OpenUiValue
+pub fn OpenUiEvaluation::values(Self) -> Map[String, OpenUiValue]
+
+pub(all) enum OpenUiEvent {
+  Action(OpenUiAction)
+  Actions(Array[OpenUiAction])
+  FormAction(String, OpenUiAction)
+  FormActions(String, Array[OpenUiAction])
+  InputSet(String, String)
+  SelectSet(String, String)
+  TabSelect(String, String)
+}
+pub fn OpenUiEvent::actions(Self) -> Array[OpenUiAction]
+
+pub(all) enum OpenUiExpr {
+  Null
+  Bool(Bool)
+  Number(Double)
+  String(String)
+  Ref(String)
+  StateRef(String)
+  Array(Array[OpenUiExpr])
+  Object(Array[(String, OpenUiExpr)])
+  Unary(OpenUiUnaryOp, OpenUiExpr)
+  Binary(OpenUiBinaryOp, OpenUiExpr, OpenUiExpr)
+  Ternary(OpenUiExpr, OpenUiExpr, OpenUiExpr)
+  Member(OpenUiExpr, String)
+  Index(OpenUiExpr, OpenUiExpr)
+  Call(OpenUiCall)
+  Binding(String, OpenUiExpr)
+  Unknown
+}
+pub fn OpenUiExpr::as_call(Self) -> OpenUiCall?
+pub fn OpenUiExpr::is_component_call(Self) -> Bool
+pub fn OpenUiExpr::refs(Self) -> Array[String]
+pub fn OpenUiExpr::to_source(Self) -> String
+
+pub(all) struct OpenUiFailure {
+  kind : OpenUiFailureKind
+  message : String
+}
+pub fn OpenUiFailure::new(kind~ : OpenUiFailureKind, message~ : String) -> Self
+pub fn OpenUiFailure::retryable(Self) -> Bool
+
+pub(all) enum OpenUiFailureKind {
+  Transport
+  Protocol
+  Parse
+  Abort
+}
+
+pub(all) struct OpenUiFieldValidation {
+  input_id : String
+  form_name : String?
+  field_name : String
+  rules : OpenUiValue
+  error : String?
+}
+
+pub(all) struct OpenUiFunctionDefinition {
+  name : String
+  description : String?
+  signature : String?
+  params : Array[OpenUiPropDefinition]
+  returns : OpenUiSchema
+  return_type : String
+}
+pub fn OpenUiFunctionDefinition::new(String, Array[OpenUiPropDefinition], returns? : OpenUiSchema, description? : String?, signature? : String?) -> Self
+
+pub(all) struct OpenUiFunctionSpec {
+  name : String
+  params : Array[OpenUiPropSpec]
+  return_type : String
+}
+pub fn OpenUiFunctionSpec::new(String, Array[OpenUiPropSpec], return_type? : String) -> Self
+
+pub(all) struct OpenUiInteractionComponent {
+  id : String
+  component_type : String
+  form_name : String?
+  value : OpenUiComponentValue
+}
+
+pub(all) struct OpenUiInteractionEvent {
+  event_type : String
+  human_friendly_message : String
+  params : Map[String, OpenUiValue]
+  form_name : String?
+  form_state : Map[String, OpenUiValue]
+}
+pub fn OpenUiInteractionEvent::to_value(Self) -> OpenUiValue
+
+pub struct OpenUiInteractionRuntime {
+  program : OpenUiProgram
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+  tools : OpenUiToolRegistry
+  query_results : Map[String, OpenUiValue]
+  mutation_results : Map[String, OpenUiValue]
+  query_dependencies : Map[String, Array[String]]
+  query_refresh_at : Map[String, Double]
+  query_refresh_counts : Map[String, Int32]
+  mut components : Map[String, OpenUiInteractionComponent]
+  mut controls : Map[String, OpenUiInteractionComponent]
+  events : Array[OpenUiInteractionEvent]
+  tool_calls : Array[OpenUiToolCall]
+  page_fields : Map[String, OpenUiValue]
+  form_fields : Map[String, Map[String, OpenUiValue]]
+  mut validations : Array[OpenUiFieldValidation]
+  mut validation_index : Map[String, Int32]
+  mut blocked_submits : Array[OpenUiBlockedSubmit]
+  mut evaluation : OpenUiEvaluation
+}
+pub fn OpenUiInteractionRuntime::blocked_submits(Self) -> Array[OpenUiBlockedSubmit]
+pub fn OpenUiInteractionRuntime::clear_blocked_submits(Self) -> Unit
+pub fn OpenUiInteractionRuntime::click(Self, String) -> Unit
+pub fn OpenUiInteractionRuntime::component(Self, String) -> OpenUiInteractionComponent?
+pub fn OpenUiInteractionRuntime::dispatch(Self, OpenUiEvent, form_name? : String?) -> Unit
+pub fn OpenUiInteractionRuntime::evaluation(Self) -> OpenUiEvaluation
+pub fn OpenUiInteractionRuntime::events(Self) -> Array[OpenUiInteractionEvent]
+pub fn OpenUiInteractionRuntime::field_error(Self, String) -> String?
+pub fn OpenUiInteractionRuntime::field_valid(Self, String) -> Bool
+pub fn OpenUiInteractionRuntime::form_valid(Self, String) -> Bool
+pub fn OpenUiInteractionRuntime::last_blocked_submit(Self) -> OpenUiBlockedSubmit?
+pub fn OpenUiInteractionRuntime::last_refresh_ms(Self, String) -> Double?
+pub fn OpenUiInteractionRuntime::mount(OpenUiProgram, library? : OpenUiLibrary?, state? : OpenUiStateStore?, tools? : OpenUiToolRegistry?) -> Self
+pub fn OpenUiInteractionRuntime::mutation_result(Self, String) -> OpenUiValue?
+pub fn OpenUiInteractionRuntime::mutation_status(Self, String) -> String
+pub fn OpenUiInteractionRuntime::page_valid(Self) -> Bool
+pub fn OpenUiInteractionRuntime::query_result(Self, String) -> OpenUiValue?
+pub fn OpenUiInteractionRuntime::refresh_count(Self, String) -> Int32
+pub fn OpenUiInteractionRuntime::set_tool_result(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiInteractionRuntime::state(Self) -> OpenUiStateStore
+pub fn OpenUiInteractionRuntime::tick(Self, Double) -> Unit
+pub fn OpenUiInteractionRuntime::tool_calls(Self) -> Array[OpenUiToolCall]
+pub fn OpenUiInteractionRuntime::type_text(Self, String, String) -> Unit
+pub fn OpenUiInteractionRuntime::validation_errors(Self) -> Array[OpenUiFieldValidation]
+
+pub(all) struct OpenUiLibrary {
+  root : String?
+  components : Array[OpenUiComponentSpec]
+  functions : Array[OpenUiFunctionSpec]
+  actions : Array[OpenUiActionSpec]
+  custom_function : ((String, Array[OpenUiValue]) -> OpenUiValue?)?
+  id : String?
+  version : String?
+  spec : OpenUiLibrarySpec?
+}
+pub fn OpenUiLibrary::action(Self, String) -> OpenUiActionSpec?
+pub fn OpenUiLibrary::component(Self, String) -> OpenUiComponentSpec?
+pub fn OpenUiLibrary::component_names(Self) -> Array[String]
+pub fn OpenUiLibrary::default() -> Self
+pub fn OpenUiLibrary::extend_with(Self, OpenUiLibraryExtension) -> Result[Self, String]
+pub fn OpenUiLibrary::from_json(String) -> Result[Self, Array[OpenUiSpecDiagnostic]]
+pub fn OpenUiLibrary::from_spec(OpenUiLibrarySpec) -> Result[Self, Array[OpenUiSpecDiagnostic]]
+pub fn OpenUiLibrary::function(Self, String) -> OpenUiFunctionSpec?
+pub fn OpenUiLibrary::new(root? : String?, components? : Array[OpenUiComponentSpec], functions? : Array[OpenUiFunctionSpec], actions? : Array[OpenUiActionSpec], custom_function? : ((String, Array[OpenUiValue]) -> OpenUiValue?)?, id? : String?, version? : String?, spec? : OpenUiLibrarySpec?) -> Self
+pub fn OpenUiLibrary::prompt(Self, options? : OpenUiPromptOptions) -> String
+pub fn OpenUiLibrary::to_spec(Self) -> OpenUiLibrarySpec
+pub fn OpenUiLibrary::with_custom_function(Self, (String, Array[OpenUiValue]) -> OpenUiValue?) -> Self
+
+pub(all) struct OpenUiLibraryExtension {
+  components_add : Array[OpenUiComponentAddition]
+  components_override : Array[OpenUiComponentDefinition]
+  components_remove : Array[String]
+  functions_add : Array[OpenUiFunctionDefinition]
+  actions_add : Array[OpenUiActionDefinition]
+}
+pub fn OpenUiLibraryExtension::new(components_add? : Array[OpenUiComponentAddition], components_override? : Array[OpenUiComponentDefinition], components_remove? : Array[String], functions_add? : Array[OpenUiFunctionDefinition], actions_add? : Array[OpenUiActionDefinition]) -> Self
+
+pub(all) struct OpenUiLibrarySpec {
+  id : String?
+  version : String?
+  root : String?
+  components : Array[OpenUiComponentDefinition]
+  component_groups : Array[OpenUiComponentGroup]
+  functions : Array[OpenUiFunctionDefinition]
+  actions : Array[OpenUiActionDefinition]
+}
+pub fn OpenUiLibrarySpec::action(Self, String) -> OpenUiActionDefinition?
+pub fn OpenUiLibrarySpec::component(Self, String) -> OpenUiComponentDefinition?
+pub fn OpenUiLibrarySpec::extend_with(Self, OpenUiLibraryExtension) -> Result[Self, String]
+pub fn OpenUiLibrarySpec::function(Self, String) -> OpenUiFunctionDefinition?
+pub fn OpenUiLibrarySpec::new(root? : String?, components? : Array[OpenUiComponentDefinition], component_groups? : Array[OpenUiComponentGroup], functions? : Array[OpenUiFunctionDefinition], actions? : Array[OpenUiActionDefinition], id? : String?, version? : String?) -> Self
+pub fn OpenUiLibrarySpec::parse(String) -> Result[Self, Array[OpenUiSpecDiagnostic]]
+pub fn OpenUiLibrarySpec::prompt(Self, options? : OpenUiPromptOptions) -> String
+
+pub(all) struct OpenUiMessage {
+  content : String
+  context : @json.Json?
+  context_raw : String?
+  attributes : Array[(String, String)]
+  ended : Bool
+  diagnostics : Array[OpenUiMessageDiagnostic]
+}
+pub fn OpenUiMessage::attribute(Self, String) -> String?
+pub fn OpenUiMessage::build(Self) -> String
+pub fn OpenUiMessage::new(String, context? : @json.Json?, context_raw? : String?, attributes? : Array[(String, String)], ended? : Bool, diagnostics? : Array[OpenUiMessageDiagnostic]) -> Self
+pub fn OpenUiMessage::parse(String, streaming? : Bool) -> Self
+
+pub(all) struct OpenUiMessageDiagnostic {
+  code : String
+  message : String
+  line : Int32
+}
+pub fn OpenUiMessageDiagnostic::new(String, String, line? : Int32) -> Self
+pub fn OpenUiMessageDiagnostic::summary(Self) -> String
+
+pub(all) struct OpenUiMutationDescriptor {
+  name : String
+  tool : String
+  args : OpenUiValue
+}
+
+pub(all) struct OpenUiProgram {
+  statements : Array[OpenUiStatement]
+  diagnostics : Array[OpenUiDiagnostic]
+  entry : String?
+  entry_is_fallback : Bool
+  unresolved : Array[String]
+  orphans : Array[String]
+  incomplete : Bool
+  source : String
+  library : OpenUiLibrary
+}
+pub fn OpenUiProgram::diagnostics(Self) -> Array[OpenUiDiagnostic]
+pub fn OpenUiProgram::entry(Self) -> String?
+pub fn OpenUiProgram::eval(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?, query_results? : Map[String, OpenUiValue], mutation_results? : Map[String, OpenUiValue]) -> OpenUiEvaluation
+pub fn OpenUiProgram::evaluate(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?, query_results? : Map[String, OpenUiValue], mutation_results? : Map[String, OpenUiValue]) -> OpenUiEvaluation
+pub fn OpenUiProgram::incomplete(Self) -> Bool
+pub fn OpenUiProgram::merge(Self, String, library? : OpenUiLibrary?) -> Self
+pub fn OpenUiProgram::orphans(Self) -> Array[String]
+pub fn OpenUiProgram::source(Self) -> String
+pub fn OpenUiProgram::statements(Self) -> Array[OpenUiStatement]
+pub fn OpenUiProgram::to_source(Self) -> String
+pub fn OpenUiProgram::unresolved(Self) -> Array[String]
+
+pub(all) struct OpenUiPromptOptions {
+  preamble : String?
+  examples : Array[String]
+  additional_rules : Array[String]
+  edit_mode : Bool
+  inline_mode : Bool
+  tools : Array[OpenUiToolDescriptor]
+  tool_examples : Array[String]
+  tool_calls : Bool?
+  bindings : Bool?
+  builtin_functions : Bool?
+}
+pub fn OpenUiPromptOptions::new(preamble? : String?, examples? : Array[String], additional_rules? : Array[String], edit_mode? : Bool, inline_mode? : Bool, tools? : Array[OpenUiToolDescriptor], tool_examples? : Array[String], tool_calls? : Bool?, bindings? : Bool?, builtin_functions? : Bool?) -> Self
+
+pub(all) struct OpenUiPropDefinition {
+  name : String
+  required : Bool
+  schema : OpenUiSchema
+  type_name : String
+  default : OpenUiValue?
+  binding : Bool
+  slot : OpenUiSlotKind
+  slot_components : Array[String]
+}
+pub fn OpenUiPropDefinition::new(String, OpenUiSchema, required? : Bool, default? : OpenUiValue?, binding? : Bool, slot? : OpenUiSlotKind, slot_components? : Array[String]) -> Self
+
+pub(all) struct OpenUiPropSpec {
+  name : String
+  required : Bool
+  type_name : String
+  default : OpenUiValue?
+  slot_components : Array[String]
+}
+pub fn OpenUiPropSpec::new(String, String, required? : Bool, default? : OpenUiValue?, slot_components? : Array[String]) -> Self
+
+pub(all) struct OpenUiQueryDescriptor {
+  name : String
+  tool : String
+  args : OpenUiValue
+  defaults : OpenUiValue
+  refresh_seconds : Double?
+}
+
+pub struct OpenUiRenderer {
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+  explicit_library : Bool
+}
+pub fn OpenUiRenderer::apply_event(Self, OpenUiEvent) -> Unit
+pub fn OpenUiRenderer::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> Self
+pub fn[Msg] OpenUiRenderer::render(Self, OpenUiProgram, (OpenUiEvent) -> Msg) -> @core.View[Msg]
+pub fn[Msg] OpenUiRenderer::render_evaluation(Self, OpenUiEvaluation, (OpenUiEvent) -> Msg) -> @core.View[Msg]
+pub fn OpenUiRenderer::state(Self) -> OpenUiStateStore
+
+pub(all) struct OpenUiRequestMessage {
+  role : String
+  content : String
+}
+pub fn OpenUiRequestMessage::new(role~ : String, content~ : String) -> Self
+
+pub(all) struct OpenUiRequestPayload {
+  model : String?
+  system_prompt : String
+  messages : Array[OpenUiRequestMessage]
+}
+pub fn OpenUiRequestPayload::json(Self) -> String
+
+pub(all) struct OpenUiRetryPolicy {
+  max_attempts : Int32
+  initial_delay_ms : Double
+  max_delay_ms : Double
+  multiplier : Double
+}
+pub fn OpenUiRetryPolicy::new(max_attempts? : Int32, initial_delay_ms? : Double, max_delay_ms? : Double, multiplier? : Double) -> Self
+pub fn OpenUiRetryPolicy::next_delay_ms(Self, Int32) -> Double?
+
+pub(all) enum OpenUiSchema {
+  Any
+  Unknown
+  Null
+  Bool
+  Number
+  Integer
+  String
+  Enum(Array[String])
+  Const(OpenUiValue)
+  Ref(String)
+  Binding(OpenUiSchema)
+  Object(Array[(String, OpenUiSchema)], Array[String])
+  Array(OpenUiSchema)
+  Union(Array[OpenUiSchema])
+}
+
+pub struct OpenUiSession {
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+  prompt_options : OpenUiPromptOptions
+  model : String?
+  tool_examples : Array[OpenUiToolExample]
+  mut stream : OpenUiStream
+  mut raw : String
+  mut extracted : String
+  mut current_user : String
+  mut active : Bool
+  mut aborted : Bool
+  mut abort_reason : String?
+  mut failure : OpenUiFailure?
+  mut message : OpenUiMessage
+  history : Array[OpenUiSessionTurn]
+}
+pub fn OpenUiSession::abort(Self, String) -> Unit
+pub fn OpenUiSession::abort_reason(Self) -> String?
+pub fn OpenUiSession::aborted(Self) -> Bool
+pub fn OpenUiSession::active(Self) -> Bool
+pub fn OpenUiSession::apply_action(Self, OpenUiAction) -> Unit
+pub fn OpenUiSession::begin_turn(Self, String) -> OpenUiSessionTurn?
+pub fn OpenUiSession::content(Self) -> String
+pub fn OpenUiSession::context(Self) -> @json.Json?
+pub fn OpenUiSession::context_raw(Self) -> String?
+pub fn OpenUiSession::current_user(Self) -> String
+pub fn OpenUiSession::diagnostics(Self) -> Array[OpenUiDiagnostic]
+pub fn OpenUiSession::ended(Self) -> Bool
+pub fn OpenUiSession::failure(Self) -> OpenUiFailure?
+pub fn OpenUiSession::feed_raw(Self, String) -> Unit
+pub fn OpenUiSession::finish_turn(Self) -> OpenUiSessionTurn?
+pub fn OpenUiSession::mark_failed(Self, OpenUiFailureKind, String) -> Unit
+pub fn OpenUiSession::message_diagnostics(Self) -> Array[OpenUiMessageDiagnostic]
+pub fn OpenUiSession::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?, prompt_options? : OpenUiPromptOptions, model? : String?, tool_examples? : Array[OpenUiToolExample]) -> Self
+pub fn OpenUiSession::program(Self) -> OpenUiProgram
+pub fn OpenUiSession::raw(Self) -> String
+pub fn OpenUiSession::request_json(Self) -> String
+pub fn OpenUiSession::request_payload(Self) -> OpenUiRequestPayload
+pub fn OpenUiSession::reset_current_turn(Self) -> Unit
+pub fn OpenUiSession::retry_last_turn(Self) -> String?
+pub fn OpenUiSession::retryable(Self) -> Bool
+pub fn OpenUiSession::state(Self) -> OpenUiStateStore
+pub fn OpenUiSession::system_prompt(Self) -> String
+pub fn OpenUiSession::turn_history(Self) -> Array[OpenUiSessionTurn]
+
+pub(all) struct OpenUiSessionTurn {
+  user : String
+  assistant_raw : String
+  assistant_content : String
+  context : @json.Json?
+  context_raw : String?
+  ended : Bool
+  aborted : Bool
+  abort_reason : String?
+  diagnostics : Array[OpenUiDiagnostic]
+  message_diagnostics : Array[OpenUiMessageDiagnostic]
+  program : OpenUiProgram
+}
+
+pub(all) enum OpenUiSeverity {
+  Fatal
+  Error
+  Warning
+}
+pub fn OpenUiSeverity::label(Self) -> String
+
+pub(all) enum OpenUiSlotKind {
+  NoSlot
+  ComponentSlot
+  ActionSlot
+}
+
+pub(all) struct OpenUiSpecDiagnostic {
+  code : String
+  path : String
+  message : String
+}
+pub fn OpenUiSpecDiagnostic::new(String, String, String) -> Self
+pub fn OpenUiSpecDiagnostic::summary(Self) -> String
+
+pub(all) struct OpenUiStateStore {
+  values : Map[String, OpenUiValue]
+  defaults : Map[String, OpenUiValue]
+  user_owned : Map[String, Bool]
+}
+pub fn OpenUiStateStore::apply_action(Self, OpenUiAction) -> Unit
+pub fn OpenUiStateStore::copy(Self) -> Self
+pub fn OpenUiStateStore::default_for(Self, String) -> OpenUiValue?
+pub fn OpenUiStateStore::ensure_default(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiStateStore::get(Self, String) -> OpenUiValue
+pub fn OpenUiStateStore::get_optional(Self, String) -> OpenUiValue?
+pub fn OpenUiStateStore::is_user_owned(Self, String) -> Bool
+pub fn OpenUiStateStore::keys(Self) -> Array[String]
+pub fn OpenUiStateStore::new(persisted? : Map[String, OpenUiValue]) -> Self
+pub fn OpenUiStateStore::reset(Self, String) -> Unit
+pub fn OpenUiStateStore::set(Self, String, OpenUiValue) -> Unit
+
+pub(all) struct OpenUiStatement {
+  name : String
+  is_state : Bool
+  expr : OpenUiExpr
+  kind : OpenUiStatementKind
+  start : Int32
+  end : Int32
+  source : String
+}
+pub fn OpenUiStatement::to_source(Self) -> String
+
+pub(all) enum OpenUiStatementKind {
+  Query
+  Mutation
+  State
+  Value
+}
+
+pub struct OpenUiStream {
+  mut raw : String
+  mut prepared : String
+  mut cached : OpenUiProgram?
+  mut finalized : OpenUiProgram?
+  mut ended : Bool
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+}
+pub fn OpenUiStream::apply_action(Self, OpenUiAction) -> Unit
+pub fn OpenUiStream::evaluation(Self) -> OpenUiEvaluation
+pub fn OpenUiStream::feed(Self, String) -> Unit
+pub fn OpenUiStream::finish(Self) -> OpenUiProgram
+pub fn OpenUiStream::finished(Self) -> Bool
+pub fn OpenUiStream::incomplete(Self) -> Bool
+pub fn OpenUiStream::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> Self
+pub fn OpenUiStream::program(Self) -> OpenUiProgram
+pub fn OpenUiStream::source(Self) -> String
+pub fn OpenUiStream::state(Self) -> OpenUiStateStore
+
+pub(all) struct OpenUiToolCall {
+  tool : String
+  args : OpenUiValue
+}
+
+pub(all) struct OpenUiToolDescriptor {
+  name : String
+  description : String?
+  input_schema : OpenUiValue
+  output_schema : OpenUiValue
+  annotations : OpenUiValue
+}
+pub fn OpenUiToolDescriptor::from_json(@json.Json) -> Result[Self, String]
+pub fn OpenUiToolDescriptor::from_json_array(@json.Json) -> Result[Array[Self], String]
+pub fn OpenUiToolDescriptor::new(name~ : String, description? : String?, input_schema? : OpenUiValue, output_schema? : OpenUiValue, annotations? : OpenUiValue) -> Self
+pub fn OpenUiToolDescriptor::parse(String) -> Result[Self, String]
+pub fn OpenUiToolDescriptor::parse_many(String) -> Result[Array[Self], String]
+
+pub(all) struct OpenUiToolExample {
+  tool : String
+  args : OpenUiValue
+  result : OpenUiValue
+}
+pub fn OpenUiToolExample::new(tool~ : String, args? : OpenUiValue, result? : OpenUiValue) -> Self
+
+pub struct OpenUiToolRegistry {
+  results : Map[String, OpenUiValue]
+  handlers : Map[String, (OpenUiValue) -> OpenUiValue?]
+}
+pub fn OpenUiToolRegistry::new() -> Self
+pub fn OpenUiToolRegistry::result(Self, String) -> OpenUiValue?
+pub fn OpenUiToolRegistry::set_result(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiToolRegistry::set_tool_handler(Self, String, (OpenUiValue) -> OpenUiValue?) -> Unit
+pub fn OpenUiToolRegistry::set_tool_result(Self, String, OpenUiValue) -> Unit
+
+pub(all) enum OpenUiUnaryOp {
+  Not
+  Negate
+}
+
+pub(all) enum OpenUiValue {
+  Null
+  Bool(Bool)
+  Number(Double)
+  String(String)
+  Array(Array[OpenUiValue])
+  Object(Map[String, OpenUiValue])
+  Component(OpenUiComponentValue)
+  Action(Array[OpenUiAction])
+}
+pub fn OpenUiValue::as_array(Self) -> Array[Self]?
+pub fn OpenUiValue::as_component(Self) -> OpenUiComponentValue?
+pub fn OpenUiValue::as_number(Self) -> Double?
+pub fn OpenUiValue::as_string(Self) -> String?
+pub fn OpenUiValue::is_truthy(Self) -> Bool
+pub fn OpenUiValue::object_get(Self, String) -> Self
+pub fn OpenUiValue::to_debug_text(Self) -> String
+pub fn OpenUiValue::to_number(Self) -> Double
+pub fn OpenUiValue::to_text(Self) -> String
+
+// Type aliases
+
+// Traits

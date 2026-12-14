@@ -310,4 +310,3 @@ orchestration.
   `host_surface.mbt`, `image_repaint.mbt`, `wall_clock.mbt`,
   `redraw_scheduler.mbt`
 - ADR 0005, ADR 0006, ADR 0011
-

@@ -23,11 +23,13 @@ This file is generated from repository manifests and validator reports.
 | ./moui_i18n |
 | ./moui_richtext |
 | ./moui_markdown |
+| ./moui_openui |
 | ./moui_webview |
 | ./moui_devtools |
 | ./moui_agent |
 | ./examples/agent_counter |
 | ./tools |
+| ./tools/moui_openui |
 | ./tools_product |
 | ./moui_cli |
 | ./moui_skia |
@@ -37,6 +39,7 @@ This file is generated from repository manifests and validator reports.
 | ./examples/chrome_demo |
 | ./moui_devhost |
 | ./examples/counter |
+| ./examples/openui_demo |
 | ./examples/hot_reload_probe |
 | ./examples/hot_reload_widgets |
 | ./examples/gallery |
@@ -101,6 +104,7 @@ This file is generated from repository manifests and validator reports.
 | Agent Counter | examples/agent_counter | no |
 | Chrome Demo | examples/chrome_demo | no |
 | Counter | examples/counter | no |
+| OpenUI Demo | examples/openui_demo | no |
 | Hot Reload Probe | examples/hot_reload_probe | no |
 | Hot Reload Widgets | examples/hot_reload_widgets | no |
 | Visual Gallery | examples/gallery | no |
