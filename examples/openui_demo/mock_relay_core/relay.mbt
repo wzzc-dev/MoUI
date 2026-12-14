@@ -109,6 +109,10 @@ fn relay_headers(
     @http.CaseInsensitiveString("Access-Control-Allow-Methods"),
     "GET, OPTIONS",
   )
+  headers.set(
+    @http.CaseInsensitiveString("Access-Control-Expose-Headers"),
+    "Retry-After",
+  )
   headers.set(@http.CaseInsensitiveString("Cache-Control"), "no-cache")
   for (name, value) in extra {
     headers.set(@http.CaseInsensitiveString(name), value)

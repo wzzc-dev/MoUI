@@ -137,11 +137,31 @@ http://localhost:8080/examples/openui_demo/web_wasm/index.html?debug=1&stream_ur
 
 The page fetches the relay cross-origin on `127.0.0.1:8787`, reads the SSE body
 incrementally, and feeds chunks into the same `OpenUiStream` and
-`OpenUiSession` path as native. **Abort stream** aborts the fetch and clears
-pending events; **Retry turn** and **Replay prompt** start a new request
-through the same transport callbacks. Add `&model=openui-demo` to include a
-model name in the request payload. The relay answers CORS preflight and
-streams with `Cache-Control: no-cache`.
+`OpenUiSession` path as native.
+
+The Web bridge retries retryable failures automatically: network/read errors
+and HTTP 408, 425, 429, and 5xx. It mirrors the native retry budget and
+deterministic, jitter-free backoff: at most three attempts with 500 ms and then
+1000 ms delays, capped at 8 s. A `Retry-After` header can raise the wait up to
+the same cap. The status line shows `retrying #2 in 500 ms`; after the final
+attempt it shows `failed`. HTTP 400/401/403 and protocol errors fail
+immediately. **Abort stream** cancels the active fetch and any pending backoff
+timer, and late chunks from the aborted attempt are dropped. Retry stays in the
+bridge on Web so the native worker keeps its own retry loop.
+
+To exercise the retry path, start the relay with `--fail-after 1`; the first
+`/stream` request returns HTTP 503, the page logs one retry, and the second
+attempt completes the turn. The bridge retry loop is also covered offline:
+
+```sh
+node --test examples/openui_demo/web_wasm/openui_stream.test.mjs
+```
+
+**Retry turn** and **Replay prompt** start a new request through the same
+transport callbacks. Add `&model=openui-demo` to include a model name in the
+request payload. The relay answers CORS preflight and streams with
+`Cache-Control: no-cache`; it exposes `Retry-After` so browser code can honor
+it.
 
 The same query parameter works when hosting `index.html` elsewhere, including
 GitHub Pages, but Pages cannot run the MoonBit relay. Use an external,

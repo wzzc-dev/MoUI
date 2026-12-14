@@ -11,6 +11,12 @@
 // those records into LiveEvent values stays on the MoonBit side.
 
 const EVENT_STREAM_ACCEPT = "text/event-stream";
+// Mirrors `OpenUiRetryPolicy::new()` defaults from moui_openui. The bridge is
+// the single retry owner on Web; native transports keep their own loop.
+const RETRY_MAX_ATTEMPTS = 3;
+const RETRY_INITIAL_DELAY_MS = 500;
+const RETRY_MAX_DELAY_MS = 8000;
+const RETRY_MULTIPLIER = 2;
 
 function querySearch(options) {
   if (typeof options.query === "string") {
@@ -44,10 +50,55 @@ function parseHeaders(headersJson) {
   return headers;
 }
 
+function isRetryableStatus(status) {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
 function statusFailureKind(status) {
-  return status === 408 || status === 425 || status === 429 || status >= 500
-    ? "transport"
-    : "protocol";
+  return isRetryableStatus(status) ? "transport" : "protocol";
+}
+
+// Jitter-free exponential backoff. `attempt` is zero-based and counts failed
+// attempts. `Retry-After` can only lengthen the wait, and is capped at the
+// policy's maximum delay.
+function retryDelayMs(attempt, retryAfterMs) {
+  if (attempt < 0 || attempt + 1 >= RETRY_MAX_ATTEMPTS) {
+    return null;
+  }
+  let delay = RETRY_INITIAL_DELAY_MS * RETRY_MULTIPLIER ** attempt;
+  delay = Math.min(delay, RETRY_MAX_DELAY_MS);
+  if (retryAfterMs !== null && Number.isFinite(retryAfterMs)) {
+    delay = Math.max(
+      delay,
+      Math.min(Math.max(retryAfterMs, 0), RETRY_MAX_DELAY_MS),
+    );
+  }
+  return delay;
+}
+
+function responseHeader(response, name) {
+  try {
+    const headers = response?.headers;
+    return typeof headers?.get === "function" ? headers.get(name) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseRetryAfterMs(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const text = String(value).trim();
+  if (text === "") {
+    return null;
+  }
+  if (/^\d+(\.\d+)?$/.test(text)) {
+    const seconds = Number(text);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null;
+  }
+  const deadline = Date.parse(text);
+  return Number.isFinite(deadline) ? Math.max(0, deadline - Date.now()) : null;
 }
 
 function stringChunk(value) {
@@ -141,7 +192,8 @@ function normalizeNewlines(text) {
   return text.replace(/\r\n|\r/g, "\n");
 }
 
-// Decode one SSE frame. Returns "chunk", "stop", or undefined.
+// Decode one SSE frame. Returns a chunk marker, a terminal marker, or
+// undefined when the frame carries no actionable payload.
 function handleFrame(frame, emit) {
   let eventName = "";
   const dataLines = [];
@@ -170,31 +222,41 @@ function handleFrame(frame, emit) {
   }
   const data = dataLines.join("\n");
   if (eventName === "error") {
-    emit({
-      type: "failed",
-      kind: "protocol",
-      message: data === "" ? "SSE error event" : data,
-    });
-    return "stop";
+    return {
+      kind: "failure",
+      failure: {
+        kind: "protocol",
+        message: data === "" ? "SSE error event" : data,
+        retryable: false,
+        retryAfterMs: null,
+      },
+    };
   }
   const decoded = decodeDataPayload(data);
   if (decoded.kind === "done") {
-    emit({ type: "complete" });
-    return "stop";
+    return { kind: "complete" };
   }
   if (decoded.kind === "error") {
-    emit({ type: "failed", kind: "protocol", message: decoded.message });
-    return "stop";
+    return {
+      kind: "failure",
+      failure: {
+        kind: "protocol",
+        message: decoded.message,
+        retryable: false,
+        retryAfterMs: null,
+      },
+    };
   }
   if (decoded.kind === "chunk") {
     emit({ type: "chunk", text: decoded.text });
-    return "chunk";
+    return { kind: "chunk" };
   }
   return undefined;
 }
 
 export function createOpenUiStreamImports(options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
+  const sleepImpl = options.sleep;
   const baseHref = globalThis.location?.href ?? "http://localhost/";
   let generation = 0;
   let queue = [];
@@ -205,6 +267,9 @@ export function createOpenUiStreamImports(options = {}) {
     polls: 0,
     popped: 0,
     lastError: "",
+    attempts: 0,
+    retries: 0,
+    retryDelays: [],
     config: readQueryConfig(options),
   };
   try {
@@ -222,18 +287,33 @@ export function createOpenUiStreamImports(options = {}) {
       debug.chunks += 1;
     } else if (event.type === "failed") {
       debug.lastError = event.message;
+    } else if (event.type === "retrying") {
+      debug.retries += 1;
+      debug.retryDelays.push(event.delay_ms);
     }
     queue.push(event);
   };
 
-  async function run(gen, url, headersJson, payloadJson) {
-    emit(gen, { type: "connecting" });
-    const controller = new AbortController();
-    active = { gen, controller };
+  async function attemptStream(gen, controller, url, headersJson, payloadJson) {
+    debug.attempts += 1;
+    let target;
     try {
-      const target = new URL(url, baseHref);
+      target = new URL(url, baseHref);
       target.searchParams.set("payload", payloadJson);
-      const response = await fetchImpl(target.toString(), {
+    } catch (error) {
+      return {
+        outcome: "failure",
+        failure: {
+          kind: "protocol",
+          message: `invalid stream_url: ${error?.message ?? String(error)}`,
+          retryable: false,
+          retryAfterMs: null,
+        },
+      };
+    }
+    let response;
+    try {
+      response = await fetchImpl(target.toString(), {
         method: "GET",
         headers: {
           Accept: EVENT_STREAM_ACCEPT,
@@ -242,107 +322,224 @@ export function createOpenUiStreamImports(options = {}) {
         cache: "no-store",
         signal: controller.signal,
       });
-      if (gen !== generation) {
-        return;
-      }
-      if (!response.ok) {
-        emit(gen, {
-          type: "failed",
-          kind: statusFailureKind(response.status),
-          message: `SSE endpoint returned HTTP ${response.status}`,
-        });
-        return;
-      }
-      if (!response.body || typeof response.body.getReader !== "function") {
-        emit(gen, {
-          type: "failed",
-          kind: "protocol",
-          message: "SSE response body is not readable",
-        });
-        return;
-      }
-      emit(gen, { type: "connected" });
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let buffer = "";
-      let sawChunk = false;
-      let stopped = false;
-      const drain = () => {
-        let index = buffer.indexOf("\n\n");
-        while (index >= 0) {
-          const frame = buffer.slice(0, index);
-          buffer = buffer.slice(index + 2);
-          if (frame !== "") {
-            const result = handleFrame(frame, event => emit(gen, event));
-            if (result === "chunk") {
-              sawChunk = true;
-            }
-            if (result === "stop") {
-              stopped = true;
-              return;
-            }
-          }
-          index = buffer.indexOf("\n\n");
-        }
-      };
-      while (true) {
-        const chunk = await reader.read();
-        if (gen !== generation) {
-          try {
-            await reader.cancel();
-          } catch {
-            // The reader is already gone after abort.
-          }
-          return;
-        }
-        if (chunk.value) {
-          buffer += decoder.decode(chunk.value, { stream: true });
-          buffer = normalizeNewlines(buffer);
-          drain();
-        }
-        if (stopped) {
-          try {
-            await reader.cancel();
-          } catch {
-            // The relay may already have closed the response.
-          }
-          return;
-        }
-        if (chunk.done) {
-          buffer += decoder.decode();
-          buffer = normalizeNewlines(buffer);
-          if (buffer.trim() !== "") {
-            const result = handleFrame(buffer, event => emit(gen, event));
-            if (result === "chunk") {
-              sawChunk = true;
-            }
-            if (result === "stop") {
-              stopped = true;
-            }
-          }
-          if (!stopped) {
-            if (sawChunk) {
-              emit(gen, { type: "complete" });
-            } else {
-              emit(gen, {
-                type: "failed",
-                kind: "protocol",
-                message: "SSE stream ended without a model chunk",
-              });
-            }
-          }
-          return;
-        }
-      }
     } catch (error) {
       if (gen !== generation || error?.name === "AbortError") {
+        return { outcome: "abort" };
+      }
+      return {
+        outcome: "failure",
+        failure: {
+          kind: "transport",
+          message: `SSE connect failed: ${error?.message ?? String(error)}`,
+          retryable: true,
+          retryAfterMs: null,
+        },
+      };
+    }
+    if (gen !== generation) {
+      return { outcome: "abort" };
+    }
+    if (!response.ok) {
+      const retryable = isRetryableStatus(response.status);
+      return {
+        outcome: "failure",
+        failure: {
+          kind: statusFailureKind(response.status),
+          message: `SSE endpoint returned HTTP ${response.status}`,
+          retryable,
+          retryAfterMs: retryable
+            ? parseRetryAfterMs(responseHeader(response, "retry-after"))
+            : null,
+        },
+      };
+    }
+    if (!response.body || typeof response.body.getReader !== "function") {
+      return {
+        outcome: "failure",
+        failure: {
+          kind: "protocol",
+          message: "SSE response body is not readable",
+          retryable: false,
+          retryAfterMs: null,
+        },
+      };
+    }
+    emit(gen, { type: "connected" });
+    const reader = response.body.getReader();
+    const cancelReader = async () => {
+      try {
+        await reader.cancel();
+      } catch {
+        // The reader may already be gone after abort or relay close.
+      }
+    };
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+    let sawChunk = false;
+    const drain = () => {
+      let index = buffer.indexOf("\n\n");
+      while (index >= 0) {
+        const frame = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        if (frame !== "") {
+          const result = handleFrame(frame, event => emit(gen, event));
+          if (result?.kind === "chunk") {
+            sawChunk = true;
+          }
+          if (result?.kind === "complete" || result?.kind === "failure") {
+            return result;
+          }
+        }
+        index = buffer.indexOf("\n\n");
+      }
+      return undefined;
+    };
+    while (true) {
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        await cancelReader();
+        if (gen !== generation || error?.name === "AbortError") {
+          return { outcome: "abort" };
+        }
+        return {
+          outcome: "failure",
+          failure: {
+            kind: "transport",
+            message: `SSE read failed: ${error?.message ?? String(error)}`,
+            retryable: true,
+            retryAfterMs: null,
+          },
+        };
+      }
+      if (gen !== generation) {
+        await cancelReader();
+        return { outcome: "abort" };
+      }
+      if (chunk.value) {
+        buffer += decoder.decode(chunk.value, { stream: true });
+        buffer = normalizeNewlines(buffer);
+        const terminal = drain();
+        if (terminal) {
+          await cancelReader();
+          return terminal.kind === "complete"
+            ? { outcome: "complete" }
+            : { outcome: "failure", failure: terminal.failure };
+        }
+      }
+      if (chunk.done) {
+        buffer += decoder.decode();
+        buffer = normalizeNewlines(buffer);
+        if (buffer.trim() !== "") {
+          const terminal = handleFrame(buffer, event => emit(gen, event));
+          if (terminal?.kind === "chunk") {
+            sawChunk = true;
+          } else if (
+            terminal?.kind === "complete" ||
+            terminal?.kind === "failure"
+          ) {
+            return terminal.kind === "complete"
+              ? { outcome: "complete" }
+              : { outcome: "failure", failure: terminal.failure };
+          }
+        }
+        if (sawChunk) {
+          return { outcome: "complete" };
+        }
+        return {
+          outcome: "failure",
+          failure: {
+            kind: "protocol",
+            message: "SSE stream ended without a model chunk",
+            retryable: false,
+            retryAfterMs: null,
+          },
+        };
+      }
+    }
+  }
+
+  function sleep(ms, signal) {
+    if (sleepImpl) {
+      return Promise.resolve(sleepImpl(ms, signal));
+    }
+    return new Promise(resolve => {
+      if (signal?.aborted) {
+        resolve();
         return;
       }
-      emit(gen, {
-        type: "failed",
-        kind: "transport",
-        message: `SSE connect failed: ${error?.message ?? String(error)}`,
-      });
+      let settled = false;
+      const finish = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        if (signal) {
+          signal.removeEventListener("abort", finish);
+        }
+        resolve();
+      };
+      const timer = setTimeout(finish, ms);
+      if (signal) {
+        signal.addEventListener("abort", finish, { once: true });
+      }
+    });
+  }
+
+  async function run(gen, url, headersJson, payloadJson) {
+    emit(gen, { type: "connecting" });
+    const controller = new AbortController();
+    active = { gen, controller };
+    try {
+      let attempt = 0;
+      while (true) {
+        if (gen !== generation) {
+          return;
+        }
+        const result = await attemptStream(
+          gen,
+          controller,
+          url,
+          headersJson,
+          payloadJson,
+        );
+        if (gen !== generation) {
+          return;
+        }
+        if (result.outcome === "complete") {
+          emit(gen, { type: "complete" });
+          return;
+        }
+        if (result.outcome === "abort") {
+          return;
+        }
+        const failure = result.failure;
+        if (!failure.retryable) {
+          emit(gen, {
+            type: "failed",
+            kind: failure.kind,
+            message: failure.message,
+          });
+          return;
+        }
+        const delay = retryDelayMs(attempt, failure.retryAfterMs);
+        if (delay === null) {
+          emit(gen, {
+            type: "failed",
+            kind: failure.kind,
+            message: failure.message,
+          });
+          return;
+        }
+        emit(gen, { type: "retrying", attempt: attempt + 2, delay_ms: delay });
+        await sleep(delay, controller.signal);
+        if (gen !== generation) {
+          return;
+        }
+        attempt += 1;
+      }
     } finally {
       if (active && active.gen === gen) {
         active = null;
