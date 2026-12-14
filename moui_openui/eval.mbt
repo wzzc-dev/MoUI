@@ -36,6 +36,8 @@ priv struct OpenUiEvalContext {
   program : OpenUiProgram
   library : OpenUiLibrary
   state : OpenUiStateStore
+  query_results : Map[String, OpenUiValue]
+  mutation_results : Map[String, OpenUiValue]
   mut values : Map[String, OpenUiValue]
   mut status : Map[String, Int32]
   diagnostics : Array[OpenUiDiagnostic]
@@ -51,11 +53,15 @@ fn openui_eval_context(
   program : OpenUiProgram,
   library : OpenUiLibrary,
   state : OpenUiStateStore,
+  query_results~ : Map[String, OpenUiValue] = Map([]),
+  mutation_results~ : Map[String, OpenUiValue] = Map([]),
 ) -> OpenUiEvalContext {
   {
     program,
     library,
     state,
+    query_results,
+    mutation_results,
     values: Map([]),
     status: Map([]),
     diagnostics: [],
@@ -142,7 +148,8 @@ fn openui_eval_ref(context : OpenUiEvalContext, name : String) -> OpenUiValue {
   context.current_statement = Some(name)
   let value = match statement.kind {
     OpenUiStatementKind::Query => openui_query_default(context, statement)
-    OpenUiStatementKind::Mutation => OpenUiValue::Null
+    OpenUiStatementKind::Mutation =>
+      openui_mutation_value(context, statement.name)
     OpenUiStatementKind::State => context.state.get(name)
     OpenUiStatementKind::Value =>
       openui_eval_expr(context, statement.expr, OpenUiEvalPosition::Computed)
@@ -166,7 +173,8 @@ fn openui_eval_state_ref(
           match statement.kind {
             OpenUiStatementKind::Query =>
               openui_query_default(context, statement)
-            OpenUiStatementKind::Mutation => openui_idle_mutation_value()
+            OpenUiStatementKind::Mutation =>
+              openui_mutation_value(context, statement.name)
             _ => context.state.get(name)
           }
         None => context.state.get(name)
@@ -181,6 +189,22 @@ fn openui_idle_mutation_value() -> OpenUiValue {
   fields.set("data", OpenUiValue::Null)
   fields.set("error", OpenUiValue::Null)
   OpenUiValue::Object(fields)
+}
+
+///|
+fn openui_mutation_value(
+  context : OpenUiEvalContext,
+  name : String,
+) -> OpenUiValue {
+  let key = openui_query_name(name)
+  match context.mutation_results.get(key) {
+    Some(value) => value
+    None =>
+      match context.mutation_results.get(name) {
+        Some(value) => value
+        None => openui_idle_mutation_value()
+      }
+  }
 }
 
 ///|
@@ -773,6 +797,15 @@ fn openui_query_default(
   context : OpenUiEvalContext,
   statement : OpenUiStatement,
 ) -> OpenUiValue {
+  let key = openui_query_name(statement.name)
+  match context.query_results.get(key) {
+    Some(value) => return value
+    None => ()
+  }
+  match context.query_results.get(statement.name) {
+    Some(value) => return value
+    None => ()
+  }
   match statement.expr {
     OpenUiExpr::Call(call) =>
       if call.args.length() >= 3 {
@@ -966,8 +999,16 @@ fn openui_evaluate_program(
   program : OpenUiProgram,
   library : OpenUiLibrary,
   state : OpenUiStateStore,
+  query_results~ : Map[String, OpenUiValue] = Map([]),
+  mutation_results~ : Map[String, OpenUiValue] = Map([]),
 ) -> OpenUiEvaluation {
-  let context = openui_eval_context(program, library, state)
+  let context = openui_eval_context(
+    program,
+    library,
+    state,
+    query_results~,
+    mutation_results~,
+  )
   openui_initialize_state(context)
   openui_detect_query_cycles(context)
   let values : Map[String, OpenUiValue] = Map([])
@@ -986,7 +1027,10 @@ fn openui_evaluate_program(
           Some(descriptor) => context.mutations.push(descriptor)
           None => ()
         }
-        values.set(statement.name, OpenUiValue::Null)
+        values.set(
+          statement.name,
+          openui_mutation_value(context, statement.name),
+        )
       }
       OpenUiStatementKind::State =>
         values.set(statement.name, state.get(statement.name))
@@ -1030,6 +1074,8 @@ pub fn OpenUiProgram::evaluate(
   self : OpenUiProgram,
   library~ : OpenUiLibrary? = None,
   state~ : OpenUiStateStore? = None,
+  query_results~ : Map[String, OpenUiValue] = Map([]),
+  mutation_results~ : Map[String, OpenUiValue] = Map([]),
 ) -> OpenUiEvaluation {
   let library = match library {
     Some(value) => value
@@ -1039,7 +1085,13 @@ pub fn OpenUiProgram::evaluate(
     Some(value) => value
     None => OpenUiStateStore::new()
   }
-  openui_evaluate_program(self, library, state)
+  openui_evaluate_program(
+    self,
+    library,
+    state,
+    query_results~,
+    mutation_results~,
+  )
 }
 
 ///|
@@ -1047,8 +1099,10 @@ pub fn OpenUiProgram::eval(
   self : OpenUiProgram,
   library~ : OpenUiLibrary? = None,
   state~ : OpenUiStateStore? = None,
+  query_results~ : Map[String, OpenUiValue] = Map([]),
+  mutation_results~ : Map[String, OpenUiValue] = Map([]),
 ) -> OpenUiEvaluation {
-  self.evaluate(library~, state~)
+  self.evaluate(library~, state~, query_results~, mutation_results~)
 }
 
 ///|

@@ -1,6 +1,6 @@
 # OpenUI 1.0 conformance
 
-The upstream OpenUI 1.0 level-1 fixtures are vendored under
+The upstream OpenUI 1.0 level-1 and level-2 fixtures are vendored under
 `moui_openui/testdata/openui-1.0/`. The runner is a native MoonBit executable;
 it reads only the local fixture tree and does not require network access.
 
@@ -31,8 +31,9 @@ moon run tools/moui_openui/conformance --target native -- \
 ```
 
 The runner exits `0` when every runnable level-1 case passes, `1` when a
-canonical comparison fails, and `2` on usage or fixture-loading errors. Use
-`--area NAME` to run one area and `--help` for the command summary.
+canonical or interaction comparison fails, and `2` on usage or fixture-loading
+errors. The default runs both levels; `--level 1` or `--level 2` selects one.
+Use `--area NAME` to run one area and `--help` for the command summary.
 
 Tool tests:
 
@@ -42,8 +43,8 @@ moon test tools/moui_openui/conformance --target native
 
 ## Result matrix
 
-Counts are fixture cases, not files. The current baseline is 59 passed, 0
-failed, and 0 pending out of 59 cases.
+Counts are fixture cases, not files. The current level-1 baseline is 59 passed,
+0 failed, and 0 pending out of 59 cases.
 
 | Area | Cases | Passed | Failed | Pending | Notes |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -57,15 +58,31 @@ failed, and 0 pending out of 59 cases.
 | editing | 5 | 5 | 0 | 0 | Replace/append, delete, state, fenced prose, no-root |
 | **total** | **59** | **59** | **0** | **0** | |
 
+The level-2 interaction baseline is 12 passed, 0 failed, and 0 pending out of
+12 cases. These cases replay the `interactions.json` files mounted against the
+same fixture library and the in-process `OpenUiInteractionRuntime`.
+
+| Area | Cases | Passed | Failed | Pending | Notes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| actions | 9 | 9 | 0 | 0 | Action order, tool failure, query rerun, custom events |
+| state | 3 | 3 | 0 | 0 | Two-way binding, form scope, page-level fields |
+| **total** | **12** | **12** | **0** | **0** | |
+
 ### Editing cases
 
 Editing cases merge `patch.oui` into `input.oui` with
 `merge_with_library`, then evaluate the merged program and compare the
 canonical `root`, `state`, and merged `statements` order.
 
-Level-2 `interactions.json` cases are intentionally outside this baseline.
-Those fixtures remain vendored for P1 interaction work, but the runner checks the
-level-1 canonical program result only.
+### Interaction cases
+
+Level-2 cases load the same `library.json` and `input.oui`. Tool interactions
+before the first click or type are registered before mount, so initial queries
+can return their results. The runner then replays clicks, typing, and any later
+tool results through the runtime. It compares `expected.events` in order on
+the keys each expected event lists, `expected.state` key by key, and the
+optional `expected.toolCalls` in order. `formName: null` matches an absent or
+null form name, and consecutive identical tool calls are recorded once.
 
 ## Comparison rules
 
@@ -86,3 +103,6 @@ exercises LibrarySpec ingestion and typed bindings such as
 - `*-roundtrip-*` cases serialize the full program with
   `OpenUiProgram::to_source()`, parse it again, and compare the root and
   statement order.
+- Interaction events are compared on the keys present in the expected event;
+  extra actual event keys are ignored. Nested payloads and form snapshots are
+  compared recursively, while state and tool-call arguments use exact values.

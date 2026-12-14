@@ -206,6 +206,50 @@ pub(all) struct OpenUiFunctionSpec {
 }
 pub fn OpenUiFunctionSpec::new(String, Array[OpenUiPropSpec], return_type? : String) -> Self
 
+pub(all) struct OpenUiInteractionComponent {
+  id : String
+  component_type : String
+  form_name : String?
+  value : OpenUiComponentValue
+}
+
+pub(all) struct OpenUiInteractionEvent {
+  event_type : String
+  human_friendly_message : String
+  params : Map[String, OpenUiValue]
+  form_name : String?
+  form_state : Map[String, OpenUiValue]
+}
+pub fn OpenUiInteractionEvent::to_value(Self) -> OpenUiValue
+
+pub struct OpenUiInteractionRuntime {
+  program : OpenUiProgram
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+  tools : OpenUiToolRegistry
+  query_results : Map[String, OpenUiValue]
+  mutation_results : Map[String, OpenUiValue]
+  query_dependencies : Map[String, Array[String]]
+  mut components : Map[String, OpenUiInteractionComponent]
+  events : Array[OpenUiInteractionEvent]
+  tool_calls : Array[OpenUiToolCall]
+  page_fields : Map[String, OpenUiValue]
+  form_fields : Map[String, Map[String, OpenUiValue]]
+  mut evaluation : OpenUiEvaluation
+}
+pub fn OpenUiInteractionRuntime::click(Self, String) -> Unit
+pub fn OpenUiInteractionRuntime::component(Self, String) -> OpenUiInteractionComponent?
+pub fn OpenUiInteractionRuntime::evaluation(Self) -> OpenUiEvaluation
+pub fn OpenUiInteractionRuntime::events(Self) -> Array[OpenUiInteractionEvent]
+pub fn OpenUiInteractionRuntime::mount(OpenUiProgram, library? : OpenUiLibrary?, state? : OpenUiStateStore?, tools? : OpenUiToolRegistry?) -> Self
+pub fn OpenUiInteractionRuntime::mutation_result(Self, String) -> OpenUiValue?
+pub fn OpenUiInteractionRuntime::mutation_status(Self, String) -> String
+pub fn OpenUiInteractionRuntime::query_result(Self, String) -> OpenUiValue?
+pub fn OpenUiInteractionRuntime::set_tool_result(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiInteractionRuntime::state(Self) -> OpenUiStateStore
+pub fn OpenUiInteractionRuntime::tool_calls(Self) -> Array[OpenUiToolCall]
+pub fn OpenUiInteractionRuntime::type_text(Self, String, String) -> Unit
+
 pub(all) struct OpenUiLibrary {
   root : String?
   components : Array[OpenUiComponentSpec]
@@ -295,8 +339,8 @@ pub(all) struct OpenUiProgram {
 }
 pub fn OpenUiProgram::diagnostics(Self) -> Array[OpenUiDiagnostic]
 pub fn OpenUiProgram::entry(Self) -> String?
-pub fn OpenUiProgram::eval(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> OpenUiEvaluation
-pub fn OpenUiProgram::evaluate(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> OpenUiEvaluation
+pub fn OpenUiProgram::eval(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?, query_results? : Map[String, OpenUiValue], mutation_results? : Map[String, OpenUiValue]) -> OpenUiEvaluation
+pub fn OpenUiProgram::evaluate(Self, library? : OpenUiLibrary?, state? : OpenUiStateStore?, query_results? : Map[String, OpenUiValue], mutation_results? : Map[String, OpenUiValue]) -> OpenUiEvaluation
 pub fn OpenUiProgram::incomplete(Self) -> Bool
 pub fn OpenUiProgram::merge(Self, String, library? : OpenUiLibrary?) -> Self
 pub fn OpenUiProgram::orphans(Self) -> Array[String]
@@ -448,6 +492,19 @@ pub fn OpenUiStream::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?) 
 pub fn OpenUiStream::program(Self) -> OpenUiProgram
 pub fn OpenUiStream::source(Self) -> String
 pub fn OpenUiStream::state(Self) -> OpenUiStateStore
+
+pub(all) struct OpenUiToolCall {
+  tool : String
+  args : OpenUiValue
+}
+
+pub struct OpenUiToolRegistry {
+  results : Map[String, OpenUiValue]
+}
+pub fn OpenUiToolRegistry::new() -> Self
+pub fn OpenUiToolRegistry::result(Self, String) -> OpenUiValue?
+pub fn OpenUiToolRegistry::set_result(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiToolRegistry::set_tool_result(Self, String, OpenUiValue) -> Unit
 
 pub(all) enum OpenUiUnaryOp {
   Not

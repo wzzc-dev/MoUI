@@ -8,6 +8,7 @@
 struct Options {
   fixtures : String
   area : String?
+  level : String
   help : Bool
 }
 
@@ -33,13 +34,14 @@ struct AreaSummary {
 
 ///|
 fn conformance_usage() -> String {
-  "usage: moui_openui_conformance [--fixtures PATH] [--area NAME] [--help]\n\nRuns the vendored OpenUI 1.0 level-1 fixture suite, including editing cases."
+  "usage: moui_openui_conformance [--fixtures PATH] [--area NAME] [--level 1|2|all] [--help]\n\nRuns the vendored OpenUI 1.0 fixture suite. Level 1 checks canonical program results; level 2 replays interactions.json through the in-process runtime."
 }
 
 ///|
 fn conformance_parse_cli(args : Array[String]) -> Result[Options, String] {
   let mut fixtures = "moui_openui/testdata/openui-1.0"
   let mut area : String? = None
+  let mut level = "all"
   let mut help = false
   let mut index = 0
   while index < args.length() {
@@ -59,6 +61,17 @@ fn conformance_parse_cli(args : Array[String]) -> Result[Options, String] {
         area = Some(args[index + 1])
         index += 2
       }
+      "--level" => {
+        if index + 1 >= args.length() {
+          return Err("--level requires 1, 2, or all")
+        }
+        let value = args[index + 1]
+        if value != "1" && value != "2" && value != "all" {
+          return Err("--level expects 1, 2, or all")
+        }
+        level = value
+        index += 2
+      }
       "--help" | "-h" => {
         help = true
         index += 1
@@ -66,7 +79,7 @@ fn conformance_parse_cli(args : Array[String]) -> Result[Options, String] {
       _ => return Err("unknown argument: " + arg)
     }
   }
-  Ok({ fixtures, area, help, })
+  Ok({ fixtures, area, level, help, })
 }
 
 ///|
@@ -527,11 +540,62 @@ fn conformance_run_all(
 }
 
 ///|
-fn conformance_print_results(results : Array[CaseResult]) -> Int32 {
+fn conformance_run_interactions(
+  fixtures : String,
+  only_area : String?,
+) -> Result[Array[CaseResult], String] {
+  let library = match conformance_load_library(fixtures) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  let all_areas = [
+    "grammar", "evaluation", "entry", "actions", "state", "streaming", "errors",
+    "editing",
+  ]
+  let areas : Array[String] = []
+  for area in all_areas {
+    let matches = match only_area {
+      Some(value) => value == area
+      None => true
+    }
+    if matches {
+      areas.push(area)
+    }
+  }
+  if areas.is_empty() {
+    return Err("unknown --area; expected one of " + all_areas.join(", "))
+  }
+  let results : Array[CaseResult] = []
+  for area in areas {
+    let area_dir = @tools.join_path(fixtures, area)
+    if !conformance_is_dir(area_dir) {
+      return Err("fixture area is missing: " + area_dir)
+    }
+    let names = match conformance_sorted_dirs(area_dir) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+    for name in names {
+      let case_dir = @tools.join_path(area_dir, name)
+      if conformance_is_file(@tools.join_path(case_dir, "interactions.json")) {
+        results.push(
+          conformance_run_interaction_case(area, name, case_dir, library),
+        )
+      }
+    }
+  }
+  Ok(results)
+}
+
+///|
+fn conformance_print_results(
+  results : Array[CaseResult],
+  title : String,
+) -> Int32 {
   let summaries = conformance_summarize(results)
   let mut passed = 0
   let mut failed = 0
-  println("OpenUI 1.0 conformance")
+  println(title)
   for summary in summaries {
     println(
       summary.area +
@@ -580,14 +644,40 @@ fn conformance_main(args : Array[String]) -> Int32 {
       println(conformance_usage())
       0
     }
-    Ok(options) =>
-      match conformance_run_all(options.fixtures, options.area) {
-        Ok(results) => conformance_print_results(results)
-        Err(message) => {
-          println("conformance runner: " + message)
-          2
+    Ok(options) => {
+      let mut code = 0
+      if options.level != "2" {
+        match conformance_run_all(options.fixtures, options.area) {
+          Ok(results) =>
+            if conformance_print_results(
+                results, "OpenUI 1.0 conformance (level 1)",
+              ) !=
+              0 {
+              code = 1
+            }
+          Err(message) => {
+            println("conformance runner: " + message)
+            return 2
+          }
         }
       }
+      if options.level != "1" {
+        match conformance_run_interactions(options.fixtures, options.area) {
+          Ok(results) =>
+            if conformance_print_results(
+                results, "OpenUI 1.0 conformance (level 2 interactions)",
+              ) !=
+              0 {
+              code = 1
+            }
+          Err(message) => {
+            println("conformance runner: " + message)
+            return 2
+          }
+        }
+      }
+      code
+    }
     Err(message) => {
       println("conformance runner: " + message)
       println(conformance_usage())

@@ -1,9 +1,10 @@
 # `moui_openui`
 
 `moui_openui` is a host-neutral OpenUI Lang 1.1 parser, incremental streamer,
-evaluator, and MoUI view adapter. It turns an OpenUI Lang response into an
-`@moui.View[Msg]` using the existing `moui/views` constructors. The package has
-no network I/O and no app-specific rendering rules.
+evaluator, in-process interaction runtime, and MoUI view adapter. It turns an
+OpenUI Lang response into an `@moui.View[Msg]` using the existing `moui/views`
+constructors. The package has no network I/O and no app-specific rendering
+rules.
 
 ## Install
 
@@ -40,6 +41,51 @@ events into the attached `OpenUiStateStore`.
 The program keeps the library it was parsed with. `evaluate` and `render` use
 that library automatically, including a library extended after parsing; an
 explicit `library~` argument to the renderer still wins.
+
+## Interaction runtime
+
+`OpenUiInteractionRuntime` mounts a parsed program with test tools supplied by
+the host. It builds an index from statement name to mounted component, runs
+initial queries when their tools are registered, executes button action plans,
+and writes typed input into form fields and bound state. No network, HTTP, or
+SSE path is involved; a later transport layer can feed the same registry.
+
+```moonbit
+let tools = @openui.OpenUiToolRegistry::new()
+tools.set_tool_result(
+  "listTickets",
+  @openui.OpenUiValue::Object(Map([
+    ("rows", @openui.OpenUiValue::Array([])),
+  ])),
+)
+let runtime = @openui.OpenUiInteractionRuntime::mount(
+  program,
+  tools=Some(tools),
+)
+runtime.type_text("filter", "closed") // reruns state-dependent queries
+runtime.click("create")                // Set/Reset/Run/ToAssistant/OpenUrl...
+let events = runtime.events()          // host event shapes, in order
+let calls = runtime.tool_calls()       // deduped consecutive identical calls
+let state = runtime.state()            // current store
+let evaluation = runtime.evaluation()  // current root and statement values
+```
+
+Mounting runs each query once when its tool has a registered result; otherwise
+the query keeps its declared defaults until a state change reruns it. Queries
+rerun only when their arguments depend on changed state, using the query
+dependency graph rather than rerunning the whole plan. `@Run` on a mutation
+calls its tool and writes `{status, data, error}` into the mounted evaluation;
+`@Run` on a query refreshes it. A missing mutation tool records an error and
+stops the remaining actions. A successful mutation with a `message` field also
+emits `continue_conversation`. `set_tool_result` can be called on the registry
+before mount or on the runtime afterwards.
+
+Input typing writes `{value, componentType: "input"}` under the enclosing
+`Form` name, or at page level when there is no form, and writes a `$binding`
+to the state store. `continue_conversation`, `open_url`, and custom actions
+carry `formName`/`formState` snapshots. Custom action arguments become `params`
+in LibrarySpec parameter order. `type_text` is the runtime spelling because
+`type` is a MoonBit keyword.
 
 ## LibrarySpec input
 
@@ -232,18 +278,23 @@ outside their parent component.
 - Query and mutation statements are parsed and exposed to the host as
   descriptors with tool name, arguments, defaults, and optional refresh
   seconds.
+- Interaction runtime mounting, state-dependent query reruns, action plan
+  execution, form-field snapshots, and mutation status are exercised by the
+  level-2 interaction fixtures.
 
 ## Known gaps
 
-- Query and mutation execution is host-owned. The addon models
-  `Query(tool, args, defaults, refreshSeconds?)` and `Mutation(tool, args)` but
-  performs no fetching, retries, or network I/O.
-- The renderer emits `OpenUiEvent` and the host applies state updates. It does
-  not synthesize the full `continue_conversation` form-state event shape.
+- The interaction runtime executes tools from an in-process registry only. It
+  performs no fetching, retries, streaming transport, scheduled
+  `refreshSeconds` timers, or network I/O.
+- The renderer still emits `OpenUiEvent` and the host applies state updates;
+  full host event shapes and form-state snapshots are produced by the
+  interaction runtime, not by the renderer.
 - Number formatting uses MoonBit's deterministic ordinary-number formatting,
   not the complete ECMAScript `Number::toString` algorithm. `@Sort` uses a
   deterministic Latin-1 accent-folding approximation rather than full Unicode
   locale collation.
+
 ## Fixture provenance
 
 The complete MIT-licensed OpenUI 1.0 fixture tree, including its retained

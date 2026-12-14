@@ -39,6 +39,70 @@ test "conformance set comparison ignores order and duplicates" {
 }
 
 ///|
+test "interaction event comparison is key-wise and accepts a null formName" {
+  let expected = Json::array([
+    Json::object(
+      Map([
+        ("type", Json::string("continue_conversation")),
+        ("formName", Json::null()),
+        (
+          "formState",
+          Json::object(
+            Map([
+              (
+                "contact",
+                Json::object(
+                  Map([
+                    (
+                      "email",
+                      Json::object(Map([("value", Json::string("a@b.co"))])),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    ),
+  ])
+  let actual = [
+    Json::object(
+      Map([
+        ("type", Json::string("continue_conversation")),
+        ("humanFriendlyMessage", Json::string("Send")),
+        (
+          "formState",
+          Json::object(
+            Map([
+              (
+                "contact",
+                Json::object(
+                  Map([
+                    (
+                      "email",
+                      Json::object(
+                        Map([
+                          ("value", Json::string("a@b.co")),
+                          ("componentType", Json::string("input")),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    ),
+  ]
+  let failures : Array[String] = []
+  conformance_interaction_compare_events(expected, actual, failures)
+  assert_true(failures.is_empty())
+}
+
+///|
 test "conformance roundtrip source reparses to the same root" {
   let library = match
     openui_load_fixture_library(
