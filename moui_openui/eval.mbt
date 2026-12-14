@@ -73,6 +73,8 @@ fn openui_add_diagnostic(
   code : String,
   message : String,
   severity~ : OpenUiSeverity = OpenUiSeverity::Error,
+  component~ : String? = None,
+  path~ : String? = None,
 ) -> Unit {
   context.diagnostics.push(
     OpenUiDiagnostic::new(
@@ -80,6 +82,8 @@ fn openui_add_diagnostic(
       message~,
       severity~,
       statement_id=context.current_statement,
+      component~,
+      path~,
     ),
   )
 }
@@ -156,8 +160,27 @@ fn openui_eval_state_ref(
 ) -> OpenUiValue {
   match openui_local_lookup(context, name) {
     Some(value) => value
-    None => context.state.get(name)
+    None =>
+      match openui_find_statement(context.program.statements, name) {
+        Some(statement) =>
+          match statement.kind {
+            OpenUiStatementKind::Query =>
+              openui_query_default(context, statement)
+            OpenUiStatementKind::Mutation => openui_idle_mutation_value()
+            _ => context.state.get(name)
+          }
+        None => context.state.get(name)
+      }
   }
+}
+
+///|
+fn openui_idle_mutation_value() -> OpenUiValue {
+  let fields : Map[String, OpenUiValue] = Map([])
+  fields.set("status", OpenUiValue::String("idle"))
+  fields.set("data", OpenUiValue::Null)
+  fields.set("error", OpenUiValue::Null)
+  OpenUiValue::Object(fields)
 }
 
 ///|
@@ -189,6 +212,7 @@ fn openui_eval_expr(
               if call.kind is OpenUiCallKind::Component {
                 continue
               }
+            OpenUiExpr::Ref(_) => continue
             _ => ()
           }
         }
@@ -371,113 +395,7 @@ fn openui_eval_call(
     }
     return OpenUiValue::Null
   }
-  let spec = match context.library.component(call.name) {
-    Some(value) => value
-    None => {
-      openui_add_diagnostic(
-        context,
-        "unknown-component",
-        "Unknown component " + call.name + ".",
-      )
-      return OpenUiValue::Null
-    }
-  }
-  let props : Array[(String, OpenUiValue)] = []
-  let mut invalid = false
-  for index, spec_prop in spec.props {
-    if index >= call.args.length() {
-      match spec_prop.default {
-        Some(value) => props.push((spec_prop.name, value))
-        None =>
-          if spec_prop.required {
-            openui_add_diagnostic(
-              context,
-              "missing-required",
-              "Missing required prop " +
-              spec_prop.name +
-              " for " +
-              call.name +
-              ".",
-            )
-            invalid = true
-          }
-      }
-      continue
-    }
-    let value = if spec_prop.type_name == "$binding" {
-      match call.args[index] {
-        OpenUiExpr::StateRef(name) => openui_binding_marker(name)
-        _ =>
-          openui_eval_expr(context, call.args[index], OpenUiEvalPosition::Value)
-      }
-    } else {
-      openui_eval_expr(context, call.args[index], OpenUiEvalPosition::Value)
-    }
-    if value is OpenUiValue::Null {
-      if spec_prop.required {
-        match spec_prop.default {
-          Some(default) => props.push((spec_prop.name, default))
-          None => {
-            openui_add_diagnostic(
-              context,
-              "null-required",
-              "Required prop " +
-              spec_prop.name +
-              " for " +
-              call.name +
-              " is null.",
-            )
-            invalid = true
-          }
-        }
-      }
-    } else if !openui_value_matches_type(value, spec_prop.type_name) {
-      match spec_prop.default {
-        Some(default) => props.push((spec_prop.name, default))
-        None =>
-          if spec_prop.required {
-            openui_add_diagnostic(
-              context,
-              "type-mismatch",
-              "Prop " +
-              spec_prop.name +
-              " for " +
-              call.name +
-              " has the wrong type.",
-            )
-            invalid = true
-          } else {
-            openui_add_diagnostic(
-              context,
-              "type-mismatch",
-              "Optional prop " +
-              spec_prop.name +
-              " for " +
-              call.name +
-              " was dropped.",
-            )
-          }
-      }
-    } else {
-      props.push((spec_prop.name, value))
-    }
-  }
-  if call.args.length() > spec.props.length() {
-    openui_add_diagnostic(
-      context,
-      "excess-args",
-      "Too many arguments for " + call.name + ".",
-    )
-  }
-  if invalid {
-    OpenUiValue::Null
-  } else {
-    OpenUiValue::Component({
-      name: call.name,
-      props,
-      statement_id: context.current_statement,
-    })
-  }
+  openui_eval_component_call(context, call)
 }
 
 ///|
@@ -498,6 +416,9 @@ fn openui_value_matches_type(value : OpenUiValue, type_name : String) -> Bool {
   if type_name == "boolean" {
     return value is OpenUiValue::Bool(_)
   }
+  if type_name == "number" {
+    return value is OpenUiValue::Number(_)
+  }
   if type_name == "object" {
     return value is OpenUiValue::Object(_)
   }
@@ -509,7 +430,15 @@ fn openui_value_matches_type(value : OpenUiValue, type_name : String) -> Bool {
   }
   if type_name.has_prefix("enum(") {
     if value is OpenUiValue::String(text) {
-      return type_name.contains(text)
+      let choices = type_name
+        .substring(start=5, end=type_name.length() - 1)
+        .split("|")
+      for choice in choices {
+        if choice == text {
+          return true
+        }
+      }
+      return false
     }
     return false
   }
@@ -607,6 +536,10 @@ fn openui_eval_function(
     }
     return OpenUiValue::Null
   }
+  match context.library.function(call.name) {
+    Some(spec) => return openui_eval_library_function(context, call, spec)
+    None => ()
+  }
   let args : Array[OpenUiValue] = []
   for arg in call.args {
     args.push(openui_eval_expr(context, arg, OpenUiEvalPosition::Computed))
@@ -614,7 +547,142 @@ fn openui_eval_function(
   let builtin = openui_eval_builtin(context, call.name, args)
   match builtin {
     Some(value) => value
-    None => openui_eval_action_or_custom(context, call.name, args)
+    None => openui_eval_action_or_custom(context, call, args)
+  }
+}
+
+///|
+/// Validate and call a LibrarySpec function. Only literal arguments are
+/// checked statically; a required argument that evaluates to null returns
+/// null without an error, matching the stream-end reference behavior.
+fn openui_eval_library_function(
+  context : OpenUiEvalContext,
+  call : OpenUiCall,
+  spec : OpenUiFunctionSpec,
+) -> OpenUiValue {
+  let invalid = openui_check_function_arguments(
+    context,
+    call,
+    spec.params,
+    spec.name,
+  )
+  if call.args.length() > spec.params.length() {
+    openui_add_diagnostic(
+      context,
+      "excess-args",
+      "Too many arguments for @" + spec.name + ".",
+    )
+  }
+  let values : Array[OpenUiValue] = []
+  for index, param in spec.params {
+    if index >= call.args.length() {
+      continue
+    }
+    let value = openui_eval_expr(
+      context,
+      call.args[index],
+      OpenUiEvalPosition::Computed,
+    )
+    if param.required && value is OpenUiValue::Null {
+      return OpenUiValue::Null
+    }
+    values.push(value)
+  }
+  if invalid {
+    return OpenUiValue::Null
+  }
+  match context.library.custom_function {
+    Some(handler) =>
+      match handler(spec.name, values) {
+        Some(value) => value
+        None => OpenUiValue::Null
+      }
+    None =>
+      if spec.name == "Upper" {
+        if values.length() >= 1 {
+          OpenUiValue::String(values[0].to_text().to_upper())
+        } else {
+          OpenUiValue::Null
+        }
+      } else {
+        OpenUiValue::Null
+      }
+  }
+}
+
+///|
+fn openui_check_function_arguments(
+  context : OpenUiEvalContext,
+  call : OpenUiCall,
+  params : Array[OpenUiPropSpec],
+  name : String,
+) -> Bool {
+  let mut invalid = false
+  for index, param in params {
+    if index >= call.args.length() {
+      if param.required {
+        openui_add_diagnostic(
+          context,
+          "missing-required",
+          "Missing required argument " + param.name + " for @" + name + ".",
+        )
+        invalid = true
+      }
+      continue
+    }
+    match openui_expr_literal(call.args[index]) {
+      Some(value) =>
+        if value is OpenUiValue::Null {
+          if param.required {
+            openui_add_diagnostic(
+              context,
+              "null-required",
+              "Required argument " + param.name + " for @" + name + " is null.",
+            )
+            invalid = true
+          }
+        } else if !openui_value_matches_type(value, param.type_name) {
+          openui_add_diagnostic(
+            context,
+            "type-mismatch",
+            "Argument " + param.name + " for @" + name + " has the wrong type.",
+          )
+          invalid = true
+        }
+      None => ()
+    }
+  }
+  invalid
+}
+
+///|
+fn openui_expr_literal(expr : OpenUiExpr) -> OpenUiValue? {
+  match expr {
+    OpenUiExpr::Null => Some(OpenUiValue::Null)
+    OpenUiExpr::Bool(value) => Some(OpenUiValue::Bool(value))
+    OpenUiExpr::Number(value) => Some(OpenUiValue::Number(value))
+    OpenUiExpr::String(value) => Some(OpenUiValue::String(value))
+    OpenUiExpr::Array(items) => {
+      let output : Array[OpenUiValue] = []
+      for item in items {
+        match openui_expr_literal(item) {
+          Some(value) => output.push(value)
+          None => return None
+        }
+      }
+      Some(OpenUiValue::Array(output))
+    }
+    OpenUiExpr::Object(fields) => {
+      let output : Map[String, OpenUiValue] = Map([])
+      for pair in fields {
+        match openui_expr_literal(pair.1) {
+          Some(value) => output.set(pair.0, value)
+          None => return None
+        }
+      }
+      Some(OpenUiValue::Object(output))
+    }
+    _ => None
   }
 }
 
@@ -631,9 +699,10 @@ fn openui_expr_target_name(expr : OpenUiExpr) -> String {
 ///|
 fn openui_eval_action_or_custom(
   context : OpenUiEvalContext,
-  name : String,
+  call : OpenUiCall,
   args : Array[OpenUiValue],
 ) -> OpenUiValue {
+  let name = call.name
   match name {
     "ToAssistant" => {
       let message = if args.length() >= 1 { args[0].to_text() } else { "" }
@@ -644,23 +713,48 @@ fn openui_eval_action_or_custom(
       let url = if args.length() >= 1 { args[0].to_text() } else { "" }
       OpenUiValue::Action([OpenUiAction::OpenUrl(url)])
     }
-    "CopyToClipboard" => {
-      let text = if args.length() >= 1 { args[0].to_text() } else { "" }
-      OpenUiValue::Action([OpenUiAction::CopyToClipboard(text)])
-    }
-    "Upper" =>
-      OpenUiValue::String(
-        if args.length() >= 1 {
-          args[0].to_text().to_upper()
-        } else {
-          ""
-        },
-      )
     _ =>
-      match context.library.custom_function {
-        Some(handler) =>
-          match handler(name, args) {
-            Some(value) => value
+      match context.library.action(name) {
+        Some(spec) => {
+          let invalid = openui_check_function_arguments(
+            context,
+            call,
+            spec.params,
+            spec.name,
+          )
+          if call.args.length() > spec.params.length() {
+            openui_add_diagnostic(
+              context,
+              "excess-args",
+              "Too many arguments for @" + spec.name + ".",
+            )
+          }
+          let values : Array[OpenUiValue] = []
+          for index, _param in spec.params {
+            if index < args.length() {
+              values.push(args[index])
+            }
+          }
+          if invalid {
+            OpenUiValue::Action([])
+          } else {
+            OpenUiValue::Action([OpenUiAction::Custom(spec.name, values)])
+          }
+        }
+        None =>
+          match context.library.custom_function {
+            Some(handler) =>
+              match handler(name, args) {
+                Some(value) => value
+                None => {
+                  openui_add_diagnostic(
+                    context,
+                    "unknown-function",
+                    "Unknown function @" + name + ".",
+                  )
+                  OpenUiValue::Null
+                }
+              }
             None => {
               openui_add_diagnostic(
                 context,
@@ -670,14 +764,6 @@ fn openui_eval_action_or_custom(
               OpenUiValue::Null
             }
           }
-        None => {
-          openui_add_diagnostic(
-            context,
-            "unknown-function",
-            "Unknown function @" + name + ".",
-          )
-          OpenUiValue::Null
-        }
       }
   }
 }
@@ -793,8 +879,57 @@ fn openui_initialize_state(context : OpenUiEvalContext) -> Unit {
       context.state.ensure_default(statement.name, value)
     }
   }
+  let declared : Map[String, Bool] = Map([])
+  for statement in context.program.statements {
+    declared.set(statement.name, true)
+  }
+  let implicit : Array[String] = []
+  for statement in context.program.statements {
+    openui_collect_state_refs(statement.expr, implicit)
+  }
+  for name in implicit {
+    if !declared.get(name).unwrap_or(false) {
+      context.state.ensure_default(name, OpenUiValue::Null)
+    }
+  }
   context.values = Map([])
   context.status = Map([])
+}
+
+///|
+fn openui_collect_state_refs(expr : OpenUiExpr, out : Array[String]) -> Unit {
+  match expr {
+    OpenUiExpr::StateRef(name) => if !out.contains(name) { out.push(name) }
+    OpenUiExpr::Array(items) =>
+      for item in items {
+        openui_collect_state_refs(item, out)
+      }
+    OpenUiExpr::Object(fields) =>
+      for pair in fields {
+        openui_collect_state_refs(pair.1, out)
+      }
+    OpenUiExpr::Unary(_, value) => openui_collect_state_refs(value, out)
+    OpenUiExpr::Binary(_, left, right) => {
+      openui_collect_state_refs(left, out)
+      openui_collect_state_refs(right, out)
+    }
+    OpenUiExpr::Ternary(cond, then_value, else_value) => {
+      openui_collect_state_refs(cond, out)
+      openui_collect_state_refs(then_value, out)
+      openui_collect_state_refs(else_value, out)
+    }
+    OpenUiExpr::Member(base, _) => openui_collect_state_refs(base, out)
+    OpenUiExpr::Index(base, index) => {
+      openui_collect_state_refs(base, out)
+      openui_collect_state_refs(index, out)
+    }
+    OpenUiExpr::Call(call) =>
+      for arg in call.args {
+        openui_collect_state_refs(arg, out)
+      }
+    OpenUiExpr::Binding(_, value) => openui_collect_state_refs(value, out)
+    _ => ()
+  }
 }
 
 ///|
@@ -856,14 +991,7 @@ fn openui_evaluate_program(
       OpenUiStatementKind::State =>
         values.set(statement.name, state.get(statement.name))
       OpenUiStatementKind::Value =>
-        values.set(
-          statement.name,
-          openui_eval_expr(
-            context,
-            statement.expr,
-            OpenUiEvalPosition::Computed,
-          ),
-        )
+        values.set(statement.name, openui_eval_ref(context, statement.name))
     }
   }
   context.current_statement = None

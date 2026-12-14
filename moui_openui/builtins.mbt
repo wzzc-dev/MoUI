@@ -215,18 +215,15 @@ fn openui_stable_sort(
 
 ///|
 fn openui_compare_values(left : OpenUiValue, right : OpenUiValue) -> Int32 {
-  let left_number = left.to_number()
-  let right_number = right.to_number()
   let numeric_pair = match (left, right) {
     (OpenUiValue::Number(_), OpenUiValue::Number(_)) => true
     (OpenUiValue::String(a), OpenUiValue::String(b)) =>
-      openui_parse_number(a) != 0.0 ||
-      a.trim() == "0" ||
-      openui_parse_number(b) != 0.0 ||
-      b.trim() == "0"
+      openui_is_number_string(a) && openui_is_number_string(b)
     _ => false
   }
   if numeric_pair {
+    let left_number = left.to_number()
+    let right_number = right.to_number()
     if left_number < right_number {
       -1
     } else if left_number > right_number {
@@ -235,15 +232,141 @@ fn openui_compare_values(left : OpenUiValue, right : OpenUiValue) -> Int32 {
       0
     }
   } else {
-    let left_text = left.to_text()
-    let right_text = right.to_text()
-    if left_text < right_text {
-      -1
-    } else if left_text > right_text {
-      1
-    } else {
-      0
+    openui_collation_compare(left.to_text(), right.to_text())
+  }
+}
+
+///|
+fn openui_is_number_string(text : String) -> Bool {
+  let trimmed = text.trim()
+  let chars = trimmed.to_array()
+  let length = chars.length()
+  if length == 0 {
+    return false
+  }
+  let mut index = 0
+  if chars[index] == '+' || chars[index] == '-' {
+    index += 1
+  }
+  let mut digits = 0
+  while index < length && chars[index] >= '0' && chars[index] <= '9' {
+    digits += 1
+    index += 1
+  }
+  if index < length && chars[index] == '.' {
+    index += 1
+    while index < length && chars[index] >= '0' && chars[index] <= '9' {
+      digits += 1
+      index += 1
     }
+  }
+  if digits == 0 {
+    return false
+  }
+  if index < length && (chars[index] == 'e' || chars[index] == 'E') {
+    index += 1
+    if index < length && (chars[index] == '+' || chars[index] == '-') {
+      index += 1
+    }
+    let mut exponent_digits = 0
+    while index < length && chars[index] >= '0' && chars[index] <= '9' {
+      exponent_digits += 1
+      index += 1
+    }
+    if exponent_digits == 0 {
+      return false
+    }
+  }
+  index == length
+}
+
+///|
+/// Deterministic approximation of the reference locale collation: accents
+/// fold to their base letter, lowercase sorts before uppercase on a tie, and
+/// fully numeric strings compare numerically.
+fn openui_collation_compare(left : String, right : String) -> Int32 {
+  let left_chars = left.to_array()
+  let right_chars = right.to_array()
+  let limit = if left_chars.length() < right_chars.length() {
+    left_chars.length()
+  } else {
+    right_chars.length()
+  }
+  let mut index = 0
+  while index < limit {
+    let left_fold = openui_fold_char(left_chars[index]).to_int()
+    let right_fold = openui_fold_char(right_chars[index]).to_int()
+    if left_fold < right_fold {
+      return -1
+    }
+    if left_fold > right_fold {
+      return 1
+    }
+    let left_rank = openui_case_rank(left_chars[index])
+    let right_rank = openui_case_rank(right_chars[index])
+    if left_rank < right_rank {
+      return -1
+    }
+    if left_rank > right_rank {
+      return 1
+    }
+    index += 1
+  }
+  if left_chars.length() < right_chars.length() {
+    -1
+  } else if left_chars.length() > right_chars.length() {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+fn openui_fold_char(ch : Char) -> Char {
+  let code = ch.to_int()
+  if code >= 65 && code <= 90 {
+    return Char::from_int(code + 32)
+  }
+  if (code >= 192 && code <= 197) ||
+    (code >= 224 && code <= 229) ||
+    code == 198 ||
+    code == 230 {
+    return 'a'
+  }
+  if code == 199 || code == 231 {
+    return 'c'
+  }
+  if (code >= 200 && code <= 203) || (code >= 232 && code <= 235) {
+    return 'e'
+  }
+  if (code >= 204 && code <= 207) || (code >= 236 && code <= 239) {
+    return 'i'
+  }
+  if code == 209 || code == 241 {
+    return 'n'
+  }
+  if (code >= 210 && code <= 214) ||
+    (code >= 242 && code <= 246) ||
+    code == 338 ||
+    code == 339 {
+    return 'o'
+  }
+  if (code >= 217 && code <= 220) || (code >= 249 && code <= 252) {
+    return 'u'
+  }
+  if code == 221 || code == 253 || code == 255 {
+    return 'y'
+  }
+  ch
+}
+
+///|
+fn openui_case_rank(ch : Char) -> Int32 {
+  let code = ch.to_int()
+  if (code >= 65 && code <= 90) || (code >= 192 && code <= 220) || code == 221 {
+    1
+  } else {
+    0
   }
 }
 

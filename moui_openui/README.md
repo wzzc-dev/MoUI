@@ -110,6 +110,11 @@ outside their parent component.
 - State defaults evaluated once in declaration order, persisted state,
   `@Set`, `@Reset`, `@Run`, `@ToAssistant`, `@OpenUrl`, and the
   `Action([...])` list form.
+- LibrarySpec custom functions and actions, including the fixture library's
+  `@Upper` and `@CopyToClipboard`.
+- Form validation rules: `required`, `email`, `url`, `numeric`, `minLength`,
+  `maxLength`, `min`, `max`, and `pattern`, with empty non-required values
+  accepted.
 - Query and mutation statements are parsed and exposed to the host as
   descriptors with tool name, arguments, defaults, and optional refresh
   seconds.
@@ -119,32 +124,24 @@ outside their parent component.
 - Query and mutation execution is host-owned. The addon models
   `Query(tool, args, defaults, refreshSeconds?)` and `Mutation(tool, args)` but
   performs no fetching, retries, or network I/O.
-- Form validation is partial: rules are accepted as descriptor data, but the
-  addon does not implement the full OpenUI validation rules engine.
 - The renderer emits `OpenUiEvent` and the host applies state updates. It does
   not synthesize the full `continue_conversation` form-state event shape.
 - Number formatting uses MoonBit's deterministic ordinary-number formatting,
   not the complete ECMAScript `Number::toString` algorithm. `@Sort` uses a
-  deterministic stable numeric/string comparison rather than locale collation.
-- Undeclared state reads return null, but an undeclared name is not inserted
-  into `OpenUiStateStore::keys()` until a declaration or host write creates it.
-- Custom function lookup is a single optional hook returning an optional value;
-  unsupported names report `unknown-function`.
-- Custom actions are represented by `OpenUiAction::Custom`, but no
-  custom-action registry is wired into the default library.
+  deterministic Latin-1 accent-folding approximation rather than full Unicode
+  locale collation.
+- Edit-mode merge (OpenUI `language.md` section 7) is not implemented yet;
+  the five editing fixtures are reported as pending P0.2.
 
 ## Fixture provenance
 
-Six tests adapt small cases from the MIT-licensed OpenUI 1.0 conformance
-fixtures. They are rewritten as MoonBit tests; no fixture files are vendored,
-so `THIRD_PARTY.md` is unchanged. Source directories:
-
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/grammar/004-comment-strip`
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/grammar/006-lex-minus-and-skip`
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/evaluation/005-op-coerce-values`
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/evaluation/010-function-registered`
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/actions/001-several-actions`
-- `https://github.com/thesysdev/openui/tree/main/spec/fixtures/1.0/streaming/001-worked-example`
+The complete MIT-licensed OpenUI 1.0 fixture tree, including its retained
+interaction data, is vendored at
+`moui_openui/testdata/openui-1.0/` from upstream commit
+`d86e74b85c07b0fcf07363502954471493cf2c71`. The fixture
+`README.md`, `LICENSE`, and source URLs are retained there. See
+[`CONFORMANCE.md`](CONFORMANCE.md) for the result matrix and run command, and
+`THIRD_PARTY.md` for the repository notice.
 
 The language rules are described by the upstream 1.1 specification:
 `https://github.com/thesysdev/openui/blob/main/spec/language.md` and

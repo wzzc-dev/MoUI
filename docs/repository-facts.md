@@ -32,6 +32,7 @@ This file is generated from repository manifests and validator reports.
 | ./moui_agent |
 | ./examples/agent_counter |
 | ./tools |
+| ./tools/moui_openui |
 | ./tools_product |
 | ./moui_cli |
 | ./moui_skia |

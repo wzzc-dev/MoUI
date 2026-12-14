@@ -270,3 +270,209 @@ test "conformance action lists preserve order and targets" {
     _ => abort("expected Button component")
   }
 }
+
+///|
+test "conformance query and mutation state references use defaults" {
+  let source = "$items = Query(\"listTickets\", {}, {rows: []})\n$ticket = Mutation(\"closeTicket\", {id: 1})\nroot = Stack([Metric(\"n\", @Count($items.rows)), Text($ticket.status)])\n"
+  let result = parse(source).evaluate()
+  inspect(result.queries().length(), content="1")
+  inspect(result.mutations().length(), content="1")
+  match result.root() {
+    Some(OpenUiValue::Component(root)) =>
+      match root.prop_or_null("children") {
+        OpenUiValue::Array(children) => {
+          inspect(children.length(), content="2")
+          match children[0] {
+            OpenUiValue::Component(metric) =>
+              inspect(metric.prop_or_null("value").to_debug_text(), content="0")
+            _ => abort("expected Metric component")
+          }
+          match children[1] {
+            OpenUiValue::Component(text) =>
+              inspect(text.prop_or_null("text").to_text(), content="idle")
+            _ => abort("expected Text component")
+          }
+        }
+        _ => abort("expected children")
+      }
+    _ => abort("expected root component")
+  }
+  inspect(result.diagnostics().length(), content="0")
+}
+
+///|
+test "conformance slot arrays drop data but keep explicit null" {
+  let source = "root = Stack([Text(\"ok\"), \"plain\", {x: 1}, 5, null, missing])\nc = Col(\"d\", [1, \"x\", null])\n"
+  let result = parse(source).evaluate()
+  match result.root() {
+    Some(OpenUiValue::Component(root)) =>
+      match root.prop_or_null("children") {
+        OpenUiValue::Array(children) => {
+          inspect(children.length(), content="2")
+          inspect(children[1].to_debug_text(), content="null")
+        }
+        _ => abort("expected children")
+      }
+    _ => abort("expected root component")
+  }
+  match result.value("c") {
+    OpenUiValue::Component(component) =>
+      inspect(
+        component.prop_or_null("data").to_debug_text(),
+        content="[1,\"x\",null]",
+      )
+    _ => abort("expected Col component")
+  }
+  let mut mismatches = 0
+  for diagnostic in result.diagnostics() {
+    if diagnostic.code == "type-mismatch" {
+      mismatches += 1
+    }
+  }
+  inspect(mismatches, content="3")
+  inspect(result.unresolved.contains("missing"), content="true")
+}
+
+///|
+test "conformance enum matching is exact" {
+  let source = "root = Stack([bad, good])\nbad = Tag(\"x\", \"purple\")\ngood = Tag(\"ok\", \"red\")\n"
+  let result = parse(source).evaluate()
+  match result.root() {
+    Some(OpenUiValue::Component(root)) =>
+      match root.prop_or_null("children") {
+        OpenUiValue::Array(children) => {
+          inspect(children.length(), content="2")
+          match children[0] {
+            OpenUiValue::Component(component) =>
+              inspect(
+                component.prop_or_null("color").to_debug_text(),
+                content="null",
+              )
+            _ => abort("expected Tag component")
+          }
+          match children[1] {
+            OpenUiValue::Component(component) =>
+              inspect(
+                component.prop_or_null("color").to_debug_text(),
+                content="\"red\"",
+              )
+            _ => abort("expected Tag component")
+          }
+        }
+        _ => abort("expected children")
+      }
+    _ => abort("expected root component")
+  }
+  let mut mismatches = 0
+  for diagnostic in result.diagnostics() {
+    if diagnostic.code == "type-mismatch" {
+      mismatches += 1
+    }
+  }
+  inspect(mismatches, content="1")
+}
+
+///|
+test "conformance number props reject strings and carry diagnostics" {
+  let source = "root = Stack([chart])\nchart = Metric(\"Revenue\", \"3\")\n"
+  let result = parse(source).evaluate()
+  match result.root() {
+    Some(OpenUiValue::Component(root)) =>
+      match root.prop_or_null("children") {
+        OpenUiValue::Array(children) => inspect(children.length(), content="0")
+        _ => abort("expected children")
+      }
+    _ => abort("expected root component")
+  }
+  inspect(result.diagnostics().length(), content="1")
+  let diagnostic = result.diagnostics()[0]
+  inspect(diagnostic.code, content="type-mismatch")
+  inspect(diagnostic.statement_id.unwrap_or(""), content="chart")
+  inspect(diagnostic.component.unwrap_or(""), content="Metric")
+  inspect(diagnostic.path.unwrap_or(""), content="/value")
+}
+
+///|
+test "conformance library functions validate literals and preserve null" {
+  let source = "root = Stack([Text(\"ok\")])\nfunctionValue = @Upper(\"hi\")\nunsetValue = @Upper($unset)\nmissingValue = @Upper(missing)\nextra = @Upper(\"x\", \"y\")\nwrong = @Upper(3)\nabsent = @Upper()\n"
+  let result = parse(source).evaluate()
+  inspect(result.value("functionValue").to_debug_text(), content="\"HI\"")
+  inspect(result.value("unsetValue").to_debug_text(), content="null")
+  inspect(result.value("missingValue").to_debug_text(), content="null")
+  inspect(result.value("extra").to_debug_text(), content="\"X\"")
+  inspect(result.unresolved.contains("missing"), content="true")
+  let mut excess = 0
+  let mut mismatches = 0
+  let mut missing_required = 0
+  for diagnostic in result.diagnostics() {
+    match diagnostic.code {
+      "excess-args" => excess += 1
+      "type-mismatch" => mismatches += 1
+      "missing-required" => missing_required += 1
+      _ => ()
+    }
+  }
+  inspect(excess, content="1")
+  inspect(mismatches, content="1")
+  inspect(missing_required, content="1")
+}
+
+///|
+test "conformance custom actions come from the library" {
+  let source = "root = Stack([copy])\ncopy = Button(\"Copy\", @CopyToClipboard(\"hello\"))\n"
+  let result = parse(source).evaluate()
+  match result.value("copy") {
+    OpenUiValue::Component(component) =>
+      match component.prop_or_null("action") {
+        OpenUiValue::Action(actions) => {
+          inspect(actions.length(), content="1")
+          match actions[0] {
+            OpenUiAction::Custom(name, values) => {
+              inspect(name, content="CopyToClipboard")
+              inspect(values[0].to_debug_text(), content="\"hello\"")
+            }
+            _ => abort("expected custom action")
+          }
+        }
+        _ => abort("expected action value")
+      }
+    _ => abort("expected Button component")
+  }
+  inspect(result.diagnostics().length(), content="0")
+}
+
+///|
+test "conformance undeclared state reads become named null defaults" {
+  let source = "$v = \"x\"\nroot = Stack([Text($name == null ? \"anon\" : $name)])\n"
+  let result = parse(source).evaluate()
+  inspect(result.state().keys().contains("$v"), content="true")
+  inspect(result.state().keys().contains("$name"), content="true")
+  inspect(result.state().get("$name").to_debug_text(), content="null")
+  match result.root() {
+    Some(OpenUiValue::Component(root)) =>
+      match root.prop_or_null("children") {
+        OpenUiValue::Array(children) =>
+          match children[0] {
+            OpenUiValue::Component(text) =>
+              inspect(text.prop_or_null("text").to_text(), content="anon")
+            _ => abort("expected Text component")
+          }
+        _ => abort("expected children")
+      }
+    _ => abort("expected root component")
+  }
+}
+
+///|
+test "conformance locale sort handles case accents and numeric strings" {
+  let source = "root = Stack([Table([c])])\nc = Col(\"d\", [@Sort([\"b\", \"B\", \"a\", \"é\", \"Z\"], \"\"), @Sort([\"10\", \"9\", \"100\"], \"\"), @Sort(\"x\", \"\")])\n"
+  let result = parse(source).evaluate()
+  match result.value("c") {
+    OpenUiValue::Component(component) =>
+      inspect(
+        component.prop_or_null("data").to_debug_text(),
+        content="[[\"a\",\"b\",\"B\",\"é\",\"Z\"],[\"9\",\"10\",\"100\"],\"x\"]",
+      )
+    _ => abort("expected Col component")
+  }
+}

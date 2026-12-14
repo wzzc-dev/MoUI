@@ -21,10 +21,19 @@ pub(all) struct OpenUiFunctionSpec {
 }
 
 ///|
+/// A custom action declared by the LibrarySpec. Arguments reach the action in
+/// parameter order and are summarized under `params` key order.
+pub(all) struct OpenUiActionSpec {
+  name : String
+  params : Array[OpenUiPropSpec]
+}
+
+///|
 pub(all) struct OpenUiLibrary {
   root : String?
   components : Array[OpenUiComponentSpec]
   functions : Array[OpenUiFunctionSpec]
+  actions : Array[OpenUiActionSpec]
   custom_function : ((String, Array[OpenUiValue]) -> OpenUiValue?)?
 }
 
@@ -57,13 +66,22 @@ pub fn OpenUiFunctionSpec::new(
 }
 
 ///|
+pub fn OpenUiActionSpec::new(
+  name : String,
+  params : Array[OpenUiPropSpec],
+) -> OpenUiActionSpec {
+  { name, params, }
+}
+
+///|
 pub fn OpenUiLibrary::new(
   root~ : String? = None,
   components~ : Array[OpenUiComponentSpec] = [],
   functions~ : Array[OpenUiFunctionSpec] = [],
+  actions~ : Array[OpenUiActionSpec] = [],
   custom_function~ : ((String, Array[OpenUiValue]) -> OpenUiValue?)? = None,
 ) -> OpenUiLibrary {
-  { root, components, functions, custom_function, }
+  { root, components, functions, actions, custom_function, }
 }
 
 ///|
@@ -87,6 +105,19 @@ pub fn OpenUiLibrary::function(
   for function in self.functions {
     if function.name == name {
       return Some(function)
+    }
+  }
+  None
+}
+
+///|
+pub fn OpenUiLibrary::action(
+  self : OpenUiLibrary,
+  name : String,
+) -> OpenUiActionSpec? {
+  for action in self.actions {
+    if action.name == name {
+      return Some(action)
     }
   }
   None
@@ -143,13 +174,13 @@ pub fn OpenUiLibrary::default() -> OpenUiLibrary {
     ]),
     OpenUiComponentSpec::new("Metric", [
       OpenUiPropSpec::new("label", "string", required=true),
-      OpenUiPropSpec::new("value", "any", required=true),
+      OpenUiPropSpec::new("value", "number", required=true),
     ]),
     OpenUiComponentSpec::new("Button", [
       OpenUiPropSpec::new("label", "string", required=true),
       OpenUiPropSpec::new("action", "ActionExpression", required=false),
       OpenUiPropSpec::new("variant", "enum(primary|secondary)", required=false),
-      OpenUiPropSpec::new("share", "boolean", required=false),
+      OpenUiPropSpec::new("share", "ActionExpression", required=false),
     ]),
     OpenUiComponentSpec::new("Form", [
       OpenUiPropSpec::new("name", "string", required=true),
@@ -215,7 +246,18 @@ pub fn OpenUiLibrary::default() -> OpenUiLibrary {
       return_type="string",
     ),
   ]
-  { root: Some("Stack"), components, functions, custom_function: None, }
+  let actions : Array[OpenUiActionSpec] = [
+    OpenUiActionSpec::new("CopyToClipboard", [
+      OpenUiPropSpec::new("text", "string", required=true),
+    ]),
+  ]
+  {
+    root: Some("Stack"),
+    components,
+    functions,
+    actions,
+    custom_function: None,
+  }
 }
 
 ///|

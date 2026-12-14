@@ -24,6 +24,16 @@ declaration (verified 2026-10-27 from the unpacked dependency cache,
 `svg-component`, `zlib-component`, `brotli-component`) declare no license field;
 their parent packages do.
 
+## OpenUI Lang conformance fixtures
+
+`moui_openui/testdata/openui-1.0/` vendors the OpenUI 1.0 conformance fixtures
+from [`thesysdev/openui`](https://github.com/thesysdev/openui) at commit
+[`d86e74b85c07b0fcf07363502954471493cf2c71`](https://github.com/thesysdev/openui/tree/d86e74b85c07b0fcf07363502954471493cf2c71),
+under `spec/fixtures/1.0`. The vendored tree is MIT-licensed; the upstream
+`README.md` is preserved and the repository `LICENSE` is copied into that
+directory. It is used only by the native conformance runner and its tests, not
+by the `moui_openui` runtime package.
+
 ## Icon data
 
 `resource/icons/lucide.json` vendors a subset of

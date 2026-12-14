@@ -20,6 +20,8 @@ pub fn openui_source_incomplete(String) -> Bool
 
 pub fn openui_strip_comments(String) -> String
 
+pub fn openui_validate_rules(OpenUiValue, OpenUiValue) -> Bool
+
 pub fn parse(String) -> OpenUiProgram
 
 pub fn parse_with_library(String, OpenUiLibrary) -> OpenUiProgram
@@ -39,6 +41,12 @@ pub(all) enum OpenUiAction {
   Custom(String, Array[OpenUiValue])
 }
 pub fn OpenUiAction::name(Self) -> String
+
+pub(all) struct OpenUiActionSpec {
+  name : String
+  params : Array[OpenUiPropSpec]
+}
+pub fn OpenUiActionSpec::new(String, Array[OpenUiPropSpec]) -> Self
 
 pub(all) enum OpenUiBinaryOp {
   Add
@@ -156,13 +164,15 @@ pub(all) struct OpenUiLibrary {
   root : String?
   components : Array[OpenUiComponentSpec]
   functions : Array[OpenUiFunctionSpec]
+  actions : Array[OpenUiActionSpec]
   custom_function : ((String, Array[OpenUiValue]) -> OpenUiValue?)?
 }
+pub fn OpenUiLibrary::action(Self, String) -> OpenUiActionSpec?
 pub fn OpenUiLibrary::component(Self, String) -> OpenUiComponentSpec?
 pub fn OpenUiLibrary::component_names(Self) -> Array[String]
 pub fn OpenUiLibrary::default() -> Self
 pub fn OpenUiLibrary::function(Self, String) -> OpenUiFunctionSpec?
-pub fn OpenUiLibrary::new(root? : String?, components? : Array[OpenUiComponentSpec], functions? : Array[OpenUiFunctionSpec], custom_function? : ((String, Array[OpenUiValue]) -> OpenUiValue?)?) -> Self
+pub fn OpenUiLibrary::new(root? : String?, components? : Array[OpenUiComponentSpec], functions? : Array[OpenUiFunctionSpec], actions? : Array[OpenUiActionSpec], custom_function? : ((String, Array[OpenUiValue]) -> OpenUiValue?)?) -> Self
 pub fn OpenUiLibrary::with_custom_function(Self, (String, Array[OpenUiValue]) -> OpenUiValue?) -> Self
 
 pub(all) struct OpenUiMutationDescriptor {
