@@ -37,6 +37,96 @@ diagnostics, unresolved references, query/mutation descriptors, and the state
 store. `OpenUiRenderer::apply_event` writes input, select, tab, and action
 events into the attached `OpenUiStateStore`.
 
+The program keeps the library it was parsed with. `evaluate` and `render` use
+that library automatically, including a library extended after parsing; an
+explicit `library~` argument to the renderer still wins.
+
+## LibrarySpec input
+
+`OpenUiLibrarySpec::parse` accepts an upstream LibrarySpec JSON document and
+retains its schema order, `$defs`, `$ref`, `anyOf`, `enum`, `const`, defaults,
+required lists, component groups, functions, actions, and `$binding<type>`
+signatures. Property key order is the positional argument order. Component
+`$ref` unions become component slots; `ActionExpression` and action `$ref`
+unions become action slots; data arrays and objects remain data props.
+
+```moonbit
+let spec = @openui.OpenUiLibrarySpec::parse(library_json).unwrap()
+let library = @openui.OpenUiLibrary::from_spec(spec).unwrap()
+```
+
+`OpenUiLibrary::from_json(text)` parses and builds in one step.
+`OpenUiLibrary::default()` and `OpenUiLibrary::new` remain the hand-written
+compatibility path; `OpenUiLibrary::to_spec()` synthesizes a rich spec when a
+library has no parsed spec.
+
+## Prompt generation
+
+`OpenUiLibrarySpec::prompt` and `OpenUiLibrary::prompt` generate the upstream
+prompt sections deterministically: preamble, syntax rules, grouped component
+signatures with defaults, built-in and custom functions, Query/Mutation,
+actions, interactive filters, data workflow, streaming guidance, examples,
+edit/inline modes, and final rules. `OpenUiPromptOptions` selects optional
+sections. The golden test uses a small canonical spec because the vendored
+fixture prompt is several thousand lines; the generator is also exercised
+through `OpenUiLibrary::from_json` and synthesized `to_spec()` paths.
+
+```moonbit
+let options = @openui.OpenUiPromptOptions::new(
+  tool_calls=Some(true),
+  bindings=Some(true),
+)
+let prompt = spec.prompt(options~)
+```
+
+## Library extension
+
+`library.extend()` upstream is exposed as `OpenUiLibrarySpec::extend_with` and
+`OpenUiLibrary::extend_with` because `extend` is a MoonBit keyword. Additions
+append, overrides replace in place, removals update slot unions and component
+groups, and only-type removals fail. A derived library drops the base public
+`id` and keeps its `version`.
+
+```moonbit
+let extension = @openui.OpenUiLibraryExtension::new(
+  components_add=[
+    @openui.OpenUiComponentAddition::new(
+      badge,
+      slots=Some(["Card.children"]),
+    ),
+  ],
+  components_override=[replacement],
+  components_remove=["Tag"],
+)
+let extended = library.extend_with(extension).unwrap()
+```
+
+## Message protocol
+
+`OpenUiMessage::parse` reads `]]>openui:content`, `]]>openui:context`, and
+`]]>openui:end` marker lines, including plain text and multiple marker
+segments. The last `content` section wins; a `context` before it is ignored.
+Attributes use the upstream URLSearchParams encoding (`+` for space,
+`%40` for `@`). JSON context is exposed as `context`; `context_raw` preserves
+the original body, including non-JSON text. Recoverable malformed markers,
+attribute escapes, and unknown kinds stay in `diagnostics` instead of
+panicking. `streaming=true` holds back a trailing partial marker.
+
+```moonbit
+let message = @openui.OpenUiMessage::parse(raw)
+let program = @openui.parse(message.content)
+let wire = @openui.OpenUiMessage::new(
+  program.to_source(),
+  context_raw=Some(context_json),
+  attributes=[("library", "support@1.2.0")],
+  ended=true,
+).build()
+```
+
+`openui_prepare_source` recognizes protocol-marked responses, so passing a
+complete stored message to `parse` extracts its winning content. The legacy
+same-line `]]>openui:root = ...` form remains supported.
+
 ## Streaming
 
 Every `feed` keeps the current program renderable. A pending tail is closed
@@ -113,8 +203,11 @@ outside their parent component.
 
 ## Supported language surface
 
-- `]]>openui:` marker extraction, markdown fences including `openui-js`
+- `]]>openui:` content/context/end message parsing and building,
+  protocol/legacy marker extraction, markdown fences including `openui-js`
   skipping, inline triple-backtick handling, and unterminated fences.
+- LibrarySpec JSON ingestion, rich prompt generation, and `extend_with`
+  add/override/remove semantics.
 - Comment stripping for `//` and `#` only outside strings.
 - Identifiers, `$state`, `@functions`, JSON and restricted single-quoted
   strings, numbers with exponents, all operators, `&`/`|` aliases, arrays,

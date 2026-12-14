@@ -422,7 +422,7 @@ fn openui_value_matches_type(value : OpenUiValue, type_name : String) -> Bool {
   if type_name == "object" {
     return value is OpenUiValue::Object(_)
   }
-  if type_name == "$binding" {
+  if type_name.has_prefix("$binding") {
     return value is OpenUiValue::Object(_) || value is OpenUiValue::String(_)
   }
   if type_name.ends_with("[]") {
@@ -1033,7 +1033,7 @@ pub fn OpenUiProgram::evaluate(
 ) -> OpenUiEvaluation {
   let library = match library {
     Some(value) => value
-    None => OpenUiLibrary::default()
+    None => self.library
   }
   let state = match state {
     Some(value) => value

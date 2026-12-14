@@ -73,6 +73,9 @@ The runner loads `library.json`, parses `input.oui` with that library, evaluates
 at stream end, and emits the Appendix B canonical fields: `root`, `errors`,
 `unresolved`, `orphans`, `incomplete`, plus `state` and `statements` when
 present. It also emits structural `errorObjects` for fixture checks.
+`library.json` is loaded through `OpenUiLibrary::from_json`, so the suite also
+exercises LibrarySpec ingestion and typed bindings such as
+`$binding<string>`.
 
 - `errors` are compared as a multiset; omitted `statementId` fields match any
   statement.

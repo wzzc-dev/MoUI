@@ -27,6 +27,7 @@ pub fn OpenUiEvent::actions(self : OpenUiEvent) -> Array[OpenUiAction] {
 pub struct OpenUiRenderer {
   library : OpenUiLibrary
   state : OpenUiStateStore
+  explicit_library : Bool
 }
 
 ///|
@@ -34,6 +35,7 @@ pub fn OpenUiRenderer::new(
   library~ : OpenUiLibrary? = None,
   state~ : OpenUiStateStore? = None,
 ) -> OpenUiRenderer {
+  let explicit_library = library is Some(_)
   let library = match library {
     Some(value) => value
     None => OpenUiLibrary::default()
@@ -42,7 +44,7 @@ pub fn OpenUiRenderer::new(
     Some(value) => value
     None => OpenUiStateStore::new()
   }
-  { library, state, }
+  { library, state, explicit_library, }
 }
 
 ///|
@@ -76,8 +78,13 @@ pub fn[Msg] OpenUiRenderer::render(
   program : OpenUiProgram,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
+  let library = if self.explicit_library {
+    self.library
+  } else {
+    program.library
+  }
   let evaluation = program.evaluate(
-    library=Some(self.library),
+    library=Some(library),
     state=Some(self.state),
   )
   let diagnostics : Array[OpenUiDiagnostic] = []

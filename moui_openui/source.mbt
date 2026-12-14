@@ -10,6 +10,16 @@ pub fn openui_prepare_source(raw : String) -> String {
 ///|
 fn openui_extract_markers(raw : String) -> String {
   let lines = raw.split("\n").to_array()
+  let mut has_protocol_marker = false
+  for raw_line in lines {
+    match openui_message_parse_marker(raw_line.to_string()) {
+      OpenUiMessageMarker::Marker(_, _) => has_protocol_marker = true
+      _ => ()
+    }
+  }
+  if has_protocol_marker {
+    return OpenUiMessage::parse(raw).content
+  }
   let content : Array[String] = []
   let mut had_marker = false
   let mut in_content = false

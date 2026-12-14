@@ -20,6 +20,16 @@ test "marker extraction keeps a same-line body and drops the end marker" {
 }
 
 ///|
+test "protocol message markers select the last content section" {
+  let source = "]]>openui:content?library=support%401.2.0\nroot = Stack([old])\nold = Text(\"old\")\n]]>openui:context\n{\"attempt\":1}\n]]>openui:content\nroot = Stack([Text(\"new\")])\n]]>openui:end"
+  let prepared = openui_prepare_source(source)
+  inspect(prepared, content="root = Stack([Text(\"new\")])")
+  let program = parse(source)
+  inspect(program.statements().length(), content="1")
+  assert_true(program.entry() is Some("root"))
+}
+
+///|
 test "openui-js fence is skipped and an unterminated fence runs to EOF" {
   let source = "```openui-js\nroot = Stack([bad])\n```\n```openui\nroot = Stack([Text(\"ok\")])\n"
   let prepared = openui_prepare_source(source)

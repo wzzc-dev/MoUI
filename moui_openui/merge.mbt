@@ -34,7 +34,7 @@ pub fn OpenUiProgram::merge(
 ) -> OpenUiProgram {
   let library = match library {
     Some(value) => value
-    None => OpenUiLibrary::default()
+    None => self.library
   }
   let prepared_patch = openui_prepare_source(patch)
   if openui_source_incomplete(prepared_patch) {

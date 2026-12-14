@@ -1,4 +1,6 @@
 import {
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/json",
   "moonbitlang/core/math",
   "wzzc-dev/moui",
   "wzzc-dev/moui/views",

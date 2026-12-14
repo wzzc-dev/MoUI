@@ -2,6 +2,7 @@
 package "wzzc-dev/moui_openui"
 
 import {
+  "moonbitlang/core/json",
   "wzzc-dev/moui/core",
 }
 
@@ -46,6 +47,14 @@ pub(all) enum OpenUiAction {
 }
 pub fn OpenUiAction::name(Self) -> String
 
+pub(all) struct OpenUiActionDefinition {
+  name : String
+  description : String?
+  signature : String?
+  params : Array[OpenUiPropDefinition]
+}
+pub fn OpenUiActionDefinition::new(String, Array[OpenUiPropDefinition], description? : String?, signature? : String?) -> Self
+
 pub(all) struct OpenUiActionSpec {
   name : String
   params : Array[OpenUiPropSpec]
@@ -78,6 +87,28 @@ pub(all) enum OpenUiCallKind {
   Component
   Function
 }
+
+pub(all) struct OpenUiComponentAddition {
+  component : OpenUiComponentDefinition
+  slots : Array[String]?
+}
+pub fn OpenUiComponentAddition::new(OpenUiComponentDefinition, slots? : Array[String]?) -> Self
+
+pub(all) struct OpenUiComponentDefinition {
+  name : String
+  description : String?
+  signature : String?
+  props : Array[OpenUiPropDefinition]
+  root : Bool
+}
+pub fn OpenUiComponentDefinition::new(String, Array[OpenUiPropDefinition], description? : String?, signature? : String?, root? : Bool) -> Self
+
+pub(all) struct OpenUiComponentGroup {
+  name : String
+  components : Array[String]
+  notes : Array[String]
+}
+pub fn OpenUiComponentGroup::new(String, Array[String], notes? : Array[String]) -> Self
 
 pub(all) struct OpenUiComponentSpec {
   name : String
@@ -158,6 +189,16 @@ pub fn OpenUiExpr::is_component_call(Self) -> Bool
 pub fn OpenUiExpr::refs(Self) -> Array[String]
 pub fn OpenUiExpr::to_source(Self) -> String
 
+pub(all) struct OpenUiFunctionDefinition {
+  name : String
+  description : String?
+  signature : String?
+  params : Array[OpenUiPropDefinition]
+  returns : OpenUiSchema
+  return_type : String
+}
+pub fn OpenUiFunctionDefinition::new(String, Array[OpenUiPropDefinition], returns? : OpenUiSchema, description? : String?, signature? : String?) -> Self
+
 pub(all) struct OpenUiFunctionSpec {
   name : String
   params : Array[OpenUiPropSpec]
@@ -171,14 +212,69 @@ pub(all) struct OpenUiLibrary {
   functions : Array[OpenUiFunctionSpec]
   actions : Array[OpenUiActionSpec]
   custom_function : ((String, Array[OpenUiValue]) -> OpenUiValue?)?
+  id : String?
+  version : String?
+  spec : OpenUiLibrarySpec?
 }
 pub fn OpenUiLibrary::action(Self, String) -> OpenUiActionSpec?
 pub fn OpenUiLibrary::component(Self, String) -> OpenUiComponentSpec?
 pub fn OpenUiLibrary::component_names(Self) -> Array[String]
 pub fn OpenUiLibrary::default() -> Self
+pub fn OpenUiLibrary::extend_with(Self, OpenUiLibraryExtension) -> Result[Self, String]
+pub fn OpenUiLibrary::from_json(String) -> Result[Self, Array[OpenUiSpecDiagnostic]]
+pub fn OpenUiLibrary::from_spec(OpenUiLibrarySpec) -> Result[Self, Array[OpenUiSpecDiagnostic]]
 pub fn OpenUiLibrary::function(Self, String) -> OpenUiFunctionSpec?
-pub fn OpenUiLibrary::new(root? : String?, components? : Array[OpenUiComponentSpec], functions? : Array[OpenUiFunctionSpec], actions? : Array[OpenUiActionSpec], custom_function? : ((String, Array[OpenUiValue]) -> OpenUiValue?)?) -> Self
+pub fn OpenUiLibrary::new(root? : String?, components? : Array[OpenUiComponentSpec], functions? : Array[OpenUiFunctionSpec], actions? : Array[OpenUiActionSpec], custom_function? : ((String, Array[OpenUiValue]) -> OpenUiValue?)?, id? : String?, version? : String?, spec? : OpenUiLibrarySpec?) -> Self
+pub fn OpenUiLibrary::prompt(Self, options? : OpenUiPromptOptions) -> String
+pub fn OpenUiLibrary::to_spec(Self) -> OpenUiLibrarySpec
 pub fn OpenUiLibrary::with_custom_function(Self, (String, Array[OpenUiValue]) -> OpenUiValue?) -> Self
+
+pub(all) struct OpenUiLibraryExtension {
+  components_add : Array[OpenUiComponentAddition]
+  components_override : Array[OpenUiComponentDefinition]
+  components_remove : Array[String]
+  functions_add : Array[OpenUiFunctionDefinition]
+  actions_add : Array[OpenUiActionDefinition]
+}
+pub fn OpenUiLibraryExtension::new(components_add? : Array[OpenUiComponentAddition], components_override? : Array[OpenUiComponentDefinition], components_remove? : Array[String], functions_add? : Array[OpenUiFunctionDefinition], actions_add? : Array[OpenUiActionDefinition]) -> Self
+
+pub(all) struct OpenUiLibrarySpec {
+  id : String?
+  version : String?
+  root : String?
+  components : Array[OpenUiComponentDefinition]
+  component_groups : Array[OpenUiComponentGroup]
+  functions : Array[OpenUiFunctionDefinition]
+  actions : Array[OpenUiActionDefinition]
+}
+pub fn OpenUiLibrarySpec::action(Self, String) -> OpenUiActionDefinition?
+pub fn OpenUiLibrarySpec::component(Self, String) -> OpenUiComponentDefinition?
+pub fn OpenUiLibrarySpec::extend_with(Self, OpenUiLibraryExtension) -> Result[Self, String]
+pub fn OpenUiLibrarySpec::function(Self, String) -> OpenUiFunctionDefinition?
+pub fn OpenUiLibrarySpec::new(root? : String?, components? : Array[OpenUiComponentDefinition], component_groups? : Array[OpenUiComponentGroup], functions? : Array[OpenUiFunctionDefinition], actions? : Array[OpenUiActionDefinition], id? : String?, version? : String?) -> Self
+pub fn OpenUiLibrarySpec::parse(String) -> Result[Self, Array[OpenUiSpecDiagnostic]]
+pub fn OpenUiLibrarySpec::prompt(Self, options? : OpenUiPromptOptions) -> String
+
+pub(all) struct OpenUiMessage {
+  content : String
+  context : @json.Json?
+  context_raw : String?
+  attributes : Array[(String, String)]
+  ended : Bool
+  diagnostics : Array[OpenUiMessageDiagnostic]
+}
+pub fn OpenUiMessage::attribute(Self, String) -> String?
+pub fn OpenUiMessage::build(Self) -> String
+pub fn OpenUiMessage::new(String, context? : @json.Json?, context_raw? : String?, attributes? : Array[(String, String)], ended? : Bool, diagnostics? : Array[OpenUiMessageDiagnostic]) -> Self
+pub fn OpenUiMessage::parse(String, streaming? : Bool) -> Self
+
+pub(all) struct OpenUiMessageDiagnostic {
+  code : String
+  message : String
+  line : Int32
+}
+pub fn OpenUiMessageDiagnostic::new(String, String, line? : Int32) -> Self
+pub fn OpenUiMessageDiagnostic::summary(Self) -> String
 
 pub(all) struct OpenUiMutationDescriptor {
   name : String
@@ -195,6 +291,7 @@ pub(all) struct OpenUiProgram {
   orphans : Array[String]
   incomplete : Bool
   source : String
+  library : OpenUiLibrary
 }
 pub fn OpenUiProgram::diagnostics(Self) -> Array[OpenUiDiagnostic]
 pub fn OpenUiProgram::entry(Self) -> String?
@@ -208,13 +305,38 @@ pub fn OpenUiProgram::statements(Self) -> Array[OpenUiStatement]
 pub fn OpenUiProgram::to_source(Self) -> String
 pub fn OpenUiProgram::unresolved(Self) -> Array[String]
 
+pub(all) struct OpenUiPromptOptions {
+  preamble : String?
+  examples : Array[String]
+  additional_rules : Array[String]
+  edit_mode : Bool
+  inline_mode : Bool
+  tool_calls : Bool?
+  bindings : Bool?
+  builtin_functions : Bool?
+}
+pub fn OpenUiPromptOptions::new(preamble? : String?, examples? : Array[String], additional_rules? : Array[String], edit_mode? : Bool, inline_mode? : Bool, tool_calls? : Bool?, bindings? : Bool?, builtin_functions? : Bool?) -> Self
+
+pub(all) struct OpenUiPropDefinition {
+  name : String
+  required : Bool
+  schema : OpenUiSchema
+  type_name : String
+  default : OpenUiValue?
+  binding : Bool
+  slot : OpenUiSlotKind
+  slot_components : Array[String]
+}
+pub fn OpenUiPropDefinition::new(String, OpenUiSchema, required? : Bool, default? : OpenUiValue?, binding? : Bool, slot? : OpenUiSlotKind, slot_components? : Array[String]) -> Self
+
 pub(all) struct OpenUiPropSpec {
   name : String
   required : Bool
   type_name : String
   default : OpenUiValue?
+  slot_components : Array[String]
 }
-pub fn OpenUiPropSpec::new(String, String, required? : Bool, default? : OpenUiValue?) -> Self
+pub fn OpenUiPropSpec::new(String, String, required? : Bool, default? : OpenUiValue?, slot_components? : Array[String]) -> Self
 
 pub(all) struct OpenUiQueryDescriptor {
   name : String
@@ -227,11 +349,29 @@ pub(all) struct OpenUiQueryDescriptor {
 pub struct OpenUiRenderer {
   library : OpenUiLibrary
   state : OpenUiStateStore
+  explicit_library : Bool
 }
 pub fn OpenUiRenderer::apply_event(Self, OpenUiEvent) -> Unit
 pub fn OpenUiRenderer::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> Self
 pub fn[Msg] OpenUiRenderer::render(Self, OpenUiProgram, (OpenUiEvent) -> Msg) -> @core.View[Msg]
 pub fn OpenUiRenderer::state(Self) -> OpenUiStateStore
+
+pub(all) enum OpenUiSchema {
+  Any
+  Unknown
+  Null
+  Bool
+  Number
+  Integer
+  String
+  Enum(Array[String])
+  Const(OpenUiValue)
+  Ref(String)
+  Binding(OpenUiSchema)
+  Object(Array[(String, OpenUiSchema)], Array[String])
+  Array(OpenUiSchema)
+  Union(Array[OpenUiSchema])
+}
 
 pub(all) enum OpenUiSeverity {
   Fatal
@@ -239,6 +379,20 @@ pub(all) enum OpenUiSeverity {
   Warning
 }
 pub fn OpenUiSeverity::label(Self) -> String
+
+pub(all) enum OpenUiSlotKind {
+  NoSlot
+  ComponentSlot
+  ActionSlot
+}
+
+pub(all) struct OpenUiSpecDiagnostic {
+  code : String
+  path : String
+  message : String
+}
+pub fn OpenUiSpecDiagnostic::new(String, String, String) -> Self
+pub fn OpenUiSpecDiagnostic::summary(Self) -> String
 
 pub(all) struct OpenUiStateStore {
   values : Map[String, OpenUiValue]

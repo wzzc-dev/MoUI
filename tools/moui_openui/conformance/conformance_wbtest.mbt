@@ -8,7 +8,10 @@ test "conformance fixture library loads the advertised signatures" {
     Err(error) => fail(error)
   }
   assert_eq(library.root, Some("Stack"))
-  assert_eq(library.component("Input").unwrap().props[1].type_name, "$binding")
+  assert_eq(
+    library.component("Input").unwrap().props[1].type_name,
+    "$binding<string>",
+  )
   assert_eq(library.function("Upper").unwrap().params[0].required, true)
   assert_eq(library.action("CopyToClipboard").unwrap().params[0].name, "text")
 }

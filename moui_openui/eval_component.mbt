@@ -39,7 +39,7 @@ fn openui_eval_component_call(
       }
       continue
     }
-    let value = if spec_prop.type_name == "$binding" {
+    let value = if spec_prop.type_name.has_prefix("$binding") {
       match call.args[index] {
         OpenUiExpr::StateRef(name) => openui_binding_marker(name)
         _ =>

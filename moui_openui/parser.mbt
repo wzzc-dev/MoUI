@@ -829,6 +829,7 @@ fn openui_make_program(
     orphans,
     incomplete,
     source,
+    library,
   }
 }
 

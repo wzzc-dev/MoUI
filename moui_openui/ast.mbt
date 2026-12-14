@@ -83,6 +83,7 @@ pub(all) struct OpenUiProgram {
   orphans : Array[String]
   incomplete : Bool
   source : String
+  library : OpenUiLibrary
 }
 
 ///|

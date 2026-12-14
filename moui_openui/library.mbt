@@ -4,6 +4,7 @@ pub(all) struct OpenUiPropSpec {
   required : Bool
   type_name : String
   default : OpenUiValue?
+  slot_components : Array[String]
 }
 
 ///|
@@ -35,6 +36,9 @@ pub(all) struct OpenUiLibrary {
   functions : Array[OpenUiFunctionSpec]
   actions : Array[OpenUiActionSpec]
   custom_function : ((String, Array[OpenUiValue]) -> OpenUiValue?)?
+  id : String?
+  version : String?
+  spec : OpenUiLibrarySpec?
 }
 
 ///|
@@ -43,8 +47,9 @@ pub fn OpenUiPropSpec::new(
   type_name : String,
   required~ : Bool = false,
   default~ : OpenUiValue? = None,
+  slot_components~ : Array[String] = [],
 ) -> OpenUiPropSpec {
-  { name, required, type_name, default, }
+  { name, required, type_name, default, slot_components, }
 }
 
 ///|
@@ -80,8 +85,11 @@ pub fn OpenUiLibrary::new(
   functions~ : Array[OpenUiFunctionSpec] = [],
   actions~ : Array[OpenUiActionSpec] = [],
   custom_function~ : ((String, Array[OpenUiValue]) -> OpenUiValue?)? = None,
+  id~ : String? = None,
+  version~ : String? = None,
+  spec~ : OpenUiLibrarySpec? = None,
 ) -> OpenUiLibrary {
-  { root, components, functions, actions, custom_function, }
+  { root, components, functions, actions, custom_function, id, version, spec, }
 }
 
 ///|
@@ -257,6 +265,9 @@ pub fn OpenUiLibrary::default() -> OpenUiLibrary {
     functions,
     actions,
     custom_function: None,
+    id: None,
+    version: None,
+    spec: None,
   }
 }
 
