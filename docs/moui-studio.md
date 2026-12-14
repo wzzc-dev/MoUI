@@ -356,7 +356,6 @@ moon test app --target wasm-gc
 
 See `wzzc-dev/moui_studio` for the full verification loop and acceptance matrix.
 
-
 ## 插件化架构（M0–M7，2026-10-06）
 
 Studio 的壳与能力面按**静态插件架构**组织（ADR 0038；参照 Cordis 的静态可

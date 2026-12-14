@@ -118,7 +118,6 @@ If the app launches but the surface stays black while iOS shows UI:
 - Claiming unverified IME, clipboard, accessibility, or platform-view support
 - Claiming product_class promotion without matching-host screenshots
 
-
 ## Packaging (window templates only)
 
 ```sh

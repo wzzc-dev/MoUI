@@ -406,7 +406,6 @@ way every other seam on this route had to.
   other module's to re-evidence, and the plan's note still stands: nothing on this
   route is a product claim until the matching-device evidence exists.
 
-
 ## Amended 2026-10-28 (late): where the route actually stands
 
 Nine legs landed the same day, several of them after a claim in this ADR, the plan or

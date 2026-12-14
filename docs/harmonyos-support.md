@@ -69,7 +69,6 @@ signed physical device. Confirm that `hdc` can see it before invoking `moui`:
 hdc list targets
 ```
 
-
 ```sh
 EMU="/Applications/DevEco-Studio.app/Contents/tools/emulator/Emulator"
 HVD="MateBook Pro"

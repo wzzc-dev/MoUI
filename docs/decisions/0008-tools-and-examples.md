@@ -213,4 +213,3 @@ Service Probe, and Diagnostics still exposing the old full catalog.
 - Clearer learning UX; package isolation retained for copy-paste.
 - Dead dual-chrome code and non-diagnostic sections removed from the active
   navigation path.
-

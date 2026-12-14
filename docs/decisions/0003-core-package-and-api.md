@@ -319,4 +319,3 @@ forces domain DAGs (`text → graphics`, `state → animation`, …). Rejected.
 
 - Keep API surface guards on required/forbidden facade tokens.
 - Prefer mechanical checks that `moui/core/moon.pkg` never lists domain packages.
-

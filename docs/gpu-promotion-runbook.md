@@ -44,7 +44,6 @@ moon run tools/moui/gpu_promotion_scaffold --target native -- \
 Node `scripts/record-gpu-promotion-smoke.mjs` is a thin orchestrator over this tool
 (and optional macOS short-smoke).
 
-
 ### Static guard (worker must not present via readback)
 
 ```sh
