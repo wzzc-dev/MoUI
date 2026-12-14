@@ -5,7 +5,7 @@
 |---|---|---|
 | Tier 1 | `macOS Skia`, `Web wasm-gc WebGPU (Canvas2D fallback)` | Blocking: PR build/test, daily presentation, and release evidence |
 | Tier 2 | `Windows Skia`, `Linux Skia` | Blocking: L0-L2 and first frame; complete L3 may remain partial |
-| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
+| Tier 3 | `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
 
 Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `checks/platform-matrix.json`; actual observations remain in `checks/platforms/*.json`.
 <!-- END GENERATED PLATFORM TIER MATRIX -->
@@ -65,8 +65,7 @@ entrypoint supplies the program and renderer provider. Run
 | Counter | Minimal model/update/view app | `examples/counter/app/`, `examples/counter/{macos_skia,web_wasm}/` | Simple `Program::simple` flow with retained macOS Skia and Web entrypoints; the experimental terminal fixture moved to `moui-mbt/moui_tui` |
 | Hot Reload Probe | Native dev hot-reload evidence app | `examples/hot_reload_probe/app/`, `examples/hot_reload_widgets/` | Click-incremented persisted model, timer-driven ticks and paint clock, image/divider/shadow/rounded-clip/brush vocabulary, and a shared `StatusCard` widget package outside the app module; driven by the Linux and macOS hot-reload smokes |
 | Custom Control | Reference SDK for reusable package-local controls | `examples/custom_control/widgets/`, `examples/custom_control/app/` | Message-independent editable counter with model-owned committed state, typed callbacks and semantic actions, declaration channels, pointer-seeded caret, bounded IME composition, LTR/RTL geometry, and golden layout/paint tests |
-| 3D Viewer | Experimental interactive cube and static glTF/GLB viewer | `examples/three_d_viewer/app/`, `examples/three_d_viewer/{macos_wgpu,web_wasm}/` | Independent `moui_3d` scene/snapshot model with orbit camera input, macOS child CAMetalLayer + native WGPU and Web secondary-canvas WebGPU host paths; no CPU fallback |
-| 3D Physics Viewer | Native Rapier physics integration for the 3D addon | `examples/three_d_physics_viewer/app/`, `examples/three_d_physics_viewer/macos/` | Dynamic sphere falling and visibly bouncing on a fixed collider, fixed-step Play/Pause/Step/Reset controls, scene transform synchronization, and ray-query status |
+| 3D Viewer | Web-only interactive cube and static glTF/GLB viewer | `examples/three_d_viewer/app/`, `examples/three_d_viewer/web_wasm/` | Independent `moui_3d` scene/snapshot model with orbit camera input and the Web secondary-canvas WebGPU host path; no CPU fallback. The native macOS WGPU viewer and the native 3D physics viewer moved to [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). |
 | Multi Window | Host-managed scene example | `examples/multi_window/app/` | Independent runtimes through the module-root integration facade, with retained macOS and Web routes |
 | HarmonyOS Demo | Standalone HarmonyOS app model | `examples/harmonyos_demo/app/` | Platform-neutral viewport/tap feedback; platform probing belongs to Showcase/tester |
 | Button Freeze Probe | Native Skia button freeze repro | `examples/button_freeze_probe/app/` | Minimal button/filter repro with a retained macOS Skia entrypoint |
@@ -87,6 +86,10 @@ entrypoint supplies the program and renderer provider. Run
 | MoUI Studio (external repo) | Bilingual visual programming IDE (Chinese/English) over one program IR — MoUI's IDE tool, built for both geeks and beginners with a technical-dark shell | external `wzzc-dev/moui_studio` | Three same-source editing views over a statement-level IR (form designer / typed blocks / bilingual MoUI Studio code); explicit interpret and compile tracks, structured diagnostics, AI proposals, and standalone export. Not a submodule or workspace member; use the vendor workflow for MoUI changes |
 | Mo Desktop | macOS-inspired responsive desktop simulation | `examples/mo_desktop/app/` | Lock/unlock session, image wallpaper, menu bar, live dock, calendar/weather/task widgets, responsive Finder with navigation/search/icon-list modes/selection, Safari start page and search results, searchable Apps/Actions launcher, notifications, Control Center toggles/sliders, global light/dark appearance, Web wasm-gc and macOS Skia entrypoints |
 | Mo Workbench | Native-Skia-first desktop agent dogfood app | `examples/mo_workbench/app/` | Work/Code/Design task shell with a session dashboard, interactive coding-agent chat, product-state/palette preview, responsive searchable task sidebar, settings overlay, backend-aware OpenSeek/ACP controls, injected stub backend, OpenSeek native transport, generic ACP stdio native transport, and a macOS Skia entrypoint |
+
+Native WGPU examples are out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu), which owns
+`three_d_viewer_native` and `three_d_physics_viewer`; MoUI keeps only the Web
+`three_d_viewer` entrypoint and the renderer-neutral `moui_3d` addon.
 
 Focused Website checks:
 
@@ -650,8 +653,8 @@ The `macos_skia` entrypoints select the native Skia raster renderer explicitly.
 They require the local Skia native link setup that makes `moui_skia/native`
 available at runtime. Normal macOS Skia runs use the renderer's system
 `FontMgr` path; tester-owned first-frame smoke runs explicitly select the
-`EmptyTypeface` fallback path. The
-Showcase `macos_wgpu` remains the canonical native WGPU diagnostic with Cosmic as an internal fallback.
+`EmptyTypeface` fallback path. Native WGPU showcases moved to
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI has no local `*_wgpu` Showcase entrypoint.
 
 After configuring real Skia link flags, run the opt-in real Skia check to verify
 both the binding smoke and MoUI renderer presenter pixels:
@@ -738,8 +741,8 @@ and update publication, and can consume the manifest as their input contract.
 Windows native examples use the MSVC toolchain and vcpkg `zlib:x64-windows`.
 The recommended `_skia` entrypoints import `backend/windows` plus
 `moui_skia_renderer` and compose them explicitly through `@apphost.run_app`.
-Showcase `windows_wgpu` remains the canonical native WGPU diagnostic; the build/package helpers download and bundle `wgpu_native.dll`
-only for those WGPU packages.
+Native WGPU diagnostics are out of tree in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI's Windows build/package helpers target Skia only.
 
 ```powershell
 winget install --id Microsoft.VisualStudio.2022.BuildTools -e
@@ -773,9 +776,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\package_windows_app_m
 
 The package is written under `dist\windows-msvc\MoUIShowcase` and includes a
 schema version 1 `moui-package.json`, `run.cmd`, and the runtime DLLs needed by
-the selected renderer. Skia packages omit `wgpu_native.dll`; WGPU diagnostic
-packages include the WGPU release metadata and set `MBT_WGPU_NATIVE_ROOT`
-through `run.cmd`.
+the selected renderer. The helpers do not download, bundle, or configure
+`wgpu_native.dll`.
 
 ## Linux Native
 
@@ -798,7 +800,9 @@ For build-only validation, use:
 moon build examples/showcase/linux_skia --target native
 ```
 
-Showcase `linux_wgpu` remains the canonical native WGPU diagnostic and composes fontconfig with Cosmic as an internal fallback. `showcase/linux_skia` is the canonical Linux Skia evidence route.
+Native WGPU diagnostics are out of tree in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
+`showcase/linux_skia` is the canonical Linux Skia evidence route.
 
 ## Example Validation
 

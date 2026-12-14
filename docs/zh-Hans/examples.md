@@ -93,8 +93,7 @@ WebAssembly 或缺少 wasm-gc 扩展的浏览器会看到 Canvas2D 品牌 hero�
 Counter 是最小的推荐应用形态。它把用户代码保留在
 `Model / Msg / update / view` 中，然后让 `Program::simple` 将这个纯模型循环连接到
 runtime。它拥有 Web、macOS、Windows、Linux、实验性 Android 和 iOS Skia
-embedded-session 入口、托管 Kotlin/SwiftUI 打包以及 `windows_wgpu`
-入口，因此它也是无需完整 Showcase 界面即可验证薄平台包的
+embedded-session 入口以及托管 Kotlin/SwiftUI 打包，因此它也是无需完整 Showcase 界面即可验证薄平台包的
 最快方式：
 
 ```moonbit
@@ -565,7 +564,8 @@ moon build examples/mo_workbench/macos_skia --target native
 `macos_skia` 入口会显式选择 native Skia raster renderer。它们需要本地 Skia native link setup，
 让 `moui_skia/native` 在 runtime 可用。常规 macOS Skia 运行使用 renderer 的 system
 `FontMgr` 路径；tester-owned first-frame smoke runs 会显式选择 `EmptyTypeface` fallback
-path。唯一 `macos_wgpu` 路线使用 CoreText，并把 Cosmic 作为内部 fallback。
+path。原生 WGPU 入口（包括 `macos_wgpu`）已移到外部
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)。
 
 配置真实 Skia link flags 后，运行 opt-in real Skia check，验证 binding smoke 和 MoUI renderer
 presenter pixels：
@@ -628,9 +628,10 @@ bundle 包含并验证 schema version 1 `Contents/Resources/moui-package.json` m
 ## Windows 原生
 
 Windows 原生示例使用 MSVC toolchain 和 vcpkg `zlib:x64-windows`。推荐的 `_skia` 入口导入
-`backend/windows` 与 `moui_skia_renderer`，并通过 `@apphost.run_app` 显式组合它们。Showcase
-`windows_wgpu` 是唯一 canonical native WGPU diagnostic；build/package helper 只为该
-WGPU 路线下载并打包 `wgpu_native.dll`。
+`backend/windows` 与 `moui_skia_renderer`，并通过 `@apphost.run_app` 显式组合它们。原生
+WGPU diagnostics（包括 `windows_wgpu` 与 `wgpu_native.dll` 设置）位于外部
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)；本仓库的 build/package
+helper 只面向 Skia。
 
 ```powershell
 winget install --id Microsoft.VisualStudio.2022.BuildTools -e
@@ -662,9 +663,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\package_windows_app_m
 ```
 
 package 会写入 `dist\windows-msvc\MoUIShowcase`，并包含 schema version 1
-`moui-package.json`、`run.cmd` 以及 selected renderer 所需的 runtime DLLs。Skia packages 会省略
-`wgpu_native.dll`；WGPU diagnostic packages 会包含 WGPU release metadata，并通过 `run.cmd` 设置
-`MBT_WGPU_NATIVE_ROOT`。
+`moui-package.json`、`run.cmd` 以及 selected renderer 所需的 runtime DLLs。本仓库的
+Skia packages 不包含 `wgpu_native.dll`；WGPU runtime packaging 属于外部
+`moui-mbt/moui_wgpu` 仓库。
 
 ## Linux 原生
 
@@ -686,9 +687,9 @@ tester/backend smoke runners 中，并让这些 logs 与 window package dependen
 moon build examples/showcase/linux_skia --target native
 ```
 
-Showcase `linux_wgpu` 是唯一 canonical native WGPU diagnostic，使用 fontconfig provider，
-并把 Cosmic 作为内部 fallback。Showcase `linux_skia` 是唯一 Linux Skia composition root；
-在依赖 Skia-rendered pixels 前，请先配置真实 Skia link flags。
+原生 WGPU diagnostics（包括 `linux_wgpu`）已移到外部
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)。本仓库中
+Showcase `linux_skia` 是 Linux Skia composition root；在依赖 Skia-rendered pixels 前，请先配置真实 Skia link flags。
 
 ## 示例验证
 

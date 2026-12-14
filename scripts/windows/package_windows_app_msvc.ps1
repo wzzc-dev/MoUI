@@ -5,7 +5,6 @@ param(
   [string]$DistDir = "dist\windows-msvc",
   [switch]$NoBuild,
   [string]$VcpkgRoot = "",
-  [string]$WgpuNativeRoot = "",
   [switch]$EnableWebView2,
   [string]$WebView2SdkRoot = "",
   [string]$Version = "0.1.0",
@@ -41,57 +40,6 @@ function Assert-ChildPath {
 function Convert-PackagePath {
   param([string]$Value)
   return ($Value -replace '/', '\')
-}
-
-function Ensure-WgpuNativeRoot {
-  param([string]$ExplicitRoot)
-
-  if (-not [string]::IsNullOrWhiteSpace($ExplicitRoot)) {
-    $root = (Resolve-Path -LiteralPath $ExplicitRoot).Path
-    Require-Path (Join-Path $root "lib\wgpu_native.dll") "Missing WGPU dynamic library: $(Join-Path $root 'lib\wgpu_native.dll')"
-    Require-Path (Join-Path $root "wgpu-native-meta\wgpu-native-git-tag") "Missing WGPU release metadata under $root"
-    return $root
-  }
-
-  $assetName = "wgpu-windows-x86_64-msvc-release.zip"
-  $releaseTag = "v27.0.4.0"
-  $releaseRepo = "gfx-rs/wgpu-native"
-  $toolsRoot = Join-Path $repoRoot ".tools\wgpu-native"
-  $extractRoot = Join-Path $toolsRoot ($assetName -replace '\.zip$', '')
-  $dllPath = Join-Path $extractRoot "lib\wgpu_native.dll"
-  $tagPath = Join-Path $extractRoot "wgpu-native-meta\wgpu-native-git-tag"
-
-  if ((Test-Path -LiteralPath $dllPath) -and (Test-Path -LiteralPath $tagPath)) {
-    return (Resolve-Path -LiteralPath $extractRoot).Path
-  }
-
-  New-Item -ItemType Directory -Path $toolsRoot -Force | Out-Null
-  $zipPath = Join-Path $toolsRoot $assetName
-  $url = "https://github.com/$releaseRepo/releases/download/$releaseTag/$assetName"
-  Write-Host "==> Downloading $url"
-  Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zipPath
-
-  if (Test-Path -LiteralPath $extractRoot) {
-    Assert-ChildPath $toolsRoot $extractRoot
-    Remove-Item -LiteralPath $extractRoot -Recurse -Force
-  }
-  $tmpExtract = Join-Path $toolsRoot "extract-$([Guid]::NewGuid().ToString('N'))"
-  Expand-Archive -Path $zipPath -DestinationPath $tmpExtract -Force
-  Move-Item -LiteralPath $tmpExtract -Destination $extractRoot
-
-  Require-Path $dllPath "Missing WGPU dynamic library after extraction: $dllPath"
-  Require-Path $tagPath "Missing WGPU release metadata after extraction: $tagPath"
-  return (Resolve-Path -LiteralPath $extractRoot).Path
-}
-
-function Test-PackageUsesWgpu {
-  param([string]$PackagePath)
-
-  $pkgPath = Join-Path $repoRoot (Join-Path (Convert-PackagePath $PackagePath) "moon.pkg")
-  Require-Path $pkgPath "Missing MoonBit package manifest: $pkgPath"
-  $pkg = Get-Content -LiteralPath $pkgPath -Raw
-  $usesWgpuRenderer = $pkg.Contains("wzzc-dev/moui_wgpu_renderer")
-  return $usesWgpuRenderer
 }
 
 function Find-ZlibRuntimeDll {
@@ -186,13 +134,8 @@ if ([string]::IsNullOrWhiteSpace($AppName)) {
   $AppName = $packageParent
 }
 
-$usesWgpu = Test-PackageUsesWgpu $Package
-$resolvedWgpuRoot = if ($usesWgpu) { Ensure-WgpuNativeRoot $WgpuNativeRoot } else { "" }
-. (Join-Path $scriptDir "msvc_env.ps1") -VcpkgRoot $VcpkgRoot -WgpuNativeRoot $resolvedWgpuRoot
+. (Join-Path $scriptDir "msvc_env.ps1") -VcpkgRoot $VcpkgRoot
 Enable-MsvcC11Atomics
-if ($usesWgpu) {
-  Enable-MsvcGlobalC11ModeForCOnlyStubs
-}
 $webView2 = $null
 if ($EnableWebView2 -or -not [string]::IsNullOrWhiteSpace($WebView2SdkRoot)) {
   $webView2 = Enable-WebView2BuildEnvironment $WebView2SdkRoot
@@ -210,19 +153,13 @@ $builtExe = Join-Path $packageBuildDir "$packageLeaf.exe"
 $appDir = Join-Path $repoRoot (Join-Path $DistDir $AppName)
 $appExe = Join-Path $appDir "$AppName.exe"
 $manifestPath = Join-Path $appDir "moui-package.json"
-$wgpuAppRoot = Join-Path $appDir "wgpu-native"
 $runCmdPath = Join-Path $appDir "run.cmd"
 
 Push-Location $repoRoot
 try {
   Write-Host "==> repo root: $repoRoot"
   Write-Host "==> package: $Package"
-  if ($usesWgpu) {
-    Write-Host "==> renderer route: native WGPU experimental"
-    Write-Host "==> WGPU native root: $resolvedWgpuRoot"
-  } else {
-    Write-Host "==> renderer route: native Skia mainline"
-  }
+  Write-Host "==> renderer route: native Skia mainline"
   if ($webView2) {
     Write-Host "==> WebView2 bridge: enabled with static loader; Evergreen Runtime required"
   } else {
@@ -244,9 +181,6 @@ try {
   New-Item -ItemType Directory -Path $appDir | Out-Null
 
   Copy-Item -LiteralPath $builtExe -Destination $appExe
-  if ($usesWgpu) {
-    Copy-Item -LiteralPath $resolvedWgpuRoot -Destination $wgpuAppRoot -Recurse
-  }
 
   $zlibRuntime = Find-ZlibRuntimeDll
   $zlibRuntimeName = Split-Path -Leaf $zlibRuntime
@@ -254,37 +188,19 @@ try {
 
   Copy-SkiaIcuData $appDir
 
-  if ($usesWgpu) {
-    $runCmd = @(
-      "@echo off",
-      "setlocal",
-      'set "MBT_WGPU_NATIVE_ROOT=%~dp0wgpu-native"',
-      'set "PATH=%~dp0;%~dp0wgpu-native\lib;%PATH%"',
-      '"%~dp0' + $AppName + '.exe" %*',
-      "exit /b %ERRORLEVEL%"
-    )
-  } else {
-    $runCmd = @(
-      "@echo off",
-      "setlocal",
-      'set "PATH=%~dp0;%PATH%"',
-      '"%~dp0' + $AppName + '.exe" %*',
-      "exit /b %ERRORLEVEL%"
-    )
-  }
+  $runCmd = @(
+    "@echo off",
+    "setlocal",
+    'set "PATH=%~dp0;%PATH%"',
+    '"%~dp0' + $AppName + '.exe" %*',
+    "exit /b %ERRORLEVEL%"
+  )
   Set-Content -LiteralPath $runCmdPath -Value $runCmd -Encoding ASCII
 
   $runtimeFiles = @(
     "run.cmd",
     $zlibRuntimeName
   )
-  if ($usesWgpu) {
-    $runtimeFiles = @(
-      "run.cmd",
-      "wgpu-native\lib\wgpu_native.dll",
-      $zlibRuntimeName
-    )
-  }
   $manifest = @{
     schemaVersion = 1
     platform = "windows"

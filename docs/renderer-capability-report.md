@@ -7,8 +7,12 @@ kept solely as diagnostic classification metadata. The historical grouped table
 below remains a readable product summary, not a central selection matrix.
 Showcase receives the composition root's provider list and renderer support
 claims still require this report plus provider tests. The current product order
-is native Skia, WebGPU with Canvas2D fallback, native WGPU diagnostics, then
-the external Sun CPU raster lab.
+is native Skia, WebGPU with Canvas2D fallback, native WGPU diagnostics
+(external), then the external Sun CPU raster lab.
+
+**Native WGPU diagnostics are external (Phase 2 migration).** The native 2D
+WGPU renderer and native 3D provider live in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI does not build, test, or ship them, and the `Native wgpu diagnostic` column below is informational.
 
 **Sun CPU raster is an external experimental renderer (ADR 0023, ADR 0080).**
 Its implementation and tests live in
@@ -47,7 +51,7 @@ Status meanings:
 | Rect | supported | supported | supported | supported | supported | Skia rect fill/stroke has real native renderer pixel smoke coverage. |
 | Rounded rect | supported | supported | supported | supported | supported | Skia rounded fill/stroke and solid rounded brushes have real native renderer pixel smoke coverage. |
 | Gradient | supported | partial | partial | supported | supported | Skia and Sun both render two-color, multi-stop and conic (sweep) brushes for rects and paths; Skia uses its native kOKLab gradient interpolation, while Sun expands Oklab stop lists into sRGB samples. Renderer-local pixel tests cover multi-stop and conic output on both. Browser WebGPU and native WGPU diagnostics preserve two-color rounded/path payloads (multi-stop brushes degrade to endpoint colors there); Web stays partial until its smoke records real radial center/mid/edge pixels. |
-| Shadow | supported | supported | supported | supported | partial | Skia soft rounded shadows use a blurred save-layer `ImageFilter` and a native renderer pixel test that pins the falloff outside the source rect; the earlier `MaskFilter` path was ignored by the locked Skia prebuild. Metal direct evaluates the same profile in the fragment: coverage is `0.5 * erfc(d / (sigma * sqrt 2))` over the shape's rounded-box distance field with sigma = `blur_radius` — Skia's reading, since it hands `radius` to `ImageFilter::blur` — with the quad grown 3 sigma for tail room. Before that it filled the grown box solid to 2 sigma and ramped the last one, which a 12-pixel mark at blur 8 showed as a 255 slab reaching eight pixels outside the shape and a 76-level step at the box rim; the device test now pins the curve (half at the edge, ~16% one sigma out, monotone to three sigma, no single-pixel step). It stays partial because the field is one-sided — a shape thinner than its blur reads brighter at its centre than Skia's two-sided sum — corners follow the SDF rather than an exact 2-D convolution. The shadow's source is a `RoundedRect` by contract — `ShadowSpec` carries a rect, colour, offset, blur and spread — so there is no path- or texture-shaped shadow in the command model to approximate. That also means the two diagnostic routes disagree here: `moui_wgpu_renderer` keeps the old ramp, and its note still describes the shared formulation. |
+| Shadow | supported | supported | supported | supported | partial | Skia soft rounded shadows use a blurred save-layer `ImageFilter` and a native renderer pixel test that pins the falloff outside the source rect; the earlier `MaskFilter` path was ignored by the locked Skia prebuild. Metal direct evaluates the same profile in the fragment: coverage is `0.5 * erfc(d / (sigma * sqrt 2))` over the shape's rounded-box distance field with sigma = `blur_radius` — Skia's reading, since it hands `radius` to `ImageFilter::blur` — with the quad grown 3 sigma for tail room. Before that it filled the grown box solid to 2 sigma and ramped the last one, which a 12-pixel mark at blur 8 showed as a 255 slab reaching eight pixels outside the shape and a 76-level step at the box rim; the device test now pins the curve (half at the edge, ~16% one sigma out, monotone to three sigma, no single-pixel step). It stays partial because the field is one-sided — a shape thinner than its blur reads brighter at its centre than Skia's two-sided sum — corners follow the SDF rather than an exact 2-D convolution. The shadow's source is a `RoundedRect` by contract — `ShadowSpec` carries a rect, colour, offset, blur and spread — so there is no path- or texture-shaped shadow in the command model to approximate. That also means the two diagnostic routes disagree here: the external `moui_wgpu_renderer` keeps the old ramp, and its note still describes the shared formulation. |
 | Text | supported | supported | supported | supported | partial | Skia `Font` measurement, font-metric baseline/height, shaped-run cluster carets when SkShaper is linked or measured prefix carets otherwise, representative combining-mark/Indic-matra/Arabic-mark/Thai-mark/Lao-mark/Sinhala-mark/Khmer-vowel-coeng/Myanmar-mark/Hangul-Jamo/keycap/emoji-modifier/VS/ZWJ/regional-indicator-pair/emoji-tag/prepend-mark cluster interior stabilization for both caret paths, grapheme-safe mixed-run fallback segments, and best-available glyph-run rendering clip to `TextRun.frame` while resolving `FontSpec` family, weight, style, representative coverage characters, and inferred fallback language tags through Skia `FontMgr` `FontFallbackRequest`/`Font`; real native renderer smoke covers glyph-run pixels and bounded `TextRun.frame` clipping; broader shaping is tracked separately. Metal direct packs provider coverage into shelf-packed 1024x1024 RGBA8 pages that grow lazily: the item word that already named a texture now names the page to bind, so a glyph run whose glyphs no longer fit one page becomes one draw per page, and neither the 76-byte vertex nor the text shader mentions pages. Capacity is a capped four pages with clear-and-rebuild past the cap rather than per-glyph eviction — a text-light route still costs one 4 MB buffer and one 4 MB texture, because page 0 is the only one allocated at construction. The ceiling is measured through the real provider rather than asserted: ~818 distinct 14pt ideographs per page at device scale 2.0, and the smoke's 1,600-distinct-ideograph frame builds as two text items with zero dropped glyphs where the same frame pinned at one page reported 782 drops. |
 | Image | supported | supported | supported | supported | supported | Skia validates PNG/JPEG/BMP data URI decode, local PNG/JPEG/BMP decode, contain/cover/stretch/scale-down/fit-width/fit-height placement geometry, `draw_image_rect` output, ready/failed lifecycle records, failed-image placeholders, immutable-source failed-cache reuse, and local-file failure retry once the file appears; Sun renderer-local tests now cover JPEG data URI and local-file decode through the `mizchi/image` adapter plus the same contain/cover/stretch/scale-down/fit-width/fit-height placement and source-crop geometry; the real native renderer smoke covers ready data URI/local PNG drawing and failed-image placeholders. `ImageRun.src_rect` names one cell of a sprite or tile atlas in *source pixel* coordinates: it is clamped by the shared `@render_common.image_src_window`, mapped onto `ImageRun.frame` as-is with `fit` ignored, and a window with no overlap with the decoded image skips the draw instead of falling back to the whole image. Skia, Sun and native WGPU implement it, each pinned by a placement wbtest ("skia image placement maps an atlas source window over the fit geometry", "sun image placement maps an atlas source window to a pixel rect", "native image placement maps an atlas source window to uv fractions"); Web wasm-gc ignores it because the `host_draw_image` ABI carries only `fit`, which is the follow-up there. |
 | Clip | supported | supported | supported | supported | partial | Skia rectangular, rounded, and path clip scopes have representative real native smoke coverage. Sun CPU raster applies transformed rectangular clip bounds through `moui_sun` clip state and validates 2x rectangular/rounded clip pixels with inverse-transform rounded masking. |
@@ -114,9 +118,10 @@ GPU route. Product `auto` defaults to `SkiaGpuNative` on every native Skia
 platform when the host GPU surface is available. Windows/Linux and physical
 mobile seven-gate quality manifests may still be incomplete.
 
-## Current Native WGPU Diagnostic Notes
+## External Native WGPU Diagnostic Notes
 
-Native wgpu remains available as a diagnostic renderer. It now renders rects,
+Native wgpu remains available as an external diagnostic renderer in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). It renders rects,
 rounded geometry, linear gradients, soft shadows,
 glyph-atlas text, and images directly. Image commands use a complete pipeline:
 PNG/JPEG/BMP decoding through `mizchi/image`, local file and base64 data URI
@@ -156,7 +161,7 @@ representative variation-selector, combining-mark, emoji modifier, keycap, ZWJ,
 regional-indicator, tag-sequence, prepend-mark, script-mark, and Hangul Jamo
 cluster interior caret stabilization and basic left/right caret movement over
 the same representative boundaries,
-`moui_wgpu_renderer` owns provider validation and atlas upload, including rejection of
+the external `moui_wgpu_renderer` owns provider validation and atlas upload, including rejection of
 non-empty run-layout caret arrays that do not cover the input text,
 `moui_text_providers/cosmic_text` owns the native Cosmic
 provider, macOS composes a CoreText-backed platform text engine with Cosmic
@@ -188,7 +193,7 @@ text when shaping/coverage fails or color emoji is unavailable. Web injects a
 Canvas-backed text system that uses the same CSS `system-ui` family stack as text
 drawing.
 Fallback composition is explicit at the backend/provider boundary; the
-`moui_wgpu_renderer` package validates provider responses but does not depend on the
+external `moui_wgpu_renderer` package validates provider responses but does not depend on the
 Cosmic provider package. Diagnostic text conformance covers deterministic emoji
 measurement and caret invariants for single-codepoint, variation-selector, and
 ZWJ samples, plus core fallback cluster-safe caret geometry and movement for
@@ -554,13 +559,11 @@ support, update:
 2. `render/capabilities_test.mbt`
 3. this report page
 
-The Skia, native WGPU and Sun columns are all machine-checked against
-their code self-reports by
-`node scripts/validate-renderer-capability-consistency.mjs` (the check links the
-Metal `.mm` stubs, so it runs on macOS and prints a skip line on other hosts);
-the Web column is checked by wasm-side package tests because a native validator
-cannot import `moui_web_renderer`. The TUI column and its catalog live in the
-external `moui-mbt/moui_tui` repository.
+The Skia and native direct GPU columns are machine-checked by
+`node scripts/validate-renderer-capability-consistency.mjs` (macOS-only; other
+hosts print a skip line). External native WGPU and Sun columns are not checked
+here; the Web column is checked by wasm-side tests. The TUI column and
+its catalog live in the external `moui-mbt/moui_tui` repository.
 
 For text-related renderer changes, also update `docs/text-system.md`.
 

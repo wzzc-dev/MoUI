@@ -5,7 +5,8 @@ native and Web hosts install the renderer-backed text system that matches their
 platform. The public boundary is `@core.TextSystem`; measurement-only legacy
 shapes are no longer part of the framework contract.
 Native Skia is the recommended native renderer/text route, Web uses browser
-WebGPU plus browser text integration, and the native WGPU provider stack below
+WebGPU plus browser text integration, and the out-of-tree native WGPU provider
+stack below
 remains an explicit diagnostic route for comparing provider behavior.
 The external experimental Sun CPU raster lab
 ([`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun)) exposes a
@@ -154,11 +155,13 @@ smoothness still require the matching-host smoke evidence described below.
 
 ## Native WGPU
 
+The native WGPU renderer and text integration live out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu), consuming `moui/render/native_text` and `moui_text_providers` from the registry.
 `moui/render/native_text` owns the neutral native text model: the provider
 callback bundle platform engines implement, provider response validation, the
 fallback chain, the per-renderer measure/run caches, and the `TextSystem`
 construction over them. Paragraph results are memoized by the owning
-`moui/render/common` cache installed by the factory, not by `moui/core`. `moui_wgpu_renderer` keeps only what is renderer-specific — glyph
+`moui/render/common` cache installed by the factory, not by `moui/core`. The
+external `moui_wgpu_renderer` keeps only what is renderer-specific — glyph
 atlas upload, text vertex building, and the WGSL shader — and re-exports the
 model types so host entrypoints can keep naming the engine through the
 renderer they compose with. Neither package depends on the standalone Cosmic
@@ -199,16 +202,13 @@ any renderer can inject one without importing another renderer:
   input, versioned `FontSpec` encoding, measure/run/raster envelopes, and
   embedded-font registration payloads.
 
-Native WGPU text-engine selection belongs to the WGPU renderer provider, not to
-the platform host core. Entrypoints call
-`@wgpu_renderer.native(text_engine=@text_<platform>.<engine>())` or
-`@metal_renderer.metal(text_engine=@text_<platform>.<engine>())`, and combine it
-with the platform `entry()`. The direct-GPU renderer is what that separation buys
-measured: it reaches a CoreText glyph run while depending on no text provider and
-no other renderer module. Each canonical WGPU route composes its platform
-text provider with Cosmic as an internal fallback; provider-specific duplicate
-composition roots are not part of the platform matrix. Showcase Skia routes
-select `moui_skia_renderer` providers, not WGPU text-provider variants. By default,
+Native WGPU text-engine selection belongs to the external WGPU provider in
+`moui-mbt/moui_wgpu`, not to the platform host core. MoUI's native direct-GPU
+entrypoints call `@metal_renderer.metal(...)` with the platform `entry()`; that
+renderer reaches a CoreText glyph run without importing a text provider or
+another renderer. Each external WGPU route composes its platform text provider
+with Cosmic fallback; MoUI's Showcase Skia routes select `moui_skia_renderer`
+providers, not WGPU text-provider variants. By default,
 Skia basic text
 measurement and drawing
 resolve the MoUI `FontSpec` family stack, weight, and style through `moui_skia`
@@ -399,8 +399,8 @@ callbacks.
 ## Embedded Fonts
 
 Apps can register embedded font bytes through `AppRuntime::register_font_data`.
-Native WGPU forwards those bytes to the active provider and, when present, the
-composed fallback provider. CoreText v1 attempts process-local registration
+The external native WGPU renderer forwards those bytes to the active provider
+and its composed fallback provider. CoreText v1 attempts process-local registration
 under the requested family alias. DirectWrite validates the registration
 payload but does not install a private collection yet; future DirectWrite and
 fontconfig/HarfBuzz/FreeType implementations should use the same hook for
@@ -469,9 +469,9 @@ Double-tap word selection uses `@core.text_word_range_at(text, index)`, which is
 
 Native IME runtime readiness is platform-scoped: macOS has recorded matching-host Markdown Editor/AppKit artifacts for candidate anchors, surrounding text, composition visuals, commit/delete behavior, cursor updates, scroll anchors, scale/DPR anchors, resize anchors, and Markdown Editor IME dogfood, so the macOS platform observation entry can set those observations to `yes`. Linux IME protocol functionality was verified on 2026-07-11 via WSL2 (WSLg Wayland): `check_moui_linux_smoke.sh` IME probe passed all 8 fields (enabled/hint/surrounding/cursor/updated/updated_hint/updated_cursor/disabled all `true`). Full interactive input evidence (pointer/keyboard and destroy sequence) still requires matching Wayland desktop host (Ubuntu 24.04+) Showcase runtime logs. Windows still requires equivalent matching MSVC host runtime logs before its native IME runtime path can be called ready.
 
-**Native WGPU Provider Status**
+**External Native WGPU Provider Status**
 
-Native WGPU can preserve RGBA color glyph payloads through the provider protocol and glyph atlas path, with Cosmic platform emoji fallback candidate loading, Cosmic color swash preservation, provider-safe emoji layout mapping, and a CoreText AppleColorEmoji RGBA path covered by focused tests. Stable and diagnostic tests assert caret counts, monotonicity, clamping, editor selection behavior, IME anchor geometry, core fallback cluster stabilization and movement, CRLF/control segmentation, emoji ZWJ restrictions, regional-indicator pairing, Indic conjuncts, and provider fallback safety across mixed bidi, CJK, single-codepoint emoji, variation-selector emoji, and ZWJ emoji samples; Cosmic run-layout tests additionally assert glyph output plus caret coverage through the safe-mapped layout path. Skia renderer tests cover the same representative emoji caret coverage, shaped-run and fallback caret stabilization for combining-mark, Indic matra/virama, Arabic mark, Thai mark, Lao mark, Sinhala mark, Khmer vowel/coeng, Myanmar mark, Hangul Jamo L/V/T clusters, emoji-modifier, variation-selector, regional-indicator pairs, emoji tag-sequence flags, Unicode prepend marks, and ZWJ cluster interiors, the system-FontMgr-only emoji font retry boundary, and fallback-safe descriptor resource plans for text measurement and shaping. Native diagnostic conformance also injects the Skia text system into a text field runtime to validate composition caret geometry and selection highlight drawing.
+The native WGPU provider tests in `moui-mbt/moui_wgpu` can preserve RGBA color glyph payloads through the provider protocol and glyph atlas path, with Cosmic platform emoji fallback candidate loading, Cosmic color swash preservation, provider-safe emoji layout mapping, and a CoreText AppleColorEmoji RGBA path covered by focused tests. Stable and diagnostic tests assert caret counts, monotonicity, clamping, editor selection behavior, IME anchor geometry, core fallback cluster stabilization and movement, CRLF/control segmentation, emoji ZWJ restrictions, regional-indicator pairing, Indic conjuncts, and provider fallback safety across mixed bidi, CJK, single-codepoint emoji, variation-selector emoji, and ZWJ emoji samples; Cosmic run-layout tests additionally assert glyph output plus caret coverage through the safe-mapped layout path. Skia renderer tests cover the same representative emoji caret coverage, shaped-run and fallback caret stabilization for combining-mark, Indic matra/virama, Arabic mark, Thai mark, Lao mark, Sinhala mark, Khmer vowel/coeng, Myanmar mark, Hangul Jamo L/V/T clusters, emoji-modifier, variation-selector, regional-indicator pairs, emoji tag-sequence flags, Unicode prepend marks, and ZWJ cluster interiors, the system-FontMgr-only emoji font retry boundary, and fallback-safe descriptor resource plans for text measurement and shaping. Native diagnostic conformance also injects the Skia text system into a text field runtime to validate composition caret geometry and selection highlight drawing.
 
 **Direct-GPU (Metal) Text Status**
 
@@ -509,8 +509,8 @@ Text changes that affect renderer feature status must update `render/capabilitie
 Text conformance is split into two layers:
 
 - Stable tests run inside normal package checks and cover `core`,
-  `moui_wgpu_renderer`, `moui_text_providers/cosmic_text`, `moui_web_renderer`, and
-  `backend/web`.
+  `moui_text_providers/cosmic_text`, `moui_web_renderer`, and `backend/web`.
+  The external `moui_wgpu_renderer` tests run in `moui-mbt/moui_wgpu`.
 - Diagnostic matrix tests live under `moui_tests/text_conformance/` and are opt-in.
   They compare core fallback, Cosmic, platform-default composed fallback,
   malformed-provider fallback, and Web text systems where the current host can
@@ -525,13 +525,12 @@ sh scripts/check.sh --profile full
 moon test moui_tests/text_conformance/native --target native
 moon test moui_text_providers/fontconfig --target native
 moon test moui/core --target native
-moon test moui_wgpu_renderer --target native
 moon test moui_text_providers/cosmic_text --target native
 moon test moui_skia_renderer --target native
 moon test moui_web_renderer --target wasm-gc
 moon test moui/backend/web --target wasm-gc
 ```
 
-Platform text provider changes should also run the affected WGPU provider
-package tests. Public API changes require `moon info` and review of generated
-`pkg.generated.mbti` diffs.
+Platform text provider changes should also run the affected package tests here;
+the native WGPU provider tests live in `moui-mbt/moui_wgpu`. Public API changes
+require `moon info` and review of generated `pkg.generated.mbti` diffs.

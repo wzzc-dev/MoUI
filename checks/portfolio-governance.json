@@ -48,33 +48,6 @@
       "retirement": "Demote or remove if matching-host evidence cannot be reproduced or an approved successor route replaces it."
     },
     {
-      "id": "macos-wgpu",
-      "owner": "renderers/wgpu",
-      "intent": "diagnostic",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Native WGPU dependency, renderer capability, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only by a new route/product ADR after capability and matching-host evidence support a product commitment.",
-      "retirement": "Retire if unused for two reviews, dependency maintenance exceeds its diagnostic value, or the Skia route covers the same evidence need."
-    },
-    {
-      "id": "windows-wgpu",
-      "owner": "renderers/wgpu",
-      "intent": "diagnostic",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Native WGPU dependency, renderer capability, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only by a new route/product ADR after capability and matching-host evidence support a product commitment.",
-      "retirement": "Retire if unused for two reviews, dependency maintenance exceeds its diagnostic value, or the Skia route covers the same evidence need."
-    },
-    {
-      "id": "linux-wgpu",
-      "owner": "renderers/wgpu",
-      "intent": "diagnostic",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Native WGPU dependency, renderer capability, or mainline renderer change; at least quarterly.",
-      "graduation": "Promote only by a new route/product ADR after capability and matching-host evidence support a product commitment.",
-      "retirement": "Retire if unused for two reviews, dependency maintenance exceeds its diagnostic value, or the Skia route covers the same evidence need."
-    },
-    {
       "id": "android-skia",
       "owner": "platform/android",
       "intent": "product",
@@ -190,16 +163,6 @@
       "evidence": "provider manifest, Web renderer contract tests, browser presentation manifest, and capability report",
       "graduation": "Already public; retain only while the Web route and fallback remain committed.",
       "retirement": "Remove if the Web product route is replaced or no web composition root selects a provider."
-    },
-    {
-      "name": "wzzc-dev/moui_wgpu_renderer",
-      "owner": "renderers/wgpu",
-      "intent": "diagnostic",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Native WGPU dependency, diagnostic route, or release-stage change; at least quarterly.",
-      "evidence": "provider manifest, focused native WGPU tests, and capability report",
-      "graduation": "Promote only with a product route ADR and matching-host renderer evidence.",
-      "retirement": "Retire if unused for two reviews or if dependency maintenance exceeds diagnostic value."
     },
     {
       "name": "wzzc-dev/moui_metal_renderer",

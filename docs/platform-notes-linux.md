@@ -8,8 +8,9 @@ the Showcase entrypoints through the same renderer/runtime boundary as macOS
 and Windows. Application entrypoints supply ordered
 `RendererProvider` values for concrete rendering.
 `backend/linux` exposes the window package's `Window::present_rgba_pixels`
-presenter, raw-byte image I/O, and opaque native surface/display handles; Skia and
-WGPU construction stays in `moui_skia_renderer` and `moui_wgpu_renderer`.
+presenter, raw-byte image I/O, and opaque native surface/display handles; Skia
+construction stays in `moui_skia_renderer`, while native WGPU construction lives
+in the external `moui_wgpu_renderer` (`moui-mbt/moui_wgpu`).
 
 The Wayland window path requests server-side decorations when the compositor
 exposes `xdg-decoration`. If the compositor falls back to client-side
@@ -264,16 +265,16 @@ switching hosts or copy the checkout to a Linux-local temporary directory
 without `_build`; the native archive and MoonDB files are host-specific and can
 be corrupted by cross-host reuse.
 
-## WGPU Diagnostics
-The WGPU diagnostic factory composes the Linux `moui_text_providers/fontconfig`
-provider with the shared Moon Cosmic fallback.
-The fontconfig provider includes real fontconfig family resolution, FreeType
-rasterization (loaded via dlopen), HarfBuzz shaping, embedded-font registration,
-and a narrow color-emoji path; MoonBit tests verify protocol versioning and
-native payload parsing on all platforms, while the full shaping/measurement/raster
-path runs on Linux with the required C libraries. Choose the engine through
-`@wgpu_renderer.native(text_engine=...)`; the canonical `linux_wgpu` route uses
-the fontconfig provider with Moon Cosmic as its internal fallback.
+## WGPU Diagnostics (external)
+Native WGPU diagnostics moved to
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); this checkout no
+longer contains the renderer module or a `linux_wgpu` showcase entrypoint. That
+repository's WGPU diagnostic factory composes the Linux
+`moui_text_providers/fontconfig` provider with the shared Moon Cosmic fallback:
+fontconfig family resolution, FreeType rasterization, HarfBuzz shaping,
+embedded-font registration, and a narrow color-emoji path. Use the external
+repository and its own tests/CI when working on WGPU diagnostics; use
+`linux_skia` here for the mainline renderer path.
 
 ## Skia Renderer
 Select the native mainline Skia renderer by importing
@@ -394,9 +395,9 @@ drag/drop are implemented host-service/input paths, but they remain
 matching-host runtime evidence boundaries: cite only logs that exercised the
 actual desktop/compositor service, not the package preflight summary alone.
 Record dependency-level facts from the `wzzc-dev/window@0.5.4-0.2.13`
-package smoke artifacts; keep the MoUI Showcase
-`linux_skia` run as the mainline application observation. Keep `linux_wgpu` as
-a WGPU diagnostic observation when a Vulkan/WGPU stack is configured.
+package smoke artifacts; keep the MoUI Showcase `linux_skia` run as the
+mainline application observation. Native WGPU diagnostics are external
+(`moui-mbt/moui_wgpu`) and are not observed through this checkout.
 
 Linux WebView runtime evidence belongs to a matching-host tester/backend probe.
 Package tests cover pure event/command mapping and fallback capability paths,

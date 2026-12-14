@@ -3,7 +3,8 @@
 MoUI 将文本测量保留在平台中立的运行时中，同时允许原生和 Web 宿主安装与各自渲染器匹配的
 渲染器支撑文本系统。公共边界是 `@core.TextSystem`；仅测量的旧形状不再属于框架契约。
 原生 Skia 是推荐的原生渲染器/文本路线，Web 使用浏览器 WebGPU 加浏览器文本集成，
-下面的原生 WGPU provider 栈仍是用于比较 provider 行为的显式诊断路线。
+下面的原生 WGPU provider 栈位于外部
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)，仍是用于比较 provider 行为的显式诊断路线。
 实验性的 Sun CPU 栅格后端位于外部 lab（[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun)），
 通过其 `moui_sun/text` 包暴露一个渲染器支撑的 `TextSystem`，
 包含字体注册、fallback-face 解析、适配到 core 字素稳定 caret 数组的单行测量，
@@ -91,9 +92,10 @@ smoke 证据。
 ## 原生 WGPU
 
 `moui/render/native_text` 拥有中立的原生文本模型：平台引擎实现的 provider 回调束、provider
-响应验证、fallback 链、measure/layout cache 以及其上的 `TextSystem` 构造。`moui_wgpu_renderer`
-只保留渲染器专有部分——glyph atlas 上传、text vertex 构建和 WGSL shader——并重新导出模型类型，
-让宿主入口仍能通过自己组合的 renderer 命名 text engine。两者都不依赖独立的 Cosmic provider 包。
+响应验证、fallback 链、measure/layout cache 以及其上的 `TextSystem` 构造。外部的
+`moui_wgpu_renderer`（`moui-mbt/moui_wgpu`）只保留渲染器专有部分——glyph atlas 上传、text
+vertex 构建和 WGSL shader——并重新导出模型类型，让宿主入口仍能通过自己组合的 renderer
+命名 text engine。两者都不依赖独立的 Cosmic provider 包。
 
 Provider 包刻意保持分离，并且住在独立的 `wzzc-dev/moui_text_providers` 模块里而不是某个
 renderer 模块内部，这样任何 renderer 都能注入一个 provider 而不必导入另一个 renderer：
@@ -117,10 +119,12 @@ renderer 模块内部，这样任何 renderer 都能注入一个 provider 而不
 - `moui_text_providers/text_protocol/`：用于 UTF-32 输入、版本化 `FontSpec` 编码、measure/run/raster
   信封和嵌入字体注册载荷的共享 native-stub 载荷协议。
 
-原生 WGPU 文本引擎选择属于 WGPU renderer provider，而不属于平台 host cores。入口调用
-`@wgpu_renderer.native(text_engine=...)` 或 `@metal_renderer.metal(text_engine=...)`，并与平台 `entry()` 组合。直连 GPU renderer 正是这次解耦的度量收益：它在依赖里既没有 text provider 也不导入任何其它 renderer 模块，却能画出一段 CoreText glyph run。平台默认引擎将原生 provider 与 Cosmic fallback
-组合；`MoonCosmic` 直接选择 Cosmic provider。Showcase 也有显式的 `macos_wgpu`、
-`windows_wgpu` 和 `linux_wgpu` 入口，用于比较这些路径。单独的 Showcase `*_skia` 入口选择 `moui_skia_renderer` provider，而不是 WGPU 文本 provider 变体。
+原生 WGPU 文本引擎选择属于外部 WGPU renderer provider，而不属于平台 host cores。该仓库中的
+入口调用 `@wgpu_renderer.native(text_engine=...)`；MoUI 的直连 GPU 入口调用
+`@metal_renderer.metal(text_engine=...)`，并与平台 `entry()` 组合。直连 GPU renderer 在依赖里
+既没有 text provider 也不导入其它 renderer 模块，却能画出一段 CoreText glyph run。外部 WGPU
+路由将平台 provider 与 Cosmic fallback 组合；本仓库的 Showcase `*_skia` 入口选择
+`moui_skia_renderer` provider。
 默认情况下，Skia 基本文本测量和绘制会通过 `moui_skia` 的 `FontMgr` 和 `Font`
 解析 MoUI `FontSpec` family stack、weight 和 style。系统 `FontMgr` 路径现在构造
 `FontFallbackRequest`，其中包含代表性覆盖字符：优先 emoji hints，其次非 ASCII code point，
@@ -239,8 +243,8 @@ Web 宿主还路由浏览器 IME composition 事件，并接受聚焦文本控�
 
 ## 嵌入字体
 
-应用可以通过 `AppRuntime::register_font_data` 注册嵌入字体字节。原生 WGPU 会把这些字节转发给活动
-provider，并在存在时转发给组合的 fallback provider。CoreText v1 会尝试以请求的 family alias
+应用可以通过 `AppRuntime::register_font_data` 注册嵌入字体字节。外部原生 WGPU renderer 会把这些
+字节转发给活动 provider，并在存在时转发给组合的 fallback provider。CoreText v1 会尝试以请求的 family alias
 进行进程本地注册。DirectWrite 目前只校验注册载荷，尚未安装私有字体集合；未来 DirectWrite 和
 fontconfig/HarfBuzz/FreeType 实现应使用同一个 hook 处理私有字体集合。
 
@@ -323,9 +327,9 @@ scale/DPR anchors、resize anchors 和 Markdown Editor IME dogfood，因此 macO
 Showcase 运行时日志。Windows 在其原生 IME 运行时路径可称为 ready 前，仍需要等价的匹配
 MSVC 宿主运行时日志。
 
-**原生 WGPU Provider 状态**
+**外部原生 WGPU Provider 状态**
 
-原生 WGPU 可以通过 provider 协议和 glyph atlas 路径保留 RGBA 彩色 glyph 载荷，并且有 Cosmic 平台 emoji
+`moui-mbt/moui_wgpu` 中的原生 WGPU 可以通过 provider 协议和 glyph atlas 路径保留 RGBA 彩色 glyph 载荷，并且有 Cosmic 平台 emoji
 fallback 候选加载、Cosmic color swash 保留、provider-safe emoji 布局映射，以及由聚焦测试覆盖的 CoreText
 AppleColorEmoji RGBA 路径。稳定与诊断测试会断言 caret 数量、单调性、clamping、编辑器选择行为、
 IME anchor 几何、core fallback cluster 稳定化和移动、CRLF/control 分段、emoji ZWJ 限制、
@@ -352,9 +356,9 @@ CoreText provider 在 14pt、device scale 2.0 下每页约 818 个不同汉字�
 
 **平台文本 Provider 状态**
 
-Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。Linux 原生 WGPU
-fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合 Cosmic fallback
-处理通用文本。Windows DirectWrite 诊断 provider 已实现原生测量、run layout 和受支持单行 LTR run
+Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。外部 Linux
+原生 WGPU fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合
+Cosmic fallback 处理通用文本。Windows DirectWrite 诊断 provider 已实现原生测量、run layout 和受支持单行 LTR run
 的 alpha glyph 栅格；嵌入字体注册、彩色 glyph 和原生 IME 仍走组合 Cosmic fallback。
 
 Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapter 测试保持宿主支撑的 `TextSystem`
@@ -366,8 +370,8 @@ Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapte
 和 `docs/renderer-capability-report.md`。
 - 聚焦文本输入通过宿主上下文菜单暴露 MoUI 默认的 copy、cut、paste、undo、redo 和 select-all 命令，
   因此键盘快捷键和原生菜单选择共享同一条选择、剪贴板和 Unicode paste 分发路径。
-- Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。Linux 原生 WGPU
-  fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合 Cosmic fallback
+- Linux 原生 Skia 是 Preview Ready 的文本/渲染路线，并继续使用上文描述的 Skia 文本系统。外部 Linux
+  原生 WGPU fontconfig/FreeType provider 仍为诊断路径，带有显式 FreeType 彩色 emoji 处理和组合 Cosmic fallback
   处理通用文本。Windows DirectWrite 的原生测量、run layout 和受支持单行 LTR run 的 alpha glyph
   栅格已实现；嵌入字体注册、彩色 glyph 和 IME 仍走组合 Cosmic fallback。
 - Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapter 测试保持宿主支撑的 `TextSystem`
@@ -380,8 +384,8 @@ Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapte
 
 文本一致性分为两层：
 
-- 稳定测试在普通包检查内运行，覆盖 `core`、`moui_wgpu_renderer`、`moui_text_providers/cosmic_text`、
-  `moui_web_renderer` 和 `backend/web`。
+- 稳定测试在普通包检查内运行，覆盖 `core`、`moui_text_providers/cosmic_text`、
+  `moui_web_renderer` 和 `backend/web`；外部 `moui_wgpu_renderer` 测试在 `moui-mbt/moui_wgpu` 中运行。
 - 诊断矩阵测试位于 `moui_tests/text_conformance/` 下，并且是 opt-in。它们会在当前宿主确实能覆盖时，
   比较 core fallback、Cosmic、platform-default 组合 fallback、malformed-provider fallback 和 Web 文本系统。
   严格失败仅限于契约不变量；除非契约另有规定，跨引擎 width/baseline 差异都属于诊断信息。
@@ -392,12 +396,11 @@ Web 可以暴露浏览器 emoji 和字体 fallback 行为，而稳定 Web adapte
 sh scripts/check.sh --profile full
 moon test moui_tests/text_conformance/native --target native
 moon test moui/core --target native
-moon test moui_wgpu_renderer --target native
 moon test moui_text_providers/cosmic_text --target native
 moon test moui_skia_renderer --target native
 moon test moui_web_renderer --target wasm-gc
 moon test moui/backend/web --target wasm-gc
 ```
 
-平台文本 provider 变化还应运行受影响的 WGPU provider 包测试。公共 API 变化需要运行 `moon info`
-并审查生成的 `pkg.generated.mbti` diff。
+平台文本 provider 变化还应运行本仓库受影响的包测试；外部 WGPU provider 测试在
+`moui-mbt/moui_wgpu` 中运行。公共 API 变化需要运行 `moon info` 并审查 `pkg.generated.mbti` diff。

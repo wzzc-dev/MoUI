@@ -27,6 +27,10 @@
   separate ADR. Nothing here promotes WGPU or adds a cross-platform GPU
   abstraction.
 
+> Historical-path note (Phase 2): measurements below name paths as they existed
+> when this plan was executed. Native WGPU and `wgpu_mbt` now live in
+> [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu), not this checkout.
+
 ## Measured baseline
 
 Same app (`examples/showcase`), same release flags (`--release --target native`,

@@ -29,7 +29,8 @@
 - Platform service layer：文件对话框、剪贴板、窗口服务、平台 channel 应属于
   `moui/backend` 或具体 backend；WebView 专用协议属于独立的 `moui_webview`
   addon。
-- Renderer implementation：Skia/WGPU/browser WebGPU 细节应属于 `moui/render/*`。
+- Renderer implementation：renderer 协议属于 `moui/render`；具体 Skia、Metal 和 browser WebGPU
+  实现属于独立的 `wzzc-dev/moui_*_renderer` 模块。原生 WGPU 实现位于 `moui-mbt/moui_wgpu`。
 - Design-system addon：Material、Fluent 及其 component token 应属于
   `moui_theme/*` 或 `moui/views` 的 app-facing style facade。
 
@@ -446,7 +447,8 @@ XComponent callbacks 仍是 surface、pointer、resize 和 detach events 的唯�
 - 匹配的移动端入口可使用 `wzzc-dev/window/{android,ios,harmonyos}`
 - 对应的 shared app package，例如 `examples/showcase/app`
 
-WGPU 相关 backend/render 包只作为实验或诊断入口使用，不是普通 app 或默认平台入口的推荐依赖。
+WGPU 相关 renderer 包位于外部的 `moui-mbt/moui_wgpu`，只作为实验或诊断入口使用，不是普通 app
+或默认平台入口的推荐依赖。
 
 平台入口包不应该承载业务 UI。业务 view/model/update 应留在共享 app 包，平台入口只负责
 runtime + backend + renderer wiring。

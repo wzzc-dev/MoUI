@@ -32,7 +32,9 @@ renderer provider packages.
 The product mainline is native Skia with the platform GPU route (`skia-hybrid`
 on Metal/D3D12 where available, with explicit raster fallback) plus the Web
 `wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains
-an experimental diagnostic route while the MoonBit WGPU ecosystem matures.
+an external experimental diagnostic route in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); this repository
+does not build or ship it.
 
 ## What MoUI gives you
 
@@ -176,9 +178,9 @@ addressing model.
 | HarmonyOS | **committed** | Window-hosted Skia (matching device) |
 | WeChat Mini Program | **experimental** | Skyline Canvas 2D; no product commitment |
 
-Native WGPU and the terminal output route are diagnostic surfaces; Sun lives in
-the external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab,
-not in this repository. None of them is a product default. Tier, L0–L3 evidence, and `product_class` are separate
+Native WGPU (`moui-mbt/moui_wgpu`), the terminal output route, and Sun
+(`moui-mbt/moui_sun`) are external diagnostic surfaces, not in this repository.
+None of them is a product default. Tier, L0–L3 evidence, and `product_class` are separate
 dimensions; the canonical definitions and evidence live in the
 [platform readiness declaration](docs/platform-readiness-declaration.md) and
 [platform notes](docs/platform-notes.md). The Linux platform-evidence gate

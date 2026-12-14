@@ -96,69 +96,6 @@
       ]
     },
     {
-      "id": "macos-wgpu",
-      "label": "macOS WGPU (CoreText, Cosmic fallback)",
-      "tier": 3,
-      "platform": "macos",
-      "renderer": "wgpu",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/macos_wgpu",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/macos.json",
-      "productClass": "diagnostic",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
-      "id": "windows-wgpu",
-      "label": "Windows WGPU (DirectWrite, Cosmic fallback)",
-      "tier": 3,
-      "platform": "windows",
-      "renderer": "wgpu",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/windows_wgpu",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/windows.json",
-      "productClass": "diagnostic",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
-      "id": "linux-wgpu",
-      "label": "Linux WGPU (Fontconfig, Cosmic fallback)",
-      "tier": 3,
-      "platform": "linux",
-      "renderer": "wgpu",
-      "target": "native",
-      "entrypointKind": "native",
-      "showcasePackage": "examples/showcase/linux_wgpu",
-      "lineBudget": 50,
-      "releaseGate": "non-blocking",
-      "releaseBlocking": false,
-      "evidenceRequired": "L0-L3 diagnostic",
-      "evidenceFile": "checks/platforms/linux.json",
-      "productClass": "diagnostic",
-      "ready": false,
-      "coverage": [
-        "scheduled",
-        "manual"
-      ]
-    },
-    {
       "id": "android-skia",
       "label": "Android window-hosted Skia",
       "tier": 3,

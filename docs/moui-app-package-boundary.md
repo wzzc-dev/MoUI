@@ -39,8 +39,10 @@ to interoperate over a shared abstraction.
   appearance, menu, timer, and route contracts belong in `moui/services`;
   host wire protocols belong in `moui/backend` or an independent platform addon
   such as `moui_webview`.
-- A renderer implementation: Skia, WGPU, and browser WebGPU details belong in
-  `moui/render/*`.
+- A renderer implementation: renderer protocols belong in `moui/render`; concrete
+  Skia, Metal, and browser WebGPU providers belong in their own
+  `wzzc-dev/moui_*_renderer` modules. Native WGPU implementations live in
+  `moui-mbt/moui_wgpu`.
 - A design-system addon: Material, Fluent, and their component tokens belong
   in `moui_theme/*` or an app-facing style facade in `moui/views`.
 
@@ -564,13 +566,12 @@ Platform entrypoint packages may depend on:
 - `wzzc-dev/moui/backend/web`
 - `wzzc-dev/moui/backend`
 - `wzzc-dev/moui/backend/{macos,windows,linux,android,ios,harmonyos}`
-- one of `wzzc-dev/moui/render/{skia,wgpu,sun,canvas2d,webgpu_adapter}`
+- one concrete renderer module such as `wzzc-dev/moui_skia_renderer` or
+  `wzzc-dev/moui_web_renderer`
 - `wzzc-dev/window/{android,ios,harmonyos}` in the matching mobile entrypoint
 - The corresponding shared app package, such as `examples/showcase/app`
 
-WGPU-related renderer packages are for experimental or diagnostic
-entrypoints only; they are not recommended dependencies for ordinary apps or
-default platform entrypoints.
+WGPU-related renderer packages are external experimental or diagnostic components in `moui-mbt/moui_wgpu`; they are not recommended dependencies for ordinary apps or default platform entrypoints.
 
 A platform entrypoint package must not contain business UI. Business views,
 models, and updates remain in the shared app package; the platform entrypoint is

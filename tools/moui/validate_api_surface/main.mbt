@@ -868,21 +868,6 @@ fn package_budgets() -> Array[PackageBudget] {
       ],
     },
     {
-      label: "native wgpu renderer",
-      path: "moui_wgpu_renderer/pkg.generated.mbti",
-      package_token: "package \"wzzc-dev/moui_wgpu_renderer\"",
-      // 154/77/3 -> 116/55/2: the native text model moved to
-      // `moui/render/native_text`; what remains here is the re-export block
-      // that keeps host entrypoints naming the engine through this renderer.
-      max_lines: 119,
-      max_pub_lines: 55,
-      max_pub_all_lines: 2,
-      required_tokens: [
-        "NativeTextEngine", "HostWgpuSurface", "NativeTextLayout",
-      ],
-      forbidden_tokens: ["\"wzzc-dev/moui/backend\"", "SkiaRasterRenderer"],
-    },
-    {
       label: "native metal renderer",
       path: "moui_metal_renderer/pkg.generated.mbti",
       package_token: "package \"wzzc-dev/moui_metal_renderer\"",

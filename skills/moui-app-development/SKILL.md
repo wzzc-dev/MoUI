@@ -120,9 +120,9 @@ DTOs into the app.
 
 Executable composition roots depend on `wzzc-dev/moui` plus exactly the
 selected renderer publication module (`moui_skia_renderer`,
-`moui_web_renderer`, `moui_wgpu_renderer`, or the external
-`MoUI-Sun:moui_sun_renderer`). Keep these module dependencies out of the shared
-`examples/<name>/app` package.
+`moui_web_renderer`, the external `moui_wgpu_renderer` from
+`moui-mbt/moui_wgpu`, or the external `MoUI-Sun:moui_sun_renderer`). Keep these
+module dependencies out of the shared `examples/<name>/app` package.
 
 ## App Pattern
 

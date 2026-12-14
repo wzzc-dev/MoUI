@@ -134,12 +134,6 @@
       "featured": false
     },
     {
-      "id": "three_d_physics_viewer",
-      "path": "examples/three_d_physics_viewer",
-      "title": "3D Physics Viewer",
-      "featured": false
-    },
-    {
       "id": "excel",
       "path": "examples/excel",
       "title": "Excel Viewer",

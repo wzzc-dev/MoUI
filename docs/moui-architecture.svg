@@ -194,10 +194,10 @@
       <text x="500" y="22" text-anchor="middle" fill="white" font-size="11" font-weight="500">moui_web_renderer</text>
       <text x="500" y="38" text-anchor="middle" fill="#fecdd3" font-size="9">Browser WebGPU</text>
 
-      <!-- WGPU (experimental) -->
+      <!-- WGPU is external; retained here only as an ownership note. -->
       <rect x="600" y="0" width="130" height="48" rx="8" fill="#e11d48" opacity="0.25"/>
-      <text x="665" y="22" text-anchor="middle" fill="white" font-size="11" font-weight="500">moui_wgpu_renderer</text>
-      <text x="665" y="38" text-anchor="middle" fill="#fecdd3" font-size="9">⚠ Experimental</text>
+      <text x="665" y="22" text-anchor="middle" fill="white" font-size="11" font-weight="500">moui-mbt/moui_wgpu</text>
+      <text x="665" y="38" text-anchor="middle" fill="#fecdd3" font-size="9">External diagnostic ↗</text>
 
       <!-- Sun is external; retained here only as an ownership note. -->
       <text x="815" y="22" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="500">MoUI-Sun</text>
@@ -222,10 +222,10 @@
       <text x="330" y="22" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="500">MoUI-Sun</text>
       <text x="330" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">External lab ↗</text>
 
-      <!-- wgpu_mbt -->
+      <!-- wgpu_mbt is owned by the external WGPU repository. -->
       <rect x="420" y="0" width="120" height="52" rx="10" fill="url(#nativeGrad)" filter="url(#shadow)" opacity="0.5"/>
       <text x="480" y="22" text-anchor="middle" fill="white" font-size="12" font-weight="500">wgpu_mbt</text>
-      <text x="480" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">Diagnostic ⚠</text>
+      <text x="480" y="38" text-anchor="middle" fill="#cbd5e1" font-size="9">External dep ↗</text>
 
       <!-- Platform Host Surfaces -->
       <rect x="560" y="0" width="340" height="52" rx="10" fill="url(#nativeGrad)" filter="url(#shadow)" opacity="0.6"/>

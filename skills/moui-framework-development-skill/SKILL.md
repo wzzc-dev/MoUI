@@ -94,7 +94,8 @@ Read only what the task needs:
   renderer-local `NativeGpuPlatform`/`SkiaSurfaceRoute` policy over `moui_skia`.
 - `moui_web_renderer`: browser WebGPU host-import adapter for
   `wasm-gc`.
-- `moui_wgpu_renderer`: experimental native WGPU renderer.
+- `moui_wgpu_renderer`: external experimental native WGPU renderer in
+  `moui-mbt/moui_wgpu`; not a module in this repository.
 - `MoUI-Sun:moui_sun_renderer`: experimental Sun CPU raster renderer in the
   external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 - `moui_tests`: unpublished integration tests, benchmarks, renderer smokes,
@@ -298,8 +299,9 @@ owning-package boundaries clear.
   without real smoke proof. Host-layer completion routing and platform redraw
   scheduling from async image load/error notifications
   remain outside `moui_skia_renderer`.
-- `moui_wgpu_renderer`: experimental native wgpu renderer, including a renderer-owned
-  byte decoder used by provider-created image loader hooks.
+- `moui_wgpu_renderer`: external experimental native wgpu renderer in
+  `moui-mbt/moui_wgpu`, including a renderer-owned byte decoder used by
+  provider-created image loader hooks.
 - `MoUI-Sun:moui_sun_renderer`: **experimental** Sun CPU raster renderer over
   the external `MoUI-Sun:moui_sun` lab workspace (ADR 0023: experimental, capability freeze
   by default, not on default composition roots). It renders rects, rounded
@@ -340,9 +342,8 @@ owning-package boundaries clear.
 - `examples/pdf_workbench/app`, `examples/pdf_workbench/pdflite_adapter`, and
   `examples/pdf_workbench/macos_skia`: lightweight PDF UI shell, separate
   `pdflite` adapter checks, and native Skia mainline entrypoint.
-- Canonical `examples/showcase/{macos_wgpu,windows_wgpu,linux_wgpu}` routes use
-  the platform font provider with Cosmic as an internal fallback; do not add a
-  second provider-specific WGPU composition root.
+- Native WGPU showcase routes moved to `moui-mbt/moui_wgpu`; this repository has
+  no local `*_wgpu` showcase entrypoints.
 - `MoUI-Sun:examples/showcase/{macos_sun,windows_sun,linux_sun}`: external Sun
   CPU raster entrypoints. Do not add Markdown Editor Sun entrypoints until text
   and editor runtime evidence exists.
@@ -469,9 +470,9 @@ proof. Complete local observations may be
 preserved for debugging, but without GitHub Actions provenance the manifest
 status stays failed. The native Skia proof matrix
 configures the locked release Skia artifact with required SkParagraph support
-before running real renderer/text smokes. Native WGPU proof remains a
-non-blocking diagnostic and still requires a
-usable runner WGPU adapter for offscreen readback.
+before running real renderer/text smokes. Native WGPU proof remains an external
+non-blocking diagnostic in `moui-mbt/moui_wgpu` and still requires a usable
+runner WGPU adapter for offscreen readback there.
 Native Skia `graphemeEditing`, `imeCandidateAnchor`, and
 `imeCompositionVisual` renderer-proof markers come from the text/emoji smoke's
 shared grapheme-boundary contract, host IME request diagnostics including UTF-8
@@ -480,8 +481,8 @@ and captured text-field composition pixels; they do not replace matching-host
 native IME runtime evidence.
 The `renderer-proof-summary` job requires the native Skia macOS, Windows,
 Linux, and WebGPU wasm proof
-artifacts to validate as passed before mainline capability promotion; native
-WGPU diagnostic artifacts are uploaded separately but do not block the summary.
+artifacts to validate as passed before mainline capability promotion; external
+native WGPU diagnostic artifacts do not block the summary.
 The platform evidence manifest is schema v2 and records the
 `wzzc-dev/window@0.5.4-0.2.13` package monitor/cursor probe as
 `monitorCursor`; native passed entries must set it to
@@ -655,9 +656,11 @@ mutation.
   fallback. This policy belongs to `moui_skia_renderer`, never a platform backend.
 - Web rendering goes through `moui/backend/web` and
   `moui_web_renderer` on `wasm-gc`.
-- Native WGPU is diagnostic; keep it opt-in through `--wgpu-experimental`.
+- Native WGPU is external and diagnostic (`moui-mbt/moui_wgpu`); this repository
+  does not build it or expose a local `--wgpu-experimental` path.
 - Text changes often span `moui/core`, `moui_skia_renderer`,
-  `moui_web_renderer`, optional native WGPU text providers, and
+  `moui_web_renderer`, external native WGPU text providers
+  (`moui-mbt/moui_wgpu`), and
   `docs/text-system.md`.
 - Platform behavior claims require matching-host tests or manual smoke.
 

@@ -8,7 +8,7 @@ growing without turning every diagnostic route into daily release pressure.
 |---|---|---|
 | Tier 1 | `macOS Skia`, `Web wasm-gc WebGPU (Canvas2D fallback)` | Blocking: PR build/test, daily presentation, and release evidence |
 | Tier 2 | `Windows Skia`, `Linux Skia` | Blocking: L0-L2 and first frame; complete L3 may remain partial |
-| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
+| Tier 3 | `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
 
 Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `checks/platform-matrix.json`; actual observations remain in `checks/platforms/*.json`.
 <!-- END GENERATED PLATFORM TIER MATRIX -->
@@ -123,11 +123,10 @@ repository or its root `moon.work`.
 
 ## Diagnostic Routes
 
-Native WGPU is an **experimental** renderer diagnostic route. Its engineering
-gate stays `diagnostic` — runnable, testable, allowed to record observation,
-but **not** a default daily gate and carrying **no** product commitment. It
-stays available through `sh scripts/check.sh --profile full` and focused
-renderer/provider commands, but it is not the native mainline.
+Native WGPU is an **external experimental** diagnostic in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu): it stays
+`diagnostic`, carries no product commitment, and is not in this checkout,
+`moon.work`, or any check profile. Run its focused commands there, not as the native mainline.
 
 Design Systems is addon diagnostic coverage. `moui_theme` and
 `examples/design_systems` remain important source-mapped preview/parity

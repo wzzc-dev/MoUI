@@ -4,7 +4,7 @@ MoUI 是一个多平台 MoonBit GUI 框架，用于构建声明式 UI 应用，�
 
 欢迎贡献，请参阅 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
 
-当前主线是原生 Skia 的平台 GPU 路线（在支持时使用 Metal/D3D12 上的 `skia-hybrid`，并保留显式光栅化回退），加上 Web 的 `wasm-gc + window/web + browser WebGPU host imports` 路径。随着 MoonBit WGPU 生态成熟，原生 WGPU 仍作为实验性诊断路线可用。
+当前主线是原生 Skia 的平台 GPU 路线（在支持时使用 Metal/D3D12 上的 `skia-hybrid`，并保留显式光栅化回退），加上 Web 的 `wasm-gc + window/web + browser WebGPU host imports` 路径。原生 WGPU 作为外部实验性诊断路线位于 [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)，本仓库不构建也不发布它。
 
 ### 支持的平台（产品等级）
 
@@ -38,8 +38,8 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
 - `moui/runtime/` 暴露 app/host `AppRuntime` 构造入口，并拥有 runtime state、tree/layout/paint、event dispatch、program message drain、effect task、subscription lifecycle 和 diagnostics。
 - `moui/views/` 为 app 代码返回面向应用的 `@moui.View[Msg]` 值。
 - `moui/backend/` 定义共享 host contract；平台 backend 将窗口和输入事件规范化为 `Event`。
-- `moui/backend/<platform>` 只提供中立宿主 surface/presenter；应用通过 `moui_skia_renderer` 或 `moui_wgpu_renderer` factory 显式组合渲染器。
-- `moui/render/` 提供 renderer facade；原生 Skia 光栅化、WebGPU adapter 和实验性原生 WGPU 实现分别位于 `moui_skia_renderer/`、`moui_web_renderer/` 和 `moui_wgpu_renderer/`。
+- `moui/backend/<platform>` 只提供中立宿主 surface/presenter；应用通过 `moui_skia_renderer` 或外部 `moui_wgpu_renderer` factory 显式组合渲染器。
+- `moui/render/` 提供 renderer facade；原生 Skia 光栅化、WebGPU adapter 和实验性原生 WGPU 实现分别位于 `moui_skia_renderer/`、`moui_web_renderer/` 和外部 `moui-mbt/moui_wgpu`。
 - `moui_theme/` 是可选 addon workspace member，用于带源码映射的 Material、Fluent 主题预览，以及一方 Smartisan-inspired Sickle 拟物/扁平混合主题。
 - `examples/*/app/` 包含共享 app 逻辑，而平台子包是很薄的入口。
 - `website/` 是 MoUI 主页和 Web 演示表面。

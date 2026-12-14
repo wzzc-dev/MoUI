@@ -60,15 +60,15 @@ semantics                input/service protocols   protocols and DTOs
                          ordered provider binding
                                       │
         │
-        ├───────────────┬───────────────┬───────────────┐
-        ▼               ▼               ▼
-moui_skia_renderer  moui_wgpu_renderer  moui_web_renderer
-        │               │                 │
-        ▼               ▼                 ├─ root:
-   moui_skia        wgpu_mbt             │  WebGPU host
-                    (diagnostic)         └─ canvas2d:
-                                          fallback
+        ├───────────────┬───────────────┐
+        ▼               ▼
+moui_skia_renderer  moui_web_renderer
+        │               │
+        ▼               ├─ root: WebGPU host
+   moui_skia            └─ canvas2d: fallback
 ```
+
+Native WGPU diagnostics live out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) and add no workspace edge.
 
 `moui_terminal` remains the renderer-independent terminal domain consumed by
 `examples/terminal` and the external TUI stack; it is not a renderer branch.
@@ -174,7 +174,7 @@ renderers consume `DrawCommand` only.
 | Web host backend | `moui/backend/web` |
 | Opaque HostSurface/NativeSurface + RendererProvider/RendererSession/image protocols | `moui/render` |
 | Provider selection, fallback, workers, image lifecycle, shared drawing algorithms | `moui/render/common` |
-| Renderer implementations, providers, and platform policies | `moui_{skia,wgpu,metal,web}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); Sun is external in `moui-mbt/moui_sun`; TUI is external in `moui-mbt/moui_tui` |
+| Renderer implementations, providers, and platform policies | `moui_{skia,metal,web}_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); native WGPU is external in `moui-mbt/moui_wgpu`, Sun is external in `moui-mbt/moui_sun`, and TUI is external in `moui-mbt/moui_tui` |
 | Renderer-neutral native text providers and their shared payload protocol | `moui_text_providers` (`coretext`, `directwrite`, `fontconfig`, `cosmic_text`, `text_protocol`) |
 | Renderer-independent terminal domain (cell buffer, VT/ANSI parser, damage, selection, CJK double width) | `moui_terminal` |
 | TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | external `moui-mbt/moui_tui` (`moui_tui_host`, experimental) |
@@ -192,7 +192,7 @@ renderers consume `DrawCommand` only.
 | Track | Status |
 |---|---|
 | Native Skia | **Mainline** |
-| Native WGPU | **Experimental** (engineering gate: `diagnostic` — runnable and testable, no product commitment) |
+| Native WGPU | **External experimental diagnostic** — [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) owns `wzzc-dev/moui_wgpu_renderer` and `wzzc-dev/moui_3d_wgpu_renderer`; runnable and testable, no product commitment, not in this workspace or release catalog |
 | Native direct GPU (`moui_metal_renderer`) | **Experimental** (ADR 0045) — the no-Skia, no-wgpu route. All 26 `DrawCommand` variants carry a draw arm (a new variant is a compile error here, not a silent gap): rects, rounded rects and strokes, gradient brushes, shadows, tessellated paths, glyph runs through the injected platform text engine, decoded images with the async request/completion lifecycle, and layer, filter, retained-layer and shader-effect scopes. Text fidelity, Overlay blending, Gaussian-quality blur and retained-layer caching stay `Partial` in the capability report. No product commitment, not on default composition roots |
 | Sun CPU raster (`moui_sun_renderer` + `moui_sun`, external MoUI-Sun lab) | **Experimental** (ADR 0023, ADR 0080) — no product commitment, not on default composition roots, capability freeze by default |
 | TUI output stack (`moui_tui_renderer` + `moui_tui_host`, external `moui-mbt/moui_tui`) | **External experimental lab** (ADR 0081) — no pixel claim; `moui_terminal` and `examples/terminal` stay in MoUI; interaction proof lives in the external PTY gate, not a host-window route |

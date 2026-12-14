@@ -12,13 +12,12 @@ fn parsed_cli(args : Array[String]) -> CliOptions {
 ///|
 test "provider rules cover every platform backend and renderer package" {
   let rules = provider_rules()
-  assert_eq(rules.length(), 12)
+  assert_eq(rules.length(), 11)
   assert_eq(rules[0].path, "moui/backend/macos/moon.pkg")
   assert_eq(rules[7].path, "moui/backend/wechat/moon.pkg")
   assert_true(rules[0].forbidden.contains("wzzc-dev/moui_skia_renderer"))
   let paths = rules.map(rule => rule.path)
   assert_true(paths.contains("moui_skia_renderer/moon.pkg"))
-  assert_true(paths.contains("moui_wgpu_renderer/moon.pkg"))
   assert_true(paths.contains("moui_web_renderer/canvas2d/moon.pkg"))
   assert_true(paths.contains("moui_web_renderer/moon.pkg"))
   // Backend packages must never depend on a concrete renderer.

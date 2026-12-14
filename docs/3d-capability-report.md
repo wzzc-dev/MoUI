@@ -11,13 +11,13 @@ mainline.
 | PBR material metadata and texture references | implemented | material-level texture/alpha regression test |
 | STEP/LINEAR/CUBICSPLINE animation ingestion | implemented for CPU channels | animation tests and loader path |
 | Renderer-neutral packet and stable resource residency | implemented | moon test moui_3d/render --target native |
-| Native WGPU depth-tested forward pass | experimental / compiled | native renderer test/build; real pixel evidence pending |
+| Native WGPU depth-tested forward pass | experimental / external | `moui-mbt/moui_wgpu` (`wzzc-dev/moui_3d_wgpu_renderer`); renderer test/build there, real pixel evidence pending |
 | WebGPU secondary canvas depth-tested pass | experimental / compiled | wasm-gc renderer test/build; browser pixel evidence pending |
 | macOS 3D child-surface plugin | experimental / compiled | moui_3d/backend/macos |
 | Web 3D secondary-canvas plugin | experimental / compiled | moui_3d/backend/web |
 | Physics neutral contracts | experimental / contract-only | moui_3d_physics tests |
 | Rapier adapter | implemented / experimental | `Milky2018/moon_rapier@0.5.1`; native gravity, collision, transform and ray-query tests |
-| Rapier viewer example | implemented / experimental | `examples/three_d_physics_viewer`; native Play/Pause/Step/Reset, scene sync and ray-query readout |
+| Rapier viewer example | implemented / experimental | `moui-mbt/moui_wgpu` `three_d_physics_viewer`; native Play/Pause/Step/Reset, scene sync and ray-query readout |
 | WebXR/OpenXR | experimental / contract-only | moui_3d_xr descriptor tests |
 
 The loader now carries skin joints/inverse-bind metadata, vertex joints/weights

@@ -10,11 +10,9 @@ Skia unavailable, so keep it for build/link gates only. Real-Skia builds export
 `MOUI_SKIA_SKIA_INCLUDE` / `MOUI_SKIA_SKIA_LIB_DIR` / `MOUI_SKIA_LINK_MODE` (or
 `MOUI_SKIA_STUB_LIB`) instead of hand-editing `native/moon.pkg`.
 
-WGPU diagnostic entrypoints use `wgpu_mbt` dynamic mode with the official
-`wgpu-windows-x86_64-msvc-release.zip`. Its C stubs include `<stdatomic.h>`, so
-`scripts/windows/msvc_env.ps1` provides `/experimental:c11atomics /utf-8` and
-helpers add `/std:c11` only for WGPU importers; plain shells call
-`Enable-MsvcGlobalC11ModeForCOnlyStubs` first.
+Native WGPU diagnostic entrypoints and their `wgpu_mbt` dynamic mode are owned
+by [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). MoUI's MSVC
+helpers target Skia packages and do not download or stage WGPU runtimes.
 
 `moui_webview` auto-detects WebView2 from `.tools/webview2/` (set up by
 `scripts/windows/setup_msvc_deps.ps1 -InstallWebView2`); fallback builds report
@@ -59,11 +57,9 @@ powershell -ExecutionPolicy Bypass -File .\\scripts\\windows\\package_windows_ap
 
 The MSVC helper imports `vcvarsall.bat` through `vswhere`, leaves `MOON_CC`
 unset, points `CC`/`CXX` at `cl.exe` for vcvars-based tools, and applies shared
-`CL`/`LINK` flags for MoonBit native stubs. It
-detects whether the selected package imports the WGPU provider. Skia packages
-do not download or package `wgpu_native.dll`; WGPU diagnostic packages set
-`MBT_WGPU_LINK_MODE=dynamic` and point `MBT_WGPU_NATIVE_ROOT` at the extracted
-MSVC WGPU release. `moui_skia` no longer emits C++ stub flags into the `mbt`
+`CL`/`LINK` flags for MoonBit native stubs. It targets native Skia packages and
+does not download or package `wgpu_native.dll`. `moui_skia` no longer emits C++
+stub flags into the `mbt`
 compile: the stub is the prebuilt release archive and the prebuild passes
 `/std:c++20` to its own `cl.exe` invocation (override with
 `MOUI_SKIA_STUB_CC`, for example `clang-cl.exe`). Packaged MSVC apps use the vcpkg
@@ -72,16 +68,13 @@ Visual Studio-bundled vcpkg rejects direct classic installs, run
 `setup_msvc_deps.ps1 -InstallZlib` so the dependency is installed with an
 ignored repository-local manifest workspace under `.tools\\vcpkg-msvc`; the
 manifest pins its own `builtin-baseline` so `zlib:x64-windows` resolves the same
-port on every machine instead of tracking the latest vcpkg registry revision. Packaged
-apps should be launched through the generated `run.cmd`; WGPU diagnostic
-packages use that wrapper so the bundled WGPU release metadata is visible to
-the dynamic loader.
+port on every machine instead of tracking the latest vcpkg registry revision.
+Packaged apps should be launched through the generated `run.cmd`.
 
 To run an entrypoint directly after setup:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -Command "& { . .\\scripts\\windows\\msvc_env.ps1; moon run examples/showcase/windows_skia --target native }"
-powershell -ExecutionPolicy Bypass -Command "& { . .\\scripts\\windows\\msvc_env.ps1; Enable-MsvcGlobalC11ModeForCOnlyStubs; moon run examples/showcase/windows_wgpu --target native }"
 ```
 
 The Showcase Windows Skia route is an interactive app entrypoint. Keep
@@ -118,12 +111,12 @@ the `gh release upload` command and the lock entry instead of touching the
 release. Until MoonBit ships a `stub-cxx-flags` c/cpp split, a stale released
 stub is the main risk; the `--check` mode fails when either digest does not
 match a fresh local build, which is the detector. Win32 system libraries for
-the window host come from `window/windows` prebuild `link_configs`. DirectWrite WGPU text uses
-`moui_text_providers/directwrite` link_configs (`-lz`).
+the window host come from `window/windows` prebuild `link_configs`. DirectWrite
+text uses `moui_text_providers/directwrite` link_configs (`-lz`).
 
-Example `windows_skia` / `windows_wgpu` entrypoints should not repeat Skia or
-Win32 link flags. They only need an empty `cc-link-flags` override so Moon
-disables `tcc -run` when required:
+Example `windows_skia` entrypoints should not repeat Skia or Win32 link flags.
+They only need an empty `cc-link-flags` override so Moon disables `tcc -run`
+when required:
 
 ```moonbit
 link: { "native": { "cc-link-flags": "" } },
@@ -140,8 +133,9 @@ services, lifecycle, resize handling, text-input session synchronization, and
 redraw requests. Concrete rendering is injected through
 ordered `RendererProvider` values at the application entrypoint.
 `backend/windows` supplies an opaque `HostSurface` with native handles, a GDI CPU presenter,
-and raw-byte `HostImageSource`; concrete Skia/WGPU construction stays in
-`moui_skia_renderer` and `moui_wgpu_renderer`. Text
+and raw-byte `HostImageSource`; concrete Skia construction stays in
+`moui_skia_renderer`, while the native WGPU renderer is out of tree in
+`moui-mbt/moui_wgpu`. Text
 clipboard text requests use the Win32 `CF_UNICODETEXT` API and normalize to UTF-8;
 P5 L3 passed text write/read but image read/write returned unavailable, so clipboard stays degraded.
 File dialogs use GetOpenFileNameW/GetSaveFileNameW and SHBrowseForFolder; P5 L3
@@ -172,8 +166,8 @@ the selected `ActionCommand` back through `HostRuntimeDriver`.
 File drag/drop events emitted by the local `window/windows` backend are
 normalized through `Event::DragDrop` and dispatched to
 `View::on_file_drop` targets, matching the macOS host path.
-The `@render_wgpu.native(...)` diagnostic factory installs the
-`moui_text_providers/directwrite` provider
+The external `@render_wgpu.native(...)` diagnostic factory in
+`moui-mbt/moui_wgpu` installs the `moui_text_providers/directwrite` provider
 through the same renderer/runtime boundary used by macOS CoreText and composes
 it with `moui_text_providers/cosmic_text` as fallback. Native measurement now
 uses the system `IDWriteFontCollection`, `IDWriteFont::CreateFontFace`, and an
@@ -189,10 +183,10 @@ remains outside this text-provider slice, so this is not a full native IME or
 color-emoji completion claim. Raster glyph bytes still route through the shared
 single-channel raster parser. Choose `MoonCosmic` through the factory's
 `text_engine` argument.
-The canonical `examples/showcase/windows_wgpu` entrypoint remains a WGPU
-diagnostic; it selects the DirectWrite measurement provider with Moon Cosmic
-as its internal fallback. `examples/showcase/windows_skia` is the Windows Skia
-mainline and evidence application.
+Native WGPU showcase and viewer entrypoints moved to
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
+`examples/showcase/windows_skia` is the Windows Skia mainline and evidence
+application.
 
 ## DirectWrite CI And Host Boundary
 
@@ -225,8 +219,8 @@ source, and reproduce command `bash scripts/windows-platform-evidence.sh --skia-
 `route=examples/showcase/windows_skia` is not evidence, and both the script and workflow fail without the marker.
 The Windows host loop drains `RendererEvent` image requests, keeps only
 cancellable byte-I/O tasks, and returns token-matched completions to the
-selected session. Skia or WGPU owns decode, resource caches, and completion
-diagnostics; `backend/windows` keeps no image revision or cache-residency
+selected session. Skia or the external WGPU renderer owns decode, resource
+caches, and completion diagnostics; `backend/windows` keeps no image revision or cache-residency
 mirror. Applied completions request redraw for the matching HWND, while stale
 or disposed tokens are ignored. The required async second-frame artifact
 remains matching-host pending until a Windows/MSVC run records it from a Skia
@@ -235,11 +229,8 @@ Run 47370389850 supplies the matching-host first-frame and product-route
 observation. The runtime transcript and async second-frame artifact remain
 separate evidence items; non-Windows Win32 stub compile failures are host limits.
 
-To use a preseeded local `wgpu-native` release for WGPU diagnostics instead of
-the helper-managed copy, set `MBT_WGPU_NATIVE_ROOT` to the extracted MSVC
-release root or pass that path as `-WgpuNativeRoot` to the Windows helper
-script. MSVC dynamic roots should contain `lib\\wgpu_native.dll` and
-`wgpu-native-meta\\wgpu-native-git-tag`.
+Native WGPU runtime setup for Windows belongs to
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
 
 ## MoUI Studio (windows_skia)
 

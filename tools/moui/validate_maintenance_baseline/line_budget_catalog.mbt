@@ -254,9 +254,6 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "moui/render/native_text/layout_validation.mbt", max_lines: 75, },
     { path: "moui/render/native_text/text_model.mbt", max_lines: 280, },
     { path: "moui/render/native_text/text_cache.mbt", max_lines: 260, },
-    { path: "moui_wgpu_renderer/native_text_glyph_atlas.mbt", max_lines: 140, },
-    { path: "moui_wgpu_renderer/native_text_model.mbt", max_lines: 120, },
-    { path: "moui_wgpu_renderer/native_text_rendering.mbt", max_lines: 320, },
     // 641 -> 644 (2026-12-11): `BadgeStyle.padding_x` carries the hugging
     // label inset so the pill does not sit flush against its text.
     // 644 -> 646 (2026-12-11): `SurfaceStyle::raised` binds the preset's

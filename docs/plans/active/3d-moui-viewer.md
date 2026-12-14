@@ -10,10 +10,14 @@
   previous 3D packet or material API.
 
 The addon remains independent from MoUI's 2D DrawCommand protocol and from the
-Native Skia mainline. Native macOS/Windows/Linux use the experimental WGPU
-route; Web uses a secondary WebGPU canvas. A host without the required GPU
-capability reports typed unavailable/failure state rather than silently falling
-back to CPU 3D.
+Native Skia mainline. Native macOS/Windows/Linux use the external experimental
+WGPU route (`moui-mbt/moui_wgpu`); Web uses a secondary WebGPU canvas. A host
+without the required GPU capability reports typed unavailable/failure state
+rather than silently falling back to CPU 3D.
+
+**Phase 2 migration note**: the native 3D WGPU provider,
+`three_d_viewer_native`, and `three_d_physics_viewer` now live in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); this repository keeps `moui_3d`, `moui_3d_web_renderer`, and the Web-only `three_d_viewer`.
 
 ## Delivered in this slice
 
@@ -35,9 +39,8 @@ back to CPU 3D.
 - Rapier 0.5.1 adapter with dynamic/fixed/kinematic bodies, supported collider
   shapes, gravity stepping, transform queries and ray hits, using stable
   neutral ids.
-- Native WGPU now owns a session-local vertex buffer cache. Stable packet
-  revisions reuse the buffer without a queue upload; changed payloads replace
-  and release the old buffer, while dispose releases the cache.
+- The external native WGPU renderer owns a session-local vertex buffer cache:
+  stable revisions reuse it, changed payloads replace it, and dispose releases it.
 - Native and WebGPU hosts reuse expanded vertex payloads across frames and
   apply material/texture/sampler residency notifications, and release cached
   buffers on session disposal.
@@ -46,11 +49,9 @@ back to CPU 3D.
   fallback, and exposes play, pause, seek, clip selection and pick state with
   app tests. Animation samples are applied to a copied scene before each
   snapshot publish.
-- A separate native-only `examples/three_d_physics_viewer` example now owns
-  the Rapier integration. It demonstrates a dynamic sphere falling onto a fixed
-  ground collider, fixed-step simulation controls, transform synchronization
-  into `moui_3d.Scene`, and a neutral ray-cast readout without adding physics
-  state to the glTF viewer.
+- A separate native-only `three_d_physics_viewer` in `moui-mbt/moui_wgpu`
+  demonstrates a falling sphere, fixed-step controls, `moui_3d.Scene`
+  synchronization, and a neutral ray-cast readout without touching the glTF viewer.
 
 ## Remaining release gates
 
