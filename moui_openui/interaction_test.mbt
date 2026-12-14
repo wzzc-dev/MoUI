@@ -154,6 +154,46 @@ test "interaction consecutive identical tool calls count once" {
 }
 
 ///|
+test "interaction tick refreshes due queries and dedupes identical calls" {
+  let source = "root = Stack([Metric(\"a\", @Count(a.rows)), Metric(\"b\", @Count(b.rows))])\na = Query(\"listA\", {}, {rows: []}, 5)\nb = Query(\"listB\", {}, {rows: []}, 20)\n"
+  let tools = OpenUiToolRegistry::new()
+  let rows : Map[String, OpenUiValue] = Map([])
+  rows.set("rows", OpenUiValue::Array([]))
+  tools.set_tool_result("listA", OpenUiValue::Object(rows))
+  tools.set_tool_result("listB", OpenUiValue::Object(rows))
+  let runtime = OpenUiInteractionRuntime::mount(
+    interaction_test_parse(source),
+    tools=Some(tools),
+  )
+  inspect(runtime.tool_calls().length(), content="2")
+  runtime.tick(4999.0)
+  inspect(runtime.tool_calls().length(), content="2")
+  inspect(runtime.refresh_count("a"), content="0")
+  runtime.tick(5000.0)
+  inspect(runtime.refresh_count("a"), content="1")
+  inspect(runtime.refresh_count("b"), content="0")
+  inspect(runtime.tool_calls().length(), content="3")
+  inspect(runtime.last_refresh_ms("a").unwrap(), content="5000")
+  runtime.tick(5000.0)
+  inspect(runtime.refresh_count("a"), content="1")
+  runtime.tick(10000.0)
+  inspect(runtime.refresh_count("a"), content="2")
+  inspect(runtime.tool_calls().length(), content="3")
+  runtime.tick(20000.0)
+  inspect(runtime.refresh_count("b"), content="1")
+  inspect(runtime.tool_calls().length(), content="4")
+}
+
+///|
+test "interaction tick skips queries without a registered tool" {
+  let source = "root = Stack([Metric(\"a\", @Count(a.rows))])\na = Query(\"listA\", {}, {rows: []}, 5)\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.tick(5000.0)
+  inspect(runtime.refresh_count("a"), content="0")
+  inspect(runtime.tool_calls().length(), content="0")
+}
+
+///|
 test "interaction idle query defaults stay until a tool returns" {
   let source = "$s = \"open\"\nroot = Stack([filter, Metric(\"a\", @Count(a.rows))])\nfilter = Input(\"status\", \"Status\", $s)\na = Query(\"list\", {status: $s}, {rows: []})\n"
   let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))

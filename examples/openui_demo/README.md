@@ -41,6 +41,36 @@ program, so the app's 180 ms timer subscription drives the visible stream.
 Linux cannot compile or link this entrypoint because it requires the macOS
 Objective-C/AppKit toolchain.
 
+## Live model mode
+
+Live mode is opt-in through environment variables; when they are unset the
+macOS entrypoint uses the canned offline stream above and the Web wasm-gc
+build stays fully offline. `OPENUI_DEMO_STREAM_URL` enables the native SSE
+transport. `OPENUI_DEMO_MODEL` is optional and is included in the request
+payload. `OPENUI_DEMO_HEADERS` is an optional `Name: Value; Name2: Value2`
+list for relays that need authorization or routing headers.
+
+```sh
+OPENUI_DEMO_STREAM_URL="http://127.0.0.1:8787/stream" \
+OPENUI_DEMO_MODEL="openui-demo" \
+OPENUI_DEMO_HEADERS="Authorization: Bearer $OPENUI_DEMO_TOKEN" \
+moon run examples/openui_demo/macos_skia --target native
+```
+
+The relay must accept a GET request whose `payload` query parameter is the
+URL-encoded JSON from `OpenUiSession::request_json`, and respond with
+`text/event-stream`. Each `data:` field may be OpenAI-compatible delta JSON
+(`choices[0].delta.content`), plain model text, or an error payload; `[DONE]`
+ends the turn. Multi-line `data:`, `event:`, `retry:`, comments, heartbeats,
+and chunk boundaries split mid-line are handled. The demo builds the request
+from `moui_openui` session history, feeds chunks into `OpenUiStream`, renders
+incrementally, and exposes **Abort stream** and **Retry turn** controls plus
+connection, retry, and failure status. Transport and protocol failures retry
+with deterministic exponential backoff before a final error is shown.
+
+Keep secrets in the environment only; never commit URLs with embedded tokens
+or header values. The relay is a demo convenience, not part of `moui_openui`.
+
 ## What to show
 
 1. The progress line and status advance as `OpenUiStream::feed` receives one
@@ -66,4 +96,5 @@ moon test examples/openui_demo/app --target native
 ```
 
 Queries and mutations in the canned response remain host-owned descriptors;
-the demo does not perform network I/O.
+the offline demo path does not perform network I/O. Live mode performs only
+the configured model relay GET described above.

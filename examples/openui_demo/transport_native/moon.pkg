@@ -1,0 +1,15 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/http",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_openui" @openui,
+  "examples/openui_demo/app",
+}
+
+supported_targets = "native"
+
+options(
+  targets: { },
+)

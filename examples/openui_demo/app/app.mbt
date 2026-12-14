@@ -27,6 +27,8 @@ pub(all) enum Msg {
   Ui(@openui.OpenUiEvent)
   Restart
   Complete
+  Abort
+  Retry
 }
 
 ///|
@@ -36,13 +38,14 @@ pub struct Model {
   mut chunk_index : Int32
   mut finished : Bool
   mut events : Int32
+  live : LiveRuntime?
 }
 
 ///|
 pub fn Model::new() -> Model {
   let renderer = @openui.OpenUiRenderer::new()
   let stream = @openui.OpenUiStream::new(state=Some(renderer.state()))
-  { stream, renderer, chunk_index: 0, finished: false, events: 0, }
+  { stream, renderer, chunk_index: 0, finished: false, events: 0, live: None, }
 }
 
 ///|
@@ -74,6 +77,10 @@ fn reset_stream(model : Model) -> Unit {
 
 ///|
 pub fn update(model : Model, msg : Msg) -> Model {
+  if model.live is Some(_) {
+    update_live(model, msg)
+    return model
+  }
   match msg {
     Tick => feed_next(model)
     Ui(event) => {
@@ -85,17 +92,21 @@ pub fn update(model : Model, msg : Msg) -> Model {
       while !model.finished {
         feed_next(model)
       }
+    Abort | Retry => ()
   }
   model
 }
 
 ///|
-fn subscription(timer : @services.TimerSource?) -> @moui.Subscription[Msg] {
+fn subscription(
+  timer : @services.TimerSource?,
+  live : Bool,
+) -> @moui.Subscription[Msg] {
   match timer {
     Some(timer) =>
       @services.TimerSource::subscription(
         timer,
-        interval_ms=180.0,
+        interval_ms=if live { 80.0 } else { 180.0 },
         map=_frame => Tick,
         key="openui-demo:stream",
         label="OpenUI demo stream",
@@ -106,6 +117,9 @@ fn subscription(timer : @services.TimerSource?) -> @moui.Subscription[Msg] {
 
 ///|
 pub fn view(model : Model) -> @moui.View[Msg] {
+  if model.live is Some(_) {
+    return view_live(model)
+  }
   let chunks = response_chunks()
   let total = chunks.length()
   let fraction = if total == 0 {
@@ -151,15 +165,62 @@ pub fn view(model : Model) -> @moui.View[Msg] {
 }
 
 ///|
+fn view_live(model : Model) -> @moui.View[Msg] {
+  let live = model.live.unwrap()
+  let session = live.session
+  let status = live.status
+  let source = session.program()
+  let rendered = model.renderer.render(source, event => Ui(event))
+  let fraction = if live.done { 1.0 } else { 0.4 }
+  let controls = @views.row(
+    [
+      @views.button("Abort stream", on_click=Abort),
+      @views.button("Retry turn", on_click=Retry),
+      @views.button("Replay prompt", on_click=Restart),
+      @views.text("Events: \{model.events}"),
+      @views.text("SSE chunks: \{live.chunks}"),
+      @views.text("Retries: \{live.retries}"),
+      @views.text("Chars: \{session.content().length()}"),
+    ],
+    spacing=12.0,
+    align=@views.CrossAlign::Center,
+  )
+  let shell = @views.column(
+    [
+      @views.text("OpenUI live model stream", role=@views.TextRole::Title),
+      @views.text(status, role=@views.TextRole::Caption),
+      @views.progress(fraction, label="live stream", value_text=status),
+      controls,
+      rendered,
+    ],
+    spacing=12.0,
+  )
+  @views.container(
+    @views.scroll_view(shell, width=980.0, height=760.0),
+    width=1020.0,
+    padding=20.0,
+  )
+}
+
+///|
 pub fn program_with_environment(
   environment : @services.AppEnvironment,
+  transport~ : LiveTransport? = None,
 ) -> @moui.Program[Model, Msg] {
   let timer = environment.timer()
   @moui.Program::new_with_environment(
-    init=() => (Model::new(), @moui.Effect::none()),
+    init=() => {
+      (
+        match transport {
+          Some(value) => live_model(value)
+          None => Model::new()
+        },
+        @moui.Effect::none(),
+      )
+    },
     update=(model, msg) => (update(model, msg), @moui.Effect::none()),
     view=(model, _env) => view(model),
-    subscriptions=_model => subscription(timer),
+    subscriptions=model => subscription(timer, model.live is Some(_)),
   )
 }
 

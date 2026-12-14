@@ -48,7 +48,7 @@ explicit `library~` argument to the renderer still wins.
 the host. It builds an index from statement name to mounted component, runs
 initial queries when their tools are registered, executes button action plans,
 and writes typed input into form fields and bound state. No network, HTTP, or
-SSE path is involved; a later transport layer can feed the same registry.
+SSE path is involved; a host transport can feed the same registry.
 
 ```moonbit
 let tools = @openui.OpenUiToolRegistry::new()
@@ -86,6 +86,13 @@ to the state store. `continue_conversation`, `open_url`, and custom actions
 carry `formName`/`formState` snapshots. Custom action arguments become `params`
 in LibrarySpec parameter order. `type_text` is the runtime spelling because
 `type` is a MoonBit keyword.
+
+Queries may declare optional `refreshSeconds` (`refresh_seconds` on the
+descriptor). `tick(now_ms)` reruns each due query whose tool result is
+registered, updates `last_refresh_ms`, and increments `refresh_count`; it is
+driven by the host's fake or real clock, so the addon has no timer or async
+dependency. The interaction runtime keeps deduping consecutive identical tool
+calls even when a refresh executes the query again.
 
 ## LibrarySpec input
 
@@ -172,6 +179,39 @@ let wire = @openui.OpenUiMessage::new(
 `openui_prepare_source` recognizes protocol-marked responses, so passing a
 complete stored message to `parse` extracts its winning content. The legacy
 same-line `]]>openui:root = ...` form remains supported.
+
+## Session and transport seam
+
+`OpenUiSession` is the multi-turn store between a model transport and the
+renderer. It owns the library prompt, prior user/assistant turns, the current
+user turn, the raw assistant response, extracted content/context blocks, and
+the incremental `OpenUiStream`. Nothing in this package performs network I/O;
+transports feed raw model chunks through `feed_raw` and call `finish_turn` when
+the response ends.
+
+```moonbit
+let session = @openui.OpenUiSession::new(
+  state=Some(renderer.state()),
+  model=Some("openui-demo"),
+)
+let request_json = session.request_json() // deterministic prompt/messages
+ignore(session.begin_turn("Build a revenue dashboard"))
+for chunk in model_chunks {
+  session.feed_raw(chunk)
+  let current = session.program() // render incrementally
+}
+let turn = session.finish_turn().unwrap() // history for the next request
+```
+
+`request_payload` exposes the transport-neutral prompt and messages;
+`request_json` emits the common OpenAI-compatible `{stream, model, messages}`
+shape. `reset_current_turn` clears a failed partial attempt before a transport
+replays it, while `retry_last_turn` also drops an aborted or incomplete turn
+from history so its partial assistant response cannot leak into the retry.
+`abort` records a sticky reason and `mark_failed`/`failure`/`retryable` expose
+terminal versus retryable states. `OpenUiRetryPolicy::next_delay_ms` provides
+deterministic exponential backoff for transport and protocol failures; parse
+and abort failures are terminal.
 
 ## Streaming
 
@@ -284,9 +324,9 @@ outside their parent component.
 
 ## Known gaps
 
-- The interaction runtime executes tools from an in-process registry only. It
-  performs no fetching, retries, streaming transport, scheduled
-  `refreshSeconds` timers, or network I/O.
+- The addon executes tools from an in-process registry only. It has no
+  concrete HTTP/SSE transport; the native demo provides one in its own module,
+  while the Web build keeps the canned offline stream.
 - The renderer still emits `OpenUiEvent` and the host applies state updates;
   full host event shapes and form-state snapshots are produced by the
   interaction runtime, not by the renderer.

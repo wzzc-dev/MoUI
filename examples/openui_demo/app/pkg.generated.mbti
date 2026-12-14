@@ -8,11 +8,19 @@ import {
 }
 
 // Values
+pub fn live_model(LiveTransport, prompt? : String) -> Model
+
+pub fn live_request_payload(Model) -> String
+
+pub fn live_session(Model) -> @moui_openui.OpenUiSession?
+
+pub fn live_status(Model) -> String
+
 pub fn program() -> @core.Program[Model, Msg]
 
 pub fn program_static() -> @core.Program[Model, Msg]
 
-pub fn program_with_environment(@services.AppEnvironment) -> @core.Program[Model, Msg]
+pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTransport?) -> @core.Program[Model, Msg]
 
 pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
 
@@ -25,12 +33,41 @@ pub fn view(Model) -> @core.View[Msg]
 // Errors
 
 // Types and methods
+pub(all) enum LiveEvent {
+  Connecting
+  Connected
+  Chunk(String)
+  Retrying(Int32, Double)
+  Complete
+  Failed(@moui_openui.OpenUiFailureKind, String)
+}
+
+pub(all) struct LiveRequest {
+  url : String
+  headers : Array[(String, String)]
+  payload : String
+}
+pub fn LiveRequest::new(url~ : String, headers? : Array[(String, String)], payload? : String) -> Self
+
+type LiveRuntime
+
+pub struct LiveTransport {
+  url : String
+  headers : Array[(String, String)]
+  model : String?
+  start_fn : (LiveRequest) -> Unit
+  poll_fn : () -> Array[LiveEvent]
+  cancel_fn : () -> Unit
+}
+pub fn LiveTransport::new(url~ : String, headers? : Array[(String, String)], model? : String?, start~ : (LiveRequest) -> Unit, poll~ : () -> Array[LiveEvent], cancel~ : () -> Unit) -> Self
+
 pub struct Model {
   mut stream : @moui_openui.OpenUiStream
   mut renderer : @moui_openui.OpenUiRenderer
   mut chunk_index : Int32
   mut finished : Bool
   mut events : Int32
+  live : LiveRuntime?
 }
 pub fn Model::new() -> Self
 
@@ -39,6 +76,8 @@ pub(all) enum Msg {
   Ui(@moui_openui.OpenUiEvent)
   Restart
   Complete
+  Abort
+  Retry
 }
 
 // Type aliases

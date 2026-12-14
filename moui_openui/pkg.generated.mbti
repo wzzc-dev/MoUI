@@ -189,6 +189,20 @@ pub fn OpenUiExpr::is_component_call(Self) -> Bool
 pub fn OpenUiExpr::refs(Self) -> Array[String]
 pub fn OpenUiExpr::to_source(Self) -> String
 
+pub(all) struct OpenUiFailure {
+  kind : OpenUiFailureKind
+  message : String
+}
+pub fn OpenUiFailure::new(kind~ : OpenUiFailureKind, message~ : String) -> Self
+pub fn OpenUiFailure::retryable(Self) -> Bool
+
+pub(all) enum OpenUiFailureKind {
+  Transport
+  Protocol
+  Parse
+  Abort
+}
+
 pub(all) struct OpenUiFunctionDefinition {
   name : String
   description : String?
@@ -230,6 +244,8 @@ pub struct OpenUiInteractionRuntime {
   query_results : Map[String, OpenUiValue]
   mutation_results : Map[String, OpenUiValue]
   query_dependencies : Map[String, Array[String]]
+  query_refresh_at : Map[String, Double]
+  query_refresh_counts : Map[String, Int32]
   mut components : Map[String, OpenUiInteractionComponent]
   events : Array[OpenUiInteractionEvent]
   tool_calls : Array[OpenUiToolCall]
@@ -241,12 +257,15 @@ pub fn OpenUiInteractionRuntime::click(Self, String) -> Unit
 pub fn OpenUiInteractionRuntime::component(Self, String) -> OpenUiInteractionComponent?
 pub fn OpenUiInteractionRuntime::evaluation(Self) -> OpenUiEvaluation
 pub fn OpenUiInteractionRuntime::events(Self) -> Array[OpenUiInteractionEvent]
+pub fn OpenUiInteractionRuntime::last_refresh_ms(Self, String) -> Double?
 pub fn OpenUiInteractionRuntime::mount(OpenUiProgram, library? : OpenUiLibrary?, state? : OpenUiStateStore?, tools? : OpenUiToolRegistry?) -> Self
 pub fn OpenUiInteractionRuntime::mutation_result(Self, String) -> OpenUiValue?
 pub fn OpenUiInteractionRuntime::mutation_status(Self, String) -> String
 pub fn OpenUiInteractionRuntime::query_result(Self, String) -> OpenUiValue?
+pub fn OpenUiInteractionRuntime::refresh_count(Self, String) -> Int32
 pub fn OpenUiInteractionRuntime::set_tool_result(Self, String, OpenUiValue) -> Unit
 pub fn OpenUiInteractionRuntime::state(Self) -> OpenUiStateStore
+pub fn OpenUiInteractionRuntime::tick(Self, Double) -> Unit
 pub fn OpenUiInteractionRuntime::tool_calls(Self) -> Array[OpenUiToolCall]
 pub fn OpenUiInteractionRuntime::type_text(Self, String, String) -> Unit
 
@@ -400,6 +419,28 @@ pub fn OpenUiRenderer::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?
 pub fn[Msg] OpenUiRenderer::render(Self, OpenUiProgram, (OpenUiEvent) -> Msg) -> @core.View[Msg]
 pub fn OpenUiRenderer::state(Self) -> OpenUiStateStore
 
+pub(all) struct OpenUiRequestMessage {
+  role : String
+  content : String
+}
+pub fn OpenUiRequestMessage::new(role~ : String, content~ : String) -> Self
+
+pub(all) struct OpenUiRequestPayload {
+  model : String?
+  system_prompt : String
+  messages : Array[OpenUiRequestMessage]
+}
+pub fn OpenUiRequestPayload::json(Self) -> String
+
+pub(all) struct OpenUiRetryPolicy {
+  max_attempts : Int32
+  initial_delay_ms : Double
+  max_delay_ms : Double
+  multiplier : Double
+}
+pub fn OpenUiRetryPolicy::new(max_attempts? : Int32, initial_delay_ms? : Double, max_delay_ms? : Double, multiplier? : Double) -> Self
+pub fn OpenUiRetryPolicy::next_delay_ms(Self, Int32) -> Double?
+
 pub(all) enum OpenUiSchema {
   Any
   Unknown
@@ -415,6 +456,66 @@ pub(all) enum OpenUiSchema {
   Object(Array[(String, OpenUiSchema)], Array[String])
   Array(OpenUiSchema)
   Union(Array[OpenUiSchema])
+}
+
+pub struct OpenUiSession {
+  library : OpenUiLibrary
+  state : OpenUiStateStore
+  prompt_options : OpenUiPromptOptions
+  model : String?
+  tool_examples : Array[OpenUiToolExample]
+  mut stream : OpenUiStream
+  mut raw : String
+  mut extracted : String
+  mut current_user : String
+  mut active : Bool
+  mut aborted : Bool
+  mut abort_reason : String?
+  mut failure : OpenUiFailure?
+  mut message : OpenUiMessage
+  history : Array[OpenUiSessionTurn]
+}
+pub fn OpenUiSession::abort(Self, String) -> Unit
+pub fn OpenUiSession::abort_reason(Self) -> String?
+pub fn OpenUiSession::aborted(Self) -> Bool
+pub fn OpenUiSession::active(Self) -> Bool
+pub fn OpenUiSession::apply_action(Self, OpenUiAction) -> Unit
+pub fn OpenUiSession::begin_turn(Self, String) -> OpenUiSessionTurn?
+pub fn OpenUiSession::content(Self) -> String
+pub fn OpenUiSession::context(Self) -> @json.Json?
+pub fn OpenUiSession::context_raw(Self) -> String?
+pub fn OpenUiSession::current_user(Self) -> String
+pub fn OpenUiSession::diagnostics(Self) -> Array[OpenUiDiagnostic]
+pub fn OpenUiSession::ended(Self) -> Bool
+pub fn OpenUiSession::failure(Self) -> OpenUiFailure?
+pub fn OpenUiSession::feed_raw(Self, String) -> Unit
+pub fn OpenUiSession::finish_turn(Self) -> OpenUiSessionTurn?
+pub fn OpenUiSession::mark_failed(Self, OpenUiFailureKind, String) -> Unit
+pub fn OpenUiSession::message_diagnostics(Self) -> Array[OpenUiMessageDiagnostic]
+pub fn OpenUiSession::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?, prompt_options? : OpenUiPromptOptions, model? : String?, tool_examples? : Array[OpenUiToolExample]) -> Self
+pub fn OpenUiSession::program(Self) -> OpenUiProgram
+pub fn OpenUiSession::raw(Self) -> String
+pub fn OpenUiSession::request_json(Self) -> String
+pub fn OpenUiSession::request_payload(Self) -> OpenUiRequestPayload
+pub fn OpenUiSession::reset_current_turn(Self) -> Unit
+pub fn OpenUiSession::retry_last_turn(Self) -> String?
+pub fn OpenUiSession::retryable(Self) -> Bool
+pub fn OpenUiSession::state(Self) -> OpenUiStateStore
+pub fn OpenUiSession::system_prompt(Self) -> String
+pub fn OpenUiSession::turn_history(Self) -> Array[OpenUiSessionTurn]
+
+pub(all) struct OpenUiSessionTurn {
+  user : String
+  assistant_raw : String
+  assistant_content : String
+  context : @json.Json?
+  context_raw : String?
+  ended : Bool
+  aborted : Bool
+  abort_reason : String?
+  diagnostics : Array[OpenUiDiagnostic]
+  message_diagnostics : Array[OpenUiMessageDiagnostic]
+  program : OpenUiProgram
 }
 
 pub(all) enum OpenUiSeverity {
@@ -497,6 +598,13 @@ pub(all) struct OpenUiToolCall {
   tool : String
   args : OpenUiValue
 }
+
+pub(all) struct OpenUiToolExample {
+  tool : String
+  args : OpenUiValue
+  result : OpenUiValue
+}
+pub fn OpenUiToolExample::new(tool~ : String, args? : OpenUiValue, result? : OpenUiValue) -> Self
 
 pub struct OpenUiToolRegistry {
   results : Map[String, OpenUiValue]

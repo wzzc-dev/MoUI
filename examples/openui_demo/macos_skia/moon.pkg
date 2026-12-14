@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/async",
   "wzzc-dev/moui/apphost",
   "wzzc-dev/moui/backend/macos" @macos_backend,
   "wzzc-dev/moui/backend/common/services/native" @native_services,
@@ -7,6 +8,7 @@ import {
   "wzzc-dev/moui_skia_renderer" @render_skia,
   "wzzc-dev/moui/runtime",
   "examples/openui_demo/app" @openui_demo_app,
+  "examples/openui_demo/transport_native",
 }
 
 supported_targets = "native"

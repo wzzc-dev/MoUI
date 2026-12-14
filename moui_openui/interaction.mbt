@@ -98,6 +98,8 @@ pub struct OpenUiInteractionRuntime {
   query_results : Map[String, OpenUiValue]
   mutation_results : Map[String, OpenUiValue]
   query_dependencies : Map[String, Array[String]]
+  query_refresh_at : Map[String, Double]
+  query_refresh_counts : Map[String, Int32]
   mut components : Map[String, OpenUiInteractionComponent]
   events : Array[OpenUiInteractionEvent]
   tool_calls : Array[OpenUiToolCall]
@@ -136,6 +138,8 @@ pub fn OpenUiInteractionRuntime::mount(
     query_results: Map([]),
     mutation_results: Map([]),
     query_dependencies: openui_interaction_query_dependencies(program),
+    query_refresh_at: Map([]),
+    query_refresh_counts: Map([]),
     components: Map([]),
     events: [],
     tool_calls: [],
@@ -199,6 +203,24 @@ pub fn OpenUiInteractionRuntime::query_result(
   name : String,
 ) -> OpenUiValue? {
   self.query_results.get(openui_query_name(name))
+}
+
+///|
+/// Last fake-clock timestamp at which `tick` refreshed the named query.
+pub fn OpenUiInteractionRuntime::last_refresh_ms(
+  self : OpenUiInteractionRuntime,
+  name : String,
+) -> Double? {
+  self.query_refresh_at.get(openui_query_name(name))
+}
+
+///|
+/// Number of scheduled `refresh_seconds` reruns for the named query.
+pub fn OpenUiInteractionRuntime::refresh_count(
+  self : OpenUiInteractionRuntime,
+  name : String,
+) -> Int32 {
+  self.query_refresh_counts.get(openui_query_name(name)).unwrap_or(0)
 }
 
 ///|
@@ -362,11 +384,52 @@ fn OpenUiInteractionRuntime::run_initial_queries(
       Some(result) => {
         self.record_tool_call(descriptor.tool, descriptor.args)
         self.query_results.set(descriptor.name, result)
+        self.query_refresh_at.set(descriptor.name, 0.0)
       }
       None => ()
     }
   }
   if self.query_results.length() > 0 {
+    self.rebuild_view()
+  }
+}
+
+///|
+/// Advance the fake clock. Queries with a positive `refresh_seconds` rerun
+/// once their interval has elapsed. Identical consecutive calls are still
+/// recorded once by `record_tool_call`; the refresh timestamp and count prove
+/// the query itself ran again.
+pub fn OpenUiInteractionRuntime::tick(
+  self : OpenUiInteractionRuntime,
+  now_ms : Double,
+) -> Unit {
+  let mut reran = false
+  for descriptor in self.evaluation.queries() {
+    let seconds = match descriptor.refresh_seconds {
+      Some(value) => value
+      None => continue
+    }
+    if seconds <= 0.0 {
+      continue
+    }
+    let last = self.query_refresh_at.get(descriptor.name).unwrap_or(0.0)
+    if now_ms - last < seconds * 1000.0 {
+      continue
+    }
+    let result = match self.tools.result(descriptor.tool) {
+      Some(value) => value
+      None => continue
+    }
+    self.record_tool_call(descriptor.tool, descriptor.args)
+    self.query_results.set(descriptor.name, result)
+    self.query_refresh_at.set(descriptor.name, now_ms)
+    self.query_refresh_counts.set(
+      descriptor.name,
+      self.refresh_count(descriptor.name) + 1,
+    )
+    reran = true
+  }
+  if reran {
     self.rebuild_view()
   }
 }
