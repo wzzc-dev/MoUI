@@ -56,3 +56,44 @@ test "validation pattern rules use anchored regex matching" {
   assert_false(openui_validate_rules(pattern, OpenUiValue::String("AB1234")))
   assert_true(openui_validate_rules(pattern, OpenUiValue::String("")))
 }
+
+///|
+test "validation first failing rule follows object order" {
+  let min_then_email = validation_rules([
+    ("minLength", OpenUiValue::Number(3)),
+    ("email", OpenUiValue::Bool(true)),
+  ])
+  inspect(
+    openui_validation_error(min_then_email, OpenUiValue::String("ab")).unwrap_or(
+      "",
+    ),
+    content="minLength",
+  )
+  let email_then_min = validation_rules([
+    ("email", OpenUiValue::Bool(true)),
+    ("minLength", OpenUiValue::Number(3)),
+  ])
+  inspect(
+    openui_validation_error(email_then_min, OpenUiValue::String("ab")).unwrap_or(
+      "",
+    ),
+    content="email",
+  )
+  assert_true(
+    openui_validation_error(min_then_email, OpenUiValue::String("")) is None,
+  )
+  assert_true(
+    openui_validation_error(email_then_min, OpenUiValue::String("ab@c.de"))
+    is None,
+  )
+  let required_email = validation_rules([
+    ("required", OpenUiValue::Bool(true)),
+    ("email", OpenUiValue::Bool(true)),
+  ])
+  inspect(
+    openui_validation_error(required_email, OpenUiValue::String("")).unwrap_or(
+      "",
+    ),
+    content="required",
+  )
+}

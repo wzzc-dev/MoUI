@@ -27,6 +27,8 @@ pub fn openui_strip_comments(String) -> String
 
 pub fn openui_validate_rules(OpenUiValue, OpenUiValue) -> Bool
 
+pub fn openui_validation_error(OpenUiValue, OpenUiValue) -> String?
+
 pub fn parse(String) -> OpenUiProgram
 
 pub fn parse_with_library(String, OpenUiLibrary) -> OpenUiProgram
@@ -75,6 +77,12 @@ pub(all) enum OpenUiBinaryOp {
   LessEqual
   And
   Or
+}
+
+pub(all) struct OpenUiBlockedSubmit {
+  form_name : String
+  message : String
+  fields : Array[OpenUiFieldValidation]
 }
 
 pub(all) struct OpenUiCall {
@@ -160,6 +168,8 @@ pub fn OpenUiEvaluation::values(Self) -> Map[String, OpenUiValue]
 pub(all) enum OpenUiEvent {
   Action(OpenUiAction)
   Actions(Array[OpenUiAction])
+  FormAction(String, OpenUiAction)
+  FormActions(String, Array[OpenUiAction])
   InputSet(String, String)
   SelectSet(String, String)
   TabSelect(String, String)
@@ -201,6 +211,14 @@ pub(all) enum OpenUiFailureKind {
   Protocol
   Parse
   Abort
+}
+
+pub(all) struct OpenUiFieldValidation {
+  input_id : String
+  form_name : String?
+  field_name : String
+  rules : OpenUiValue
+  error : String?
 }
 
 pub(all) struct OpenUiFunctionDefinition {
@@ -252,17 +270,27 @@ pub struct OpenUiInteractionRuntime {
   tool_calls : Array[OpenUiToolCall]
   page_fields : Map[String, OpenUiValue]
   form_fields : Map[String, Map[String, OpenUiValue]]
+  mut validations : Array[OpenUiFieldValidation]
+  mut validation_index : Map[String, Int32]
+  mut blocked_submits : Array[OpenUiBlockedSubmit]
   mut evaluation : OpenUiEvaluation
 }
+pub fn OpenUiInteractionRuntime::blocked_submits(Self) -> Array[OpenUiBlockedSubmit]
+pub fn OpenUiInteractionRuntime::clear_blocked_submits(Self) -> Unit
 pub fn OpenUiInteractionRuntime::click(Self, String) -> Unit
 pub fn OpenUiInteractionRuntime::component(Self, String) -> OpenUiInteractionComponent?
 pub fn OpenUiInteractionRuntime::dispatch(Self, OpenUiEvent, form_name? : String?) -> Unit
 pub fn OpenUiInteractionRuntime::evaluation(Self) -> OpenUiEvaluation
 pub fn OpenUiInteractionRuntime::events(Self) -> Array[OpenUiInteractionEvent]
+pub fn OpenUiInteractionRuntime::field_error(Self, String) -> String?
+pub fn OpenUiInteractionRuntime::field_valid(Self, String) -> Bool
+pub fn OpenUiInteractionRuntime::form_valid(Self, String) -> Bool
+pub fn OpenUiInteractionRuntime::last_blocked_submit(Self) -> OpenUiBlockedSubmit?
 pub fn OpenUiInteractionRuntime::last_refresh_ms(Self, String) -> Double?
 pub fn OpenUiInteractionRuntime::mount(OpenUiProgram, library? : OpenUiLibrary?, state? : OpenUiStateStore?, tools? : OpenUiToolRegistry?) -> Self
 pub fn OpenUiInteractionRuntime::mutation_result(Self, String) -> OpenUiValue?
 pub fn OpenUiInteractionRuntime::mutation_status(Self, String) -> String
+pub fn OpenUiInteractionRuntime::page_valid(Self) -> Bool
 pub fn OpenUiInteractionRuntime::query_result(Self, String) -> OpenUiValue?
 pub fn OpenUiInteractionRuntime::refresh_count(Self, String) -> Int32
 pub fn OpenUiInteractionRuntime::set_tool_result(Self, String, OpenUiValue) -> Unit
@@ -270,6 +298,7 @@ pub fn OpenUiInteractionRuntime::state(Self) -> OpenUiStateStore
 pub fn OpenUiInteractionRuntime::tick(Self, Double) -> Unit
 pub fn OpenUiInteractionRuntime::tool_calls(Self) -> Array[OpenUiToolCall]
 pub fn OpenUiInteractionRuntime::type_text(Self, String, String) -> Unit
+pub fn OpenUiInteractionRuntime::validation_errors(Self) -> Array[OpenUiFieldValidation]
 
 pub(all) struct OpenUiLibrary {
   root : String?

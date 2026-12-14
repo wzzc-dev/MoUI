@@ -3,8 +3,8 @@
 /// can feed it to `OpenUiStream` one visible step at a time.
 fn response_chunks() -> Array[String] {
   [
-    "$tab = \"overview\"\n$priority = \"all\"\n$speed = \"weekly\"\n$note = \"\"\n$status = \"open\"\n$title = \"Printer offline\"\n",
-    "root = Stack([header, actions, metrics, tabsCard, ticketCard, filtersCard, footer], \"column\")\n",
+    "$tab = \"overview\"\n$priority = \"all\"\n$speed = \"weekly\"\n$note = \"\"\n$email = \"\"\n$status = \"open\"\n$title = \"Printer offline\"\n",
+    "root = Stack([header, validationCard, actions, metrics, tabsCard, ticketCard, filtersCard, footer], \"column\")\n",
     "header = Card(\"OpenUI Revenue Desk\", [Text(\"A revenue dashboard generated from streamed OpenUI Lang.\", \"heading\"), Text(\"Tabs, inputs, selects, and buttons write through the host state store.\", \"body\")])\n",
     "ticketCard = Card(\"Ticket desk\", [ticketSummary, ticketTable, statusSelect, titleField, mutationLine])\n",
     "ticketSummary = Text(\"Tickets in view: \" + @Count(tickets.rows))\n", "ticketTable = Table([Col(\"ID\", tickets.rows.id), Col(\"Title\", tickets.rows.title), Col(\"Status\", tickets.rows.status)])\n",
@@ -25,6 +25,9 @@ fn response_chunks() -> Array[String] {
     "chart = BarChart([\"Mon\", \"Tue\", \"Wed\", \"Thu\"], [3, 7, 5, 9])\n", "filtersCard = Card(\"Filters\", [form, speedSelect, noteLine])\n",
     "actions = Buttons([createTicketButton, copyTicketButton, docsButton, Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Reset priority\", @Reset($priority)), Button(\"Ask assistant\", @ToAssistant(\"Summarize this revenue dashboard\"))])\n",
     "form = Form(\"notes\", [FormControl(\"Note\", [Input(\"note\", \"Add a note\", \"text\", {}, $note)])])\n",
+    "emailInput = Input(\"email\", \"Work email\", \"text\", { required: true, email: true }, $email)\n",
+    "emailSubmit = Button(\"Submit email\", Action([@ToAssistant(\"Email submitted\")]), \"primary\")\n",
+    "signupForm = Form(\"signup\", [emailInput, emailSubmit])\n", "validationCard = Card(\"Validation demo\", [signupForm])\n",
     "speedSelect = Select(\"speed\", [SelectItem(\"daily\", \"Daily\"), SelectItem(\"weekly\", \"Weekly\"), SelectItem(\"monthly\", \"Monthly\")], $speed)\n",
     "noteLine = Text(\"Note: \" + $note)\n", "footer = Stack([Text(\"Priority: \" + $priority, \"body\"), Text(\"Speed: \" + $speed, \"body\"), Text(\"Ticket filter: \" + $status, \"body\"), Text(\"Queries and mutations run through the host tool registry.\", \"body\")], \"column\")\n",
   ]
@@ -141,6 +144,15 @@ fn describe_host_event(event : @openui.OpenUiEvent) -> String {
         names.push(action.name())
       }
       "Actions [" + names.join(", ") + "]"
+    }
+    @openui.OpenUiEvent::FormAction(form_name, action) =>
+      "Action " + action.name() + " in form " + form_name
+    @openui.OpenUiEvent::FormActions(form_name, actions) => {
+      let names : Array[String] = []
+      for action in actions {
+        names.push(action.name())
+      }
+      "Actions [" + names.join(", ") + "] in form " + form_name
     }
     @openui.OpenUiEvent::InputSet(name, value) =>
       "InputSet " + name + " = \"" + value + "\""
@@ -279,6 +291,27 @@ fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
       } else {
         events[events.length() - 1].event_type
       }
+      let validation_errors = runtime.validation_errors()
+      let validation = if validation_errors.length() == 0 {
+        "Validation: fields pass"
+      } else {
+        let first = validation_errors[0]
+        "Validation " + first.field_name + ": " + first.error.unwrap_or("")
+      }
+      let submit = match runtime.last_blocked_submit() {
+        Some(blocked) =>
+          if runtime.form_valid(blocked.form_name) {
+            "Submit: ready"
+          } else {
+            let rule = if blocked.fields.length() == 0 {
+              ""
+            } else {
+              blocked.fields[0].error.unwrap_or("")
+            }
+            "Submit " + blocked.form_name + ": blocked: " + rule
+          }
+        None => "Submit: ready"
+      }
       [
         @views.text(host_event, role=@views.TextRole::Label),
         @views.text(
@@ -293,6 +326,8 @@ fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
           role=@views.TextRole::Caption,
           wrap=true,
         ),
+        @views.text(validation, role=@views.TextRole::Caption, wrap=true),
+        @views.text(submit, role=@views.TextRole::Caption, wrap=true),
       ]
     }
   }
@@ -350,7 +385,7 @@ pub fn view(model : Model) -> @moui.View[Msg] {
     spacing=12.0,
   )
   @views.container(
-    @views.scroll_view(shell, width=980.0, height=760.0),
+    @views.scroll_view(shell, width=980.0, height=1100.0),
     width=1020.0,
     padding=20.0,
   )
@@ -389,7 +424,7 @@ fn view_live(model : Model) -> @moui.View[Msg] {
     spacing=12.0,
   )
   @views.container(
-    @views.scroll_view(shell, width=980.0, height=760.0),
+    @views.scroll_view(shell, width=980.0, height=1100.0),
     width=1020.0,
     padding=20.0,
   )
@@ -483,5 +518,49 @@ pub fn runtime_events(model : Model) -> Array[@openui.OpenUiInteractionEvent] {
   match model.runtime {
     Some(runtime) => runtime.events()
     None => []
+  }
+}
+
+///|
+pub fn runtime_field_error(model : Model, id : String) -> String? {
+  match model.runtime {
+    Some(runtime) => runtime.field_error(id)
+    None => None
+  }
+}
+
+///|
+pub fn runtime_form_valid(model : Model, form_name : String) -> Bool {
+  match model.runtime {
+    Some(runtime) => runtime.form_valid(form_name)
+    None => true
+  }
+}
+
+///|
+pub fn runtime_page_valid(model : Model) -> Bool {
+  match model.runtime {
+    Some(runtime) => runtime.page_valid()
+    None => true
+  }
+}
+
+///|
+pub fn runtime_validation_errors(
+  model : Model,
+) -> Array[@openui.OpenUiFieldValidation] {
+  match model.runtime {
+    Some(runtime) => runtime.validation_errors()
+    None => []
+  }
+}
+
+///|
+pub fn runtime_last_blocked_submit(
+  model : Model,
+) -> @openui.OpenUiBlockedSubmit? {
+  match model.runtime {
+    Some(runtime) => runtime.last_blocked_submit()
+    None => None
   }
 }

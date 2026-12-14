@@ -7,6 +7,8 @@
 pub(all) enum OpenUiEvent {
   Action(OpenUiAction)
   Actions(Array[OpenUiAction])
+  FormAction(String, OpenUiAction)
+  FormActions(String, Array[OpenUiAction])
   InputSet(String, String)
   SelectSet(String, String)
   TabSelect(String, String)
@@ -17,6 +19,8 @@ pub fn OpenUiEvent::actions(self : OpenUiEvent) -> Array[OpenUiAction] {
   match self {
     OpenUiEvent::Action(action) => [action]
     OpenUiEvent::Actions(actions) => actions
+    OpenUiEvent::FormAction(_, action) => [action]
+    OpenUiEvent::FormActions(_, actions) => actions
     _ => []
   }
 }
@@ -60,6 +64,11 @@ pub fn OpenUiRenderer::apply_event(
   match event {
     OpenUiEvent::Action(action) => self.state.apply_action(action)
     OpenUiEvent::Actions(actions) =>
+      for action in actions {
+        self.state.apply_action(action)
+      }
+    OpenUiEvent::FormAction(_, action) => self.state.apply_action(action)
+    OpenUiEvent::FormActions(_, actions) =>
       for action in actions {
         self.state.apply_action(action)
       }
@@ -122,7 +131,7 @@ fn[Msg] OpenUiRenderer::render_evaluation_with_diagnostics(
 ) -> @moui.View[Msg] {
   match evaluation.root() {
     Some(OpenUiValue::Component(component)) =>
-      openui_render_component(self, component, dispatch)
+      openui_render_component(self, component, None, dispatch)
     Some(value) =>
       openui_render_diagnostic(
         diagnostics,
@@ -191,19 +200,22 @@ fn openui_first_fatal(
 fn[Msg] openui_render_component(
   renderer : OpenUiRenderer,
   component : OpenUiComponentValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
+  let child_form = openui_render_child_form(component, form_name)
   match component.name {
-    "Stack" => openui_render_stack(renderer, component, dispatch)
+    "Stack" => openui_render_stack(renderer, component, child_form, dispatch)
     "Row" => {
       let children = openui_render_children(
         renderer,
         component.prop_or_null("children"),
+        child_form,
         dispatch,
       )
       @views.row(children, spacing=openui_prop_number(component, "gap", 8.0))
     }
-    "Card" => openui_render_card(renderer, component, dispatch)
+    "Card" => openui_render_card(renderer, component, child_form, dispatch)
     "Text" | "TextContent" => openui_render_text(component)
     "Tag" => @views.tag(openui_prop_string(component, "text"))
     "Metric" => {
@@ -219,11 +231,12 @@ fn[Msg] openui_render_component(
         spacing=2.0,
       )
     }
-    "Button" => openui_render_button(component, dispatch)
+    "Button" => openui_render_button(component, form_name, dispatch)
     "Buttons" => {
       let children = openui_render_children(
         renderer,
         component.prop_or_null("children"),
+        child_form,
         dispatch,
       )
       @views.row(children, spacing=8.0, align=@views.CrossAlign::Center)
@@ -232,6 +245,7 @@ fn[Msg] openui_render_component(
       let children = openui_render_children(
         renderer,
         component.prop_or_null("children"),
+        child_form,
         dispatch,
       )
       @views.form(children, spacing=12.0)
@@ -240,6 +254,7 @@ fn[Msg] openui_render_component(
       let children = openui_render_children(
         renderer,
         component.prop_or_null("children"),
+        child_form,
         dispatch,
       )
       let rows : Array[@moui.View[Msg]] = [
@@ -262,11 +277,12 @@ fn[Msg] openui_render_component(
       )
     "Table" => openui_render_table(component)
     "Col" => openui_render_col(component)
-    "Tabs" => openui_render_tabs(renderer, component, dispatch)
+    "Tabs" => openui_render_tabs(renderer, component, child_form, dispatch)
     "TabItem" => {
       let children = openui_render_children(
         renderer,
         component.prop_or_null("children"),
+        child_form,
         dispatch,
       )
       @views.column(children, spacing=8.0)
@@ -289,11 +305,13 @@ fn[Msg] openui_render_component(
 fn[Msg] openui_render_stack(
   renderer : OpenUiRenderer,
   component : OpenUiComponentValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
   let children = openui_render_children(
     renderer,
     component.prop_or_null("children"),
+    form_name,
     dispatch,
   )
   let gap = openui_prop_number(component, "gap", 8.0)
@@ -312,6 +330,7 @@ fn[Msg] openui_render_stack(
 fn[Msg] openui_render_card(
   renderer : OpenUiRenderer,
   component : OpenUiComponentValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
   let rows : Array[@moui.View[Msg]] = []
@@ -323,6 +342,7 @@ fn[Msg] openui_render_card(
     child in openui_render_children(
       renderer,
       component.prop_or_null("children"),
+      form_name,
       dispatch,
     ) {
     rows.push(child)
@@ -344,18 +364,32 @@ fn[Msg] openui_render_text(component : OpenUiComponentValue) -> @moui.View[Msg] 
 ///|
 fn[Msg] openui_render_button(
   component : OpenUiComponentValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
   let label = openui_prop_string(component, "label")
   let actions = openui_prop_actions(component.prop_or_null("action"))
-  let event = if actions.length() > 0 {
-    if actions.length() == 1 {
-      OpenUiEvent::Action(actions[0])
-    } else {
-      OpenUiEvent::Actions(actions)
+  let event = if actions.length() == 0 {
+    let action = OpenUiAction::ToAssistant(label, None)
+    match form_name {
+      Some(scope) => OpenUiEvent::FormAction(scope, action)
+      None => OpenUiEvent::Action(action)
     }
   } else {
-    OpenUiEvent::Action(OpenUiAction::ToAssistant(label, None))
+    match form_name {
+      Some(scope) =>
+        if actions.length() == 1 {
+          OpenUiEvent::FormAction(scope, actions[0])
+        } else {
+          OpenUiEvent::FormActions(scope, actions)
+        }
+      None =>
+        if actions.length() == 1 {
+          OpenUiEvent::Action(actions[0])
+        } else {
+          OpenUiEvent::Actions(actions)
+        }
+    }
   }
   let variant = if openui_prop_string(component, "variant") == "primary" {
     @views.ButtonVariant::Primary
@@ -483,6 +517,7 @@ fn[Msg] openui_render_col(component : OpenUiComponentValue) -> @moui.View[Msg] {
 fn[Msg] openui_render_tabs(
   renderer : OpenUiRenderer,
   component : OpenUiComponentValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> @moui.View[Msg] {
   let items = openui_component_items(component.prop_or_null("items"))
@@ -496,6 +531,7 @@ fn[Msg] openui_render_tabs(
     let children = openui_render_children(
       renderer,
       item.prop_or_null("children"),
+      form_name,
       dispatch,
     )
     tabs.push(
@@ -580,6 +616,7 @@ fn[Msg] openui_render_bar_chart(
 fn[Msg] openui_render_children(
   renderer : OpenUiRenderer,
   value : OpenUiValue,
+  form_name : String?,
   dispatch : (OpenUiEvent) -> Msg,
 ) -> Array[@moui.View[Msg]] {
   let output : Array[@moui.View[Msg]] = []
@@ -588,16 +625,35 @@ fn[Msg] openui_render_children(
       for item in items {
         match item {
           OpenUiValue::Component(component) =>
-            output.push(openui_render_component(renderer, component, dispatch))
+            output.push(
+              openui_render_component(renderer, component, form_name, dispatch),
+            )
           OpenUiValue::Null => ()
           _ => ()
         }
       }
     OpenUiValue::Component(component) =>
-      output.push(openui_render_component(renderer, component, dispatch))
+      output.push(
+        openui_render_component(renderer, component, form_name, dispatch),
+      )
     _ => ()
   }
   output
+}
+
+///|
+fn openui_render_child_form(
+  component : OpenUiComponentValue,
+  form_name : String?,
+) -> String? {
+  if component.name == "Form" {
+    match component.prop("name") {
+      Some(OpenUiValue::String(name)) => Some(name)
+      _ => form_name
+    }
+  } else {
+    form_name
+  }
 }
 
 ///|

@@ -428,3 +428,113 @@ test "live completion mounts runtime and demo tools" {
   assert_eq(demo_ticket_rows(model).length(), 2)
   assert_eq(@app.runtime_tool_calls(model).length(), 1)
 }
+
+///|
+test "demo validation blocks submit and allows it after fixing the email" {
+  let model = @app.static_model()
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(harness.has_text("Validation demo"))
+  assert_true(harness.has_text("Submit email"))
+  assert_eq(
+    @app.runtime_field_error(model, "emailInput").unwrap_or(""),
+    "required",
+  )
+  assert_true(harness.has_text("Validation email: required"))
+  assert_true(harness.has_text("Submit: ready"))
+  harness.tap_text("Submit email")
+  assert_eq(@app.runtime_events(model).length(), 0)
+  assert_eq(@app.runtime_form_valid(model, "signup"), false)
+  let blocked = @app.runtime_last_blocked_submit(model).unwrap()
+  assert_eq(blocked.form_name, "signup")
+  assert_eq(blocked.fields[0].field_name, "email")
+  assert_eq(blocked.fields[0].error.unwrap_or(""), "required")
+  assert_true(harness.has_text("Submit signup: blocked: required"))
+  ignore(
+    @app.update(
+      model,
+      @app.Msg::Ui(@openui.OpenUiEvent::InputSet("$email", "nope")),
+    ),
+  )
+  assert_eq(
+    @app.runtime_field_error(model, "emailInput").unwrap_or(""),
+    "email",
+  )
+  harness.tap_text("Submit email")
+  assert_eq(@app.runtime_events(model).length(), 0)
+  assert_true(harness.has_text("Validation email: email"))
+  assert_true(harness.has_text("Submit signup: blocked: email"))
+  ignore(
+    @app.update(
+      model,
+      @app.Msg::Ui(@openui.OpenUiEvent::InputSet("$email", "a@b.co")),
+    ),
+  )
+  assert_true(@app.runtime_field_error(model, "emailInput") is None)
+  assert_true(@app.runtime_form_valid(model, "signup"))
+  harness.tap_text("Submit email")
+  let events = @app.runtime_events(model)
+  assert_eq(events.length(), 1)
+  assert_eq(events[0].event_type, "continue_conversation")
+  assert_eq(events[0].human_friendly_message, "Email submitted")
+  assert_true(@app.runtime_last_blocked_submit(model) is None)
+  assert_true(harness.has_text("Validation: fields pass"))
+  assert_true(harness.has_text("Submit: ready"))
+  assert_true(harness.has_text("Runtime events: 1; last continue_conversation"))
+}
+
+///|
+test "live demo validation blocks a form submit without starting a turn" {
+  let requests : Ref[Array[@app.LiveRequest]] = Ref([])
+  let events : Ref[Array[@app.LiveEvent]] = Ref([])
+  let transport = @app.LiveTransport::new(
+    url="http://localhost/stream",
+    start=request => requests.val.push(request),
+    poll=() => {
+      let queued = events.val
+      events.val = []
+      queued
+    },
+    cancel=() => (),
+  )
+  let model = @app.live_model(transport, prompt="Build live")
+  events.val.push(
+    @app.LiveEvent::Chunk(
+      "]]>openui:content\n$email = \"\"\nroot = Stack([Form(\"signup\", [emailInput, send])])\nemailInput = Input(\"email\", \"Live email\", \"text\", { required: true, email: true }, $email)\nsend = Button(\"Submit live\", Action([@ToAssistant(\"Live sent\")]))\n]]>openui:end",
+    ),
+  )
+  events.val.push(@app.LiveEvent::Complete)
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(@app.live_status(model), "stream complete")
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(harness.has_text("Validation email: required"))
+  harness.tap_text("Submit live")
+  assert_eq(@app.runtime_events(model).length(), 0)
+  assert_eq(requests.val.length(), 1)
+  assert_true(harness.has_text("Submit signup: blocked: required"))
+  ignore(
+    @app.update(
+      model,
+      @app.Msg::Ui(@openui.OpenUiEvent::InputSet("$email", "a@b.co")),
+    ),
+  )
+  harness.tap_text("Submit live")
+  assert_eq(requests.val.length(), 2)
+  assert_eq(@app.live_status(model), "connecting")
+  assert_true(@app.runtime_last_blocked_submit(model) is None)
+}

@@ -200,6 +200,12 @@ moon test examples/openui_demo/transport_native --target native
    changes and the selected tab's table renders.
 7. Use the note input to write a form field plus binding, and try **Copy
    status** or **Open docs** to record custom and open-url runtime events.
+8. In **Validation demo**, submit the empty email to see the status card
+   change to `Validation email: required` and
+   `Submit signup: blocked: required`. Entering `nope` changes the rule to
+   `email`; a valid address such as `a@b.co` lets the same button emit
+   `continue_conversation`. The live path follows the same gate, so a blocked
+   submit does not start a new model turn.
 
 The status card above the rendered response shows the last host event, the
 latest tool call, the ticket query result, the mutation result, and the most

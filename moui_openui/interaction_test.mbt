@@ -497,3 +497,153 @@ test "interaction dispatch mutation handler and host events" {
   inspect(runtime.events()[0].event_type, content="CopyToClipboard")
   inspect(runtime.events()[1].event_type, content="open_url")
 }
+
+///|
+test "interaction validation tracks required email and form scope" {
+  let source = "$email = \"\"\nroot = Stack([Form(\"signup\", [emailInput, send])])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\nsend = Button(\"Send\", Action([@ToAssistant(\"Submitted\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  inspect(runtime.field_error("emailInput").unwrap_or(""), content="required")
+  inspect(runtime.field_valid("emailInput"), content="false")
+  inspect(runtime.form_valid("signup"), content="false")
+  inspect(runtime.page_valid(), content="true")
+  let errors = runtime.validation_errors()
+  inspect(errors.length(), content="1")
+  inspect(errors[0].field_name, content="email")
+  inspect(errors[0].form_name.unwrap_or(""), content="signup")
+  runtime.type_text("emailInput", "nope")
+  inspect(runtime.field_error("emailInput").unwrap_or(""), content="email")
+  runtime.type_text("emailInput", "a@b.co")
+  inspect(runtime.field_error("emailInput") is None, content="true")
+  inspect(runtime.form_valid("signup"), content="true")
+  runtime.type_text("emailInput", "")
+  inspect(runtime.field_error("emailInput").unwrap_or(""), content="required")
+}
+
+///|
+test "interaction validation dispatch input and first rule order" {
+  let source = "root = Stack([Form(\"a\", [firstInput]), Form(\"b\", [secondInput, send])])\nfirstInput = Input(\"first\", \"First\", null, { minLength: 3, email: true })\nsecondInput = Input(\"second\", \"Second\", null, { email: true, minLength: 3 })\nsend = Button(\"Send\", Action([@ToAssistant(\"Sent\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  inspect(runtime.validation_errors().length(), content="0")
+  runtime.type_text("firstInput", "ab")
+  runtime.type_text("secondInput", "ab")
+  inspect(runtime.field_error("firstInput").unwrap_or(""), content="minLength")
+  inspect(runtime.field_error("secondInput").unwrap_or(""), content="email")
+  let errors = runtime.validation_errors()
+  inspect(errors.length(), content="2")
+  inspect(errors[0].field_name, content="first")
+  inspect(errors[1].field_name, content="second")
+  runtime.dispatch(OpenUiEvent::InputSet("$second", "ab@c.de"))
+  inspect(runtime.field_error("secondInput") is None, content="true")
+  runtime.dispatch(OpenUiEvent::InputSet("$second", "x"))
+  inspect(runtime.field_error("secondInput").unwrap_or(""), content="email")
+}
+
+///|
+test "interaction validation page-level fields stay out of form scope" {
+  let source = "root = Stack([note, send])\nnote = Input(\"note\", \"Note\", null, { numeric: true })\nsend = Button(\"Send\", Action([@ToAssistant(\"Page sent\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  inspect(runtime.page_valid(), content="true")
+  runtime.type_text("note", "abc")
+  inspect(runtime.field_error("note").unwrap_or(""), content="numeric")
+  inspect(runtime.page_valid(), content="false")
+  inspect(runtime.form_valid("signup"), content="true")
+  runtime.click("send")
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].event_type, content="continue_conversation")
+  runtime.type_text("note", "12abc")
+  inspect(runtime.page_valid(), content="true")
+}
+
+///|
+test "interaction validation blocks form submit and allows it after fix" {
+  let source = "$email = \"\"\nroot = Stack([Form(\"signup\", [emailInput, send])])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\nsend = Button(\"Send\", Action([@ToAssistant(\"Submitted\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.click("send")
+  inspect(runtime.events().length(), content="0")
+  let blocked = runtime.last_blocked_submit().unwrap()
+  inspect(blocked.form_name, content="signup")
+  inspect(blocked.message, content="Submitted")
+  inspect(blocked.fields.length(), content="1")
+  inspect(blocked.fields[0].field_name, content="email")
+  inspect(blocked.fields[0].error.unwrap_or(""), content="required")
+  runtime.type_text("emailInput", "nope")
+  runtime.click("send")
+  inspect(runtime.events().length(), content="0")
+  inspect(runtime.blocked_submits().length(), content="2")
+  inspect(
+    runtime.last_blocked_submit().unwrap().fields[0].error.unwrap_or(""),
+    content="email",
+  )
+  runtime.type_text("emailInput", "a@b.co")
+  runtime.click("send")
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].event_type, content="continue_conversation")
+  inspect(runtime.events()[0].human_friendly_message, content="Submitted")
+  inspect(runtime.blocked_submits().length(), content="0")
+}
+
+///|
+test "interaction validation keeps non-submit actions in a blocked plan" {
+  let source = "$email = \"\"\n$status = \"idle\"\nroot = Stack([Form(\"signup\", [emailInput, submitPlan])])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\nsubmitPlan = Button(\"Submit plan\", Action([@Set($status, \"saved\"), @CopyToClipboard(\"hi\"), @OpenUrl(\"https://openui.com\"), @ToAssistant(\"Submitted\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.click("submitPlan")
+  inspect(runtime.events().length(), content="2")
+  inspect(runtime.events()[0].event_type, content="CopyToClipboard")
+  inspect(runtime.events()[1].event_type, content="open_url")
+  inspect(runtime.state().get("$status").to_text(), content="saved")
+  inspect(runtime.blocked_submits().length(), content="1")
+  runtime.type_text("emailInput", "a@b.co")
+  runtime.click("submitPlan")
+  inspect(runtime.events().length(), content="5")
+  inspect(runtime.events()[4].event_type, content="continue_conversation")
+  inspect(runtime.events()[4].human_friendly_message, content="Submitted")
+  inspect(runtime.blocked_submits().length(), content="0")
+}
+
+///|
+test "interaction validation dispatch form action carries submit scope" {
+  let source = "$email = \"\"\nroot = Stack([Form(\"signup\", [emailInput])])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.dispatch(
+    OpenUiEvent::FormAction(
+      "signup",
+      OpenUiAction::ToAssistant("Dispatched", None),
+    ),
+  )
+  inspect(runtime.events().length(), content="0")
+  inspect(runtime.blocked_submits().length(), content="1")
+  runtime.dispatch(OpenUiEvent::InputSet("$email", "a@b.co"))
+  runtime.dispatch(
+    OpenUiEvent::FormAction(
+      "signup",
+      OpenUiAction::ToAssistant("Dispatched", None),
+    ),
+  )
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].human_friendly_message, content="Dispatched")
+}
+
+///|
+test "interaction validation gates default form submit buttons" {
+  let source = "$email = \"\"\nroot = Form(\"signup\", [emailInput, send])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\nsend = Button(\"Send\")\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.click("send")
+  inspect(runtime.events().length(), content="0")
+  inspect(runtime.last_blocked_submit().unwrap().message, content="Send")
+  runtime.type_text("emailInput", "a@b.co")
+  runtime.click("send")
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].event_type, content="continue_conversation")
+  inspect(runtime.events()[0].human_friendly_message, content="Send")
+}
+
+///|
+test "interaction validation sees an earlier set before submit" {
+  let source = "$email = \"\"\nroot = Form(\"signup\", [emailInput, send])\nemailInput = Input(\"email\", \"Email\", $email, { required: true, email: true })\nsend = Button(\"Send\", Action([@Set($email, \"a@b.co\"), @ToAssistant(\"Submitted\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  inspect(runtime.field_error("emailInput").unwrap_or(""), content="required")
+  runtime.click("send")
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].human_friendly_message, content="Submitted")
+  inspect(runtime.blocked_submits().length(), content="0")
+}

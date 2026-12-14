@@ -1,11 +1,21 @@
 ///|
 /// Evaluate an OpenUI Lang validation rules object against a form value.
 /// Rules are checked in object order; empty values skip every rule except
-/// `required`. Only pass/fail is exposed, matching the conformance fixtures.
+/// `required`. `openui_validation_error` exposes the first failing key.
 pub fn openui_validate_rules(rules : OpenUiValue, value : OpenUiValue) -> Bool {
+  openui_validation_error(rules, value) is None
+}
+
+///|
+/// The first failing validation rule key, in rule object order, or `None` when
+/// the value passes. Empty values skip every rule except `required`.
+pub fn openui_validation_error(
+  rules : OpenUiValue,
+  value : OpenUiValue,
+) -> String? {
   let fields = match rules {
     OpenUiValue::Object(fields) => fields
-    _ => return true
+    _ => return None
   }
   let empty = openui_validation_is_empty(value)
   let required = match fields.get("required") {
@@ -13,17 +23,17 @@ pub fn openui_validate_rules(rules : OpenUiValue, value : OpenUiValue) -> Bool {
     _ => false
   }
   if required && empty {
-    return false
+    return Some("required")
   }
   if empty {
-    return true
+    return None
   }
   for key, rule in fields {
     if !openui_validation_rule_passes(key, rule, value) {
-      return false
+      return Some(key)
     }
   }
-  true
+  None
 }
 
 ///|

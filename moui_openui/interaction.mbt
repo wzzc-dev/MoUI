@@ -136,6 +136,9 @@ pub struct OpenUiInteractionRuntime {
   tool_calls : Array[OpenUiToolCall]
   page_fields : Map[String, OpenUiValue]
   form_fields : Map[String, Map[String, OpenUiValue]]
+  mut validations : Array[OpenUiFieldValidation]
+  mut validation_index : Map[String, Int32]
+  mut blocked_submits : Array[OpenUiBlockedSubmit]
   mut evaluation : OpenUiEvaluation
 }
 
@@ -177,6 +180,9 @@ pub fn OpenUiInteractionRuntime::mount(
     tool_calls: [],
     page_fields: Map([]),
     form_fields: Map([]),
+    validations: [],
+    validation_index: Map([]),
+    blocked_submits: [],
     evaluation,
   }
   runtime.rebuild_view()
@@ -296,11 +302,8 @@ pub fn OpenUiInteractionRuntime::click(
   if actions.length() == 0 {
     let label = component.value.prop_or_null("label").to_text()
     if label != "" {
-      let params : Map[String, OpenUiValue] = Map([])
-      self.push_event(
-        "continue_conversation",
-        label,
-        params,
+      self.execute_action_plan(
+        [OpenUiAction::ToAssistant(label, None)],
         component.form_name,
       )
     }
@@ -324,6 +327,10 @@ pub fn OpenUiInteractionRuntime::dispatch(
     OpenUiEvent::Action(action) => self.execute_action_plan([action], form_name)
     OpenUiEvent::Actions(actions) =>
       self.execute_action_plan(actions, form_name)
+    OpenUiEvent::FormAction(scope, action) =>
+      self.execute_action_plan([action], Some(scope))
+    OpenUiEvent::FormActions(scope, actions) =>
+      self.execute_action_plan(actions, Some(scope))
     OpenUiEvent::InputSet(name, value) =>
       self.dispatch_input(name, value, form_name)
     OpenUiEvent::SelectSet(name, value) => self.dispatch_state(name, value)
@@ -354,12 +361,25 @@ fn OpenUiInteractionRuntime::execute_action_plan(
           stop = true
         }
       OpenUiAction::ToAssistant(message, context) => {
-        let params : Map[String, OpenUiValue] = Map([])
-        match context {
-          Some(value) => params.set("context", value)
-          None => ()
+        self.evaluate_validations()
+        let blocked = match form_name {
+          Some(scope) => !self.form_valid(scope)
+          None => false
         }
-        self.push_event("continue_conversation", message, params, form_name)
+        if blocked {
+          self.record_blocked_submit(message, form_name.unwrap())
+        } else {
+          match form_name {
+            Some(scope) => self.clear_blocked_submits_for(scope)
+            None => ()
+          }
+          let params : Map[String, OpenUiValue] = Map([])
+          match context {
+            Some(value) => params.set("context", value)
+            None => ()
+          }
+          self.push_event("continue_conversation", message, params, form_name)
+        }
       }
       OpenUiAction::OpenUrl(url) => {
         let params : Map[String, OpenUiValue] = Map([])
@@ -585,6 +605,7 @@ fn OpenUiInteractionRuntime::rebuild_view(
     }
   }
   self.controls = controls
+  self.evaluate_validations()
 }
 
 ///|
@@ -900,14 +921,7 @@ fn openui_interaction_index_component(
   component : OpenUiComponentValue,
   form_name : String?,
 ) -> Unit {
-  let child_form = if component.name == "Form" {
-    match component.prop("name") {
-      Some(OpenUiValue::String(name)) => Some(name)
-      _ => form_name
-    }
-  } else {
-    form_name
-  }
+  let child_form = openui_interaction_child_form(component, form_name)
   match component.statement_id {
     Some(id) =>
       if index.get(id) is None {
@@ -922,6 +936,21 @@ fn openui_interaction_index_component(
   }
   for pair in component.props {
     openui_interaction_index_value(index, pair.1, child_form)
+  }
+}
+
+///|
+fn openui_interaction_child_form(
+  component : OpenUiComponentValue,
+  form_name : String?,
+) -> String? {
+  if component.name == "Form" {
+    match component.prop("name") {
+      Some(OpenUiValue::String(name)) => Some(name)
+      _ => form_name
+    }
+  } else {
+    form_name
   }
 }
 

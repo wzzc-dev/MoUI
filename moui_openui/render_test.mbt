@@ -85,6 +85,42 @@ test "button action dispatches and updates the host model" {
 }
 
 ///|
+test "form buttons dispatch scoped action events" {
+  let source = "root = Stack([Form(\"signup\", [Button(\"Submit\", @ToAssistant(\"Submit\"))])])\n"
+  let program = parse(source)
+  let seen : Ref[Array[OpenUiEvent]] = Ref([])
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=0,
+      update=(model, message) => {
+        match message {
+          Ui(event) => {
+            seen.val.push(event)
+            model + 1
+          }
+        }
+      },
+      view=model => {
+        @views.column(
+          [@views.text("Events: \{model}"), render(program, event => Ui(event))],
+          spacing=8.0,
+        )
+      },
+    ),
+    width=520.0,
+    height=420.0,
+  )
+  harness.tap_text("Submit")
+  match seen.val[0] {
+    FormAction(scope, action) => {
+      inspect(scope, content="signup")
+      inspect(action.name(), content="ToAssistant")
+    }
+    _ => fail("expected a form-scoped action event")
+  }
+}
+
+///|
 test "tabs select state and render the selected child" {
   let source = "$tab = \"a\"\nroot = Stack([tabs])\ntabs = Tabs([TabItem(\"a\", \"A\", [Text(\"Alpha\")]), TabItem(\"b\", \"B\", [Text(\"Beta\")])], $tab)\n"
   let renderer = OpenUiRenderer::new()

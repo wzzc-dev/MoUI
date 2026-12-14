@@ -34,11 +34,21 @@ pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTrans
 
 pub fn runtime_events(Model) -> Array[@moui_openui.OpenUiInteractionEvent]
 
+pub fn runtime_field_error(Model, String) -> String?
+
+pub fn runtime_form_valid(Model, String) -> Bool
+
+pub fn runtime_last_blocked_submit(Model) -> @moui_openui.OpenUiBlockedSubmit?
+
 pub fn runtime_mutation_result(Model, String) -> @moui_openui.OpenUiValue?
+
+pub fn runtime_page_valid(Model) -> Bool
 
 pub fn runtime_query_result(Model, String) -> @moui_openui.OpenUiValue?
 
 pub fn runtime_tool_calls(Model) -> Array[@moui_openui.OpenUiToolCall]
+
+pub fn runtime_validation_errors(Model) -> Array[@moui_openui.OpenUiFieldValidation]
 
 pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
 

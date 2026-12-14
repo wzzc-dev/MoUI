@@ -187,14 +187,35 @@ fn live_event_message(event : @openui.OpenUiEvent) -> String? {
 }
 
 ///|
+fn runtime_emitted_continue(
+  model : Model,
+  before : Int32,
+  message : String,
+) -> Bool {
+  let events = runtime_events(model)
+  let mut index = before
+  while index < events.length() {
+    let event = events[index]
+    if event.event_type == "continue_conversation" &&
+      event.human_friendly_message == message {
+      return true
+    }
+    index += 1
+  }
+  false
+}
+
+///|
 fn update_live(model : Model, msg : Msg) -> Unit {
   match msg {
     Tick => poll_live_events(model)
     Ui(event) => {
+      let before = runtime_events(model).length()
       apply_ui_event(model, event)
       match live_event_message(event) {
         Some(message) =>
-          if !model.live.unwrap().session.active() {
+          if runtime_emitted_continue(model, before, message) &&
+            !model.live.unwrap().session.active() {
             start_live_turn(model, message)
           }
         None => ()

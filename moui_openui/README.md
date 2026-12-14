@@ -80,12 +80,13 @@ let evaluation = runtime.evaluation()  // current root and statement values
 ```
 
 `dispatch` is the bridge from host-rendered events: `Action` and `Actions`
-execute the same ordered action plan as `click`; `InputSet` writes the mounted
-input field and its `$binding`, using `form_name~` when the host knows the
-form scope, then reruns dependent queries; `SelectSet` and `TabSelect` write
-state and rerun dependent queries. A host can therefore forward one event to
-both `OpenUiRenderer::apply_event` for visual state and `runtime.dispatch` for
-query, mutation, and host-event semantics.
+execute the same ordered action plan as `click`; `FormAction` and
+`FormActions` do the same with an explicit form scope; `InputSet` writes the
+mounted input field and its `$binding`, using `form_name~` when the host knows
+the form scope, then reruns dependent queries; `SelectSet` and `TabSelect`
+write state and rerun dependent queries. A host can therefore forward one
+event to both `OpenUiRenderer::apply_event` for visual state and
+`runtime.dispatch` for query, mutation, and host-event semantics.
 
 Mounting runs each query once when its tool has a registered result; otherwise
 the query keeps its declared defaults until a state change reruns it. Queries
@@ -112,6 +113,26 @@ registered, updates `last_refresh_ms`, and increments `refresh_count`; it is
 driven by the host's fake or real clock, so the addon has no timer or async
 dependency. The interaction runtime keeps deduping consecutive identical tool
 calls even when a refresh executes the query again.
+
+## Validation and submit gating
+
+The runtime evaluates each Input's `rules` object on mount and again after
+`InputSet`, `type_text`, or an action plan changes state. Rules follow spec
+5.4 order: the first failing rule in object order becomes the field error, and
+empty values (null, `""`, `[]`, `{}`) skip every rule except `required`.
+`field_error(id)` returns that rule key, `field_valid(id)` and
+`validation_errors()` expose per-field results, and `form_valid(name)` /
+`page_valid()` check the fields under a form or outside every form.
+
+When an action plan reaches `@ToAssistant` with a form scope, the runtime
+blocks the `continue_conversation` event if any field in that form fails.
+`blocked_submits()` and `last_blocked_submit()` report the form, message, and
+failing fields so a host can render `blocked: <rule>`. Earlier `@Set`,
+custom, clipboard, and open-url actions still run, and a later successful
+submit clears that form's blocked record. A page-level `@ToAssistant` (no form
+scope) is not gated by `page_valid()`; hosts can consult that check directly.
+Buttons rendered inside a `Form` emit `FormAction` / `FormActions` events so
+the scope survives the host round trip.
 
 ## LibrarySpec input
 
