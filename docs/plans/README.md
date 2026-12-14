@@ -123,6 +123,7 @@ no checked item and fails when a Release Checklist has an unchecked one.
 | [font-features-wiring](active/font-features-wiring.md) | Make `FontSpec.features` a real shaping input: canonical tag+value cache keys, source-built Skia HarfBuzz glyph-run consumption, WebGPU and Canvas2D payload/measure/draw/selectable parity, and honest prebuilt-stub/paragraph follow-ups |
 | [desktop-layout-and-contrast](active/desktop-layout-and-contrast.md) | Fix the two defects the screenshot-plus-placed-frames audit found: text frames that measure wider than they paint (so centered labels drift off their column) get a `TextStart` default and hugging chip/tag/stat-card boxes, while the light neutral ramp is turned right way up (lighter page, white card, `outline` at the 3:1 hairline tier) with a real raised shadow, separated disabled/tonal states, a concrete `switch` node, a `radius?` on `View::border` that every rounded face feeds, and opt-in `fill` on containers so card content starts on the padding line |
 | [idle-frame-and-paragraph-cache](active/idle-frame-and-paragraph-cache.md) | Skip shared host render/present on clean ticks while preserving first, input, animation, resize, and explicit-redraw frames; lock the paragraph cache's lazy 4096-entry/16 MiB source-text bounds without changing renderer drawing semantics |
+| [renderer-isolation-phase0-1](active/renderer-isolation-phase0-1.md) | Executable renderer isolation gate, versioned renderer contract testkit, and WGPU demotion to explicit Tier 3 diagnostic selection |
 
 ## Debt
 

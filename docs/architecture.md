@@ -60,6 +60,7 @@ ViewDeclaration -> ElementTree
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
 | `moui_theme/` | Optional addon workspace: Material and Fluent brand adapters, Modern/Sickle labs, and shared source-mapped token diagnostics. |
+| `moui_renderer_testkit/` | Versioned public fixture module for renderer provider/session contract tests; it reuses `@render` contracts and imports no concrete renderer. |
 | `moui_tests/` | Unpublished test harnesses and fixtures under `tester/`, integration tests, benchmarks, text conformance suites, and renderer smokes. |
 | `moui_devtools/` | Devtools and overlay/debug helpers. |
 | `moui_agent/` | Agent protocol, schema, host runtime, plus `mcp/` router and `stdio/` transport packages. |
@@ -86,6 +87,7 @@ Release line **`0.11.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_skia` | `bindings/skia` | product | `base-bindings` |
 | `moui_terminal` | `terminal/domain` | lab | `base-bindings` |
 | `moui_text_providers` | `text/providers` | product | `base-bindings` |
+| `moui_renderer_testkit` | `renderers/contracts` | diagnostic | `base-bindings` |
 | `moui_skia_renderer` | `renderers/skia` | product | `renderers` |
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
 | `moui_wgpu_renderer` | `renderers/wgpu` | diagnostic | `renderers` |

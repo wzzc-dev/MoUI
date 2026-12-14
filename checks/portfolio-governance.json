@@ -162,6 +162,16 @@
       "retirement": "Remove or consolidate if no renderer text provider imports the module for two reviews."
     },
     {
+      "name": "wzzc-dev/moui_renderer_testkit",
+      "owner": "renderers/contracts",
+      "intent": "diagnostic",
+      "reviewDate": "2026-12-14",
+      "reviewTrigger": "Renderer contract DTO, fixture helper, package boundary, or release-stage change; quarterly otherwise.",
+      "evidence": "package tests, renderer contract tests, API surface audit, and release closure validator",
+      "graduation": "Retain while renderer providers and downstream consumers share these fixtures; publish it only on an authorized synchronized release line.",
+      "retirement": "Remove or fold into its owning contract package if no renderer contract test imports it for two reviews."
+    },
+    {
       "name": "wzzc-dev/moui_skia_renderer",
       "owner": "renderers/skia",
       "intent": "product",

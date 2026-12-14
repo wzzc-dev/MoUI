@@ -381,6 +381,21 @@
           ]
         },
         {
+          "name": "renderer isolation dependency guard",
+          "argv": [
+            "node",
+            "scripts/validate-renderer-isolation.mjs"
+          ]
+        },
+        {
+          "name": "renderer isolation dependency guard tests",
+          "argv": [
+            "node",
+            "--test",
+            "scripts/validate-renderer-isolation.test.mjs"
+          ]
+        },
+        {
           "name": "release module dependency closures",
           "argv": [
             "node",
@@ -845,6 +860,16 @@
             "moon",
             "test",
             "moui_tests/renderer_contract",
+            "--target",
+            "native"
+          ]
+        },
+        {
+          "name": "renderer contract testkit tests",
+          "argv": [
+            "moon",
+            "test",
+            "moui_renderer_testkit",
             "--target",
             "native"
           ]
