@@ -247,6 +247,7 @@ pub struct OpenUiInteractionRuntime {
   query_refresh_at : Map[String, Double]
   query_refresh_counts : Map[String, Int32]
   mut components : Map[String, OpenUiInteractionComponent]
+  mut controls : Map[String, OpenUiInteractionComponent]
   events : Array[OpenUiInteractionEvent]
   tool_calls : Array[OpenUiToolCall]
   page_fields : Map[String, OpenUiValue]
@@ -255,6 +256,7 @@ pub struct OpenUiInteractionRuntime {
 }
 pub fn OpenUiInteractionRuntime::click(Self, String) -> Unit
 pub fn OpenUiInteractionRuntime::component(Self, String) -> OpenUiInteractionComponent?
+pub fn OpenUiInteractionRuntime::dispatch(Self, OpenUiEvent, form_name? : String?) -> Unit
 pub fn OpenUiInteractionRuntime::evaluation(Self) -> OpenUiEvaluation
 pub fn OpenUiInteractionRuntime::events(Self) -> Array[OpenUiInteractionEvent]
 pub fn OpenUiInteractionRuntime::last_refresh_ms(Self, String) -> Double?
@@ -417,6 +419,7 @@ pub struct OpenUiRenderer {
 pub fn OpenUiRenderer::apply_event(Self, OpenUiEvent) -> Unit
 pub fn OpenUiRenderer::new(library? : OpenUiLibrary?, state? : OpenUiStateStore?) -> Self
 pub fn[Msg] OpenUiRenderer::render(Self, OpenUiProgram, (OpenUiEvent) -> Msg) -> @core.View[Msg]
+pub fn[Msg] OpenUiRenderer::render_evaluation(Self, OpenUiEvaluation, (OpenUiEvent) -> Msg) -> @core.View[Msg]
 pub fn OpenUiRenderer::state(Self) -> OpenUiStateStore
 
 pub(all) struct OpenUiRequestMessage {
@@ -608,10 +611,12 @@ pub fn OpenUiToolExample::new(tool~ : String, args? : OpenUiValue, result? : Ope
 
 pub struct OpenUiToolRegistry {
   results : Map[String, OpenUiValue]
+  handlers : Map[String, (OpenUiValue) -> OpenUiValue?]
 }
 pub fn OpenUiToolRegistry::new() -> Self
 pub fn OpenUiToolRegistry::result(Self, String) -> OpenUiValue?
 pub fn OpenUiToolRegistry::set_result(Self, String, OpenUiValue) -> Unit
+pub fn OpenUiToolRegistry::set_tool_handler(Self, String, (OpenUiValue) -> OpenUiValue?) -> Unit
 pub fn OpenUiToolRegistry::set_tool_result(Self, String, OpenUiValue) -> Unit
 
 pub(all) enum OpenUiUnaryOp {

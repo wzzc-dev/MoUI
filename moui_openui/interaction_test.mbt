@@ -367,3 +367,133 @@ test "interaction assistant context and open-url event shapes" {
     content="https://openui.com",
   )
 }
+
+///|
+test "interaction dispatch actions share click execution and form scope" {
+  let source = "$n = 1\n$m = 7\nroot = Stack([go])\ngo = Button(\"Go\", Action([@Set($n, 5), @ToAssistant(\"done\")]))\n"
+  let runtime = OpenUiInteractionRuntime::mount(interaction_test_parse(source))
+  runtime.dispatch(
+    OpenUiEvent::Action(OpenUiAction::Set("$m", OpenUiValue::Number(9.0))),
+  )
+  inspect(runtime.state().get("$m").to_debug_text(), content="9")
+  runtime.dispatch(
+    OpenUiEvent::Actions([
+      OpenUiAction::Reset(["$m"]),
+      OpenUiAction::Set("$n", OpenUiValue::Number(5.0)),
+      OpenUiAction::ToAssistant("done", None),
+    ]),
+    form_name=Some("dispatched"),
+  )
+  inspect(runtime.state().get("$n").to_debug_text(), content="5")
+  inspect(runtime.state().get("$m").to_debug_text(), content="7")
+  inspect(runtime.events().length(), content="1")
+  inspect(runtime.events()[0].human_friendly_message, content="done")
+  inspect(runtime.events()[0].form_name.unwrap_or(""), content="dispatched")
+}
+
+///|
+test "interaction dispatch input writes form field binding and reruns query" {
+  let source = "$query = \"\"\nroot = Stack([Form(\"contact\", [search]), Metric(\"n\", @Count(lookup.rows))])\nsearch = Input(\"search\", \"Search\", $query)\nlookup = Query(\"find\", {q: $query}, {rows: []})\n"
+  let tools = OpenUiToolRegistry::new()
+  let empty : Map[String, OpenUiValue] = Map([])
+  empty.set("rows", OpenUiValue::Array([]))
+  tools.set_tool_result("find", OpenUiValue::Object(empty))
+  let runtime = OpenUiInteractionRuntime::mount(
+    interaction_test_parse(source),
+    tools=Some(tools),
+  )
+  runtime.dispatch(OpenUiEvent::InputSet("$query", "late"))
+  inspect(runtime.state().get("$query").to_text(), content="late")
+  inspect(runtime.tool_calls().length(), content="2")
+  inspect(
+    interaction_test_field(runtime.tool_calls()[1].args, "q").to_text(),
+    content="late",
+  )
+  runtime.dispatch(OpenUiEvent::Action(OpenUiAction::ToAssistant("send", None)))
+  let contact = runtime.events()[0].form_state
+    .get("contact")
+    .unwrap_or(OpenUiValue::Null)
+  let field = interaction_test_field(contact, "search")
+  inspect(interaction_test_field(field, "value").to_text(), content="late")
+  inspect(
+    interaction_test_field(field, "componentType").to_text(),
+    content="input",
+  )
+}
+
+///|
+test "interaction dispatch select reruns state-dependent queries" {
+  let source = "$status = \"open\"\nroot = Stack([Metric(\"n\", @Count(tickets.rows))])\ntickets = Query(\"listTickets\", {status: $status}, {rows: []})\n"
+  let tools = OpenUiToolRegistry::new()
+  let opened : Map[String, OpenUiValue] = Map([])
+  opened.set(
+    "rows",
+    OpenUiValue::Array([OpenUiValue::String("a"), OpenUiValue::String("b")]),
+  )
+  tools.set_tool_result("listTickets", OpenUiValue::Object(opened))
+  let runtime = OpenUiInteractionRuntime::mount(
+    interaction_test_parse(source),
+    tools=Some(tools),
+  )
+  runtime.dispatch(OpenUiEvent::SelectSet("$status", "closed"))
+  inspect(runtime.state().get("$status").to_text(), content="closed")
+  inspect(runtime.tool_calls().length(), content="2")
+  inspect(
+    interaction_test_field(runtime.tool_calls()[1].args, "status").to_text(),
+    content="closed",
+  )
+}
+
+///|
+test "interaction dispatch tab select reruns dependent queries" {
+  let source = "$tab = \"overview\"\nroot = Stack([Metric(\"n\", @Count(rows.rows))])\nrows = Query(\"loadTab\", {tab: $tab}, {rows: []})\n"
+  let tools = OpenUiToolRegistry::new()
+  let data : Map[String, OpenUiValue] = Map([])
+  data.set("rows", OpenUiValue::Array([OpenUiValue::String("forecast")]))
+  tools.set_tool_result("loadTab", OpenUiValue::Object(data))
+  let runtime = OpenUiInteractionRuntime::mount(
+    interaction_test_parse(source),
+    tools=Some(tools),
+  )
+  runtime.dispatch(OpenUiEvent::TabSelect("$tab", "forecast"))
+  inspect(runtime.state().get("$tab").to_text(), content="forecast")
+  inspect(runtime.tool_calls().length(), content="2")
+  inspect(
+    interaction_test_field(runtime.tool_calls()[1].args, "tab").to_text(),
+    content="forecast",
+  )
+}
+
+///|
+test "interaction dispatch mutation handler and host events" {
+  let source = "$title = \"Bug\"\nroot = Stack([create, copy, docs])\nnewTicket = Mutation(\"createTicket\", {title: $title})\ncreate = Button(\"Create\", Action([@Run(newTicket)]))\ncopy = Button(\"Copy\", @CopyToClipboard(\"ticket\"))\ndocs = Button(\"Docs\", @OpenUrl(\"https://openui.com\"))\n"
+  let tools = OpenUiToolRegistry::new()
+  tools.set_tool_handler("createTicket", args => {
+    let fields : Map[String, OpenUiValue] = Map([])
+    fields.set("id", OpenUiValue::Number(7.0))
+    fields.set("title", interaction_test_field(args, "title"))
+    Some(OpenUiValue::Object(fields))
+  })
+  let runtime = OpenUiInteractionRuntime::mount(
+    interaction_test_parse(source),
+    tools=Some(tools),
+  )
+  runtime.dispatch(OpenUiEvent::Action(OpenUiAction::Run("newTicket")))
+  inspect(runtime.mutation_status("newTicket"), content="success")
+  inspect(runtime.tool_calls().length(), content="1")
+  inspect(
+    interaction_test_field(runtime.tool_calls()[0].args, "title").to_text(),
+    content="Bug",
+  )
+  runtime.dispatch(
+    OpenUiEvent::Action(
+      OpenUiAction::Custom("CopyToClipboard", [OpenUiValue::String("ticket")]),
+    ),
+  )
+  runtime.dispatch(
+    OpenUiEvent::Action(OpenUiAction::OpenUrl("https://openui.com")),
+  )
+  inspect(runtime.events().length(), content="2")
+  inspect(runtime.events()[0].event_type, content="CopyToClipboard")
+  inspect(runtime.events()[1].event_type, content="open_url")
+}

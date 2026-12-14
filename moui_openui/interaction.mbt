@@ -53,11 +53,12 @@ pub(all) struct OpenUiInteractionComponent {
 /// before mounting or through the runtime afterwards; no network is involved.
 pub struct OpenUiToolRegistry {
   results : Map[String, OpenUiValue]
+  handlers : Map[String, (OpenUiValue) -> OpenUiValue?]
 }
 
 ///|
 pub fn OpenUiToolRegistry::new() -> OpenUiToolRegistry {
-  { results: Map([]), }
+  { results: Map([]), handlers: Map([]), }
 }
 
 ///|
@@ -79,6 +80,18 @@ pub fn OpenUiToolRegistry::set_result(
 }
 
 ///|
+/// Register a deterministic in-process tool handler. The handler receives the
+/// evaluated query or mutation arguments each time the tool runs. A static
+/// result registered with `set_tool_result` takes precedence.
+pub fn OpenUiToolRegistry::set_tool_handler(
+  self : OpenUiToolRegistry,
+  name : String,
+  handler : (OpenUiValue) -> OpenUiValue?,
+) -> Unit {
+  self.handlers.set(name, handler)
+}
+
+///|
 pub fn OpenUiToolRegistry::result(
   self : OpenUiToolRegistry,
   name : String,
@@ -87,9 +100,26 @@ pub fn OpenUiToolRegistry::result(
 }
 
 ///|
+fn OpenUiToolRegistry::resolve(
+  self : OpenUiToolRegistry,
+  name : String,
+  args : OpenUiValue,
+) -> OpenUiValue? {
+  match self.results.get(name) {
+    Some(value) => Some(value)
+    None =>
+      match self.handlers.get(name) {
+        Some(handler) => handler(args)
+        None => None
+      }
+  }
+}
+
+///|
 /// In-process OpenUI interaction runtime. The host drives it with `click`,
-/// `type_text`, and `set_tool_result`; the runtime owns action execution,
-/// query dependency tracking, mutation status, and form-state snapshots.
+/// `type_text`, `dispatch`, tool results, and tool handlers; the runtime owns
+/// action execution, query dependency tracking, mutation status, and
+/// form-state snapshots.
 pub struct OpenUiInteractionRuntime {
   program : OpenUiProgram
   library : OpenUiLibrary
@@ -101,6 +131,7 @@ pub struct OpenUiInteractionRuntime {
   query_refresh_at : Map[String, Double]
   query_refresh_counts : Map[String, Int32]
   mut components : Map[String, OpenUiInteractionComponent]
+  mut controls : Map[String, OpenUiInteractionComponent]
   events : Array[OpenUiInteractionEvent]
   tool_calls : Array[OpenUiToolCall]
   page_fields : Map[String, OpenUiValue]
@@ -141,6 +172,7 @@ pub fn OpenUiInteractionRuntime::mount(
     query_refresh_at: Map([]),
     query_refresh_counts: Map([]),
     components: Map([]),
+    controls: Map([]),
     events: [],
     tool_calls: [],
     page_fields: Map([]),
@@ -274,6 +306,37 @@ pub fn OpenUiInteractionRuntime::click(
     }
     return
   }
+  self.execute_action_plan(actions, component.form_name)
+}
+
+///|
+/// Dispatch a host-rendered `OpenUiEvent` through the runtime semantics.
+/// Actions share the Button click action plan. `InputSet` writes the mounted
+/// field and its binding, while `SelectSet` and `TabSelect` update state.
+/// `form_name` supplies the scope when the host knows it independently of the
+/// mounted component index.
+pub fn OpenUiInteractionRuntime::dispatch(
+  self : OpenUiInteractionRuntime,
+  event : OpenUiEvent,
+  form_name~ : String? = None,
+) -> Unit {
+  match event {
+    OpenUiEvent::Action(action) => self.execute_action_plan([action], form_name)
+    OpenUiEvent::Actions(actions) =>
+      self.execute_action_plan(actions, form_name)
+    OpenUiEvent::InputSet(name, value) =>
+      self.dispatch_input(name, value, form_name)
+    OpenUiEvent::SelectSet(name, value) => self.dispatch_state(name, value)
+    OpenUiEvent::TabSelect(name, value) => self.dispatch_state(name, value)
+  }
+}
+
+///|
+fn OpenUiInteractionRuntime::execute_action_plan(
+  self : OpenUiInteractionRuntime,
+  actions : Array[OpenUiAction],
+  form_name : String?,
+) -> Unit {
   let changed : Array[String] = []
   let mut stop = false
   for action in actions {
@@ -287,7 +350,7 @@ pub fn OpenUiInteractionRuntime::click(
           self.reset_state(name, changed)
         }
       OpenUiAction::Run(name) =>
-        if !self.run_action_target(name, component.form_name) {
+        if !self.run_action_target(name, form_name) {
           stop = true
         }
       OpenUiAction::ToAssistant(message, context) => {
@@ -296,27 +359,80 @@ pub fn OpenUiInteractionRuntime::click(
           Some(value) => params.set("context", value)
           None => ()
         }
-        self.push_event(
-          "continue_conversation",
-          message,
-          params,
-          component.form_name,
-        )
+        self.push_event("continue_conversation", message, params, form_name)
       }
       OpenUiAction::OpenUrl(url) => {
         let params : Map[String, OpenUiValue] = Map([])
         params.set("url", OpenUiValue::String(url))
-        self.push_event("open_url", "", params, component.form_name)
+        self.push_event("open_url", "", params, form_name)
       }
       OpenUiAction::CopyToClipboard(text) => {
         let params : Map[String, OpenUiValue] = Map([])
         params.set("text", OpenUiValue::String(text))
-        self.push_event("CopyToClipboard", "", params, component.form_name)
+        self.push_event("CopyToClipboard", "", params, form_name)
       }
       OpenUiAction::Custom(name, values) =>
-        self.push_custom_event(name, values, component.form_name)
+        self.push_custom_event(name, values, form_name)
     }
   }
+  self.rerun_queries(changed)
+  self.rebuild_view()
+}
+
+///|
+fn OpenUiInteractionRuntime::dispatch_input(
+  self : OpenUiInteractionRuntime,
+  name : String,
+  value : String,
+  form_name : String?,
+) -> Unit {
+  let state_key = openui_state_key(name)
+  let control = match self.controls.get(state_key) {
+    Some(component) => Some(component)
+    None => self.controls.get(name)
+  }
+  match control {
+    Some(component) =>
+      if component.component_type == "Input" {
+        let field_name = component.value.prop_or_null("name").to_text()
+        let scope = match form_name {
+          Some(scope) => Some(scope)
+          None => component.form_name
+        }
+        if field_name != "" {
+          self.write_input_field(scope, field_name, value)
+        }
+      }
+    None =>
+      match form_name {
+        Some(scope) => {
+          let field_name = openui_field_name_from_state_key(state_key)
+          if field_name != "" {
+            self.write_input_field(Some(scope), field_name, value)
+          }
+        }
+        None => {
+          let field_name = openui_field_name_from_state_key(state_key)
+          if field_name != "" {
+            self.write_input_field(None, field_name, value)
+          }
+        }
+      }
+  }
+  let changed : Array[String] = []
+  self.write_state(state_key, OpenUiValue::String(value), changed)
+  self.rerun_queries(changed)
+  self.rebuild_view()
+}
+
+///|
+fn OpenUiInteractionRuntime::dispatch_state(
+  self : OpenUiInteractionRuntime,
+  name : String,
+  value : String,
+) -> Unit {
+  let changed : Array[String] = []
+  self.write_state(openui_state_key(name), OpenUiValue::String(value), changed)
   self.rerun_queries(changed)
   self.rebuild_view()
 }
@@ -343,24 +459,7 @@ pub fn OpenUiInteractionRuntime::type_text(
   if field_name == "" {
     return
   }
-  let field : Map[String, OpenUiValue] = Map([])
-  field.set("value", OpenUiValue::String(text))
-  field.set("componentType", OpenUiValue::String("input"))
-  let field_value = OpenUiValue::Object(field)
-  match component.form_name {
-    Some(form_name) => {
-      let fields = match self.form_fields.get(form_name) {
-        Some(value) => value
-        None => {
-          let value : Map[String, OpenUiValue] = Map([])
-          self.form_fields.set(form_name, value)
-          value
-        }
-      }
-      fields.set(field_name, field_value)
-    }
-    None => self.page_fields.set(field_name, field_value)
-  }
+  self.write_input_field(component.form_name, field_name, text)
   let changed : Array[String] = []
   match component.value.prop("value") {
     Some(OpenUiValue::Object(marker)) =>
@@ -376,11 +475,38 @@ pub fn OpenUiInteractionRuntime::type_text(
 }
 
 ///|
+fn OpenUiInteractionRuntime::write_input_field(
+  self : OpenUiInteractionRuntime,
+  form_name : String?,
+  field_name : String,
+  text : String,
+) -> Unit {
+  let field : Map[String, OpenUiValue] = Map([])
+  field.set("value", OpenUiValue::String(text))
+  field.set("componentType", OpenUiValue::String("input"))
+  let field_value = OpenUiValue::Object(field)
+  match form_name {
+    Some(form_name) => {
+      let fields = match self.form_fields.get(form_name) {
+        Some(value) => value
+        None => {
+          let value : Map[String, OpenUiValue] = Map([])
+          self.form_fields.set(form_name, value)
+          value
+        }
+      }
+      fields.set(field_name, field_value)
+    }
+    None => self.page_fields.set(field_name, field_value)
+  }
+}
+
+///|
 fn OpenUiInteractionRuntime::run_initial_queries(
   self : OpenUiInteractionRuntime,
 ) -> Unit {
   for descriptor in self.evaluation.queries() {
-    match self.tools.result(descriptor.tool) {
+    match self.tools.resolve(descriptor.tool, descriptor.args) {
       Some(result) => {
         self.record_tool_call(descriptor.tool, descriptor.args)
         self.query_results.set(descriptor.name, result)
@@ -416,7 +542,7 @@ pub fn OpenUiInteractionRuntime::tick(
     if now_ms - last < seconds * 1000.0 {
       continue
     }
-    let result = match self.tools.result(descriptor.tool) {
+    let result = match self.tools.resolve(descriptor.tool, descriptor.args) {
       Some(value) => value
       None => continue
     }
@@ -451,6 +577,14 @@ fn OpenUiInteractionRuntime::rebuild_view(
     _ => ()
   }
   self.components = components
+  let controls : Map[String, OpenUiInteractionComponent] = Map([])
+  for _, component in components {
+    match openui_interaction_control_key(component) {
+      Some(key) => if controls.get(key) is None { controls.set(key, component) }
+      None => ()
+    }
+  }
+  self.controls = controls
 }
 
 ///|
@@ -510,7 +644,7 @@ fn OpenUiInteractionRuntime::rerun_queries(
     if !self.query_depends_on(descriptor.name, changed) {
       continue
     }
-    match self.tools.result(descriptor.tool) {
+    match self.tools.resolve(descriptor.tool, descriptor.args) {
       Some(result) => {
         self.record_tool_call(descriptor.tool, descriptor.args)
         self.query_results.set(descriptor.name, result)
@@ -547,7 +681,7 @@ fn OpenUiInteractionRuntime::run_action_target(
   let key = openui_query_name(name)
   match openui_interaction_find_query(self.evaluation.queries(), key) {
     Some(descriptor) => {
-      match self.tools.result(descriptor.tool) {
+      match self.tools.resolve(descriptor.tool, descriptor.args) {
         Some(result) => {
           self.record_tool_call(descriptor.tool, descriptor.args)
           self.query_results.set(descriptor.name, result)
@@ -567,7 +701,7 @@ fn OpenUiInteractionRuntime::run_action_target(
       return false
     }
   }
-  let result = match self.tools.result(descriptor.tool) {
+  let result = match self.tools.resolve(descriptor.tool, descriptor.args) {
     Some(value) => value
     None => {
       self.set_mutation_failure(key, descriptor.tool, "tool-not-found")
@@ -710,6 +844,53 @@ fn openui_mutation_message(value : OpenUiValue) -> String? {
         _ => None
       }
     _ => None
+  }
+}
+
+///|
+fn openui_interaction_control_key(
+  component : OpenUiInteractionComponent,
+) -> String? {
+  match component.component_type {
+    "Input" =>
+      match openui_binding_name(component.value.prop_or_null("value")) {
+        Some(binding) => Some(binding)
+        None => {
+          let name = component.value.prop_or_null("name").to_text()
+          if name == "" {
+            None
+          } else {
+            Some(openui_state_key(name))
+          }
+        }
+      }
+    "Select" =>
+      match openui_binding_name(component.value.prop_or_null("value")) {
+        Some(binding) => Some(binding)
+        None => {
+          let name = component.value.prop_or_null("name").to_text()
+          if name == "" {
+            None
+          } else {
+            Some(openui_state_key(name))
+          }
+        }
+      }
+    "Tabs" =>
+      match openui_binding_name(component.value.prop_or_null("selected")) {
+        Some(binding) => Some(binding)
+        None => Some("$openui.tab." + component.id)
+      }
+    _ => None
+  }
+}
+
+///|
+fn openui_field_name_from_state_key(key : String) -> String {
+  if key.has_prefix("$") {
+    key[1:].to_owned()
+  } else {
+    key
   }
 }
 

@@ -245,11 +245,20 @@ async fn relay_write(conn : @http.ServerConnection, text : String) -> Bool {
 ///|
 pub fn first_response() -> String {
   "$priority = \"all\"\n" +
-  "root = Stack([header, metrics, actions, footer], \"column\")\n" +
+  "$status = \"open\"\n" +
+  "$title = \"Relay ticket\"\n" +
+  "root = Stack([header, metrics, ticketCard, actions, footer], \"column\")\n" +
   "header = Card(\"Mock Relay Dashboard\", [Text(\"Streamed over a real 127.0.0.1 socket.\", \"heading\")])\n" +
   "metrics = Stack([metricOpen, metricWon], \"row\")\n" +
   "metricOpen = Metric(\"Open pipeline\", 18)\n" +
   "metricWon = Metric(\"Won this week\", 42)\n" +
+  "ticketCard = Card(\"Relay tickets\", [ticketSummary, ticketTable, statusSelect, create])\n" +
+  "ticketSummary = Text(\"Tickets in view: \" + @Count(tickets.rows))\n" +
+  "ticketTable = Table([Col(\"ID\", tickets.rows.id), Col(\"Title\", tickets.rows.title), Col(\"Status\", tickets.rows.status)])\n" +
+  "statusSelect = Select(\"status\", [SelectItem(\"open\", \"Open\"), SelectItem(\"closed\", \"Closed\")], $status)\n" +
+  "create = Button(\"Create relay ticket\", Action([@Run(newTicket), @Run(tickets), @ToAssistant(\"Created relay ticket\")]), \"primary\")\n" +
+  "tickets = Query(\"listTickets\", {status: $status}, {rows: []})\n" +
+  "newTicket = Mutation(\"createTicket\", {title: $title})\n" +
   "actions = Buttons([Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Ask forecast\", @ToAssistant(\"Show the forecast\"))])\n" +
   "footer = Text(\"Priority: \" + $priority, \"body\")\n"
 }

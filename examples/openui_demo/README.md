@@ -4,7 +4,10 @@ This example streams a canned OpenUI Lang response into `moui_openui` and
 renders it through MoUI. The response exercises Stack, Card, Text, Metric,
 Table, Tabs, Buttons, Form, Input, Select, and BarChart. Button actions and
 control changes write into the shared `OpenUiStateStore`, so the demo proves
-the renderer adapter is interactive rather than a static parser display.
+the renderer adapter is interactive rather than a static parser display. Once
+the stream finishes, the app mounts an `OpenUiInteractionRuntime` with
+deterministic ticket tools: queries return visible rows and the Create button
+runs a real mutation through the same event path.
 
 ## Build and run
 
@@ -80,9 +83,10 @@ or header values. The relay is a demo convenience, not part of `moui_openui`.
 The demo module includes a deterministic native relay, so live mode can be
 exercised without an API key or external network. It serves a real OpenUI Lang
 program over SSE on `127.0.0.1`, split into paced `data:` chunks, ending with a
-`]]>openui:end` envelope and `[DONE]`. Its first turn contains an
-`@ToAssistant("Show the forecast")` action, and a follow-up request receives a
-second program, so the full multi-turn path can be demonstrated.
+`]]>openui:end` envelope and `[DONE]`. Its first turn contains a ticket query
+and mutation plus an `@ToAssistant("Show the forecast")` action, and a
+follow-up request receives a second program, so the full multi-turn path can be
+demonstrated.
 
 Start the relay in one terminal:
 
@@ -163,12 +167,24 @@ moon test examples/openui_demo/transport_native --target native
 
 1. The progress line and status advance as `OpenUiStream::feed` receives one
    chunk at a time.
-2. Click **Prioritize** to dispatch `@Set($priority, "high")`; the footer
+2. Watch the **Ticket desk** fill from the streamed `tickets` query; the metric
+   and table show two open tickets.
+3. Click **Create** to run the `newTicket` mutation, refresh `tickets`, and send
+   `Created` to the assistant. The ticket count advances to three and the
+   runtime card records `createTicket`.
+4. Select **Closed** to rerun `listTickets` with `status: "closed"` and show the
+   one closed ticket.
+5. Click **Prioritize** to dispatch `@Set($priority, "high")`; the footer
    updates from `Priority: all` to `Priority: high`.
-3. Switch between **Overview** and **Forecast** tabs; the bound `$tab` state
+6. Switch between **Overview** and **Forecast** tabs; the bound `$tab` state
    changes and the selected tab's table renders.
-4. Use the select and note input to show input/select events flowing through
-   `OpenUiRenderer::apply_event`.
+7. Use the note input to write a form field plus binding, and try **Copy
+   status** or **Open docs** to record custom and open-url runtime events.
+
+The status card above the rendered response shows the last host event, the
+latest tool call, the ticket query result, the mutation result, and the most
+recent runtime event. Every host event is forwarded to both
+`OpenUiRenderer::apply_event` and `OpenUiInteractionRuntime::dispatch`.
 
 `Finish now` drains the remaining chunks immediately. `Replay stream` resets
 the renderer and state store.
@@ -183,6 +199,7 @@ tests from the repository root:
 moon test examples/openui_demo/app --target native
 ```
 
-Queries and mutations in the canned response remain host-owned descriptors;
-the offline demo path does not perform network I/O. Live mode performs only
-the configured model relay GET described above.
+The query and mutation execute through a demo-local `OpenUiToolRegistry`;
+`listTickets` returns deterministic rows and `createTicket` increments an
+in-memory counter. The offline demo path does not perform network I/O. Live
+mode performs only the configured model relay GET described above.

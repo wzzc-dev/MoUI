@@ -287,3 +287,144 @@ test "web wire events map chunks, retry, failure, and abort callbacks" {
   assert_true(cancelled.val)
   assert_eq(@app.live_status(model), "aborted")
 }
+
+///|
+fn demo_ticket_rows(model : @app.Model) -> Array[@openui.OpenUiValue] {
+  match @app.runtime_query_result(model, "tickets") {
+    Some(@openui.OpenUiValue::Object(fields)) =>
+      match fields.get("rows") {
+        Some(@openui.OpenUiValue::Array(rows)) => rows
+        _ => []
+      }
+    _ => []
+  }
+}
+
+///|
+fn demo_field(
+  value : @openui.OpenUiValue,
+  name : String,
+) -> @openui.OpenUiValue {
+  match value {
+    @openui.OpenUiValue::Object(fields) =>
+      fields.get(name).unwrap_or(@openui.OpenUiValue::Null)
+    _ => @openui.OpenUiValue::Null
+  }
+}
+
+///|
+test "canned demo mounts runtime and renders query rows" {
+  let model = @app.static_model()
+  let calls = @app.runtime_tool_calls(model)
+  assert_eq(calls.length(), 1)
+  assert_eq(calls[0].tool, "listTickets")
+  assert_eq(demo_field(calls[0].args, "status").to_text(), "open")
+  let rows = demo_ticket_rows(model)
+  assert_eq(rows.length(), 2)
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@app.program_static(),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(harness.has_text("Printer offline"))
+  assert_true(harness.has_text("Tickets in view: 2"))
+  assert_true(
+    harness.has_text("Tools: 1 calls; last listTickets {status:\"open\"}"),
+  )
+}
+
+///|
+test "canned demo Create records createTicket and refreshes ticket count" {
+  let model = @app.static_model()
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_eq(demo_ticket_rows(model).length(), 2)
+  harness.tap_text("Create")
+  let calls = @app.runtime_tool_calls(model)
+  assert_eq(calls.length(), 3)
+  assert_eq(calls[1].tool, "createTicket")
+  assert_eq(demo_field(calls[1].args, "title").to_text(), "Printer offline")
+  assert_eq(calls[2].tool, "listTickets")
+  let mutation = @app.runtime_mutation_result(model, "newTicket").unwrap()
+  assert_eq(demo_field(mutation, "status").to_text(), "success")
+  assert_eq(demo_field(demo_field(mutation, "data"), "id").to_debug_text(), "1")
+  assert_eq(demo_ticket_rows(model).length(), 3)
+  assert_true(harness.has_text("Tickets in view: 3"))
+  assert_true(
+    @app.last_host_event(model).contains("Actions [Run, Run, ToAssistant]"),
+  )
+}
+
+///|
+test "demo status select reruns listTickets with the new filter" {
+  let model = @app.static_model()
+  ignore(
+    @app.update(
+      model,
+      @app.Msg::Ui(@openui.OpenUiEvent::SelectSet("$status", "closed")),
+    ),
+  )
+  assert_eq(@app.state_value(model, "$status").to_text(), "closed")
+  let calls = @app.runtime_tool_calls(model)
+  assert_eq(calls.length(), 2)
+  assert_eq(calls[1].tool, "listTickets")
+  assert_eq(demo_field(calls[1].args, "status").to_text(), "closed")
+  assert_eq(demo_ticket_rows(model).length(), 1)
+  assert_true(@app.last_host_event(model).contains("SelectSet"))
+}
+
+///|
+test "demo custom action and OpenUrl surface host and runtime events" {
+  let model = @app.static_model()
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  harness.tap_text("Copy status")
+  assert_eq(@app.last_host_event(model), "Action CopyToClipboard")
+  assert_eq(@app.runtime_events(model)[0].event_type, "CopyToClipboard")
+  assert_true(harness.has_text("Host event: Action CopyToClipboard"))
+  harness.tap_text("Open docs")
+  assert_eq(@app.last_host_event(model), "Action OpenUrl")
+  let events = @app.runtime_events(model)
+  assert_eq(events[events.length() - 1].event_type, "open_url")
+  assert_true(harness.has_text("Host event: Action OpenUrl"))
+}
+
+///|
+test "live completion mounts runtime and demo tools" {
+  let events : Ref[Array[@app.LiveEvent]] = Ref([])
+  let transport = @app.LiveTransport::new(
+    url="http://localhost/stream",
+    start=_request => (),
+    poll=() => {
+      let queued = events.val
+      events.val = []
+      queued
+    },
+    cancel=() => (),
+  )
+  let model = @app.live_model(transport, prompt="Build live")
+  events.val.push(
+    @app.LiveEvent::Chunk(
+      "]]>openui:content\n$status = \"open\"\nroot = Stack([Metric(\"Tickets\", @Count(tickets.rows))])\ntickets = Query(\"listTickets\", {status: $status}, {rows: []})\n]]>openui:end",
+    ),
+  )
+  events.val.push(@app.LiveEvent::Complete)
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(@app.live_status(model), "stream complete")
+  assert_eq(demo_ticket_rows(model).length(), 2)
+  assert_eq(@app.runtime_tool_calls(model).length(), 1)
+}

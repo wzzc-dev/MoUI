@@ -37,5 +37,7 @@ test "relay responses carry the content/end envelope and a follow-up action" {
   let first = first_response()
   inspect(first.contains("@ToAssistant(\"Show the forecast\")"), content="true")
   inspect(first.contains("Mock Relay Dashboard"), content="true")
+  inspect(first.contains("Query(\"listTickets\""), content="true")
+  inspect(first.contains("Mutation(\"createTicket\""), content="true")
   inspect(follow_up_response().contains("Mock Relay Follow-up"), content="true")
 }

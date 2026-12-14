@@ -91,6 +91,8 @@ fn start_live_turn(model : Model, user : String) -> Unit {
 ///|
 fn begin_live_transport(model : Model, user : String) -> Unit {
   let live = model.live.unwrap()
+  clear_runtime(model)
+  model.last_event = ""
   live.last_user = user
   live.status = "connecting"
   live.done = false
@@ -113,6 +115,10 @@ pub fn live_model(
   let model = {
     stream: @openui.OpenUiStream::new(state=Some(renderer.state())),
     renderer,
+    tools: demo_tool_registry(),
+    runtime: None,
+    runtime_source: "",
+    last_event: "",
     chunk_index: 0,
     finished: false,
     events: 0,
@@ -148,6 +154,7 @@ fn poll_live_events(model : Model) -> Unit {
       }
       LiveEvent::Retrying(attempt, delay_ms) => {
         live.session.reset_current_turn()
+        clear_runtime(model)
         live.retries += 1
         live.status = "retrying #\{attempt} in \{delay_ms.to_int()} ms"
       }
@@ -155,12 +162,14 @@ fn poll_live_events(model : Model) -> Unit {
         let _ = live.session.finish_turn()
         live.done = true
         live.status = "stream complete"
+        ensure_runtime(model)
       }
       LiveEvent::Failed(kind, message) => {
         live.session.mark_failed(kind, message)
         let _ = live.session.finish_turn()
         live.done = true
         live.status = "stream failed: \{message}"
+        ensure_runtime(model)
       }
     }
   }
@@ -182,8 +191,7 @@ fn update_live(model : Model, msg : Msg) -> Unit {
   match msg {
     Tick => poll_live_events(model)
     Ui(event) => {
-      model.renderer.apply_event(event)
-      model.events = model.events + 1
+      apply_ui_event(model, event)
       match live_event_message(event) {
         Some(message) =>
           if !model.live.unwrap().session.active() {

@@ -94,6 +94,32 @@ pub fn[Msg] OpenUiRenderer::render(
   for diagnostic in evaluation.diagnostics() {
     diagnostics.push(diagnostic)
   }
+  self.render_evaluation_with_diagnostics(evaluation, diagnostics, dispatch)
+}
+
+///|
+/// Render an evaluation already produced by an interaction runtime. This keeps
+/// query and mutation results visible without re-evaluating the program
+/// against only the state store.
+pub fn[Msg] OpenUiRenderer::render_evaluation(
+  self : OpenUiRenderer,
+  evaluation : OpenUiEvaluation,
+  dispatch : (OpenUiEvent) -> Msg,
+) -> @moui.View[Msg] {
+  self.render_evaluation_with_diagnostics(
+    evaluation,
+    evaluation.diagnostics(),
+    dispatch,
+  )
+}
+
+///|
+fn[Msg] OpenUiRenderer::render_evaluation_with_diagnostics(
+  self : OpenUiRenderer,
+  evaluation : OpenUiEvaluation,
+  diagnostics : Array[OpenUiDiagnostic],
+  dispatch : (OpenUiEvent) -> Msg,
+) -> @moui.View[Msg] {
   match evaluation.root() {
     Some(OpenUiValue::Component(component)) =>
       openui_render_component(self, component, dispatch)

@@ -44,11 +44,12 @@ explicit `library~` argument to the renderer still wins.
 
 ## Interaction runtime
 
-`OpenUiInteractionRuntime` mounts a parsed program with test tools supplied by
-the host. It builds an index from statement name to mounted component, runs
-initial queries when their tools are registered, executes button action plans,
-and writes typed input into form fields and bound state. No network, HTTP, or
-SSE path is involved; a host transport can feed the same registry.
+`OpenUiInteractionRuntime` mounts a parsed program with deterministic tools
+supplied by the host. It builds an index from statement name to mounted
+component, runs initial queries when their tools are registered, executes
+button action plans, and writes typed input into form fields and bound state.
+No network, HTTP, or SSE path is involved; a host transport can feed the same
+registry.
 
 ```moonbit
 let tools = @openui.OpenUiToolRegistry::new()
@@ -58,17 +59,32 @@ tools.set_tool_result(
     ("rows", @openui.OpenUiValue::Array([])),
   ])),
 )
+tools.set_tool_handler("createTicket", args => {
+  Some(@openui.OpenUiValue::Object(Map([
+    ("id", @openui.OpenUiValue::Number(1.0)),
+  ])))
+})
 let runtime = @openui.OpenUiInteractionRuntime::mount(
   program,
   tools=Some(tools),
 )
 runtime.type_text("filter", "closed") // reruns state-dependent queries
 runtime.click("create")                // Set/Reset/Run/ToAssistant/OpenUrl...
+let event = @openui.OpenUiEvent::SelectSet("$status", "closed")
+runtime.dispatch(event)                // same semantics for rendered events
 let events = runtime.events()          // host event shapes, in order
 let calls = runtime.tool_calls()       // deduped consecutive identical calls
 let state = runtime.state()            // current store
 let evaluation = runtime.evaluation()  // current root and statement values
 ```
+
+`dispatch` is the bridge from host-rendered events: `Action` and `Actions`
+execute the same ordered action plan as `click`; `InputSet` writes the mounted
+input field and its `$binding`, using `form_name~` when the host knows the
+form scope, then reruns dependent queries; `SelectSet` and `TabSelect` write
+state and rerun dependent queries. A host can therefore forward one event to
+both `OpenUiRenderer::apply_event` for visual state and `runtime.dispatch` for
+query, mutation, and host-event semantics.
 
 Mounting runs each query once when its tool has a registered result; otherwise
 the query keeps its declared defaults until a state change reruns it. Queries
@@ -78,7 +94,9 @@ calls its tool and writes `{status, data, error}` into the mounted evaluation;
 `@Run` on a query refreshes it. A missing mutation tool records an error and
 stops the remaining actions. A successful mutation with a `message` field also
 emits `continue_conversation`. `set_tool_result` can be called on the registry
-before mount or on the runtime afterwards.
+before mount or on the runtime afterwards. `set_tool_handler` registers a
+synchronous in-process function that receives each evaluated argument object;
+a static `set_tool_result` for the same tool takes precedence over the handler.
 
 Input typing writes `{value, componentType: "input"}` under the enclosing
 `Form` name, or at page level when there is no form, and writes a `$binding`

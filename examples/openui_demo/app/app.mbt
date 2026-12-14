@@ -3,21 +3,30 @@
 /// can feed it to `OpenUiStream` one visible step at a time.
 fn response_chunks() -> Array[String] {
   [
-    "$tab = \"overview\"\n$priority = \"all\"\n$speed = \"weekly\"\n$note = \"\"\n",
-    "root = Stack([header, actions, metrics, tabsCard, filtersCard, footer], \"column\")\n",
+    "$tab = \"overview\"\n$priority = \"all\"\n$speed = \"weekly\"\n$note = \"\"\n$status = \"open\"\n$title = \"Printer offline\"\n",
+    "root = Stack([header, actions, metrics, tabsCard, ticketCard, filtersCard, footer], \"column\")\n",
     "header = Card(\"OpenUI Revenue Desk\", [Text(\"A revenue dashboard generated from streamed OpenUI Lang.\", \"heading\"), Text(\"Tabs, inputs, selects, and buttons write through the host state store.\", \"body\")])\n",
-    "metrics = Stack([metricOpen, metricWon, metricCycle], \"row\")\n", "metricOpen = Metric(\"Open pipeline\", 18)\n",
-    "metricWon = Metric(\"Won this week\", 42)\n", "metricCycle = Metric(\"Avg cycle\", @Round(3.14159, 2))\n",
+    "ticketCard = Card(\"Ticket desk\", [ticketSummary, ticketTable, statusSelect, titleField, mutationLine])\n",
+    "ticketSummary = Text(\"Tickets in view: \" + @Count(tickets.rows))\n", "ticketTable = Table([Col(\"ID\", tickets.rows.id), Col(\"Title\", tickets.rows.title), Col(\"Status\", tickets.rows.status)])\n",
+    "statusSelect = Select(\"status\", [SelectItem(\"open\", \"Open\"), SelectItem(\"closed\", \"Closed\")], $status)\n",
+    "titleField = FormControl(\"Ticket title\", [Input(\"title\", \"New ticket title\", \"text\", {}, $title)])\n",
+    "createTicketButton = Button(\"Create\", Action([@Run(newTicket), @Run(tickets), @ToAssistant(\"Created\")]), \"primary\")\n",
+    "copyTicketButton = Button(\"Copy status\", @CopyToClipboard(\"OpenUI ticket desk\"))\n",
+    "docsButton = Button(\"Open docs\", @OpenUrl(\"https://openui.com\"))\n", "mutationLine = Text(\"Create state: \" + newTicket.status + \", last id: \" + newTicket.data.id)\n",
+    "tickets = Query(\"listTickets\", {status: $status}, {rows: []})\n", "newTicket = Mutation(\"createTicket\", {title: $title})\n",
+    "metrics = Stack([metricOpen, metricWon, metricCycle, metricTickets], \"row\")\n",
+    "metricOpen = Metric(\"Open pipeline\", 18)\n", "metricWon = Metric(\"Won this week\", 42)\n",
+    "metricCycle = Metric(\"Avg cycle\", @Round(3.14159, 2))\n", "metricTickets = Metric(\"Tickets\", @Count(tickets.rows))\n",
     "tabsCard = Card(\"Pipeline\", [panel])\n", "panel = Tabs([overviewTab, forecastTab], $tab)\n",
     "overviewTab = TabItem(\"overview\", \"Overview\", [pipelineTable, chart])\n",
     "forecastTab = TabItem(\"forecast\", \"Forecast\", [forecastTable, noteLine])\n",
     "pipelineTable = Table([Col(\"Owner\", [\"Ada Lovelace\", \"Linus Torvalds\", \"Grace Hopper\"]), Col(\"Stage\", [\"Won\", \"Open\", \"Won\"]), Col(\"ARR\", [\"$42k\", \"$18k\", \"$27k\"])])\n",
     "forecastTable = Table([Col(\"Quarter\", [\"Q1\", \"Q2\", \"Q3\"]), Col(\"Forecast\", [\"$120k\", \"$160k\", \"$210k\"])])\n",
     "chart = BarChart([\"Mon\", \"Tue\", \"Wed\", \"Thu\"], [3, 7, 5, 9])\n", "filtersCard = Card(\"Filters\", [form, speedSelect, noteLine])\n",
-    "actions = Buttons([Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Reset priority\", @Reset($priority)), Button(\"Ask assistant\", @ToAssistant(\"Summarize this revenue dashboard\"))])\n",
+    "actions = Buttons([createTicketButton, copyTicketButton, docsButton, Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Reset priority\", @Reset($priority)), Button(\"Ask assistant\", @ToAssistant(\"Summarize this revenue dashboard\"))])\n",
     "form = Form(\"notes\", [FormControl(\"Note\", [Input(\"note\", \"Add a note\", \"text\", {}, $note)])])\n",
     "speedSelect = Select(\"speed\", [SelectItem(\"daily\", \"Daily\"), SelectItem(\"weekly\", \"Weekly\"), SelectItem(\"monthly\", \"Monthly\")], $speed)\n",
-    "noteLine = Text(\"Note: \" + $note)\n", "footer = Stack([Text(\"Priority: \" + $priority, \"body\"), Text(\"Speed: \" + $speed, \"body\"), Text(\"Queries and mutations stay host-owned descriptors.\", \"body\")], \"column\")\n",
+    "noteLine = Text(\"Note: \" + $note)\n", "footer = Stack([Text(\"Priority: \" + $priority, \"body\"), Text(\"Speed: \" + $speed, \"body\"), Text(\"Ticket filter: \" + $status, \"body\"), Text(\"Queries and mutations run through the host tool registry.\", \"body\")], \"column\")\n",
   ]
 }
 
@@ -35,6 +44,10 @@ pub(all) enum Msg {
 pub struct Model {
   mut stream : @openui.OpenUiStream
   mut renderer : @openui.OpenUiRenderer
+  mut tools : @openui.OpenUiToolRegistry
+  mut runtime : @openui.OpenUiInteractionRuntime?
+  mut runtime_source : String
+  mut last_event : String
   mut chunk_index : Int32
   mut finished : Bool
   mut events : Int32
@@ -45,7 +58,46 @@ pub struct Model {
 pub fn Model::new() -> Model {
   let renderer = @openui.OpenUiRenderer::new()
   let stream = @openui.OpenUiStream::new(state=Some(renderer.state()))
-  { stream, renderer, chunk_index: 0, finished: false, events: 0, live: None, }
+  {
+    stream,
+    renderer,
+    tools: demo_tool_registry(),
+    runtime: None,
+    runtime_source: "",
+    last_event: "",
+    chunk_index: 0,
+    finished: false,
+    events: 0,
+    live: None,
+  }
+}
+
+///|
+fn ensure_runtime(model : Model) -> Unit {
+  let program = match model.live {
+    Some(live) => if live.done { Some(live.session.program()) } else { None }
+    None => if model.finished { Some(model.stream.program()) } else { None }
+  }
+  match program {
+    Some(program) =>
+      if model.runtime is None || model.runtime_source != program.source() {
+        model.runtime = Some(
+          @openui.OpenUiInteractionRuntime::mount(
+            program,
+            state=Some(model.renderer.state()),
+            tools=Some(model.tools),
+          ),
+        )
+        model.runtime_source = program.source()
+      }
+    None => ()
+  }
+}
+
+///|
+fn clear_runtime(model : Model) -> Unit {
+  model.runtime = None
+  model.runtime_source = ""
 }
 
 ///|
@@ -61,6 +113,7 @@ fn feed_next(model : Model) -> Unit {
   if model.chunk_index >= chunks.length() {
     let _ = model.stream.finish()
     model.finished = true
+    ensure_runtime(model)
   }
 }
 
@@ -69,10 +122,44 @@ fn reset_stream(model : Model) -> Unit {
   let renderer = @openui.OpenUiRenderer::new()
   model.renderer = renderer
   model.stream = @openui.OpenUiStream::new(state=Some(renderer.state()))
+  model.tools = demo_tool_registry()
+  clear_runtime(model)
+  model.last_event = ""
   model.chunk_index = 0
   model.finished = false
   model.events = 0
   feed_next(model)
+}
+
+///|
+fn describe_host_event(event : @openui.OpenUiEvent) -> String {
+  match event {
+    @openui.OpenUiEvent::Action(action) => "Action " + action.name()
+    @openui.OpenUiEvent::Actions(actions) => {
+      let names : Array[String] = []
+      for action in actions {
+        names.push(action.name())
+      }
+      "Actions [" + names.join(", ") + "]"
+    }
+    @openui.OpenUiEvent::InputSet(name, value) =>
+      "InputSet " + name + " = \"" + value + "\""
+    @openui.OpenUiEvent::SelectSet(name, value) =>
+      "SelectSet " + name + " = \"" + value + "\""
+    @openui.OpenUiEvent::TabSelect(name, value) =>
+      "TabSelect " + name + " = \"" + value + "\""
+  }
+}
+
+///|
+fn apply_ui_event(model : Model, event : @openui.OpenUiEvent) -> Unit {
+  model.events = model.events + 1
+  model.last_event = describe_host_event(event)
+  match model.runtime {
+    Some(runtime) => runtime.dispatch(event)
+    None => ()
+  }
+  model.renderer.apply_event(event)
 }
 
 ///|
@@ -83,10 +170,7 @@ pub fn update(model : Model, msg : Msg) -> Model {
   }
   match msg {
     Tick => feed_next(model)
-    Ui(event) => {
-      model.renderer.apply_event(event)
-      model.events = model.events + 1
-    }
+    Ui(event) => apply_ui_event(model, event)
     Restart => reset_stream(model)
     Complete =>
       while !model.finished {
@@ -116,6 +200,113 @@ fn subscription(
 }
 
 ///|
+fn render_program(
+  model : Model,
+  program : @openui.OpenUiProgram,
+) -> @moui.View[Msg] {
+  match model.runtime {
+    Some(runtime) =>
+      model.renderer.render_evaluation(runtime.evaluation(), event => Ui(event))
+    None => model.renderer.render(program, event => Ui(event))
+  }
+}
+
+///|
+fn field_of(value : @openui.OpenUiValue, name : String) -> @openui.OpenUiValue {
+  match value {
+    @openui.OpenUiValue::Object(fields) =>
+      fields.get(name).unwrap_or(@openui.OpenUiValue::Null)
+    _ => @openui.OpenUiValue::Null
+  }
+}
+
+///|
+fn rows_of(value : @openui.OpenUiValue) -> Array[@openui.OpenUiValue] {
+  match field_of(value, "rows") {
+    @openui.OpenUiValue::Array(rows) => rows
+    _ => []
+  }
+}
+
+///|
+fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
+  let host_event = if model.last_event == "" {
+    "Host event: none"
+  } else {
+    "Host event: " + model.last_event
+  }
+  match model.runtime {
+    None =>
+      [
+        @views.text(host_event, role=@views.TextRole::Label),
+        @views.text(
+          "Runtime: waiting for the stream to finish",
+          role=@views.TextRole::Caption,
+          wrap=true,
+        ),
+      ]
+    Some(runtime) => {
+      let calls = runtime.tool_calls()
+      let last_call = if calls.length() == 0 {
+        "none"
+      } else {
+        let call = calls[calls.length() - 1]
+        call.tool + " " + call.args.to_debug_text()
+      }
+      let query = match runtime.query_result("tickets") {
+        Some(value) => {
+          let rows = rows_of(value)
+          let first = if rows.length() == 0 {
+            "none"
+          } else {
+            field_of(rows[0], "title").to_text()
+          }
+          "Query tickets: \{rows.length()} rows; first: " + first
+        }
+        None => "Query tickets: no result yet"
+      }
+      let mutation = match runtime.mutation_result("newTicket") {
+        Some(value) =>
+          "Mutation newTicket: " +
+          field_of(value, "status").to_text() +
+          " " +
+          field_of(value, "data").to_debug_text()
+        None => "Mutation newTicket: idle"
+      }
+      let events = runtime.events()
+      let runtime_event = if events.length() == 0 {
+        "none"
+      } else {
+        events[events.length() - 1].event_type
+      }
+      [
+        @views.text(host_event, role=@views.TextRole::Label),
+        @views.text(
+          "Tools: \{calls.length()} calls; last " + last_call,
+          role=@views.TextRole::Caption,
+          wrap=true,
+        ),
+        @views.text(query, role=@views.TextRole::Caption, wrap=true),
+        @views.text(mutation, role=@views.TextRole::Caption, wrap=true),
+        @views.text(
+          "Runtime events: \{events.length()}; last " + runtime_event,
+          role=@views.TextRole::Caption,
+          wrap=true,
+        ),
+      ]
+    }
+  }
+}
+
+///|
+fn runtime_status_card(model : Model) -> @moui.View[Msg] {
+  @views.card(
+    @views.column(runtime_status_rows(model), spacing=3.0),
+    padding=12.0,
+  )
+}
+
+///|
 pub fn view(model : Model) -> @moui.View[Msg] {
   if model.live is Some(_) {
     return view_live(model)
@@ -133,7 +324,7 @@ pub fn view(model : Model) -> @moui.View[Msg] {
     "streaming chunk \{model.chunk_index}/\{total}"
   }
   let source = model.stream.program()
-  let rendered = model.renderer.render(source, event => Ui(event))
+  let rendered = render_program(model, source)
   let controls = @views.row(
     [
       @views.button("Replay stream", on_click=Restart),
@@ -153,6 +344,7 @@ pub fn view(model : Model) -> @moui.View[Msg] {
       @views.text(status, role=@views.TextRole::Caption),
       @views.progress(fraction, label="stream", value_text=status),
       controls,
+      runtime_status_card(model),
       rendered,
     ],
     spacing=12.0,
@@ -170,7 +362,7 @@ fn view_live(model : Model) -> @moui.View[Msg] {
   let session = live.session
   let status = live.status
   let source = session.program()
-  let rendered = model.renderer.render(source, event => Ui(event))
+  let rendered = render_program(model, source)
   let fraction = if live.done { 1.0 } else { 0.4 }
   let controls = @views.row(
     [
@@ -191,6 +383,7 @@ fn view_live(model : Model) -> @moui.View[Msg] {
       @views.text(status, role=@views.TextRole::Caption),
       @views.progress(fraction, label="live stream", value_text=status),
       controls,
+      runtime_status_card(model),
       rendered,
     ],
     spacing=12.0,
@@ -248,4 +441,47 @@ pub fn program_static() -> @moui.Program[Model, Msg] {
 ///|
 pub fn state_value(model : Model, name : String) -> @openui.OpenUiValue {
   model.renderer.state().get(name)
+}
+
+///|
+pub fn last_host_event(model : Model) -> String {
+  model.last_event
+}
+
+///|
+pub fn runtime_tool_calls(model : Model) -> Array[@openui.OpenUiToolCall] {
+  match model.runtime {
+    Some(runtime) => runtime.tool_calls()
+    None => []
+  }
+}
+
+///|
+pub fn runtime_query_result(
+  model : Model,
+  name : String,
+) -> @openui.OpenUiValue? {
+  match model.runtime {
+    Some(runtime) => runtime.query_result(name)
+    None => None
+  }
+}
+
+///|
+pub fn runtime_mutation_result(
+  model : Model,
+  name : String,
+) -> @openui.OpenUiValue? {
+  match model.runtime {
+    Some(runtime) => runtime.mutation_result(name)
+    None => None
+  }
+}
+
+///|
+pub fn runtime_events(model : Model) -> Array[@openui.OpenUiInteractionEvent] {
+  match model.runtime {
+    Some(runtime) => runtime.events()
+    None => []
+  }
 }

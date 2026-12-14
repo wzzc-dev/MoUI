@@ -10,6 +10,8 @@ import {
 // Values
 pub fn decode_live_events(String) -> Array[LiveEvent]
 
+pub fn last_host_event(Model) -> String
+
 pub fn live_config_from_query(String) -> LiveConfig?
 
 pub fn live_model(LiveTransport, prompt? : String) -> Model
@@ -29,6 +31,14 @@ pub fn program_for_query(@services.AppEnvironment, String, (LiveConfig) -> LiveT
 pub fn program_static() -> @core.Program[Model, Msg]
 
 pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTransport?) -> @core.Program[Model, Msg]
+
+pub fn runtime_events(Model) -> Array[@moui_openui.OpenUiInteractionEvent]
+
+pub fn runtime_mutation_result(Model, String) -> @moui_openui.OpenUiValue?
+
+pub fn runtime_query_result(Model, String) -> @moui_openui.OpenUiValue?
+
+pub fn runtime_tool_calls(Model) -> Array[@moui_openui.OpenUiToolCall]
 
 pub fn state_value(Model, String) -> @moui_openui.OpenUiValue
 
@@ -80,6 +90,10 @@ pub fn LiveTransport::new(url~ : String, headers? : Array[(String, String)], mod
 pub struct Model {
   mut stream : @moui_openui.OpenUiStream
   mut renderer : @moui_openui.OpenUiRenderer
+  mut tools : @moui_openui.OpenUiToolRegistry
+  mut runtime : @moui_openui.OpenUiInteractionRuntime?
+  mut runtime_source : String
+  mut last_event : String
   mut chunk_index : Int32
   mut finished : Bool
   mut events : Int32
