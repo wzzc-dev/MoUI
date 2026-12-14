@@ -71,6 +71,52 @@ with deterministic exponential backoff before a final error is shown.
 Keep secrets in the environment only; never commit URLs with embedded tokens
 or header values. The relay is a demo convenience, not part of `moui_openui`.
 
+### Run live with the mock relay
+
+The demo module includes a deterministic native relay, so live mode can be
+exercised without an API key or external network. It serves a real OpenUI Lang
+program over SSE on `127.0.0.1`, split into paced `data:` chunks, ending with a
+`]]>openui:end` envelope and `[DONE]`. Its first turn contains an
+`@ToAssistant("Show the forecast")` action, and a follow-up request receives a
+second program, so the full multi-turn path can be demonstrated.
+
+Start the relay in one terminal:
+
+```sh
+moon run examples/openui_demo/mock_relay --target native
+```
+
+Then run the native demo in a second terminal:
+
+```sh
+OPENUI_DEMO_STREAM_URL=http://127.0.0.1:8787/stream \
+  moon run examples/openui_demo/macos_skia --target native
+```
+
+The relay listens on port 8787 by default. `--port` or
+`OPENUI_DEMO_RELAY_PORT` changes the port; `--chunk-ms` and `--chunk-chars`
+control pacing and chunk size. `--fail-after 1` returns HTTP 503 for the first
+`/stream` request, which exercises the transport's retry/backoff path before
+the next attempt succeeds. The demo's **Abort stream** control closes the
+connection mid-stream, and **Retry turn** starts the last turn again. The mock
+relay path is native-only; Web wasm-gc continues to use the canned offline
+stream.
+
+For a headless Linux-compatible check, run the relay as above and then:
+
+```sh
+moon run examples/openui_demo/live_smoke --target native -- \
+  --url http://127.0.0.1:8787/stream
+```
+
+The smoke prints connection, chunk, and retry counts plus the extracted
+program summary, and exits non-zero if the stream fails or the turn does not
+complete. The real-socket transport tests start an ephemeral relay in-process:
+
+```sh
+moon test examples/openui_demo/transport_native --target native
+```
+
 ## What to show
 
 1. The progress line and status advance as `OpenUiStream::feed` receives one

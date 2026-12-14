@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+  "moonbitlang/async/socket",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "native"
+
+options(
+  targets: { },
+)

@@ -8,6 +8,11 @@ import {
   "examples/openui_demo/app",
 }
 
+import {
+  "moonbitlang/core/encoding/percent",
+  "examples/openui_demo/mock_relay_core" @relay,
+} for "wbtest"
+
 supported_targets = "native"
 
 options(

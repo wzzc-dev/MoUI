@@ -29,8 +29,11 @@ pub async fn worker_loop(NativeSseTransport) -> Unit
 pub struct NativeSseTransport {
   // private fields
 }
+pub fn NativeSseTransport::cancel(Self) -> Unit
 pub fn NativeSseTransport::live_transport(Self, url~ : String, headers? : Array[(String, String)], model? : String?) -> @app.LiveTransport
 pub fn NativeSseTransport::new(policy? : @moui_openui.OpenUiRetryPolicy) -> Self
+pub fn NativeSseTransport::poll_events(Self) -> Array[@app.LiveEvent]
+pub fn NativeSseTransport::start(Self, @app.LiveRequest) -> Unit
 
 pub(all) enum SseData {
   Chunk(String)

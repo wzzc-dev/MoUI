@@ -126,7 +126,9 @@ pub fn NativeSseTransport::live_transport(
 }
 
 ///|
-fn NativeSseTransport::start(
+/// Enqueue one live request. The event generation is bumped so events from a
+/// previously started or cancelled request are dropped by `poll_events`.
+pub fn NativeSseTransport::start(
   self : NativeSseTransport,
   request : @app.LiveRequest,
 ) -> Unit {
@@ -138,14 +140,17 @@ fn NativeSseTransport::start(
 }
 
 ///|
-fn NativeSseTransport::cancel(self : NativeSseTransport) -> Unit {
+/// Cancel the active request and close its socket. Late events are dropped.
+pub fn NativeSseTransport::cancel(self : NativeSseTransport) -> Unit {
   self.generation += 1
   self.cancelled.val = true
   self.close_current_client()
 }
 
 ///|
-fn NativeSseTransport::poll_events(
+/// Drain events produced by the worker. This is synchronous and safe to call
+/// from the host UI loop or a headless smoke driver.
+pub fn NativeSseTransport::poll_events(
   self : NativeSseTransport,
 ) -> Array[@app.LiveEvent] {
   let result : Array[@app.LiveEvent] = []
