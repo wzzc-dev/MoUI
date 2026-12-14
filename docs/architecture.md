@@ -9,9 +9,11 @@ windows, lifecycle, platform services, neutral surface capabilities, and host
 I/O. Application entrypoints compose platform entries with renderer providers.
 
 The current mainline is native Skia raster plus the Web
-`wasm-gc + backend/web + browser WebGPU host imports` path. Native WGPU is a
-Tier 3 non-blocking diagnostic, never selected by `auto`; only `--renderer
-wgpu` or a `*_wgpu` entrypoint enables it (ADR 0022). Keep new work aligned.
+`wasm-gc + backend/web + browser WebGPU host imports` path. Native WGPU
+diagnostics are out of tree in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); they are never
+selected by `auto` and are not part of this repository's workspace, release
+catalog, or default composition roots (ADR 0022).
 
 The experimental Sun CPU raster renderer is not part of this repository. Its
 implementation and lab live in
@@ -54,7 +56,6 @@ ViewDeclaration -> ElementTree
 | `moui/render/native_text/` | Renderer-neutral native text model: the platform provider callback bundle, glyph key/placement/layout/raster values, provider validation, the fallback chain, and the measure/layout caches. Platform text providers and concrete renderers both depend on this instead of on each other. |
 | `moui_skia_renderer/` | Native Skia renderer facade over `moui_skia`. |
 | `moui_web_renderer/` | Browser WebGPU host-import adapter for `wasm-gc`. |
-| `moui_wgpu_renderer/` | Tier 3 explicit diagnostic native WGPU renderer and native text providers; no default composition root selects it. |
 | `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
@@ -90,7 +91,6 @@ Release line **`0.11.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_renderer_testkit` | `renderers/contracts` | diagnostic | `base-bindings` |
 | `moui_skia_renderer` | `renderers/skia` | product | `renderers` |
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
-| `moui_wgpu_renderer` | `renderers/wgpu` | diagnostic | `renderers` |
 | `moui_metal_renderer` | `renderers/metal` | diagnostic | `renderers` |
 | `moui_agent` | `addons/agent` | product | `addons` |
 | `moui_devtools` | `addons/devtools` | product | `addons` |
@@ -208,18 +208,18 @@ workspace.
   surface binding -> `moui_skia_renderer` -> `moui_skia`.
   Native XComponent callbacks are the sole source for surface, pointer, resize,
   and detach events.
-- Native WGPU route (Tier 3 diagnostic, opt-in only): shared app package ->
-  `moon run examples/showcase/linux_wgpu --target native` or `moui run linux
-  examples/showcase --renderer wgpu` -> `@render_wgpu.native(...)` + `entry()`.
+- Native WGPU route (out-of-tree Tier 3 diagnostic, opt-in only): the native
+  WGPU renderer, its text integration, and the native 3D WGPU provider live in
+  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI keeps the
+  renderer-neutral `moui_3d` addon and the browser-facing 3D WebGPU provider.
 
 Platform entrypoints should stay thin: create the program/runtime, add ordered
 renderer providers, add one platform entry, and pass app-owned service
 adapters. Binding selection uses `RendererProvider.id`; the optional
 `RendererBackendKind` classification is diagnostic-only. Desktop product lists
 prefer Skia GPU then raster according to the requested route; Web registers
-WebGPU then Canvas2D fallback; native WGPU remains an explicit experimental
-diagnostic
-route. Business
+WebGPU then Canvas2D fallback; native WGPU remains an out-of-tree experimental
+diagnostic. Business
 model/update/view logic should remain in the shared app package.
 
 Embedded runtime sessions share `EmbedderHostChannel` for sequenced IME
@@ -320,8 +320,9 @@ manual smoke gates described in `docs/testing.md` and `docs/release-readiness.md
   runtime.
 - Spec-first views in `views`, including `text`, `button`, `text_field`, `container`, row/column layout, and spacer primitives.
 - Unified host boundaries in `backend`, with shared window-event mapping and platform hosts normalizing events into `Event`.
-- Native mainline rendering through providers in `moui_skia_renderer`, with
-  experimental native WGPU diagnostics retained under `moui_wgpu_renderer`.
+- Native mainline rendering through providers in `moui_skia_renderer`;
+  experimental native WGPU diagnostics are out of tree in
+  `moui-mbt/moui_wgpu`.
 - Web rendering through `moui_web_renderer` on `wasm-gc` only, with browser WebGPU host imports for visible drawing. The old JS-target WebGPU path is intentionally removed.
 
 ## Packages
@@ -358,7 +359,6 @@ moui_skia_renderer/             native Skia CPU/GPU providers, platform policy, 
 moui_metal_renderer/          experimental direct host-GPU renderer (no Skia, no wgpu)
 moui_web_renderer/canvas2d/     WeChat Canvas2D provider and implementation
 moui_web_renderer/              browser WebGPU/Canvas2D providers, adapter, and JS renderer runtime
-moui_wgpu_renderer/             experimental native wgpu renderer
 moui_text_providers/cosmic_text/  Moon Cosmic provider for renderer-neutral native text
 moui_text_providers/coretext/     macOS CoreText provider for renderer-neutral native text
 moui_text_providers/text_protocol/ shared native measure/run/raster/register bytes protocol
@@ -369,11 +369,8 @@ moui_tests/text_conformance/  opt-in native/Web text diagnostic matrix
 moui_tests/skia_renderer_smoke/native/ opt-in real Skia renderer pixel smoke
 moui_tests/skia_cached_layer_benchmark/ opt-in real Skia cached-layer benchmark harness
 moui_tests/skia_text_emoji_smoke/ opt-in real Skia text/emoji renderer smoke
-moui_tests/wgpu_renderer_smoke/ opt-in native WGPU renderer smoke
 examples/counter/app/         smallest shared app shape
 examples/counter/{macos_skia,web_wasm}/ retained Counter platform entrypoints
-examples/three_d_physics_viewer/app/ native-only Rapier physics and 3D scene synchronization example
-examples/three_d_physics_viewer/macos/ macOS native WGPU physics viewer composition root
 examples/harmonyos_demo/app/  standalone HarmonyOS demo app with viewport/tap feedback
 examples/showcase/harmonyos_window_hosted/ Showcase HarmonyOS window-hosted entrypoint
 examples/agent_counter/       minimal agent-controllable runtime example (shared app at example root plus main/ and macos_skia/ entrypoints)
@@ -388,12 +385,9 @@ examples/showcase/diagnostics.mbt runtime/renderer DTO adapter
 examples/design_systems/app/  dedicated addon diagnostic source-mapped design-system preview/parity example using moui_theme
 examples/design_systems/{web_wasm,macos_skia}/ retained Design Systems addon diagnostic host entrypoints
 examples/showcase/macos_skia/ macOS showcase selecting native Skia raster
-examples/showcase/macos_wgpu/      macOS native WGPU diagnostic showcase
 examples/showcase/web_wasm/   Web showcase on wasm-gc
 examples/showcase/windows_skia/ Windows showcase selecting native Skia raster
-examples/showcase/windows_wgpu/    Windows native WGPU diagnostic showcase
 examples/showcase/linux_skia/ Linux showcase selecting native Skia raster
-examples/showcase/linux_wgpu/      Linux Wayland native WGPU diagnostic showcase
 examples/code_editor/app/ shared native code editor and language-provider demo app
 examples/code_editor/macos_skia/ retained Code Editor Skia entrypoint
 examples/webview_demo/app/ shared native WebView demo app

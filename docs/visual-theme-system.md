@@ -119,8 +119,9 @@ adapters that produce the same `@core.Theme`:
   source, opacity, and rounded clipping preserved in the view spec.
 - Native Skia and WebGPU renderers keep visible draw-command support on the
   mainline. Skia owns native raster pixels and text diagnostics, while WebGPU
-  owns browser wasm-gc presentation. Experimental native WGPU still validates
-  the GPU path when explicitly requested.
+  owns browser wasm-gc presentation. Out-of-tree native WGPU diagnostics in
+  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) validate the
+  native GPU path when explicitly requested.
 
 View constructors pass `Brush`, border, and shadow data into `DrawCommand`
 without calling `Brush::fallback_color`; fallback is centralized in renderer
@@ -130,12 +131,13 @@ The native Skia renderer is the recommended native baseline for renderer smoke
 and platform entrypoint validation. It presents CPU pixel frames through the
 neutral presenter in an opaque `HostSurface` and uses the local `moui_skia` binding for raster, path, image,
 and text diagnostics. The WebGPU host-import renderer forwards the full command
-set to the browser runtime. Experimental native WGPU continues to exercise the
-GPU surface path and provider text integrations when explicitly requested. See
+set to the browser runtime. Out-of-tree native WGPU diagnostics continue to
+exercise the GPU surface path and provider text integrations when explicitly
+requested. See
 [Renderer capability report](renderer-capability-report.md).
 
 Text measurement flows through the runtime `TextSystem` contract. `core/` owns
 the neutral contract and deterministic fallback; the native Skia mainline
 exposes `skia_text_system()` for renderer/text diagnostics, WGPU diagnostic
-providers live under `moui_wgpu_renderer/*`, and Web installs a browser Canvas-backed
+providers live in the external `moui-mbt/moui_wgpu`, and Web installs a browser Canvas-backed
 system that matches its WebGPU glyph path. See [Text system](text-system.md).

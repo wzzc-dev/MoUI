@@ -121,13 +121,6 @@
       "pub_all_declarations": 2
     },
     {
-      "label": "native wgpu renderer",
-      "path": "moui_wgpu_renderer/pkg.generated.mbti",
-      "lines": 119,
-      "public_declarations": 55,
-      "pub_all_declarations": 2
-    },
-    {
       "label": "native metal renderer",
       "path": "moui_metal_renderer/pkg.generated.mbti",
       "lines": 57,

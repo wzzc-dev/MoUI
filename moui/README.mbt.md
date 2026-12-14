@@ -5,8 +5,8 @@ apps with shared platform-neutral app logic. Native host cores own windows,
 events, services, and lifecycle, then receive concrete renderers through
 platform renderer provider packages. The current mainline is native Skia
 raster plus the Web `wasm-gc + window/web + browser WebGPU host imports` path;
-native WGPU remains available as an experimental diagnostic route while the
-MoonBit WGPU ecosystem matures.
+native WGPU remains available as an external experimental diagnostic route in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
 
 The runtime pipeline is explicit:
 
@@ -92,12 +92,13 @@ surface, written in MoUI itself.
     composition roots select renderer providers from `moui_*_renderer`.
   - Host-core packages do not import concrete renderer implementations.
 - `render/` provides only the neutral renderer facade and shared algorithms;
-  native Skia, WebGPU/Canvas2D, and WGPU implementations live in separate
-  `wzzc-dev/moui_*_renderer` publication modules; Sun lives in the external
-  MoUI-Sun lab.
+  native Skia, Metal, WebGPU/Canvas2D implementations live in separate
+  `wzzc-dev/moui_*_renderer` publication modules; native WGPU lives in the
+  external `moui-mbt/moui_wgpu` repository, and Sun in the external MoUI-Sun lab.
 - `examples/*/app/` contains shared app logic, while platform subpackages are
   thin entrypoints. Featured examples: `examples/showcase` (visual catalog,
-  Skia mainline + WGPU diagnostics; Sun entrypoints are external in MoUI-Sun),
+  Skia mainline; native WGPU diagnostics are external in `moui-mbt/moui_wgpu`,
+  Sun entrypoints are external in MoUI-Sun),
   `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
   (`mbtexcel` workbook renderer), `examples/pdf_workbench` (native PDF
   read/edit). `examples/showcase` stays independent of `moui_theme`;
@@ -271,14 +272,10 @@ Build and run the visual showcase on the Skia mainline:
 moon run examples/showcase/macos_skia --target native
 ```
 
-The `examples/showcase/macos_wgpu` entrypoint remains available as a native
-diagnostic. The Sun entrypoint lives in the external
-[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab. The WGPU route
-uses CoreText with Cosmic as an internal fallback:
-
-```sh
-moon build examples/showcase/macos_wgpu --target native
-```
+Native WGPU diagnostics, including their macOS entrypoints, moved to the
+external [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)
+repository. The Sun entrypoint lives in the external
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 
 Build and run Excel Viewer on the Skia mainline:
 
@@ -321,9 +318,9 @@ manifest under `Contents/Resources`.
 
 Windows native examples use the MSVC toolchain and vcpkg `zlib:x64-windows`.
 The recommended mainline entrypoints select native Skia raster. Native WGPU
-entrypoints still use `wgpu_mbt` dynamic mode with the official MSVC
-`wgpu_native.dll` release, but they are experimental diagnostics rather than
-the default validation route.
+diagnostics, including their Windows entrypoints and `wgpu_native.dll` setup,
+are external in `moui-mbt/moui_wgpu` and are not part of this package's build
+or packaging helpers.
 
 Setup, build, and package the default Showcase:
 
@@ -339,15 +336,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\package_windows_app_m
   -Version 0.1.0
 ```
 
-The Showcase also has one Windows WGPU route. WGPU uses DirectWrite with Cosmic
-as an internal fallback; the Sun diagnostic route is built from the external
-MoUI-Sun checkout:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\windows\build_windows_msvc.ps1 `
-  -Package examples/showcase/windows_wgpu `
-  -BuildOnly
-```
+The native WGPU Showcase route moved to `moui-mbt/moui_wgpu`; the Sun diagnostic
+route is built from the external MoUI-Sun checkout.
 
 To run a Windows entrypoint directly, import the MSVC environment in the same
 PowerShell process. The helper imports `vcvarsall.bat`, sets `CC` and `CXX` to
@@ -358,8 +348,7 @@ pinning a C++ language standard.
 This package ships `scripts/windows/msvc_env.ps1` so it is available after
 `moon publish` / `moon add wzzc-dev/moui`. The script walks up from the current
 directory to find your project root (`moon.mod` or `moon.work`) for
-`.tools\vcpkg-msvc` and WGPU bundles, or set `MOUI_MSVC_WORKSPACE_ROOT`
-explicitly.
+`.tools\vcpkg-msvc`, or set `MOUI_MSVC_WORKSPACE_ROOT` explicitly.
 
 MoUI repository checkout (wrapper forwards to the copy under `moui/`):
 
@@ -376,13 +365,11 @@ moon run your_app/windows_skia --target native
 ```
 
 The MSVC package is written under `dist\windows-msvc\MoUIShowcase` and
-includes `run.cmd` and the vcpkg zlib runtime DLL. WGPU diagnostic packages
-additionally include `wgpu_native.dll`, WGPU release metadata, and a
-`run.cmd` wrapper that sets `MBT_WGPU_NATIVE_ROOT` to the bundled WGPU
-release. When Visual Studio's bundled vcpkg refuses direct classic installs,
-run the setup helper from the repository root; it creates an ignored
-manifest workspace under `.tools\vcpkg-msvc` and installs
-`zlib:x64-windows` there.
+includes `run.cmd` and the vcpkg zlib runtime DLL. WGPU runtime packaging
+belongs to the external `moui-mbt/moui_wgpu` repository. When Visual Studio's
+bundled vcpkg refuses direct classic installs, run the setup helper from the
+repository root; it creates an ignored manifest workspace under
+`.tools\vcpkg-msvc` and installs `zlib:x64-windows` there.
 
 Excel Viewer does not currently ship a Windows entrypoint; its retained native
 entrypoint is macOS Skia.
@@ -398,12 +385,13 @@ Wayland compositor and configured real Skia link flags:
 moon run examples/showcase/linux_skia --target native
 ```
 
-The `examples/showcase/linux_wgpu` entrypoint remains available as a native
-WGPU diagnostic when a Vulkan/WGPU stack is configured. The Sun entrypoint lives
-in the external [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab
-and is built from that checkout.
+Native WGPU diagnostics, including their Linux entrypoints, moved to the
+external [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)
+repository. The Sun entrypoint lives in the external
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab and is built
+from that checkout.
 
 For headless validation, use a compositor such as Weston headless and set
-`WAYLAND_DISPLAY` to its socket before running the examples. The WGPU Linux
-text path composes the fontconfig/FreeType provider with Moon Cosmic as its
-internal fallback.
+`WAYLAND_DISPLAY` to its socket before running the examples. The external WGPU
+Linux text path composes the fontconfig/FreeType provider with Moon Cosmic as
+its internal fallback.

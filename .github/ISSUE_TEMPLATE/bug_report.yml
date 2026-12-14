@@ -67,7 +67,7 @@ body:
       multiple: true
       options:
         - Native Skia (mainline)
-        - Native WGPU (diagnostic)
+        - Native WGPU (external diagnostic, moui-mbt/moui_wgpu)
         - Web WebGPU adapter
         - Not sure
   - type: input

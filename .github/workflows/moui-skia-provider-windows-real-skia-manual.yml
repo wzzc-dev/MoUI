@@ -84,9 +84,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Prepare wgpu-native
-        uses: ./.github/actions/prepare-wgpu-native
-
       - name: Preflight smoke configuration
         shell: pwsh
         run: |

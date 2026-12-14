@@ -137,8 +137,9 @@ present-completion drain, text-system access, present-count diagnostics, and
 disposal. Image decoding, resource status, cache, and retained-layer residency
 belong exclusively to the session. Host cores depend on `core`,
 `runtime`, `backend`, the neutral `render` contract, and the platform
-`window` package. They do not import `moui_wgpu_renderer`, `moui_skia_renderer`, `wgpu_mbt`,
-`moui_skia`, or another concrete renderer. Platform backends own native window
+`window` package. They do not import `moui_skia_renderer`, `moui_skia`,
+`wgpu_mbt`, the out-of-tree `moui_wgpu_renderer`, or another concrete renderer.
+Platform backends own native window
 handles, neutral CPU presenters, opaque native surface/display handles, and
 lifecycle/I/O callbacks.
 `render/common` owns provider negotiation and shared algorithms; renderer

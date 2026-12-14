@@ -4,14 +4,12 @@
 ///
 /// The capability self-report (`RendererProvider.capabilities`) is the single
 /// source of truth. This validator parses the report's grouped table and
-/// checks, per feature row, that the Skia / native WGPU / terminal ANSI
+/// checks, per feature row, that the Skia / native direct GPU
 /// columns match the status returned by the corresponding `*_capabilities`
 /// functions:
 ///
 /// - "Skia raster native"       <- `@render_skia.skia_provider_capabilities`
 ///   (provider `skia-raster`, `SkiaRasterNative`)
-/// - "Native wgpu diagnostic"   <- `@render_wgpu.wgpu_provider_capabilities`
-///   (provider `wgpu`, `NativeWgpu`)
 ///
 /// The terminal ANSI column is intentionally absent: the TUI output stack is
 /// external (`moui-mbt/moui_tui`) and owns its capability catalog and real-PTY
@@ -34,7 +32,8 @@ fn usage() -> String {
     #|Usage: tools/moui/validate_renderer_capability_consistency [--repo-root PATH]
     #|
     #|Checks that docs/renderer-capability-report.md table statuses match the
-    #|renderer capability self-reports in moui/render/{skia,wgpu}.
+    #|renderer capability self-reports in moui_skia_renderer and
+    #|moui_metal_renderer.
     #|
   )
 }
@@ -195,21 +194,12 @@ fn code_statuses() -> Array[ColumnRule] {
     provider_id="skia-raster",
     backend=@render.RendererBackendKind::SkiaRasterNative,
   )
-  let wgpu_caps = @render_wgpu.wgpu_provider_capabilities(
-    provider_id="wgpu",
-    backend=@render.RendererBackendKind::NativeWgpu,
-  )
   let metal_caps = @render_metal.metal_feature_capabilities()
   [
     {
       column_label: "Skia raster native",
       provider_id: "skia-raster",
       status_of: status_by_feature(skia_caps),
-    },
-    {
-      column_label: "Native wgpu diagnostic",
-      provider_id: "wgpu",
-      status_of: status_by_feature(wgpu_caps),
     },
     {
       column_label: "Native direct GPU",

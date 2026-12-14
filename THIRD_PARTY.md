@@ -117,23 +117,17 @@ choice is a Linux-route obligation, not a macOS one.
 
 ## WGPU and WebGPU
 
-The native WGPU diagnostic route uses `Milky2018/wgpu_mbt` (declares
-`Apache-2.0`) and may use platform-specific `wgpu-native` dynamic libraries or
-metadata when those diagnostic entrypoints are built or packaged. The Web route
-uses browser WebGPU host imports on `wasm-gc`. MoUI does not vendor
-`wgpu-native` or browser WebGPU implementations; any downloaded or packaged
-WGPU runtime artifacts stay under their upstream license terms and should be
-documented when added to a release or platform package.
+The native WGPU diagnostic route is external
+([`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)). That repository
+owns its `Milky2018/wgpu_mbt` (Apache-2.0) dependency and any platform-specific
+`wgpu-native` dynamic libraries or metadata it chooses to build, download, or
+package. MoUI main does not depend on, vendor, download, or bundle
+`wgpu_mbt`/`wgpu-native`; its Windows build/package helpers target Skia only.
+The Web route uses browser WebGPU host imports on `wasm-gc`; MoUI does not vendor
+a browser WebGPU implementation either.
 
-The locally cached `wgpu-native` artifact is `v27.0.4.0`
-(`.local_deps/wgpu-native/v27.0.4.0/wgpu-macos-aarch64-release/`, tag recorded
-in `wgpu-native-meta/wgpu-native-git-tag`). That artifact carries `libwgpu_native.dylib`
-and headers with **no `LICENSE` file**, so its upstream MPL-2.0 terms are not
-confirmable from disk. Note also that this repo pins two different `wgpu-native`
-releases for Windows: `scripts/windows/setup_wgpu_native.ps1` uses `v29.0.1.1`
-while `build_windows_msvc.ps1` and `package_windows_app_msvc.ps1` use
-`v27.0.4.0`. That is a version-consistency defect independent of licensing, but
-it makes "which wgpu-native ships" unanswerable from the scripts alone.
+Any WGPU runtime artifact fetched by the external diagnostic repository stays
+under its upstream license terms and must be documented there, not here.
 
 ## License Motive Conclusion (plan `no-third-party-gpu-route`, L0.3)
 
@@ -154,11 +148,12 @@ the root Skia `LICENSE` to the packaged artifact is a fix this repo controls
 rather than one it has to wait on an upstream vendor for. Per L0.3's own rule,
 "license / IP chain" is struck
 from the record as a motive for the no-third-party GPU route; the items still
-requiring upstream confirmation — Skia's exact BSD variant, ICU's terms,
-`wgpu-native`'s MPL-2.0 text, and what each of the 21 unlisted archives would
+requiring upstream confirmation — Skia's exact BSD variant, ICU's terms, and
+what each of the 21 unlisted archives would
 obligate if a future route ever links them — are marked NOT CONFIRMED LOCALLY
 above because this environment has no network access to
-`skia.googlesource.com`, `github.com/gfx-rs/wgpu-native`, or the Unicode terms.
+`skia.googlesource.com` or the Unicode terms. `wgpu-native` notice compliance is
+the external WGPU repository's responsibility.
 
 ## Window Backend
 

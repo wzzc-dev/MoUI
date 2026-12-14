@@ -41,8 +41,9 @@ workflow for agents and maintainers.
 - Renderers consume `DrawCommand` values and do not depend on view constructors.
 - `examples/*/app/` packages contain shared app logic; platform subpackages stay
   thin.
-- Linux has a Wayland host core plus WGPU provider path; keep remaining
-  matching-host runtime evidence and native font-provider gaps explicit.
+- Linux has a Wayland host core; the WGPU provider path is external
+  (`moui-mbt/moui_wgpu`). Keep remaining matching-host runtime evidence and
+  native font-provider gaps explicit.
 
 ## Recommended Agent Workflow
 

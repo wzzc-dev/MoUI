@@ -58,8 +58,9 @@ response.
 
 Native renderer choice is application composition, not a field on host-core app
 options. Use `@render_skia.from_env(platform=...)` with the composition root's
-explicit `NativeGpuPlatform` for the native Skia mainline and
-`@render_wgpu.native(...)` only for native WGPU experimental diagnostics.
+explicit `NativeGpuPlatform` for the native Skia mainline. Native WGPU
+experimental diagnostics, including `@render_wgpu.native(...)`, live in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
 Android, iOS, and HarmonyOS use `wzzc-dev/window` as the embedded runtime
 backend's embedder. The template sends `HostCmd` through its `EventLoop` to the
 matching `*EmbeddedRuntimeBackend`, which assembles the MoUI runtime session and
@@ -165,9 +166,9 @@ For detailed platform-specific setup, requirements, and runtime evidence:
 
 - [Web Wasm-GC](platform-notes-web.md) — browser WebGPU, clipboard, file system access,
   route history, and touch scroll.
-- [macOS](platform-notes-macos.md) — AppKit host, Skia/WGPU diagnostics, link flags,
+- [macOS](platform-notes-macos.md) — AppKit host, Skia diagnostics and external WGPU notes, link flags,
   and service bridge details.
-- [Windows](platform-notes-windows.md) — MSVC toolchain, Skia/WGPU setup, WebView2
+- [Windows](platform-notes-windows.md) — MSVC toolchain, Skia setup, WebView2
   auto-detection, and host architecture.
 - [Linux](platform-notes-linux.md) — Wayland host, runtime requirements, Skia composition,
   runtime evidence, and remaining gaps.
@@ -199,6 +200,6 @@ builds:
 sh scripts/check.sh --profile full
 ```
 
-When changing event conversion, also run the affected backend package tests. When
-changing renderer surface creation or WGPU setup, build at least one native
-example for the current platform.
+When changing event conversion, also run the affected backend package tests.
+When changing renderer surface creation, build at least one native example for
+the current platform; native WGPU setup is owned by the external repository.

@@ -6,9 +6,9 @@ redraw requests. It creates an opaque `HostSurface` with an `NSImageView` CPU
 presenter, opaque native surface/display handles, and a `HostImageSource`. The
 application supplies ordered providers from
 `moui_skia_renderer`, `moui_metal_renderer`, the external
-`MoUI-Sun:moui_sun_renderer`, or
-`moui_wgpu_renderer`; `backend/macos` never imports or constructs those
-renderers.
+`MoUI-Sun:moui_sun_renderer`, or the external native WGPU renderer from
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu);
+`backend/macos` never imports or constructs those renderers.
 macOS native WebView support uses `WKWebView` as a host platform view attached
 to the window content view. `backend/macos` reports native WebView available
 when the WebKit-backed stub is linked, syncs placements from
@@ -55,7 +55,8 @@ File drag/drop events emitted by the local `window/macos` backend are normalized
 through `Event::DragDrop` and dispatched to `View::on_file_drop`
 targets.
 Native WGPU diagnostics can use either the shared Moon Cosmic provider or a platform
-provider. `moui_wgpu_renderer` defaults to the CoreText/CoreGraphics provider
+provider. The external [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)
+renderer defaults to the CoreText/CoreGraphics provider
 for runtime measurement and glyph rasterization, explicitly composed with the
 Moon Cosmic provider as fallback; the Objective-C CoreText stub lives in
 `moui_text_providers/coretext`, while the selectable/composed Cosmic provider lives in
@@ -65,14 +66,15 @@ maps generic CSS families such as `ui-monospace` and `serif` to suitable macOS
 fonts, registers app-provided font bytes under their requested family alias when
 CoreText accepts them, and falls back to the system font for unavailable names
 before the renderer tries the composed Cosmic fallback.
-Choose the text engine with `@wgpu_renderer.native(text_engine=...)`, then
-compose it with `@macos_host.entry(options=...)`. Host options can carry a
+In that external repository, choose the text engine with
+`@wgpu_renderer.native(text_engine=...)`, then compose it with
+`@macos_host.entry(options=...)`. Host options can carry a
 `WindowSceneResolver`; renderer options stay captured by the provider.
 `core` still owns only the neutral `FontSpec`, `TextSystem`
 contract, and deterministic fallback text system; it does not name concrete
 macOS font files.
-The canonical `examples/showcase/macos_wgpu` entrypoint remains a WGPU
-diagnostic; it selects CoreText with Moon Cosmic as the internal fallback.
+Native WGPU showcase and viewer entrypoints moved to
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI has no `macos_wgpu`.
 `AppBuilder::run_async_pump` uses the optional async launch closure exposed by
 `backend/macos` for native app entrypoints that must run `moonbitlang/async`
 side work on the same thread as the AppKit event pump. It lets
@@ -112,7 +114,7 @@ reads premultiplied pixels after each frame, and presents them through a
 dedicated `NSImageView`. macOS Skia options default to the same system `FontMgr`
 text path as the Windows and Linux Skia providers; tester-owned first-frame
 smoke entrypoints explicitly select `EmptyTypeface`. These paths are
-intentionally separate from the experimental `moui_wgpu_renderer` factory;
+intentionally separate from the external WGPU renderer factory;
 
 The experimental **direct host-GPU route** (`moui_metal_renderer`, ADR 0045) is a
 third thing again: it is the only route that links **no Skia and no wgpu**. The

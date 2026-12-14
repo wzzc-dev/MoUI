@@ -41,15 +41,15 @@ The package boundaries follow that pipeline:
 - `backend/macos/`, `backend/windows/`, and `backend/linux/` are native host
   cores that normalize platform events into `Event` and expose neutral
   host surfaces.
-- `moui_skia_renderer` owns the native Skia mainline providers; `moui_wgpu_renderer` remains
-  available for explicit native WGPU diagnostics. Applications compose either
-  with one platform backend.
+- `moui_skia_renderer` owns the native Skia mainline providers. Native WGPU
+  diagnostics are out of tree in
+  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); applications
+  compose the in-tree Skia provider with one platform backend.
 - `backend/linux/` is a Wayland host core with runtime-evidence, IME,
   clipboard, file dialog, directory listing, accessibility, and async image
   loading all wired through matching-host CI providers.
 - `render/` owns renderer facades and capability reporting.
 - `moui_skia_renderer/` implements the native Skia raster renderer facade.
-- `moui_wgpu_renderer/` implements the experimental native wgpu renderer.
 - `moui_web_renderer/` bridges wasm-gc apps to browser WebGPU host imports.
 - `examples/*/app/` packages contain shared app logic; platform subpackages are
   entrypoints only.
@@ -156,8 +156,8 @@ update all five files together.
 Current priorities:
 
 1. Keep transform behavior explicit and consistent between the native Skia
-   raster mainline and Web wasm-gc/WebGPU renderer, while keeping native WGPU
-   transform diagnostics available under the explicit experimental path.
+   raster mainline and Web wasm-gc/WebGPU renderer; native WGPU transform
+   diagnostics remain out of tree in `moui-mbt/moui_wgpu`.
 2. Finish text shaping conformance across bidi, line breaking, fallback font
    runs, and native provider behavior.
 3. Keep improving deterministic emoji text coverage; Cosmic now loads platform
@@ -182,9 +182,8 @@ sh scripts/check.sh --profile full
 moon build examples/showcase/web_wasm --target wasm-gc
 ```
 
-Run `sh scripts/check.sh --profile full` or
-`moon test moui_wgpu_renderer --target native` only when touching the native WGPU
-diagnostic renderer.
+Run `sh scripts/check.sh --profile full` when touching shared renderer
+behavior. Native WGPU diagnostic tests live in `moui-mbt/moui_wgpu`.
 
 ## Workstream 5: Platform Contracts
 
@@ -197,12 +196,12 @@ Focus areas:
 - Keep Web on the single `wasm-gc + window/web + browser WebGPU host imports`
   path.
 - Keep macOS native host documentation aligned with AppKit and the native Skia
-  provider setup; keep CAMetalLayer/wgpu-native requirements scoped to WGPU
-  diagnostics.
+  provider setup; CAMetalLayer/wgpu-native requirements belong to the external
+  WGPU diagnostics.
 - Keep Windows native setup reproducible with Visual Studio C++ build tools,
-  vcpkg `zlib:x64-windows`, and renderer-aware build/package helpers. Native
-  Skia packages should not download or bundle `wgpu_native.dll`; explicit WGPU
-  diagnostic packages keep the existing `wgpu_mbt` dynamic route.
+  vcpkg `zlib:x64-windows`, and Skia-focused build/package helpers. MoUI does
+  not download or bundle `wgpu_native.dll`; the external WGPU repository owns
+  its `wgpu_mbt` dynamic route.
 - Keep Linux supported on Ubuntu 24.04+ Wayland with matching-host runtime
   evidence and font-provider coverage (fonts-noto-core, fonts-dejavu-core).
 - Use `HostServiceBridge` as the typed host-service boundary for clipboard,
@@ -345,10 +344,10 @@ Use this snapshot as the final handoff checklist for the current project shape:
   platform packages as thin entrypoints; Counter and Todo live inside
   Showcase as built-in interaction patterns.
 - Showcase surfaces renderer capability status for visual review.
-- Daily validation is centralized in `sh scripts/check.sh --profile daily` and includes
-  core, views, render facade, native Skia, backend host/Web, example app tests,
-  and Web wasm-gc example builds. Native WGPU diagnostics run only with
-  `--wgpu-experimental`.
+- Daily validation is centralized in `sh scripts/check.sh --profile daily` and
+  includes core, views, render facade, native Skia, backend host/Web, example
+  app tests, and Web wasm-gc example builds. Native WGPU diagnostics run in the
+  external `moui-mbt/moui_wgpu` repository.
 - Platform validation remains opt-in through `--profile platform` and
   `--profile full` because native executable builds depend on the
   current host setup.

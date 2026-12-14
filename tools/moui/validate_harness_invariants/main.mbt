@@ -767,8 +767,7 @@ fn check_r3_mobile_pkg(path : String, text : String?) -> HarnessFinding {
     Some(body) => {
       let has_backend = body.contains("wzzc-dev/moui/backend/")
       let has_renderer = body.contains("wzzc-dev/moui_skia_renderer") ||
-        body.contains("wzzc-dev/moui_web_renderer") ||
-        body.contains("wzzc-dev/moui_wgpu_renderer")
+        body.contains("wzzc-dev/moui_web_renderer")
       let ok = has_backend && has_renderer
       {
         rule: "R3",

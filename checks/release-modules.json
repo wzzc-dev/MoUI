@@ -58,13 +58,6 @@
       "releaseStage": "renderers"
     },
     {
-      "name": "wzzc-dev/moui_wgpu_renderer",
-      "directory": "moui_wgpu_renderer",
-      "publication": "public",
-      "role": "renderer",
-      "releaseStage": "renderers"
-    },
-    {
       "name": "wzzc-dev/moui_metal_renderer",
       "directory": "moui_metal_renderer",
       "publication": "public",

@@ -87,14 +87,15 @@ the rejected completion itself and drain with the next `RenderFrameResult`.
 |---|---|---|---|---|
 | Skia raster | `render.image.decode_failed` | `render.image.local_file_missing` | `RendererSession` emits both codes | `renderer.damage_fallback` (existing); no GPU worker |
 | Skia hybrid GPU | `render.image.decode_failed` | `render.image.local_file_missing` | `RendererSession` emits both codes | `render.gpu.worker_fallback` on worker/GPU presenter fallback |
-| Native WGPU | `render.image.decode_failed` | `render.image.local_file_missing` when a failed completion names an absent local source | `RendererSession` emits both codes | `render.gpu.worker_fallback` for unconfigured image pipeline, drawable acquisition failure, or recovery request |
+| Native WGPU (external, `moui-mbt/moui_wgpu`) | `render.image.decode_failed` | `render.image.local_file_missing` when a failed completion names an absent local source | `RendererSession` emits both codes | `render.gpu.worker_fallback` for unconfigured image pipeline, drawable acquisition failure, or recovery request |
 | Web WebGPU (wasm-gc) | `render.image.decode_failed` from a browser host image failure | Not emitted: the browser ABI reports an image error, not filesystem path existence | Not emitted by the adapter; `RendererSession` is the producer when a host wraps the adapter in one | `render.gpu.worker_fallback` on host submission failure |
 | Canvas2D / WeChat | Not emitted: the Canvas2D host ABI does not surface an image error source | Not emitted | Not emitted | Not emitted |
 
 The Web Canvas2D/WeChat row is an ABI limitation, not a silent success: no
-event is fabricated without a source. The native WGPU rows are unit/white-box
-coverage; this repository's Linux evidence host has no matching physical GPU,
-so those rows do not claim real-GPU texture/present L3 evidence.
+event is fabricated without a source. The native WGPU rows describe the external
+renderer's unit/white-box coverage; this repository's Linux evidence host has no
+matching physical GPU, and this checkout does not build that renderer, so those
+rows do not claim real-GPU texture/present L3 evidence.
 
 ## Update rule
 

@@ -10,7 +10,7 @@ real platform, browser, or renderer must be observed. Do not commit generated
 |---|---|---|
 | Tier 1 | `macOS Skia`, `Web wasm-gc WebGPU (Canvas2D fallback)` | Blocking: PR build/test, daily presentation, and release evidence |
 | Tier 2 | `Windows Skia`, `Linux Skia` | Blocking: L0-L2 and first frame; complete L3 may remain partial |
-| Tier 3 | `macOS WGPU (CoreText, Cosmic fallback)`, `Windows WGPU (DirectWrite, Cosmic fallback)`, `Linux WGPU (Fontconfig, Cosmic fallback)`, `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
+| Tier 3 | `Android window-hosted Skia`, `iOS window-hosted Skia`, `HarmonyOS window-hosted Skia`, `WeChat Skyline Canvas2D` | Non-blocking: scheduled/manual build, run, and evidence |
 
 Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `checks/platform-matrix.json`; actual observations remain in `checks/platforms/*.json`.
 <!-- END GENERATED PLATFORM TIER MATRIX -->
@@ -135,12 +135,11 @@ Design Systems is addon diagnostic coverage. Use
 `sh scripts/check.sh --profile theme` when changing `moui_theme` or
 `examples/design_systems`.
 
-Native WGPU is a Tier 3 non-blocking diagnostic, never default or `auto`;
-enable it with `--renderer wgpu`. Use `sh scripts/check.sh --profile full` for
-route changes or the workspace hotspot guard; it runs the daily maintenance
-baseline plus `moon run tools/moui/validate_maintenance_baseline --target
-native -- --scope full` to report registered large-file hotspots in addon/tool
-workspaces without expanding the daily gate.
+Native WGPU is an out-of-tree Tier 3 diagnostic in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); it is never
+default or `auto` and is not in this repository's check profiles. Use
+`sh scripts/check.sh --profile full` for route changes or the workspace hotspot
+guard; it runs the daily maintenance baseline plus the full-scope hotspot scan without expanding the daily gate.
 
 The generated-interface step snapshots tracked `pkg.generated.mbti` files, runs
 one workspace-wide `moon info`, and fails only when generation creates new
@@ -433,7 +432,6 @@ before broader profiles:
 ```sh
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
-moon test moui_wgpu_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
 moon test moui_web_renderer --target wasm-gc
 moon check moui_web_renderer/canvas2d --target wasm-gc
@@ -552,8 +550,9 @@ MOUI_SKIA_DISABLE_PREBUILD_SKIA=1 moon check examples/showcase/harmonyos_window_
 sh scripts/window-hosted-hostsim-smoke.sh
 ```
 
-Use `moon test moui_wgpu_renderer --target native` only for the native WGPU
-diagnostic route. Use `moon fmt` before handoff. Run `moon info` and review
+Native WGPU diagnostic tests live in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). Use `moon fmt`
+before handoff. Run `moon info` and review
 `pkg.generated.mbti` diffs after public API changes, then run
 `node scripts/validate-api-freeze.mjs`; refreshing `checks/api-freeze.json` is
 the approval record and needs a release note (and the next line for removals or

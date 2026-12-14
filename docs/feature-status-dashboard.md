@@ -108,9 +108,6 @@ proof status:
 | `web-webgpu` | product | `committed` | yes | `platform/web` | 2026-11-05 | `checks/platforms/web.json` |
 | `windows-skia` | product | `committed` | yes | `platform/windows` | 2026-11-05 | `checks/platforms/windows.json` |
 | `linux-skia` | product | `committed` | yes | `platform/linux` | 2026-11-05 | `checks/platforms/linux.json` |
-| `macos-wgpu` | diagnostic | `diagnostic` | no | `renderers/wgpu` | 2026-11-05 | `checks/platforms/macos.json` |
-| `windows-wgpu` | diagnostic | `diagnostic` | no | `renderers/wgpu` | 2026-11-05 | `checks/platforms/windows.json` |
-| `linux-wgpu` | diagnostic | `diagnostic` | no | `renderers/wgpu` | 2026-11-05 | `checks/platforms/linux.json` |
 | `android-skia` | product | `committed` | yes | `platform/android` | 2026-11-08 | `checks/platforms/android.json` |
 | `ios-skia` | product | `committed` | yes | `platform/ios` | 2026-11-08 | `checks/platforms/ios.json` |
 | `harmonyos-skia` | product | `committed` | yes | `platform/harmonyos` | 2026-11-05 | `checks/platforms/harmonyos.json` |

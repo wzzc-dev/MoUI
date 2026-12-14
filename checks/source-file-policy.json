@@ -4,7 +4,6 @@
     "moui",
     "moui_skia_renderer",
     "moui_web_renderer",
-    "moui_wgpu_renderer",
     "moui_metal_renderer",
     "moui_text_providers",
     "moui_tests",
@@ -94,11 +93,6 @@
       "reason": "Existing rich-text source mapping algorithms. Raised 3050->3100 2026-11-14 (one 25-line quantum, measured 3077) for the palette-aware markdown projection and retained-layer view-coordinate mapping used by the visual-quality and scroll-spacing work."
     },
     {
-      "path": "moui_wgpu_renderer/native_renderer.mbt",
-      "maxLines": 1950,
-      "reason": "Existing diagnostic WGPU renderer implementation. Raised 1850->1925 for image-records generation wiring and layer-cache struct keys (plan hot-path C2/C5). Raised 1925->1950 2026-11-19 (one 25-line quantum, measured 1931): clears the canvas-only branches and paint-plan wiring that landed before dev had CI; the later buffer extraction retracts them and ratchets this back down."
-    },
-    {
       "path": "moui_richtext/rich_text_editor_caret_hit.mbt",
       "maxLines": 2225,
       "reason": "Existing caret and hit-testing algorithms. Raised 2182->2192: caret-hit coverage/formatting drift from the markdown slices. Raised 2200->2225 2026-11-23 (one 25-line quantum, measured 2206) for the wrapped styled-cell caret mapping (`line_index~` band selection) landed with the table cell wrap/clip fix."
@@ -167,11 +161,6 @@
       "path": "moui/runtime/view_runtime_test.mbt",
       "maxLines": 1600,
       "reason": "Existing runtime virtual-view integration regression suite after typed semantics migration. Raised 1366->1441 2026-10-23 for pointer-input-parity evidence: long-press timed wake, caret reveal resolved against the placed tree, and the targeted-dispatch ancestor re-place regression. Raised 1441->1600 2026-11-12 for the popup press-latch regression suite: a real Down/Move/Up gesture through a picker popup host inside a controlled scroll view."
-    },
-    {
-      "path": "moui_wgpu_renderer/native_smoke.mbt",
-      "maxLines": 1250,
-      "reason": "Existing native WGPU diagnostic smoke."
     },
     {
       "path": "moui_richtext/rich_text_editor_helpers.mbt",

@@ -50,8 +50,9 @@ lowering arms for a new control.
    rasterization, embedded font registration, or startup text-engine options.
 2. Keep `core` limited to the neutral `TextSystem` contract and deterministic
    fallback.
-3. Put native provider work under the relevant `moui_wgpu_renderer/*` package and keep
-   Web text changes aligned with `backend/web`.
+3. Put renderer-neutral native text provider work under
+   `moui_text_providers/<engine>`; native WGPU-specific integration belongs to
+   the external [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) repository. Keep Web text changes aligned with `backend/web`.
 4. Add focused core, renderer, backend, or provider tests for the boundary you
    changed.
 5. Update `docs/text-system.md`, `docs/renderer-capability-report.md`, and
@@ -64,7 +65,7 @@ lowering arms for a new control.
 3. Update native/Web renderer behavior or report the planned fallback.
 4. Update `docs/renderer-capability-report.md`.
 5. Run `moon test moui/render --target native`,
-   `moon test moui_wgpu_renderer --target native`, and
+   `moon test moui_text_providers/cosmic_text --target native`, and
    `moon test moui_web_renderer --target wasm-gc`.
 
 ## Add A Showcase Entry

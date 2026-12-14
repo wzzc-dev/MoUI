@@ -15,7 +15,7 @@
 /// Provider selection and registries live in `moui/render/common`. Concrete
 /// providers live in sub-packages:
 /// - `moui_skia_renderer`
-/// - `moui_wgpu_renderer`
+/// - `moui_wgpu_renderer` (external `moui-mbt/moui_wgpu`)
 /// - `moui_sun_renderer` (external MoUI-Sun lab)
 /// - `moui_web_renderer` and `moui_web_renderer/canvas2d`
 /// - `moui_tui_renderer` (external `moui-mbt/moui_tui` lab)

@@ -84,7 +84,8 @@
 - `ImageFit::Contain/Cover/Stretch/ScaleDown/FitWidth/FitHeight` 记录图像意图，
   并在视图规格中保留 source、opacity 和圆角裁剪。
 - 原生 Skia 和 WebGPU 渲染器在主线上保持可见绘制命令支持。Skia 负责原生栅格像素
-  和文本诊断，而 WebGPU 负责浏览器 wasm-gc 呈现。实验性原生 WGPU 仍在明确请求时
+  和文本诊断，而 WebGPU 负责浏览器 wasm-gc 呈现。外部实验性原生 WGPU
+  （[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)）在明确请求时
   验证 GPU 路径。
 
 视图构造器会把 `Brush`、边框和阴影数据传入 `DrawCommand`，不会调用
@@ -93,10 +94,10 @@
 原生 Skia 渲染器是渲染器 smoke 和平台入口验证的推荐原生基线。它通过平台
 Skia provider 呈现 CPU 像素帧，并使用本地 `moui_skia` 绑定进行栅格、路径、图像
 和文本诊断。WebGPU host-import 渲染器会把完整命令集转发给浏览器运行时。
-实验性原生 WGPU 在明确请求时继续覆盖 GPU surface 路径和 provider 文本集成。
+外部实验性原生 WGPU 在明确请求时继续覆盖 GPU surface 路径和 provider 文本集成。
 见 [渲染器能力报告](../renderer-capability-report.md)。
 
 文本测量流经运行时 `TextSystem` 契约。`core/` 拥有中立契约和确定性兜底；
-原生 Skia 主线暴露 `skia_text_system()` 用于渲染器/文本诊断，WGPU 诊断 provider
-位于 `moui_wgpu_renderer/*` 下，Web 安装一个由浏览器 Canvas 支撑的系统，以匹配其
+原生 Skia 主线暴露 `skia_text_system()` 用于渲染器/文本诊断，外部 WGPU 诊断 provider
+位于 `moui-mbt/moui_wgpu` 的 `moui_wgpu_renderer` 中，Web 安装一个由浏览器 Canvas 支撑的系统，以匹配其
 WebGPU 字形路径。见 [文本系统](text-system.md)。

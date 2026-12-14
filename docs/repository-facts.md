@@ -10,16 +10,13 @@ This file is generated from repository manifests and validator reports.
 |---|
 | ./moui |
 | ./moui_3d |
-| ./moui_3d_wgpu_renderer |
 | ./moui_3d_web_renderer |
 | ./moui_3d_physics |
 | ./moui_3d_physics_rapier |
 | ./moui_3d_xr |
 | ./examples/three_d_viewer |
-| ./examples/three_d_physics_viewer |
 | ./moui_skia_renderer |
 | ./moui_web_renderer |
-| ./moui_wgpu_renderer |
 | ./moui_metal_renderer |
 | ./moui_renderer_testkit |
 | ./moui_tests |
@@ -87,7 +84,6 @@ This file is generated from repository manifests and validator reports.
 | native text model (moui/render/native_text/pkg.generated.mbti) | 96 | 46 | 1 |
 | skia renderer (moui_skia_renderer/pkg.generated.mbti) | 331 | 190 | 8 |
 | webgpu adapter (moui_web_renderer/pkg.generated.mbti) | 190 | 92 | 2 |
-| native wgpu renderer (moui_wgpu_renderer/pkg.generated.mbti) | 119 | 55 | 2 |
 | native metal renderer (moui_metal_renderer/pkg.generated.mbti) | 57 | 13 | 0 |
 | native text protocol (moui_text_providers/text_protocol/pkg.generated.mbti) | 58 | 23 | 0 |
 | backend common (moui/backend/common/pkg.generated.mbti) | 87 | 23 | 2 |
@@ -102,7 +98,6 @@ This file is generated from repository manifests and validator reports.
 | Example | Path | Featured |
 |---|---|---|
 | 3D Viewer | examples/three_d_viewer | no |
-| 3D Physics Viewer | examples/three_d_physics_viewer | no |
 | Agent Counter | examples/agent_counter | no |
 | Chrome Demo | examples/chrome_demo | no |
 | Counter | examples/counter | no |

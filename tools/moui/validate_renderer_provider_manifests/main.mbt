@@ -67,7 +67,6 @@ fn provider_rules() -> Array[ProviderRule] {
   }
   let renderer_forbidden : Array[(String, Array[String])] = [
     ("skia", ["wzzc-dev/moui/backend/", "Milky2018/wgpu_mbt"]),
-    ("wgpu", ["wzzc-dev/moui/backend/", "wzzc-dev/moui_skia"]),
     (
       "canvas2d",
       ["wzzc-dev/moui/backend/", "wzzc-dev/moui_skia", "Milky2018/wgpu_mbt"],
@@ -81,7 +80,6 @@ fn provider_rules() -> Array[ProviderRule] {
     let (renderer, forbidden) = item
     let path = match renderer {
       "skia" => "moui_skia_renderer/moon.pkg"
-      "wgpu" => "moui_wgpu_renderer/moon.pkg"
       "metal" => "moui_metal_renderer/moon.pkg"
       "canvas2d" => "moui_web_renderer/canvas2d/moon.pkg"
       "webgpu_adapter" => "moui_web_renderer/moon.pkg"

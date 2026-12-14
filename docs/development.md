@@ -59,8 +59,9 @@ Shared app logic belongs in `examples/<name>/app`. Platform entrypoints should
 stay thin and live under names such as `web_wasm`, `macos_skia`,
 `windows_skia`, or `linux_skia`. Showcase follows the same convention for
 native-host and embedded-runtime (`android_window_hosted`, `ios_window_hosted`,
-`harmonyos_window_hosted`), while its WGPU directories remain explicit
-diagnostic renderer routes. Sun entrypoints are maintained in the external
+`harmonyos_window_hosted`). Native WGPU diagnostics are out of tree in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). Sun entrypoints
+are maintained in the external
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 
 Use the smallest useful loop:
@@ -735,7 +736,7 @@ sh scripts/check.sh --profile daily
 ```
 
 Keep this section as an entrypoint only. The full daily command inventory,
-focused checks, addon diagnostics, WGPU diagnostic route, and current-host
+focused checks, addon diagnostics, external WGPU diagnostics, and current-host
 backend variants are maintained in [testing.md](testing.md).
 
 ## Real Renderer And Platform Smoke
@@ -884,10 +885,10 @@ version, build number, executable, bundle name, and runtime file metadata. The
 helper validates that manifest before reporting success.
 
 Windows native uses Visual Studio C++ build tools and vcpkg `zlib:x64-windows`.
-The build/package helpers are renderer-aware: native Skia packages stay on the
-Skia route and do not download or bundle `wgpu_native.dll`, while explicit WGPU
-diagnostic packages keep the MSVC dynamic WGPU setup. Build the entrypoint once,
-then package the portable folder:
+The build/package helpers target native Skia packages and do not download or
+bundle `wgpu_native.dll`. Native WGPU diagnostics and their `wgpu_mbt` runtime
+are owned by [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
+Build the entrypoint once, then package the portable folder:
 
 ```powershell
 winget install --id Microsoft.VisualStudio.2022.BuildTools -e
@@ -904,13 +905,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\package_windows_app_m
 
 The helper imports `vcvarsall.bat`, sets `CC` and `CXX` to `cl.exe`, applies
 shared MSVC `CL`/`LINK` flags for native stubs, and uses vcpkg
-`zlib:x64-windows`. When the package imports WGPU, it also sets
-`MBT_WGPU_LINK_MODE=dynamic` and extracts the official
-`wgpu-windows-x86_64-msvc-release.zip` release when no `-WgpuNativeRoot` is
-supplied. Its folder is written under `dist\windows-msvc\<AppName>` and
-includes `run.cmd`, the schema manifest, and the runtime DLLs needed by the
-selected renderer. Skia packages omit `wgpu_native.dll`; WGPU packages include
-the WGPU release metadata and set `MBT_WGPU_NATIVE_ROOT` through `run.cmd`.
+`zlib:x64-windows`. Its folder is written under `dist\windows-msvc\<AppName>`
+and includes `run.cmd`, the schema manifest, and the runtime DLLs needed by the
+Skia renderer. It does not stage WGPU runtime artifacts.
 If Visual Studio's bundled vcpkg reports that classic mode is unavailable,
 use `setup_msvc_deps.ps1 -InstallZlib` from the repository root; the script
 creates a small ignored manifest workspace under `.tools\vcpkg-msvc` and uses
@@ -923,11 +920,8 @@ environment in the same PowerShell process:
 powershell -ExecutionPolicy Bypass -Command "& { . .\scripts\windows\msvc_env.ps1; moon run examples/showcase/windows_skia --target native }"
 ```
 
-Use the `windows_wgpu` entrypoint only for explicit native WGPU diagnostics:
-
-```powershell
-powershell -ExecutionPolicy Bypass -Command "& { . .\scripts\windows\msvc_env.ps1; moon run examples/showcase/windows_wgpu --target native }"
-```
+Native WGPU diagnostics, including their Windows entrypoints, are built from
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
 
 Manual manifest validation:
 
@@ -940,7 +934,6 @@ node scripts/validate-package-manifest.mjs \
 Useful focused commands:
 
 ```sh
-moon test moui_wgpu_renderer --target native
 moon test moui_skia_renderer --target native
 moon test moui_metal_renderer --target native   # macOS host only
 moon test moui_skia --target native
@@ -981,9 +974,9 @@ locked prebuild.
 
 Use the direct native example builds only on a matching configured host. The
 check profiles keep shared platform service checks, current-host
-backend/provider checks, and slow native example builds separate. Run native
-WGPU and Cosmic text-provider entrypoint builds only when explicitly validating
-the experimental WGPU diagnostic route.
+backend/provider checks, and slow native example builds separate. Cosmic
+text-provider entrypoint builds stay explicit; native WGPU diagnostics run in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu).
 
 ## Mooncakes Integration Notes
 
@@ -1008,10 +1001,10 @@ frontends and tooling:
 - `moonbitlang/quickcheck` and `mizchi/pixelmatch` are exercised from
   `moui_tests/tooling/` for property and pixel-diff coverage.
 
-The text stack has its own maintenance page because it spans `core`,
-native Skia, diagnostic `moui_wgpu_renderer` providers, and browser host assets. See
-[Text system](text-system.md) before changing `TextSystem`, native text
-providers, embedded font registration, or Web text measurement.
+The text stack has its own maintenance page because it spans `core`, native
+Skia, the out-of-tree native WGPU provider integration, and browser host
+assets. See [Text system](text-system.md) before changing `TextSystem`, native
+text providers, embedded font registration, or Web text measurement.
 
 ## Guidance Maintenance
 
