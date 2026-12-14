@@ -5,6 +5,7 @@ version = "0.11.0"
 preferred_target = "native"
 
 import {
+  "moonbitlang/x@0.5.6",
   "wzzc-dev/moui@0.11.0",
 }
 

@@ -376,11 +376,13 @@ pub(all) struct OpenUiPromptOptions {
   additional_rules : Array[String]
   edit_mode : Bool
   inline_mode : Bool
+  tools : Array[OpenUiToolDescriptor]
+  tool_examples : Array[String]
   tool_calls : Bool?
   bindings : Bool?
   builtin_functions : Bool?
 }
-pub fn OpenUiPromptOptions::new(preamble? : String?, examples? : Array[String], additional_rules? : Array[String], edit_mode? : Bool, inline_mode? : Bool, tool_calls? : Bool?, bindings? : Bool?, builtin_functions? : Bool?) -> Self
+pub fn OpenUiPromptOptions::new(preamble? : String?, examples? : Array[String], additional_rules? : Array[String], edit_mode? : Bool, inline_mode? : Bool, tools? : Array[OpenUiToolDescriptor], tool_examples? : Array[String], tool_calls? : Bool?, bindings? : Bool?, builtin_functions? : Bool?) -> Self
 
 pub(all) struct OpenUiPropDefinition {
   name : String
@@ -601,6 +603,19 @@ pub(all) struct OpenUiToolCall {
   tool : String
   args : OpenUiValue
 }
+
+pub(all) struct OpenUiToolDescriptor {
+  name : String
+  description : String?
+  input_schema : OpenUiValue
+  output_schema : OpenUiValue
+  annotations : OpenUiValue
+}
+pub fn OpenUiToolDescriptor::from_json(@json.Json) -> Result[Self, String]
+pub fn OpenUiToolDescriptor::from_json_array(@json.Json) -> Result[Array[Self], String]
+pub fn OpenUiToolDescriptor::new(name~ : String, description? : String?, input_schema? : OpenUiValue, output_schema? : OpenUiValue, annotations? : OpenUiValue) -> Self
+pub fn OpenUiToolDescriptor::parse(String) -> Result[Self, String]
+pub fn OpenUiToolDescriptor::parse_many(String) -> Result[Array[Self], String]
 
 pub(all) struct OpenUiToolExample {
   tool : String

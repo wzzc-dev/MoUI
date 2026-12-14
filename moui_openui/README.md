@@ -12,8 +12,9 @@ rules.
 moon add wzzc-dev/moui_openui
 ```
 
-The addon imports only inward: `wzzc-dev/moui`, `wzzc-dev/moui/core`, and
-`wzzc-dev/moui/views`.
+The addon's runtime imports are only inward: `wzzc-dev/moui`,
+`wzzc-dev/moui/core`, and `wzzc-dev/moui/views`. Tests use
+`moonbitlang/x/fs` to load the vendored conformance fixtures.
 
 ## Parse, evaluate, render
 
@@ -135,20 +136,44 @@ library has no parsed spec.
 
 `OpenUiLibrarySpec::prompt` and `OpenUiLibrary::prompt` generate the upstream
 prompt sections deterministically: preamble, syntax rules, grouped component
-signatures with defaults, built-in and custom functions, Query/Mutation,
-actions, interactive filters, data workflow, streaming guidance, examples,
-edit/inline modes, and final rules. `OpenUiPromptOptions` selects optional
-sections. The golden test uses a small canonical spec because the vendored
-fixture prompt is several thousand lines; the generator is also exercised
-through `OpenUiLibrary::from_json` and synthesized `to_spec()` paths.
+signatures with defaults, built-in and custom functions, host tools,
+Query/Mutation, actions, interactive filters, data workflow, streaming
+guidance, examples, edit/inline modes, and final rules. `OpenUiPromptOptions`
+selects optional sections. A non-empty `tools` list turns `tool_calls` on by
+default, and effective `tool_calls` turns `bindings` on by default; explicit
+`tool_calls`/`bindings` values win. `tool_examples` adds host-written examples
+under the tool section, and an empty `tools` list emits no tool section.
+
+Tool descriptors accept the upstream JSON shape: a bare name string or an
+object with `name`, optional `description`, `inputSchema`, `outputSchema`, and
+`annotations`. Schemas and annotations are retained as `OpenUiValue`.
 
 ```moonbit
+let tools = @openui.OpenUiToolDescriptor::parse_many(
+  (
+    #|[
+    #|  {
+    #|    "name": "listTickets",
+    #|    "description": "List support tickets",
+    #|    "inputSchema": { "type": "object" },
+    #|    "outputSchema": { "type": "array" },
+    #|    "annotations": { "readOnlyHint": true }
+    #|  },
+    #|  "createTicket"
+    #|]
+  ),
+).unwrap()
 let options = @openui.OpenUiPromptOptions::new(
-  tool_calls=Some(true),
-  bindings=Some(true),
+  tools~,
+  tool_examples=["listTickets({\"status\": \"open\"}) -> {\"rows\": []}"],
 )
 let prompt = spec.prompt(options~)
 ```
+
+The small canonical spec and the full vendored `testdata/openui-1.0/library.json`
+with `listTickets`/`createTicket` descriptors are both checked byte-for-byte;
+the full golden lives at `testdata/prompt/full-library.prompt.txt` and its
+README records the provenance and update rule.
 
 ## Library extension
 

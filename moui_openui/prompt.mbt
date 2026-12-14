@@ -8,6 +8,8 @@ pub(all) struct OpenUiPromptOptions {
   additional_rules : Array[String]
   edit_mode : Bool
   inline_mode : Bool
+  tools : Array[OpenUiToolDescriptor]
+  tool_examples : Array[String]
   tool_calls : Bool?
   bindings : Bool?
   builtin_functions : Bool?
@@ -20,6 +22,8 @@ pub fn OpenUiPromptOptions::new(
   additional_rules~ : Array[String] = [],
   edit_mode~ : Bool = false,
   inline_mode~ : Bool = false,
+  tools~ : Array[OpenUiToolDescriptor] = [],
+  tool_examples~ : Array[String] = [],
   tool_calls~ : Bool? = None,
   bindings~ : Bool? = None,
   builtin_functions~ : Bool? = None,
@@ -30,6 +34,8 @@ pub fn OpenUiPromptOptions::new(
     additional_rules,
     edit_mode,
     inline_mode,
+    tools,
+    tool_examples,
     tool_calls,
     bindings,
     builtin_functions,
@@ -42,7 +48,7 @@ pub fn OpenUiLibrarySpec::prompt(
   self : OpenUiLibrarySpec,
   options~ : OpenUiPromptOptions = OpenUiPromptOptions::new(),
 ) -> String {
-  let tool_calls = options.tool_calls.unwrap_or(false)
+  let tool_calls = options.tool_calls.unwrap_or(options.tools.length() > 0)
   let bindings = options.bindings.unwrap_or(tool_calls)
   let supports_expressions = tool_calls || bindings
   let uses_action_expression = openui_prompt_uses_action_expression(self)
@@ -74,6 +80,12 @@ pub fn OpenUiLibrarySpec::prompt(
   } else if custom_functions.length() > 0 {
     parts.push("")
     parts.push(openui_prompt_custom_functions(custom_functions))
+  }
+  if options.tools.length() > 0 {
+    parts.push("")
+    parts.push(
+      openui_prompt_tools_section(options.tools, options.tool_examples),
+    )
   }
   if tool_calls {
     parts.push("")
