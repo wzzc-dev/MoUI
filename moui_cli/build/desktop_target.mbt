@@ -22,8 +22,8 @@ pub fn desktop_platform_supported(platform : String) -> Bool {
 ///|
 /// Entrypoint package candidates for a desktop/web platform, ordered by
 /// preference. `renderer` selects a specific backend ("skia" / "wgpu" /
-/// "sun"); "auto" prefers the Skia mainline and falls back to the
-/// diagnostic routes when the Skia entrypoint does not exist.
+/// "sun"); "auto" selects only the Skia mainline or the bare platform
+/// package. WGPU and Sun require an explicit renderer override.
 pub fn desktop_entrypoint_candidates(
   platform : String,
   renderer~ : String = "auto",
@@ -45,7 +45,7 @@ pub fn desktop_entrypoint_candidates(
   let primary = platform + suffix
   let names = [primary]
   if renderer == "auto" {
-    for fallback in ["_wgpu", "_sun", ""] {
+    for fallback in [""] {
       let name = platform + fallback
       if name != primary {
         names.push(name)

@@ -9,9 +9,9 @@ windows, lifecycle, platform services, neutral surface capabilities, and host
 I/O. Application entrypoints compose platform entries with renderer providers.
 
 The current mainline is native Skia raster plus the Web
-`wasm-gc + backend/web + browser WebGPU host imports` path. Native WGPU remains
-an experimental diagnostic route. Keep new work aligned with this shape unless
-the change intentionally updates the architecture.
+`wasm-gc + backend/web + browser WebGPU host imports` path. Native WGPU is a
+Tier 3 non-blocking diagnostic, never selected by `auto`; only `--renderer
+wgpu` or a `*_wgpu` entrypoint enables it (ADR 0022). Keep new work aligned.
 
 The experimental Sun CPU raster renderer is not part of this repository. Its
 implementation and lab live in
@@ -54,7 +54,7 @@ ViewDeclaration -> ElementTree
 | `moui/render/native_text/` | Renderer-neutral native text model: the platform provider callback bundle, glyph key/placement/layout/raster values, provider validation, the fallback chain, and the measure/layout caches. Platform text providers and concrete renderers both depend on this instead of on each other. |
 | `moui_skia_renderer/` | Native Skia renderer facade over `moui_skia`. |
 | `moui_web_renderer/` | Browser WebGPU host-import adapter for `wasm-gc`. |
-| `moui_wgpu_renderer/` | Experimental native WGPU renderer and native text providers. |
+| `moui_wgpu_renderer/` | Tier 3 explicit diagnostic native WGPU renderer and native text providers; no default composition root selects it. |
 | `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
@@ -208,9 +208,9 @@ workspace.
   surface binding -> `moui_skia_renderer` -> `moui_skia`.
   Native XComponent callbacks are the sole source for surface, pointer, resize,
   and detach events.
-- Native WGPU route: shared app package -> platform `*_wgpu` entrypoint ->
-  `@render_wgpu.native(...)` + platform `entry()` composition. This is experimental and
-  diagnostic, not the default mainline.
+- Native WGPU route (Tier 3 diagnostic, opt-in only): shared app package ->
+  `moon run examples/showcase/linux_wgpu --target native` or `moui run linux
+  examples/showcase --renderer wgpu` -> `@render_wgpu.native(...)` + `entry()`.
 
 Platform entrypoints should stay thin: create the program/runtime, add ordered
 renderer providers, add one platform entry, and pass app-owned service

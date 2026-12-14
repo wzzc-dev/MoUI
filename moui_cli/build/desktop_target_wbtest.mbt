@@ -6,7 +6,7 @@ test "desktop_entrypoint_candidates_default_prefers_skia" {
   let candidates = desktop_entrypoint_candidates("windows").unwrap()
   inspect(
     candidates.join(","),
-    content="windows_skia,windows_wgpu,windows_sun,windows,cmd/windows_skia,cmd/windows_wgpu,cmd/windows_sun,cmd/windows",
+    content="windows_skia,windows,cmd/windows_skia,cmd/windows",
   )
 }
 
