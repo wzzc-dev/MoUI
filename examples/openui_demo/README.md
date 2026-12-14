@@ -25,6 +25,22 @@ The page loads the generated `_build/wasm-gc/debug/build/examples/openui_demo/we
 build output and `moui_web_renderer/runtime.js`. If the build output is
 missing, rebuild with the command above.
 
+## Native macOS Skia
+
+On macOS, build and run the Skia entrypoint from the repository root:
+
+```sh
+moon build examples/openui_demo/macos_skia --target native
+moon run examples/openui_demo/macos_skia --target native
+```
+
+The generated executable is
+`_build/native/debug/build/examples/openui_demo/macos_skia/macos_skia.exe`.
+This host installs `@macos_backend.app_environment()` before constructing the
+program, so the app's 180 ms timer subscription drives the visible stream.
+Linux cannot compile or link this entrypoint because it requires the macOS
+Objective-C/AppKit toolchain.
+
 ## What to show
 
 1. The progress line and status advance as `OpenUiStream::feed` receives one
