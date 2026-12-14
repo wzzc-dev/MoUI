@@ -25,7 +25,6 @@ const prebuildModules = new Map([
   ["moui", join(repoRoot, "moui")],
   ["moui_webview", join(repoRoot, "moui_webview")],
   ["moui_text_providers", join(repoRoot, "moui_text_providers")],
-  ["moui_metal_renderer", join(repoRoot, "moui_metal_renderer")],
   ["moui_tests", join(repoRoot, "moui_tests")],
   ["moui_skia", join(repoRoot, "moui_skia")],
   ["moui_skia_renderer", join(repoRoot, "moui_skia_renderer")],
@@ -420,21 +419,7 @@ try {
   } else if (textProviderPackages.has("wzzc-dev/moui_text_providers/fontconfig")) {
     throw new Error("text provider prebuild must omit Fontconfig off Linux");
   }
-  const metalRenderer = runMbtxPrebuild("moui_metal_renderer");
-  const metalPackages = linkPackages(metalRenderer);
   if (process.platform === "darwin") {
-    if (!metalPackages.has("wzzc-dev/moui_metal_renderer")) {
-      throw new Error(
-        "metal renderer prebuild must own its Apple framework link config",
-      );
-    }
-    if (
-      !flagsFor(metalRenderer, "wzzc-dev/moui_metal_renderer").includes(
-        "-framework Metal",
-      )
-    ) {
-      throw new Error("metal renderer link config must name the Metal framework");
-    }
     const textProviderFlags = flagsFor(
       textProviders,
       "wzzc-dev/moui_text_providers/coretext",
@@ -446,8 +431,6 @@ try {
           "backend happens to link the ApplicationServices umbrella",
       );
     }
-  } else if (metalPackages.has("wzzc-dev/moui_metal_renderer")) {
-    throw new Error("metal renderer prebuild must omit Apple frameworks off darwin");
   } else if (textProviderPackages.has("wzzc-dev/moui_text_providers/coretext")) {
     throw new Error("text provider prebuild must omit CoreText off darwin");
   }

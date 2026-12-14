@@ -5,7 +5,7 @@ events, services, text-input session synchronization, renderer resize calls, and
 redraw requests. It creates an opaque `HostSurface` with an `NSImageView` CPU
 presenter, opaque native surface/display handles, and a `HostImageSource`. The
 application supplies ordered providers from
-`moui_skia_renderer`, `moui_metal_renderer`, the external
+`moui_skia_renderer`, the external
 `MoUI-Sun:moui_sun_renderer`, or the external native WGPU renderer from
 [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu);
 `backend/macos` never imports or constructs those renderers.
@@ -116,37 +116,11 @@ text path as the Windows and Linux Skia providers; tester-owned first-frame
 smoke entrypoints explicitly select `EmptyTypeface`. These paths are
 intentionally separate from the external WGPU renderer factory;
 
-The experimental **direct host-GPU route** (`moui_metal_renderer`, ADR 0045) is a
-third thing again: it is the only route that links **no Skia and no wgpu**. The
-paragraph above already calls the shipped Skia GPU path "the direct Metal GPU
-provider", so "direct Metal" does not distinguish the two — the phrase that does
-is "no Skia, no wgpu". `backend/macos` still owns the window and creates the
-`CAMetalLayer`; the renderer receives that layer handle through
-`HostSurface::native_surface()`, sets its own device, pixel format and
-pipelines, and presents drawables itself. Text coverage comes from the engine the
-composition root injects:
-
-```moonbit
-@apphost.run_app("MoUI Showcase", runtime)
-  .render(
-    @render_metal.metal(
-      text_engine=@render_metal.native_platform_text_engine(
-        @text_coretext.coretext_text_engine(),
-      ),
-    ),
-  )
-  .backend(@macos.entry())
-  .run()
-```
-
-Its evidence gates are `moon test moui_metal_renderer --target native` (pixel
-assertions through an offscreen Metal pass) and
-`moon run moui_tests/metal_renderer_smoke/macos --target native` (one real
-CoreText glyph run checked as read-back ink coverage), both `platform`-profile
-steps on a macOS host. The route is experimental at its L1 evidence frame:
-rounded-rect fills, strokes, shadows, images, gradients and layer/filter scopes
-are counted as dropped work rather than approximated, and there is no GPU
-recovery path yet.
+The former experimental **direct host-GPU route** (ADR 0045) moved to
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) as the internal
+`sun_metal` backend behind the one public `sun-raster` provider. It is no longer
+a MoUI module, smoke, or composition-root provider; MoUI's default composition
+roots register Skia only.
 Skia is a renderer package, not a host-core `NativeRenderer` variant.
 For local real Skia configuration, direct `moon run`/`moon build` commands use
 the `moui_skia` prebuild hook and `MOUI_SKIA_LINK_MODE=dynamic|static|auto` to

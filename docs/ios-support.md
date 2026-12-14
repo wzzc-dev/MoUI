@@ -132,9 +132,9 @@ The separate `screenReader` record is `status=blocked`. The 2026-12-06 live inve
 
 The iPhone 17 simulator's UIAccessibilityElement tree (19 nodes with labels, traits, frames) is semantics evidence only; simulator accessibility does not start VoiceOver, and a simulator pass never satisfies the physical gate. Exact reconnect/sign/install/navigate prerequisites are in `checks/accessibility-mobile-screen-reader.json` under `ios-physical-voiceover`; `node scripts/validate-mobile-screen-reader-evidence.mjs --require-passed` fails closed and prints them.
 
-The route presents through the CALayer CPU blit (`cpu-blit-calayer`); the
-metal-direct GPU claim needs the seven-gate manifests and stays a separate
-renderer item (the same standing as the Android and HarmonyOS routes).
+The route presents through the CALayer CPU blit (`cpu-blit-calayer`); a
+direct-GPU/Metal-surface claim needs the seven-gate manifests and stays a
+separate renderer item (the same standing as the Android and HarmonyOS routes).
 
 ## Status
 

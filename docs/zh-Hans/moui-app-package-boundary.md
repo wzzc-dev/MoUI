@@ -29,8 +29,9 @@
 - Platform service layer：文件对话框、剪贴板、窗口服务、平台 channel 应属于
   `moui/backend` 或具体 backend；WebView 专用协议属于独立的 `moui_webview`
   addon。
-- Renderer implementation：renderer 协议属于 `moui/render`；具体 Skia、Metal 和 browser WebGPU
-  实现属于独立的 `wzzc-dev/moui_*_renderer` 模块。原生 WGPU 实现位于 `moui-mbt/moui_wgpu`。
+- Renderer implementation：renderer 协议属于 `moui/render`；具体 Skia 和 browser
+  WebGPU/Canvas2D 实现属于独立的 `wzzc-dev/moui_*_renderer` 模块。原生 WGPU 实现位于
+  `moui-mbt/moui_wgpu`；Sun 及其内部 `sun_metal` 后端位于 `moui-mbt/moui_sun`。
 - Design-system addon：Material、Fluent 及其 component token 应属于
   `moui_theme/*` 或 `moui/views` 的 app-facing style facade。
 

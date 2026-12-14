@@ -4,7 +4,6 @@ import {
   "wzzc-dev/moui_tools" @tools,
   "wzzc-dev/moui/render",
   "wzzc-dev/moui_skia_renderer" @render_skia,
-  "wzzc-dev/moui_metal_renderer" @render_metal,
 }
 
 supported_targets = "+native"

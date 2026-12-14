@@ -106,7 +106,6 @@ moon test moui_agent/stdio --target native
 moon test examples/agent_counter --target native
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
-moon test moui_metal_renderer --target native   # macOS host only
 moon test moui/backend --target native
 moon test moui_tests/tester --target native
 moon test moui_devtools --target native
@@ -432,7 +431,6 @@ before broader profiles:
 ```sh
 moon test moui/render --target native
 moon test moui_skia_renderer --target native
-moon test moui_metal_renderer --target native   # macOS host only
 moon test moui_web_renderer --target wasm-gc
 moon check moui_web_renderer/canvas2d --target wasm-gc
 moon test moui/backend/wechat --target wasm-gc
@@ -610,8 +608,8 @@ step; `validate-check-profiles` enforces that.
 Three cost rules in `ci.yml` are easy to undo by accident:
 
 - `pr-static` is Linux-host only: run `bash scripts/set_linux_deps.sh --wayland`
-  first, and keep anything needing ObjC++ (the renderer capability tool imports
-  `moui_metal_renderer`) or a real Skia link in `pr-native`; that step's
+  first, and keep anything needing a real Skia link (including the renderer
+  capability consistency tool) in `pr-native`; that step's
   `"host": "darwin"` makes a local Linux/Windows `pr` run print it as skipped.
 - docs-only pull requests (`docs/`, `memories/`, `website/web_wasm/docs/`, `*.md`)
   skip compile jobs; the static guards still run because they validate docs.

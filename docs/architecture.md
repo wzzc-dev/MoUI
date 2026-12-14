@@ -56,7 +56,6 @@ ViewDeclaration -> ElementTree
 | `moui/render/native_text/` | Renderer-neutral native text model: the platform provider callback bundle, glyph key/placement/layout/raster values, provider validation, the fallback chain, and the measure/layout caches. Platform text providers and concrete renderers both depend on this instead of on each other. |
 | `moui_skia_renderer/` | Native Skia renderer facade over `moui_skia`. |
 | `moui_web_renderer/` | Browser WebGPU host-import adapter for `wasm-gc`. |
-| `moui_metal_renderer/` | Experimental direct host-GPU renderer: draws straight to the `CAMetalLayer` the platform backend owns with no Skia and no wgpu in the link (ADR 0044, ADR 0045). Text coverage comes from the engine the composition root injects, so this module depends on no text provider. |
 | `moui_richtext/` | Markdown/rich-text document, editor, command, input, paste, table, and source-mapping logic used by rich editing apps. |
 | `moui_markdown/` | Host-neutral Markdown chrome addon on top of `moui_richtext`: find/replace, outline helpers, format palette, document info, HTML export, and Msg-generic panel views for MoMark and MoUI Studio. |
 | `moui_skia/` | Editable Skia binding and native/fallback capability contract workspace. |
@@ -91,7 +90,6 @@ Release line **`0.11.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_renderer_testkit` | `renderers/contracts` | diagnostic | `base-bindings` |
 | `moui_skia_renderer` | `renderers/skia` | product | `renderers` |
 | `moui_web_renderer` | `renderers/web` | product | `renderers` |
-| `moui_metal_renderer` | `renderers/metal` | diagnostic | `renderers` |
 | `moui_agent` | `addons/agent` | product | `addons` |
 | `moui_devtools` | `addons/devtools` | product | `addons` |
 | `moui_i18n` | `addons/i18n` | product | `addons` |
@@ -356,7 +354,6 @@ moui/render/                  opaque HostSurface/NativeSurface, RendererProvider
 moui/render/common/           provider selection, fallback, workers, image lifecycle, shared draw helpers
 moui/render/native_text/      neutral native text provider protocol, glyph/layout/raster model, measure/layout cache
 moui_skia_renderer/             native Skia CPU/GPU providers, platform policy, and implementation over moui_skia
-moui_metal_renderer/          experimental direct host-GPU renderer (no Skia, no wgpu)
 moui_web_renderer/canvas2d/     WeChat Canvas2D provider and implementation
 moui_web_renderer/              browser WebGPU/Canvas2D providers, adapter, and JS renderer runtime
 moui_text_providers/cosmic_text/  Moon Cosmic provider for renderer-neutral native text

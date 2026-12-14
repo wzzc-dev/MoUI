@@ -120,9 +120,10 @@ renderer 模块内部，这样任何 renderer 都能注入一个 provider 而不
   信封和嵌入字体注册载荷的共享 native-stub 载荷协议。
 
 原生 WGPU 文本引擎选择属于外部 WGPU renderer provider，而不属于平台 host cores。该仓库中的
-入口调用 `@wgpu_renderer.native(text_engine=...)`；MoUI 的直连 GPU 入口调用
-`@metal_renderer.metal(text_engine=...)`，并与平台 `entry()` 组合。直连 GPU renderer 在依赖里
-既没有 text provider 也不导入其它 renderer 模块，却能画出一段 CoreText glyph run。外部 WGPU
+入口调用 `@wgpu_renderer.native(text_engine=...)`；MoUI 的默认 composition root 只注册
+Skia provider，直连 Metal GPU 入口已迁移到 Sun 仓库，成为 `sun-raster` 后面的内部
+`sun_metal` 后端。该后端在依赖里既没有 text provider 也不导入其它 renderer 模块，却能画出
+一段 CoreText glyph run。外部 WGPU
 路由将平台 provider 与 Cosmic fallback 组合；本仓库的 Showcase `*_skia` 入口选择
 `moui_skia_renderer` provider。
 默认情况下，Skia 基本文本测量和绘制会通过 `moui_skia` 的 `FontMgr` 和 `Font`
@@ -345,8 +346,8 @@ composition caret 几何和选择高亮绘制。
 
 **直连 GPU（Metal）文本状态**
 
-直连 GPU 路线自己持有 glyph atlas，因为 P14 禁止一个渲染器 import 另一个渲染器。注入的 engine 负责 rasterize
-coverage，`moui_metal_renderer/metal_text.mbt` 把它 shelf-pack 进 1024x1024 的 RGBA8 分页；item 里原本
+Sun 仓库里的内部 `sun_metal` 后端自己持有 glyph atlas，因为 P14 禁止一个渲染器 import 另一个渲染器。注入的 engine 负责 rasterize
+coverage，`moui_sun_renderer/metal/metal_text.mbt` 把它 shelf-pack 进 1024x1024 的 RGBA8 分页；item 里原本
 命名纹理的那个 word 现在命名要绑定的那一页，所以一个装不进单页的 run 会拆成每页一次 draw，而顶点格式和 text
 shader 都不感知分页。page 0 在构造时就存在，之后的页只由真正需要它的帧分配，上限 4 页；超过上限后整个 atlas
 会清空并重建该帧一次，这正是一篇比 atlas 更长的文档能继续滚动、而不是永久丢字的原因。上限是实测的：通过真实

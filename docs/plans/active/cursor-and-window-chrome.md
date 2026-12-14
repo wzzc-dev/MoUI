@@ -291,6 +291,5 @@ Recorded, not fixed here:
   apply natively). X11 evidence therefore shows the arrow cursor throughout
   and must not be read as a cursor-shape failure of the MoUI layer.
 - `validate-renderer-capability-consistency.mjs` belongs to the `pr` profile
-  and runs on the macOS CI runner. On Linux it stops at
-  `moui_metal_renderer`'s Objective-C++ stubs (`cc1objplus` unavailable), so
+  and runs on the macOS CI runner because it links the native Skia renderer;
   the Linux-side local run cannot complete regardless of this branch.

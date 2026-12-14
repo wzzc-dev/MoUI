@@ -4,9 +4,8 @@
 ///
 /// The capability self-report (`RendererProvider.capabilities`) is the single
 /// source of truth. This validator parses the report's grouped table and
-/// checks, per feature row, that the Skia / native direct GPU
-/// columns match the status returned by the corresponding `*_capabilities`
-/// functions:
+/// checks, per feature row, that the Skia column matches the status returned
+/// by the corresponding `*_capabilities` function:
 ///
 /// - "Skia raster native"       <- `@render_skia.skia_provider_capabilities`
 ///   (provider `skia-raster`, `SkiaRasterNative`)
@@ -32,8 +31,7 @@ fn usage() -> String {
     #|Usage: tools/moui/validate_renderer_capability_consistency [--repo-root PATH]
     #|
     #|Checks that docs/renderer-capability-report.md table statuses match the
-    #|renderer capability self-reports in moui_skia_renderer and
-    #|moui_metal_renderer.
+    #|renderer capability self-reports in moui_skia_renderer.
     #|
   )
 }
@@ -113,7 +111,6 @@ struct ReportRow {
   feature_name : String
   skia : String
   wgpu : String
-  metal : String
 }
 
 ///|
@@ -125,7 +122,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
   let mut line_no = 0
   let mut skia_col = -1
   let mut wgpu_col = -1
-  let mut metal_col = -1
   for line in text.split("\n") {
     line_no += 1
     if line.trim().has_prefix("| Feature |") {
@@ -135,7 +131,6 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
         match header[i] {
           "Skia raster native" => skia_col = i
           "Native wgpu diagnostic" => wgpu_col = i
-          "Native direct GPU" => metal_col = i
           _ => ()
         }
       }
@@ -146,14 +141,13 @@ fn parse_table(text : String) -> (Int32, Array[ReportRow]) {
       if cells[0] != "---" &&
         skia_col >= 0 &&
         wgpu_col >= 0 &&
-        metal_col >= 0 &&
-        cells.length() > metal_col {
+        cells.length() > skia_col &&
+        cells.length() > wgpu_col {
         rows.push({
           line_no,
           feature_name: cells[0],
           skia: cells[skia_col],
           wgpu: cells[wgpu_col],
-          metal: cells[metal_col],
         })
       }
     }
@@ -194,17 +188,11 @@ fn code_statuses() -> Array[ColumnRule] {
     provider_id="skia-raster",
     backend=@render.RendererBackendKind::SkiaRasterNative,
   )
-  let metal_caps = @render_metal.metal_feature_capabilities()
   [
     {
       column_label: "Skia raster native",
       provider_id: "skia-raster",
       status_of: status_by_feature(skia_caps),
-    },
-    {
-      column_label: "Native direct GPU",
-      provider_id: "metal-direct",
-      status_of: status_by_feature(metal_caps),
     },
   ]
 }
@@ -215,7 +203,6 @@ fn report_cell(row : ReportRow, label : String) -> String {
   match label {
     "Skia raster native" => row.skia
     "Native wgpu diagnostic" => row.wgpu
-    "Native direct GPU" => row.metal
     _ => row.skia
   }
 }

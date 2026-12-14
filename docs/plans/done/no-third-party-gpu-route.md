@@ -1,7 +1,11 @@
-# Plan: no-third-party GPU renderer (`moui_metal_renderer`, Apple-first)
+# Plan (done): no-third-party GPU renderer, Apple-first
 
 - **Last reviewed**: 2026-12-13
-- **Status**: active L0/L1 work, parked at the performance gate. Authorized by the
+- **Status**: done — moved to the Sun repository on 2026-12-14. The public
+  `moui_metal_renderer` module was removed from MoUI and its source became the
+  internal `sun_metal` backend behind `sun-raster` in
+  [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun). This file is
+  retained as historical design evidence. Originally authorized by the
   owner on 2026-10-27, recorded by ADR
   [0044](../../decisions/0044-no-third-party-graphics-library-gpu-route.md), which
   supersedes ADR 0043's conclusion and keeps its measurements. L0 executed and its

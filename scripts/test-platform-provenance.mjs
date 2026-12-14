@@ -72,7 +72,7 @@ test("experimental metal-direct as a product route fails", () => {
   const result = runValidator(root);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /metal-direct/);
-  assert.match(result.stderr, /experimental/);
+  assert.match(result.stderr, /retired/);
 });
 
 test("stale passed evidence fails", () => {
@@ -124,7 +124,7 @@ test("owner mismatch with portfolio governance fails", () => {
   const root = makeFixture();
   const path = "checks/platforms/macos.json";
   const macos = readJson(root, path);
-  macos.owner = "renderers/metal";
+  macos.owner = "renderers/unknown";
   writeJson(root, path, macos);
   const result = runValidator(root);
   assert.notEqual(result.status, 0);

@@ -60,7 +60,7 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0042 | [Studio editor-first workbench (workbench package and narrow extension points)](0042-studio-editor-first-workbench.md) | 2026-10-24 | Accepted |
 | 0043 | [Metal-direct renderer is not adopted](0043-metal-direct-renderer-not-adopted.md) | 2026-10-26 | Superseded by 0044 |
 | 0044 | [A GPU route with no external graphics library is authorized (Apple-first, experimental)](0044-no-third-party-graphics-library-gpu-route.md) | 2026-10-27 | Accepted — L0 executed and parked at its kill gate; owner directed L0.5 + L1 on 2026-10-27 |
-| 0045 | [`moui_metal_renderer` is declared an experimental renderer at its L1 evidence frame](0045-direct-host-gpu-renderer-experimental.md) | 2026-10-27 | Accepted |
+| 0045 | [`moui_metal_renderer` is declared an experimental renderer at its L1 evidence frame](0045-direct-host-gpu-renderer-experimental.md) | 2026-10-27 | Superseded — moved to Sun as internal `sun_metal` |
 | 0046 | [HarmonyOS product class raised to `committed`](0046-harmonyos-committed-with-gaps.md) | 2026-10-30 | Accepted |
 | 0047 | [The 0.3.0 base release retires the lowering/mailbox and button-only helper surfaces](0047-zero-three-renderer-views-api-retirements.md) | 2026-11-04 | Accepted |
 | 0048 | [Render cache key excludes the animation clock](0048-render-cache-key-contract.md) | 2026-11-05 | Accepted |

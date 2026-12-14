@@ -217,8 +217,8 @@ test "diagnostic native skia bidi sample keeps logical carets and marks reorderi
 
 ///|
 /// The paragraph contract every text system owes the text widgets, whether or not
-/// a native shaper produced it. `moui_metal_renderer` (and the wgpu route beside
-/// it) build their system with `TextSystem::new(id, measure, register_font_data)`
+/// a native shaper produced it. Sun's internal `sun_metal` backend (and the wgpu
+/// route beside it) build their system with `TextSystem::new(id, measure, register_font_data)`
 /// and no `paragraph_layout` hook, so `moui/core/text_layout.mbt:155` gives them
 /// the shared per-line fallback — and every `Text`, `TextArea` and `TextField` on
 /// those routes wraps, paints carets and answers hit-tests through *this* path.

@@ -165,16 +165,6 @@
       "retirement": "Remove if the Web product route is replaced or no web composition root selects a provider."
     },
     {
-      "name": "wzzc-dev/moui_metal_renderer",
-      "owner": "renderers/metal",
-      "intent": "diagnostic",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Direct host-GPU experiment, capability report, or release-stage change; at least quarterly.",
-      "evidence": "provider manifest, direct-GPU contract tests, and capability report",
-      "graduation": "Promote only with a new product route ADR and full matching-device renderer evidence.",
-      "retirement": "Retire if parked for two reviews with no product path or if the mainline renderer covers the experiment."
-    },
-    {
       "name": "wzzc-dev/moui_agent",
       "owner": "addons/agent",
       "intent": "product",

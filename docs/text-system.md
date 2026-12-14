@@ -203,11 +203,12 @@ any renderer can inject one without importing another renderer:
   embedded-font registration payloads.
 
 Native WGPU text-engine selection belongs to the external WGPU provider in
-`moui-mbt/moui_wgpu`, not to the platform host core. MoUI's native direct-GPU
-entrypoints call `@metal_renderer.metal(...)` with the platform `entry()`; that
-renderer reaches a CoreText glyph run without importing a text provider or
-another renderer. Each external WGPU route composes its platform text provider
-with Cosmic fallback; MoUI's Showcase Skia routes select `moui_skia_renderer`
+`moui-mbt/moui_wgpu`, not to the platform host core. MoUI's default composition
+roots register Skia providers only; the direct-GPU Metal entrypoint moved to
+the Sun repository as the internal `sun_metal` backend behind `sun-raster`, and
+it reaches a CoreText glyph run without importing a text provider or another
+renderer. Each external WGPU route composes its platform text provider with
+Cosmic fallback; MoUI's Showcase Skia routes select `moui_skia_renderer`
 providers, not WGPU text-provider variants. By default,
 Skia basic text
 measurement and drawing
@@ -475,7 +476,7 @@ The native WGPU provider tests in `moui-mbt/moui_wgpu` can preserve RGBA color g
 
 **Direct-GPU (Metal) Text Status**
 
-The direct-GPU route keeps its own glyph atlas because P14 forbids importing another renderer's. The injected engine rasterizes coverage and `moui_metal_renderer/metal_text.mbt` shelf-packs it into 1024x1024 RGBA8 pages; the item word that already named a texture now names the page to bind, so a run whose glyphs no longer fit one page becomes one draw per page while the vertex format and the text shader stay unaware of paging. Page 0 exists from construction and later pages only when a frame needs one, capped at four; past the cap a full atlas clears and rebuilds the frame once, which is what lets a document longer than the atlas keep scrolling instead of losing its text for the session. The ceiling is measured through the real CoreText provider at 14pt and device scale 2.0 — about 818 distinct ideographs per page, and a 1,600-distinct-ideograph frame builds as two text items with zero dropped glyphs where the same frame pinned at one page drops 782. A colour glyph keeps its own pixels because a non-coverage placement is given a white vertex colour, so the run colour cannot repaint it; see the `EmojiText` row of the capability report for the evidence and its remaining halves.
+Sun's internal `sun_metal` backend keeps its own glyph atlas because P14 forbids importing another renderer's. The injected engine rasterizes coverage and `moui_sun_renderer/metal/metal_text.mbt` in the Sun repository shelf-packs it into 1024x1024 RGBA8 pages; the item word that already named a texture now names the page to bind, so a run whose glyphs no longer fit one page becomes one draw per page while the vertex format and the text shader stay unaware of paging. Page 0 exists from construction and later pages only when a frame needs one, capped at four; past the cap a full atlas clears and rebuilds the frame once, which is what lets a document longer than the atlas keep scrolling instead of losing its text for the session. The ceiling is measured through the real CoreText provider at 14pt and device scale 2.0 — about 818 distinct ideographs per page, and a 1,600-distinct-ideograph frame builds as two text items with zero dropped glyphs where the same frame pinned at one page drops 782. A colour glyph keeps its own pixels because a non-coverage placement is given a white vertex colour, so the run colour cannot repaint it; see the `EmojiText` row of the capability report for the evidence and its remaining halves.
 
 **Platform Text Provider Status**
 

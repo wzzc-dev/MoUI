@@ -32,7 +32,7 @@
   measurements; amends ADR 0005 (Metal only through Skia); invariants R1 (`docs/invariants.md:36`)
   and R7 (`:37`); ADR 0023 (the model for declaring a new route experimental),
   ADR 0027 (provider surface caps); plan
-  [`docs/plans/active/no-third-party-gpu-route.md`](../plans/active/no-third-party-gpu-route.md)
+  [`docs/plans/done/no-third-party-gpu-route.md`](../plans/done/no-third-party-gpu-route.md)
 
 ## Context
 
@@ -70,7 +70,7 @@ terms", naming no SPDX and no obligations.
 
 Authorize the route as a staged plan, not as an implementation sprint:
 
-1. `docs/plans/active/no-third-party-gpu-route.md` becomes the single owner of
+1. `docs/plans/done/no-third-party-gpu-route.md` becomes the single owner of
    scope and gates (moved from `docs/plans/debt/metal-direct-backend.md`).
 2. **L0 ships before any drawing code**: a renderer-parametric benchmark harness,
    extraction of the neutral native text model out of the wgpu-importing package,
@@ -242,7 +242,7 @@ Authorize the route as a staged plan, not as an implementation sprint:
 
 ## References
 
-- `docs/plans/active/no-third-party-gpu-route.md`
+- `docs/plans/done/no-third-party-gpu-route.md`
 - `docs/decisions/0043-metal-direct-renderer-not-adopted.md` (superseded conclusion)
 - `docs/decisions/0005-mobile-host-and-gpu.md:72,100`
 - `docs/decisions/0023-sun-experimental-renderer.md` (product-class precedent)
