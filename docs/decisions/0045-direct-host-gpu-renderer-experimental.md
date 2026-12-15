@@ -1,7 +1,9 @@
 # 0045: `moui_metal_renderer` is declared an experimental renderer at its L1 evidence frame
 
 - **Date**: 2026-10-27
-- **Status**: Accepted
+- **Status**: Superseded 2026-12-14 — the module was removed from MoUI and its
+  source moved to the Sun repository as the internal `sun_metal` backend behind
+  `sun-raster`; the decision record is retained as historical evidence.
 - **Deciders**: wzzc-dev (owner — directed "把文本 provider 从 wgpu 模块搬出，然后
   实现 moui_metal_renderer"), agent-assisted (implementation and verification)
 - **Related**: implements ADR 0044's L1 stage; declares the product class the way

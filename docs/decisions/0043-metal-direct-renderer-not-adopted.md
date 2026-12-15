@@ -13,7 +13,7 @@
 - **Related**: ADR 0005 (mobile host and GPU), ADR 0007 / 0022 (renderer and
   Skia), ADR 0023 (Sun CPU raster experimental), ADR 0027 (provider surface
   caps); invariants R1 and R7; plan
-  [`docs/plans/active/no-third-party-gpu-route.md`](../plans/active/no-third-party-gpu-route.md)
+  [`docs/plans/done/no-third-party-gpu-route.md`](../plans/done/no-third-party-gpu-route.md)
 
 ## Context
 
@@ -42,7 +42,7 @@ preference for in-house code alone was pre-declared insufficient.
 Do not add a Metal-direct renderer. Record the route as rejected debt with
 explicit, ordered re-open conditions
 (`docs/plans/debt/metal-direct-backend.md`, now
-[`docs/plans/active/no-third-party-gpu-route.md`](../plans/active/no-third-party-gpu-route.md)).
+[`docs/plans/done/no-third-party-gpu-route.md`](../plans/done/no-third-party-gpu-route.md)).
 No `moui_metal_renderer` package,
 no capability column, no showcase entrypoint.
 
@@ -146,7 +146,7 @@ ourselves" fails the gate that was set for it.
 
 ## References
 
-- `docs/plans/active/no-third-party-gpu-route.md` (measurements, kill list, staged
+- `docs/plans/done/no-third-party-gpu-route.md` (measurements, kill list, staged
   gates — carried forward after the 0044 reopen)
 - `docs/invariants.md:36` (R1), `:37` (R7)
 - `docs/decisions/0005-mobile-host-and-gpu.md:72,100`

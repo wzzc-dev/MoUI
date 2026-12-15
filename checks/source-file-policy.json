@@ -4,7 +4,6 @@
     "moui",
     "moui_skia_renderer",
     "moui_web_renderer",
-    "moui_metal_renderer",
     "moui_text_providers",
     "moui_tests",
     "moui_i18n",

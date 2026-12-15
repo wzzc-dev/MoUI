@@ -28,7 +28,6 @@ module.
 |---|---|---|---|
 | `wzzc-dev/moui_skia_renderer` | product | `wzzc-dev/moui@0.11.0` | renderers |
 | `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.11.0` | renderers |
-| `wzzc-dev/moui_metal_renderer` | diagnostic | `wzzc-dev/moui@0.11.0` | renderers |
 
 `wzzc-dev/moui_wgpu_renderer` and `wzzc-dev/moui_3d_wgpu_renderer` are maintained
 in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) and are not in

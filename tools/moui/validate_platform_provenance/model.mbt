@@ -92,7 +92,7 @@ fn mobile_physical_route(platform : String) -> PhysicalRouteContract? {
 fn experimental_route_hint(route : String) -> String? {
   if route == "metal-direct" {
     Some(
-      "experimental moui_metal_renderer provider (invariants R8: no product commitment, not part of the Skia product route)",
+      "retired direct host-GPU route (no product commitment; not part of the Skia product route)",
     )
   } else {
     None

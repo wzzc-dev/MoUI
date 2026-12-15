@@ -59,9 +59,9 @@ fn provider_rules() -> Array[ProviderRule] {
     rules.push({
       path: "moui/backend/" + platform + "/moon.pkg",
       forbidden: [
-        "wzzc-dev/moui_skia_renderer", "wzzc-dev/moui_wgpu_renderer", "wzzc-dev/moui_metal_renderer",
-        "wzzc-dev/moui_web_renderer/canvas2d", "wzzc-dev/moui_web_renderer", "Milky2018/wgpu_mbt",
-        "wzzc-dev/moui_skia", "wzzc-dev/moui_text_providers",
+        "wzzc-dev/moui_skia_renderer", "wzzc-dev/moui_wgpu_renderer", "wzzc-dev/moui_web_renderer/canvas2d",
+        "wzzc-dev/moui_web_renderer", "Milky2018/wgpu_mbt", "wzzc-dev/moui_skia",
+        "wzzc-dev/moui_text_providers",
       ],
     })
   }
@@ -80,7 +80,6 @@ fn provider_rules() -> Array[ProviderRule] {
     let (renderer, forbidden) = item
     let path = match renderer {
       "skia" => "moui_skia_renderer/moon.pkg"
-      "metal" => "moui_metal_renderer/moon.pkg"
       "canvas2d" => "moui_web_renderer/canvas2d/moon.pkg"
       "webgpu_adapter" => "moui_web_renderer/moon.pkg"
       _ => ""

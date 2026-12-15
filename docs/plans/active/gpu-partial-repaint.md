@@ -15,13 +15,13 @@
 |---|---|---|---|
 | Skia raster CPU / CPU fallback | `SubRect` / raster / yes | `Unsupported` | Presenter takes a full pixel frame |
 | Skia GPU Metal backing | `SubRect` / offscreen / yes | `Unsupported` | Full backing blit; no drawable/swapchain damage |
-| Skia GPU Vulkan/D3D/EGL, Metal direct, WGPU, WebGPU/Canvas2D | `FullSurfaceOnly` / none / no | `Unsupported` | Full drawable/destination or full canvas |
+| Skia GPU Vulkan/D3D/EGL, Sun Metal backend, WGPU, WebGPU/Canvas2D | `FullSurfaceOnly` / none / no | `Unsupported` | Full drawable/destination or full canvas |
 
 No matching-host partial-present evidence or presenter is added; the table is not a support claim.
 
 ## Progress
 
-Damage resolves per target: retained CPU raster and Metal backing accept `SubRect` after the first full draw; fresh GPU drawables stay full. Resize, incomplete frames, flush/copy failure, backing invalidation, and push/pop scope fallback force full with a reason. Metal backing updates only the damage region, flushes, and copies fully; direct GPU routes stay full.
+Damage resolves per target: retained CPU raster and Metal backing accept `SubRect` after the first full draw; fresh GPU drawables stay full. Resize, incomplete frames, flush/copy failure, backing invalidation, and push/pop scope fallback force full with a reason. Metal backing updates only the damage region, flushes, and copies fully; the Sun Metal backend and other fresh GPU routes stay full.
 
 `SkiaDamageReport` records requested/effective damage, fallback reason, target, presented, and phase microseconds; `SkiaPartialRepaintReport` separates advertised damage, retention, backing, partial redraw, and partial present; `renderer.damage_fallback` reaches `RenderFrameResult.diagnostics`. Default wiring advertises `SubRect` for raster/CPU fallback, Metal only on GPU, and others `FullSurfaceOnly`.
 
@@ -43,4 +43,4 @@ Damage resolves per target: retained CPU raster and Metal backing accept `SubRec
 - [ ] Windows/Linux GPU routes honor the contract or report `unsupported`.
 - [ ] Capability report and GPU promotion manifests carry matching-host evidence.
 
-Validation: `moon test moui/render`, `moon test moui_skia_renderer`, `sh scripts/check.sh --profile pr-static --skip-submodule-init`, `sh scripts/check.sh --profile platform`, and `scripts/macos-metal-presentation-smoke.sh`.
+Validation: `moon test moui/render`, `moon test moui_skia_renderer`, `sh scripts/check.sh --profile pr-static --skip-submodule-init`, and `sh scripts/check.sh --profile platform`.

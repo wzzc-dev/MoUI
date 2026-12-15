@@ -17,7 +17,6 @@ This file is generated from repository manifests and validator reports.
 | ./examples/three_d_viewer |
 | ./moui_skia_renderer |
 | ./moui_web_renderer |
-| ./moui_metal_renderer |
 | ./moui_renderer_testkit |
 | ./moui_tests |
 | ./moui_i18n |
@@ -87,7 +86,6 @@ This file is generated from repository manifests and validator reports.
 | native text model (moui/render/native_text/pkg.generated.mbti) | 96 | 46 | 1 |
 | skia renderer (moui_skia_renderer/pkg.generated.mbti) | 331 | 190 | 8 |
 | webgpu adapter (moui_web_renderer/pkg.generated.mbti) | 190 | 92 | 2 |
-| native metal renderer (moui_metal_renderer/pkg.generated.mbti) | 57 | 13 | 0 |
 | native text protocol (moui_text_providers/text_protocol/pkg.generated.mbti) | 58 | 23 | 0 |
 | backend common (moui/backend/common/pkg.generated.mbti) | 87 | 23 | 2 |
 | backend common lifecycle owner (moui/backend/common/lifecycle/pkg.generated.mbti) | 320 | 183 | 7 |

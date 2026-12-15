@@ -18,7 +18,7 @@ const HISTORICAL_PREFIXES = [
 const FORBIDDEN_ROUTE_LABELS = new Map([
   [
     "metal-direct",
-    "experimental moui_metal_renderer provider; the macOS product route is skia-hybrid on metal-gpu",
+    "retired direct host-GPU route; the macOS product route is skia-hybrid on metal-gpu",
   ],
   [
     "vulkan-wayland-direct",
@@ -31,7 +31,7 @@ const FORBIDDEN_ROUTE_LABELS = new Map([
 ]);
 
 const ALLOWED_CONTEXT =
-  /(experimental|not claimed|no product commitment|separate (?:renderer|item|route)|seven-gate|moui_metal_renderer|direct host-GPU|parked|does not|is not|not the product|retired|historical|non-product)/i;
+  /(experimental|not claimed|no product commitment|separate (?:renderer|item|route)|seven-gate|direct host-GPU|parked|does not|is not|not the product|retired|historical|non-product)/i;
 
 const isHistorical = path =>
   HISTORICAL_PREFIXES.some(prefix => path.startsWith(prefix));

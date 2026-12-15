@@ -121,13 +121,6 @@
       "pub_all_declarations": 2
     },
     {
-      "label": "native metal renderer",
-      "path": "moui_metal_renderer/pkg.generated.mbti",
-      "lines": 57,
-      "public_declarations": 13,
-      "pub_all_declarations": 0
-    },
-    {
       "label": "native text protocol",
       "path": "moui_text_providers/text_protocol/pkg.generated.mbti",
       "lines": 58,

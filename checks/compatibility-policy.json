@@ -19,7 +19,6 @@
     "integration": ["moui/backend", "moui/render", "moui/runtime"],
     "advanced": ["moui/core"],
     "diagnostic": [
-      "moui_metal_renderer",
       "moui_theme"
     ]
   },

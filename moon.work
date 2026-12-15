@@ -8,7 +8,6 @@ members = [
   "./examples/three_d_viewer",
   "./moui_skia_renderer",
   "./moui_web_renderer",
-  "./moui_metal_renderer",
   "./moui_renderer_testkit",
   "./moui_tests",
   "./moui_i18n",

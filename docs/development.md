@@ -584,7 +584,7 @@ CI without a TTY only sees it as stderr lines, so build jobs may set
 
 Every `--moonbit-unstable-prebuild` hook in this repository is a `build.mbtx`
 MoonBit script (`moui`, `moui_webview`, `moui_text_providers`,
-`moui_metal_renderer`, `moui_tests`, `moui_skia`, `moui_skia_renderer`, and
+`moui_tests`, `moui_skia`, `moui_skia_renderer`, and
 `examples/pdf_workbench`); there is no Node `build.js` hook left. The hooks read
 `MOON_*`/`MOUI_*` from the process environment (the legacy stdin JSON is no
 longer read) and print one JSON object with `vars` and `link_configs`, so they
@@ -935,7 +935,6 @@ Useful focused commands:
 
 ```sh
 moon test moui_skia_renderer --target native
-moon test moui_metal_renderer --target native   # macOS host only
 moon test moui_skia --target native
 sh scripts/check.sh --profile theme
 moon build moui_tests/skia_renderer_smoke/native --target native

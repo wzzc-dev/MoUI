@@ -868,36 +868,6 @@ fn package_budgets() -> Array[PackageBudget] {
       ],
     },
     {
-      label: "native metal renderer",
-      path: "moui_metal_renderer/pkg.generated.mbti",
-      package_token: "package \"wzzc-dev/moui_metal_renderer\"",
-      // 34/9/0, then 48/13/0 with L2: the provider factory, its descriptor and
-      // capability self-report, the offscreen pixel proof, the real-provider text
-      // smoke, and `metal_frame_report` (the L2 "not silent" channel: a host can
-      // ask what a command stream would cost on any host, since `RendererEvent`
-      // has no diagnostics sink and an unread event variant would be decoration).
-      // 53 with L2b/L2c, all of it inside the one report struct: image decode
-      // counters, then the layer, blend, filter, retained-layer and shader-effect
-      // counters. The renderer itself, its geometry, glyph atlas, image cache and
-      // frame types stay package-private.
-      // 56 with the retained-layer cache: three more fields of that same
-      // `MetalFrameReport` (`retained_layers_cached` / `_updated` / `_evicted`) so
-      // a host can tell a hit from a rebuild from an eviction. No new declaration,
-      // type or function leaves the package — `metal_retained.mbt` is
-      // package-private, and the cache is reachable only through the counters.
-      // 57 with the decoded-image budget: one more `MetalFrameReport` field
-      // (`image_textures_released`); no other public declaration changed.
-      max_lines: 57,
-      max_pub_lines: 13,
-      max_pub_all_lines: 0,
-      required_tokens: [
-        "NativeTextEngine", "metal_proof_pixels", "metal_text_smoke",
-      ],
-      forbidden_tokens: [
-        "\"wzzc-dev/moui/backend\"", "SkiaRasterRenderer", "WgpuRenderer",
-      ],
-    },
-    {
       label: "native text protocol",
       path: "moui_text_providers/text_protocol/pkg.generated.mbti",
       package_token: "package \"wzzc-dev/moui_text_providers/text_protocol\"",
