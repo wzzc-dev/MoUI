@@ -50,6 +50,9 @@ const writeJson = (root, relativePath, value) => {
   );
 };
 
+const isoDateDaysAgo = days =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
 after(() => {
   for (const root of tempRoots) {
     rmSync(root, { recursive: true, force: true });
@@ -60,6 +63,59 @@ test("current platform records satisfy provenance and routing", () => {
   const result = runValidator(makeFixture());
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /platform provenance: ok \(8 platform records\)/);
+});
+
+test("matching-device evidence at 46 days stays inside the 180-day window", () => {
+  const root = makeFixture();
+  const path = "checks/platforms/harmonyos.json";
+  const harmonyos = readJson(root, path);
+  const verifiedOn = isoDateDaysAgo(46);
+  harmonyos.evidenceProvenance.verifiedOn = verifiedOn;
+  harmonyos.sourceBuild.verifiedOn = verifiedOn;
+  writeJson(root, path, harmonyos);
+  const result = runValidator(root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /platform provenance: ok/);
+});
+
+test("matching-device evidence at 181 days fails the 180-day window", () => {
+  const root = makeFixture();
+  const path = "checks/platforms/harmonyos.json";
+  const harmonyos = readJson(root, path);
+  const verifiedOn = isoDateDaysAgo(181);
+  harmonyos.evidenceProvenance.verifiedOn = verifiedOn;
+  harmonyos.sourceBuild.verifiedOn = verifiedOn;
+  writeJson(root, path, harmonyos);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /evidence is stale/);
+  assert.match(result.stderr, /max 180 days for matching-device L3/);
+});
+
+test("desktop evidence at 46 days fails the 45-day window", () => {
+  const root = makeFixture();
+  const path = "checks/platforms/windows.json";
+  const windows = readJson(root, path);
+  const verifiedOn = isoDateDaysAgo(46);
+  windows.evidenceProvenance.verifiedOn = verifiedOn;
+  windows.sourceBuild.verifiedOn = verifiedOn;
+  writeJson(root, path, windows);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /evidence is stale/);
+  assert.match(result.stderr, /max 45 days for L3/);
+});
+
+test("missing evidenceRequired fails closed", () => {
+  const root = makeFixture();
+  const path = "checks/platform-matrix.json";
+  const matrix = readJson(root, path);
+  const harmonyos = matrix.routes.find(route => route.id === "harmonyos-skia");
+  delete harmonyos.evidenceRequired;
+  writeJson(root, path, matrix);
+  const result = runValidator(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /evidenceRequired must be a non-empty string/);
 });
 
 test("experimental metal-direct as a product route fails", () => {

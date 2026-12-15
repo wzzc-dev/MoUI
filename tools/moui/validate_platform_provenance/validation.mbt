@@ -253,9 +253,47 @@ fn validate_latest_attempt(
 }
 
 ///|
+fn validate_evidence_age(
+  verified : String?,
+  today : Int64,
+  label : String,
+  policy : EvidenceAgePolicy,
+  errors : Array[String],
+) -> Unit {
+  let days = match verified {
+    Some(text) => parse_iso_date_days(text)
+    _ => None
+  }
+  match days {
+    None =>
+      errors.push(
+        label + ": a passed platform fact must carry a dated evidenceProvenance",
+      )
+    Some(day) => {
+      let age = today - day
+      if age < 0 {
+        errors.push(label + ": evidenceProvenance.verifiedOn is in the future")
+      } else if age > policy.max_age_days {
+        errors.push(
+          label +
+          ": evidence is stale (" +
+          age.to_string() +
+          " days old; max " +
+          policy.max_age_days.to_string() +
+          " days for " +
+          policy.evidence_level +
+          "); refresh the platform evidence",
+        )
+      }
+    }
+  }
+}
+
+///|
 fn validate_staleness(
   record : Json,
   label : String,
+  policy : EvidenceAgePolicy,
   errors : Array[String],
 ) -> Unit {
   if !has_passed_status(record) {
@@ -265,31 +303,17 @@ fn validate_staleness(
     json_field(record, "evidenceProvenance"),
     "verifiedOn",
   )
-  let days = match verified {
-    Some(Json::String(text)) => parse_iso_date_days(text)
+  let verified_date = match verified {
+    Some(Json::String(text)) => Some(text)
     _ => None
   }
-  match days {
-    None =>
-      errors.push(
-        label + ": a passed platform fact must carry a dated evidenceProvenance",
-      )
-    Some(day) => {
-      let age = current_epoch_day() - day
-      if age < 0 {
-        errors.push(label + ": evidenceProvenance.verifiedOn is in the future")
-      } else if age > max_evidence_age_days {
-        errors.push(
-          label +
-          ": evidence is stale (" +
-          age.to_string() +
-          " days old; max " +
-          max_evidence_age_days.to_string() +
-          "); refresh the platform run",
-        )
-      }
-    }
-  }
+  validate_evidence_age(
+    verified_date,
+    current_epoch_day(),
+    label,
+    policy,
+    errors,
+  )
 }
 
 ///|
@@ -658,12 +682,14 @@ fn validate_repository(repo_root : String) -> Result[Int32, String] {
     if !is_non_empty_string(json_field(record, "owner")) {
       errors.push(label + ".owner must not be empty")
     }
-    match matrix_routes.get(contract.route_id) {
-      None =>
+    let evidence_policy = match matrix_routes.get(contract.route_id) {
+      None => {
         errors.push(
           "checks/platform-matrix.json is missing product route " +
           contract.route_id,
         )
+        None
+      }
       Some(route) => {
         if json_string_field(route, "platform") != Some(platform) {
           errors.push(
@@ -680,6 +706,29 @@ fn validate_repository(repo_root : String) -> Result[Int32, String] {
             ".evidenceFile must be " +
             label,
           )
+        }
+        match json_string_field(route, "evidenceRequired") {
+          Some(level) if level.trim().to_owned().length() > 0 =>
+            match evidence_age_policy(level) {
+              Ok(policy) => Some(policy)
+              Err(message) => {
+                errors.push(
+                  "checks/platform-matrix.json route " +
+                  contract.route_id +
+                  ": " +
+                  message,
+                )
+                None
+              }
+            }
+          _ => {
+            errors.push(
+              "checks/platform-matrix.json route " +
+              contract.route_id +
+              ".evidenceRequired must be a non-empty string",
+            )
+            None
+          }
         }
       }
     }
@@ -814,7 +863,10 @@ fn validate_repository(repo_root : String) -> Result[Int32, String] {
     }
     validate_provenance(record, label, errors)
     validate_latest_attempt(record, label, errors)
-    validate_staleness(record, label, errors)
+    match evidence_policy {
+      Some(policy) => validate_staleness(record, label, policy, errors)
+      None => ()
+    }
   }
   for platform in product_platforms() {
     if !seen.get(platform).unwrap_or(false) {

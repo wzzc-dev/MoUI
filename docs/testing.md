@@ -936,6 +936,9 @@ inventory; explicit ids must exist, offline-only inventories fail closed, and
 record for `passed`. A passed claim requires observed presentation, input,
 surface detach/recreate, IME, clipboard, accessibility, async image, and
 separate physical routes; GPU seven-gate quality claims remain separate.
+Platform provenance keeps 45 days for CI/desktop levels and 180 days for
+`matching-device L3`/`matching-client L3` because device access is periodic;
+missing or unknown levels fail closed, with no per-record waiver.
 
 The VM facade always runs host-sim first. Enable only one optional device leg:
 
