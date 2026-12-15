@@ -4,9 +4,9 @@
 fn response_chunks() -> Array[String] {
   [
     "$tab = \"overview\"\n$priority = \"all\"\n$speed = \"weekly\"\n$note = \"\"\n$email = \"\"\n$status = \"open\"\n$title = \"Printer offline\"\n",
-    "root = Stack([header, validationCard, actions, metrics, tabsCard, ticketCard, filtersCard, footer], \"column\")\n",
+    "root = Stack([header, validationCard, actions, interactionRow, metrics, ticketCard, chartCard, footer], \"column\")\n",
     "header = Card(\"OpenUI Revenue Desk\", [Text(\"A revenue dashboard generated from streamed OpenUI Lang.\", \"heading\"), Text(\"Tabs, inputs, selects, and buttons write through the host state store.\", \"body\")])\n",
-    "ticketCard = Card(\"Ticket desk\", [ticketSummary, ticketTable, statusSelect, titleField, mutationLine])\n",
+    "ticketCard = Card(\"Ticket desk\", [ticketSummary, ticketTable, titleField, mutationLine])\n",
     "ticketSummary = Text(\"Tickets in view: \" + @Count(tickets.rows))\n", "ticketTable = Table([Col(\"ID\", tickets.rows.id), Col(\"Title\", tickets.rows.title), Col(\"Status\", tickets.rows.status)])\n",
     "statusSelect = Select(\"status\", [SelectItem(\"open\", \"Open\"), SelectItem(\"closed\", \"Closed\")], $status)\n",
     "titleField = FormControl(\"Ticket title\", [Input(\"title\", \"New ticket title\", \"text\", {}, $title)])\n",
@@ -17,13 +17,13 @@ fn response_chunks() -> Array[String] {
     "metrics = Stack([metricOpen, metricWon, metricCycle, metricTickets], \"row\")\n",
     "metricOpen = Metric(\"Open pipeline\", 18)\n", "metricWon = Metric(\"Won this week\", 42)\n",
     "metricCycle = Metric(\"Avg cycle\", @Round(3.14159, 2))\n", "metricTickets = Metric(\"Tickets\", @Count(tickets.rows))\n",
-    "tabsCard = Card(\"Pipeline\", [panel])\n", "panel = Tabs([overviewTab, forecastTab], $tab)\n",
-    "overviewTab = TabItem(\"overview\", \"Overview\", [pipelineTable, chart])\n",
-    "forecastTab = TabItem(\"forecast\", \"Forecast\", [forecastTable, noteLine])\n",
+    "tabsCard = Card(\"Pipeline\", [panel], width=480.0)\n", "panel = Tabs([overviewTab, forecastTab], $tab)\n",
+    "overviewTab = TabItem(\"overview\", \"Overview\", [pipelineTable])\n", "forecastTab = TabItem(\"forecast\", \"Forecast\", [forecastTable, noteLine])\n",
     "pipelineTable = Table([Col(\"Owner\", [\"Ada Lovelace\", \"Linus Torvalds\", \"Grace Hopper\"]), Col(\"Stage\", [\"Won\", \"Open\", \"Won\"]), Col(\"ARR\", [\"$42k\", \"$18k\", \"$27k\"])])\n",
     "forecastTable = Table([Col(\"Quarter\", [\"Q1\", \"Q2\", \"Q3\"]), Col(\"Forecast\", [\"$120k\", \"$160k\", \"$210k\"])])\n",
-    "chart = BarChart([\"Mon\", \"Tue\", \"Wed\", \"Thu\"], [3, 7, 5, 9])\n", "filtersCard = Card(\"Filters\", [form, speedSelect, noteLine])\n",
-    "actions = Buttons([createTicketButton, copyTicketButton, docsButton, Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Reset priority\", @Reset($priority)), Button(\"Ask assistant\", @ToAssistant(\"Summarize this revenue dashboard\"))])\n",
+    "chart = BarChart([\"Mon\", \"Tue\", \"Wed\", \"Thu\"], [3, 7, 5, 9])\n", "chartCard = Card(\"Weekly volume\", [chart])\n",
+    "filtersCard = Card(\"Filters\", [statusSelect, form, speedSelect, noteLine], width=480.0)\n",
+    "interactionRow = Stack([filtersCard, tabsCard], \"row\")\n", "actions = Buttons([createTicketButton, copyTicketButton, docsButton, Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\"), Button(\"Reset priority\", @Reset($priority)), Button(\"Ask assistant\", @ToAssistant(\"Summarize this revenue dashboard\"))])\n",
     "form = Form(\"notes\", [FormControl(\"Note\", [Input(\"note\", \"Add a note\", \"text\", {}, $note)])])\n",
     "emailInput = Input(\"email\", \"Work email\", \"text\", { required: true, email: true }, $email)\n",
     "emailSubmit = Button(\"Submit email\", Action([@ToAssistant(\"Email submitted\")]), \"primary\")\n",
@@ -31,6 +31,18 @@ fn response_chunks() -> Array[String] {
     "speedSelect = Select(\"speed\", [SelectItem(\"daily\", \"Daily\"), SelectItem(\"weekly\", \"Weekly\"), SelectItem(\"monthly\", \"Monthly\")], $speed)\n",
     "noteLine = Text(\"Note: \" + $note)\n", "footer = Stack([Text(\"Priority: \" + $priority, \"body\"), Text(\"Speed: \" + $speed, \"body\"), Text(\"Ticket filter: \" + $status, \"body\"), Text(\"Queries and mutations run through the host tool registry.\", \"body\")], \"column\")\n",
   ]
+}
+
+///|
+/// Full canned response and its streaming boundaries, exposed to the Web demo
+/// recorder so the source panel stays byte-for-byte aligned with the renderer.
+pub fn demo_source() -> String {
+  response_chunks().join("")
+}
+
+///|
+pub fn demo_source_chunks_json() -> String {
+  @json.Json::array(response_chunks().map(chunk => @json.Json::string(chunk))).stringify()
 }
 
 ///|
@@ -250,10 +262,10 @@ fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
   match model.runtime {
     None =>
       [
-        @views.text(host_event, role=@views.TextRole::Label),
+        @views.text(host_event, role=@views.TextRole::Body),
         @views.text(
           "Runtime: waiting for the stream to finish",
-          role=@views.TextRole::Caption,
+          role=@views.TextRole::Body,
           wrap=true,
         ),
       ]
@@ -313,21 +325,21 @@ fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
         None => "Submit: ready"
       }
       [
-        @views.text(host_event, role=@views.TextRole::Label),
+        @views.text(host_event, role=@views.TextRole::Body),
         @views.text(
           "Tools: \{calls.length()} calls; last " + last_call,
-          role=@views.TextRole::Caption,
+          role=@views.TextRole::Body,
           wrap=true,
         ),
-        @views.text(query, role=@views.TextRole::Caption, wrap=true),
-        @views.text(mutation, role=@views.TextRole::Caption, wrap=true),
+        @views.text(query, role=@views.TextRole::Body, wrap=true),
+        @views.text(mutation, role=@views.TextRole::Body, wrap=true),
         @views.text(
           "Runtime events: \{events.length()}; last " + runtime_event,
-          role=@views.TextRole::Caption,
+          role=@views.TextRole::Body,
           wrap=true,
         ),
-        @views.text(validation, role=@views.TextRole::Caption, wrap=true),
-        @views.text(submit, role=@views.TextRole::Caption, wrap=true),
+        @views.text(validation, role=@views.TextRole::Body, wrap=true),
+        @views.text(submit, role=@views.TextRole::Body, wrap=true),
       ]
     }
   }
@@ -337,6 +349,7 @@ fn runtime_status_rows(model : Model) -> Array[@moui.View[Msg]] {
 fn runtime_status_card(model : Model) -> @moui.View[Msg] {
   @views.card(
     @views.column(runtime_status_rows(model), spacing=3.0),
+    width=980.0,
     padding=12.0,
   )
 }
@@ -375,12 +388,16 @@ pub fn view(model : Model) -> @moui.View[Msg] {
   )
   let shell = @views.column(
     [
-      @views.text("OpenUI Lang 1.1 renderer", role=@views.TextRole::Title),
-      @views.text(status, role=@views.TextRole::Caption),
+      @views.text(
+        "OpenUI Lang 1.1 renderer",
+        role=@views.TextRole::Title,
+        width=980.0,
+      ),
+      @views.text(status, role=@views.TextRole::Caption, width=980.0),
       @views.progress(fraction, label="stream", value_text=status),
       controls,
-      runtime_status_card(model),
       rendered,
+      runtime_status_card(model),
     ],
     spacing=12.0,
   )
@@ -418,8 +435,8 @@ fn view_live(model : Model) -> @moui.View[Msg] {
       @views.text(status, role=@views.TextRole::Caption),
       @views.progress(fraction, label="live stream", value_text=status),
       controls,
-      runtime_status_card(model),
       rendered,
+      runtime_status_card(model),
     ],
     spacing=12.0,
   )

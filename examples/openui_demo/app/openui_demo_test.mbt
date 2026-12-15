@@ -14,6 +14,30 @@ test "static OpenUI response renders reference components" {
 }
 
 ///|
+test "recording viewport keeps stream and interaction targets visible" {
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@app.program_static(),
+    width=1040.0,
+    height=820.0,
+  )
+  let viewport = harness.size()
+  for
+    text in [
+      "OpenUI Lang 1.1 renderer", "stream complete", "Prioritize", "Forecast", "Overview",
+      "Closed", "Note", "Finish now", "Replay stream",
+    ] {
+    guard harness.text_frame(text) is Some(frame) else {
+      fail("expected visible text frame for " + text)
+    }
+    assert_true(frame.origin.x >= 0.0)
+    assert_true(frame.origin.y >= 0.0)
+    assert_true(frame.origin.x + frame.size.width <= viewport.width)
+    assert_true(frame.origin.y + frame.size.height <= viewport.height)
+  }
+  assert_true(harness.has_text("Host event: none"))
+}
+
+///|
 test "OpenUI button action updates host state" {
   let model = @app.static_model()
   assert_eq(@app.state_value(model, "$priority").to_text(), "all")

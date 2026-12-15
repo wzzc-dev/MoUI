@@ -45,6 +45,12 @@ extern "wasm" fn stream_poll() -> StreamString = "openui_stream" "poll"
 extern "wasm" fn stream_cancel() -> Unit = "openui_stream" "cancel"
 
 ///|
+extern "wasm" fn stream_publish_source(text : StreamString) -> Unit = "openui_stream" "publish_source"
+
+///|
+extern "wasm" fn stream_publish_source_chunks(json : StreamString) -> Unit = "openui_stream" "publish_source_chunks"
+
+///|
 fn stream_to_extern(text : String) -> StreamString {
   let handle = stream_begin_create_string()
   for i in 0..<text.length() {
