@@ -1007,6 +1007,7 @@ pub fn SkiaRasterRenderer::partial_repaint_report(
     partial_present_capability=skia_partial_present_capability(
       drawable_retained~,
       persistent_backing~,
+      surface_damage=self.surface_damage,
       presenter_supports_partial=self.target.supports_partial_present(),
     ),
   )
@@ -1020,6 +1021,7 @@ fn SkiaRasterRenderer::partial_present_capability(
     drawable_retained=self.gpu_target is None,
     persistent_backing=self.gpu_target is Some(_) &&
       self.surface_route is MetalGpuSurfaceRoute,
+    surface_damage=self.surface_damage,
     presenter_supports_partial=self.target.supports_partial_present(),
   )
 }

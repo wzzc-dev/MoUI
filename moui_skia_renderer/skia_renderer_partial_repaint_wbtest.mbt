@@ -824,6 +824,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let raster = skia_partial_present_capability(
     drawable_retained=true,
     persistent_backing=false,
+    surface_damage=@render.SubRect,
     presenter_supports_partial=false,
   )
   guard raster is @render.Unsupported(raster_reason) else {
@@ -833,6 +834,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let backing = skia_partial_present_capability(
     drawable_retained=false,
     persistent_backing=true,
+    surface_damage=@render.SubRect,
     presenter_supports_partial=true,
   )
   guard backing is @render.Unsupported(backing_reason) else {
@@ -842,12 +844,44 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let drawable = skia_partial_present_capability(
     drawable_retained=false,
     persistent_backing=false,
+    surface_damage=@render.FullSurfaceOnly,
     presenter_supports_partial=true,
   )
   guard drawable is @render.Unsupported(drawable_reason) else {
     fail("fresh GPU drawable must not claim partial present")
   }
   assert_true(drawable_reason.contains("fresh full drawable"))
+}
+
+///|
+test "raster full-surface renderer does not claim a partial-capable presenter" {
+  guard skia_available() else { return }
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=8.0, height=8.0),
+  )
+  let target = SkiaPresentTarget::new(
+    description="partial-presenter-full-renderer",
+    present=_ => true,
+    supports_partial_present=true,
+    present_partial=Some((_frame : SkiaPixelFrame, _rects : Array[@core.Rect]) => {
+      true
+    }),
+  )
+  let renderer = create_with_present_target(metrics, target) catch {
+    err => fail("expected a raster renderer: \{err.message()}")
+  }
+  let report = renderer.partial_repaint_report()
+  assert_true(report.surface_damage() is @render.FullSurfaceOnly)
+  assert_false(report.partial_redraw())
+  assert_false(report.partial_present())
+  guard report.partial_present_capability() is @render.Unsupported(reason) else {
+    fail("a full-surface renderer must not claim partial present")
+  }
+  assert_true(reason.contains("full-surface damage"))
+  let session = renderer.to_renderer_session()
+  assert_true(session.surface_damage_capability() is @render.FullSurfaceOnly)
+  assert_false(session.supports_partial_present())
+  session.dispose()
 }
 
 ///|

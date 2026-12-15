@@ -195,6 +195,7 @@ pub fn SkiaPartialRepaintReport::partial_present_capability(
 fn skia_partial_present_capability(
   drawable_retained~ : Bool,
   persistent_backing~ : Bool,
+  surface_damage~ : @render.SurfaceDamageCapability,
   presenter_supports_partial~ : Bool,
 ) -> @render.PartialPresentCapability {
   if persistent_backing {
@@ -202,11 +203,15 @@ fn skia_partial_present_capability(
       "Skia Metal backing retains pixels for partial redraw, but each fresh drawable receives a full backing copy",
     )
   } else if drawable_retained {
-    if presenter_supports_partial {
+    if !presenter_supports_partial {
+      @render.Unsupported(
+        "Skia raster retains pixels for partial redraw, but the CPU presenter only accepts the full pixel frame",
+      )
+    } else if surface_damage is @render.SubRect {
       @render.DamagedRects
     } else {
       @render.Unsupported(
-        "Skia raster retains pixels for partial redraw, but the CPU presenter only accepts the full pixel frame",
+        "Skia raster is configured for full-surface damage, so damaged rects are not submitted even when the presenter accepts them",
       )
     }
   } else {
