@@ -323,42 +323,51 @@ real Skia environments; bidi reordering, paragraph line breaking, and
 deterministic color emoji are now part of the ready audit when the linked Skia
 route exposes the required evidence. Neither
 diagnostic replaces the existing MoUI draw-command replay or proves full shaping
-parity. macOS presents
-the frame through a `CGImage` on a `CALayer`, Windows through a top-down BGRA
-DIB and `StretchDIBits`, and Linux through the local `window/linux`
-`Window::present_rgba_pixels` `wl_shm` presenter.
+parity. macOS presents full frames through two alternating IOSurfaces and partial
+frames through one resident IOSurface with row-only RGBA-to-BGRA swizzle (a
+`CGImage` remains the allocation-failure fallback); Windows uses a top-down BGRA
+DIB and `StretchDIBits`, and Linux uses the local `wl_shm` presenter.
 
-Partial redraw, retained backing, and partial present are three separate
-claims. `SurfaceDamageCapability::SubRect` says the renderer may retain pixels
-outside the damage region while redrawing. `SkiaPartialRepaintReport`
-distinguishes a retained raster surface (`drawable_retained = true`) from a GPU
-persistent backing (`persistent_backing = true`, drawable not retained). The
-presentation side is queried separately through
-`PartialPresentCapability`: `RendererSession::supports_partial_present()` and
-`RendererSession::partial_present_capability()` default to
-`Unsupported(reason)`, and `SkiaPartialRepaintReport::partial_present()` remains
-`false` on every route even where redraw retention is available.
+Partial redraw, retained backing, and partial present are separate claims.
+`SurfaceDamageCapability::SubRect` allows retaining pixels outside the damage
+region. `SkiaPartialRepaintReport` distinguishes a retained raster surface
+(`drawable_retained = true`) from a GPU persistent backing
+(`persistent_backing = true`, drawable not retained). The presentation side is
+queried separately through `PartialPresentCapability`: session queries default
+`Unsupported(reason)`, and `partial_present()` is true only when both retention
+and a damaged-rect presenter exist.
 
-The default raster provider and the CPU fallback advertise `SubRect` and retain
-pixels after their first full frame, but the CPU presenter still receives the
-full pixel frame. The default GPU provider advertises `SubRect` only on Metal,
-the one route with an implemented persistent backing; Vulkan, Direct3D, and EGL
-draw directly into a fresh drawable and stay `FullSurfaceOnly`. The Metal
-backing is updated only inside the requested damage region, then copied in full
-to each fresh drawable. Sun's internal Metal backend, native WGPU, WebGPU, Canvas2D, and the
-terminal cell projector also declare `Unsupported` with route-specific reasons;
-none has a presenter-retained damaged rectangle. WebGPU/Canvas2D submit complete
-canvas frames, native WGPU submits the full host surface, and the terminal path
-emits cell deltas rather than pixels.
+The renderer-neutral `PresentTarget` now carries an explicit damaged-rect
+capability: `PresentTarget::new`/`present(frame)` keep the historical
+complete-frame bytes, while `with_partial_present` adds a callback receiving the
+full physical frame plus clipped, tightly packed physical rectangles; empty
+rects are a no-op. The capability is the callback's presence, not a separate
+claim that can disagree with the implementation.
 
-`PartialPresentCapability::resolve_frame(...)` defines the future presenter
-boundary. A `DamagedRects` declaration may resolve to `PresentDamagedRects` only
+The Skia raster provider advertises `SubRect` only when the bound presenter opts
+in. It then reads each damage rectangle with `Surface::read_pixels(bounds=...)`
+and presents packed rows; first frame, resize, full/empty damage, refusal, and
+readback failure fall back to full. The GPU provider still advertises `SubRect`
+only on Metal, the sole persistent backing; Vulkan, Direct3D, and EGL remain
+`FullSurfaceOnly`, and Metal still updates its backing by damage then copies the
+full backing to each drawable.
+
+On macOS, full frames keep the existing two-surface alternation, while partial
+frames use one resident IOSurface seeded from the last complete frame and swizzle
+only damaged rows. Size changes and purges force a full frame; 200 ms idle or
+occlusion marks the surface purgeable. Linux and Windows remain on full
+`wl_shm`/DIB. Sun's internal Metal, native WGPU, WebGPU/Canvas2D, and terminal
+routes remain `Unsupported` with route-specific reasons (complete surfaces or
+cell deltas).
+
+`PartialPresentCapability::resolve_frame(...)` defines the presenter boundary.
+A `DamagedRects` declaration may resolve to `PresentDamagedRects` only
 after the first full frame, at an unchanged size, with retained pixels, no scope
 fallback, and non-empty sub-rect damage. First frame, resize, incomplete/full
 damage, empty damage, missing retention, and scope fallback all resolve
-`PresentFull(reason)`. An explicit `DamagedRects` capability is not evidence
-that a presenter submits a rect; it is the declaration a future matched-host
-implementation must honor and prove.
+`PresentFull(reason)`. An explicit `DamagedRects` capability is not evidence by
+itself; the matched host presenter must honor it. macOS is the first host
+implementation; its real-window cost evidence remains `未实测`.
 
 Frames whose command stream still contains scope commands fall back to full
 damage and record the reason; retained-layer hit frames currently do too because
