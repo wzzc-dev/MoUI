@@ -48,8 +48,13 @@
     },
     {
       "path": "moui_skia/native/skia_native_test.mbt",
-      "maxLines": 2875,
-      "reason": "Existing native binding integration test."
+      "maxLines": 2925,
+      "reason": "Existing native binding integration test. Raised 2875->2925 2026-12-15 (two 25-line quanta, measured 2909) for the damaged-rect partial-present surface coverage landed with #152 (present-target readback and presenter routing cases); this registration clears the standing drift."
+    },
+    {
+      "path": "moui/backend/macos/macos_present.mm",
+      "maxLines": 1575,
+      "reason": "Existing native macOS presenter implementation. Registered at 1575 lines 2026-12-15 (measured 1561) after #152 added the damaged-rect host-presenter path (+495 lines: present-target routing and partial-repaint presentation); the file predates the 1200-line new-file hard limit and has no smaller module boundary yet."
     },
     {
       "path": "moui_skia/native/canvas_native.mbt",
