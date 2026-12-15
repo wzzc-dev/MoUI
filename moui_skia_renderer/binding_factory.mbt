@@ -71,12 +71,17 @@ fn raster_for_platform(
         return Rejected("skia-raster requires a CPU presenter")
       }
       let target = skia_present_target_from_host(Some(host))
+      let surface_damage = if target.supports_partial_present() {
+        @render.SubRect
+      } else {
+        @render.FullSurfaceOnly
+      }
       let renderer = create_with_present_target(
         surface.metrics(),
         target,
         font_resolution~,
         async_image_loading=true,
-        surface_damage=@render.SubRect,
+        surface_damage~,
       ) catch {
         err => return Rejected("skia-raster unavailable: " + err.message())
       }
@@ -198,17 +203,33 @@ fn skia_present_target_from_host(
 ) -> SkiaPresentTarget {
   match host {
     Some(host) =>
-      SkiaPresentTarget::new(description=host.description(), present=frame => {
-        host.present(
-          @render.PixelFrame::new(
-            width=frame.width(),
-            height=frame.height(),
-            row_bytes=frame.row_bytes(),
-            scale_factor=frame.scale_factor(),
-            pixels=frame.pixels(),
-          ),
-        )
-      })
+      SkiaPresentTarget::new(
+        description=host.description(),
+        present=frame => {
+          host.present(
+            @render.PixelFrame::new(
+              width=frame.width(),
+              height=frame.height(),
+              row_bytes=frame.row_bytes(),
+              scale_factor=frame.scale_factor(),
+              pixels=frame.pixels(),
+            ),
+          )
+        },
+        supports_partial_present=host.supports_partial_present(),
+        present_partial=Some((frame : SkiaPixelFrame, rects : Array[@core.Rect]) => {
+          host.present_partial(
+            @render.PixelFrame::new(
+              width=frame.width(),
+              height=frame.height(),
+              row_bytes=frame.row_bytes(),
+              scale_factor=frame.scale_factor(),
+              pixels=frame.pixels(),
+            ),
+            rects,
+          )
+        }),
+      )
     None =>
       SkiaPresentTarget::new(description="missing host CPU presenter", present=_ => {
         false
@@ -333,13 +354,18 @@ fn create_skia_gpu_host_renderer(
     // window is required on Android and HarmonyOS (both reuse the same host
     // window for the raster fallback).
     gpu_renderer.dispose()
+    let raster_surface_damage = if target.supports_partial_present() {
+      @render.SubRect
+    } else {
+      @render.FullSurfaceOnly
+    }
     let raster : SkiaRasterRenderer? = Some(
       create_with_present_target(
         next_metrics,
         target,
         font_resolution~,
         async_image_loading=true,
-        surface_damage=@render.SubRect,
+        surface_damage=raster_surface_damage,
       ),
     ) catch {
       err => {
@@ -562,12 +588,17 @@ fn create_skia_raster_host_renderer(
     Some(reported) => reported
     None => Ref(false)
   }
+  let surface_damage = if target.supports_partial_present() {
+    @render.SubRect
+  } else {
+    @render.FullSurfaceOnly
+  }
   let renderer = create_with_present_target(
     metrics,
     target,
     font_resolution~,
     async_image_loading=true,
-    surface_damage=@render.SubRect,
+    surface_damage~,
   )
   renderer.to_renderer_session_with_presented_hook(
     image_source~,

@@ -404,7 +404,7 @@ test "skia subrect incomplete frame forces full reinitialization" {
 }
 
 ///|
-test "default raster provider negotiates subrect and preserves pixels" {
+test "raster provider stays full-surface without a partial presenter" {
   guard skia_available() else { return }
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
@@ -426,8 +426,8 @@ test "default raster provider negotiates subrect and preserves pixels" {
     @render.Rejected(message) =>
       fail("expected the raster provider to bind: \{message}")
   }
-  guard session.surface_damage_capability() is @render.SubRect else {
-    fail("default raster provider must negotiate SubRect")
+  guard session.surface_damage_capability() is @render.FullSurfaceOnly else {
+    fail("a full-only presenter must keep the session FullSurfaceOnly")
   }
   assert_false(session.supports_partial_present())
   guard session.partial_present_capability() is @render.Unsupported(reason) else {
@@ -484,6 +484,275 @@ test "default raster provider negotiates subrect and preserves pixels" {
   assert_true(
     skia_test_pixel_frame_matches_render_frame(reference_frame, captured[1]),
   )
+  session.dispose()
+}
+
+///|
+fn skia_test_copy_full_present_to_buffer(
+  buffer : FixedArray[Byte],
+  frame : @render.PixelFrame,
+) -> Unit {
+  let row_bytes = frame.width() * 4
+  for row in 0..<frame.height() {
+    buffer.blit_from_bytes(
+      row * row_bytes,
+      frame.pixels(),
+      row * frame.row_bytes(),
+      row_bytes,
+    )
+  }
+}
+
+///|
+fn skia_test_copy_partial_present_to_buffer(
+  buffer : FixedArray[Byte],
+  frame : @render.PixelFrame,
+  rects : Array[@core.Rect],
+) -> Unit {
+  let surface_row_bytes = frame.width() * 4
+  let mut source_offset = 0
+  for rect in rects {
+    let x = rect.origin.x.to_int()
+    let y = rect.origin.y.to_int()
+    let width = rect.size.width.to_int()
+    let height = rect.size.height.to_int()
+    let row_bytes = width * 4
+    for row in 0..<height {
+      buffer.blit_from_bytes(
+        (y + row) * surface_row_bytes + x * 4,
+        frame.pixels(),
+        source_offset + row * row_bytes,
+        row_bytes,
+      )
+    }
+    source_offset = source_offset + row_bytes * height
+  }
+}
+
+///|
+fn skia_test_buffer_matches_frame(
+  buffer : FixedArray[Byte],
+  frame : SkiaPixelFrame,
+) -> Bool {
+  if frame.row_bytes() != frame.width() * 4 ||
+    buffer.length() != frame.width() * frame.height() * 4 {
+    return false
+  }
+  for index in 0..<buffer.length() {
+    if buffer[index] != frame.pixels()[index] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+test "partial present maps and clips logical damage to physical pixels" {
+  let inside = skia_partial_physical_rect(
+    @core.Rect::new(x=1.25, y=2.5, width=3.0, height=2.0),
+    width=16,
+    height=16,
+    scale_factor=2.0,
+  )
+  guard inside is Some({ bounds, }) else { fail("expected an inside rect") }
+  assert_true(bounds == @moui_skia.IRect::new(2, 5, 9, 9))
+  let clipped = skia_partial_physical_rect(
+    @core.Rect::new(x=-2.0, y=-1.0, width=4.0, height=3.0),
+    width=16,
+    height=16,
+    scale_factor=2.0,
+  )
+  guard clipped is Some({ bounds: clipped_bounds, }) else {
+    fail("expected a clipped rect")
+  }
+  assert_true(clipped_bounds == @moui_skia.IRect::new(0, 0, 4, 4))
+  assert_true(
+    skia_partial_physical_rect(
+      @core.Rect::new(x=30.0, y=30.0, width=2.0, height=2.0),
+      width=16,
+      height=16,
+      scale_factor=2.0,
+    )
+    is None,
+  )
+}
+
+///|
+test "raster partial presenter receives packed damage and matches reference" {
+  guard skia_available() else { return }
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=16.0, height=16.0),
+  )
+  let buffer : FixedArray[Byte] = FixedArray::make(16 * 16 * 4, 0)
+  let full_presents = Ref(0)
+  let partial_presents = Ref(0)
+  let last_partial_rects : Ref[Array[@core.Rect]] = Ref([])
+  let target = @render.PresentTarget::with_partial_present(
+    description="partial-raster-provider",
+    present=frame => {
+      full_presents.val = full_presents.val + 1
+      skia_test_copy_full_present_to_buffer(buffer, frame)
+      true
+    },
+    present_partial=(frame : @render.PixelFrame, rects : Array[@core.Rect]) => {
+      partial_presents.val = partial_presents.val + 1
+      last_partial_rects.val = rects
+      skia_test_copy_partial_present_to_buffer(buffer, frame, rects)
+      true
+    },
+  )
+  let surface = @render.HostSurface::new(
+    surface_id="partial-raster-provider-pixels",
+    metrics~,
+    cpu_present=Some(target),
+  )
+  let provider = raster()
+  let session = match provider.bind_surface(surface) {
+    @render.Bound(session) => session
+    @render.Rejected(message) =>
+      fail("expected the raster provider to bind: \{message}")
+  }
+  assert_true(session.surface_damage_capability() is @render.SubRect)
+  assert_true(session.supports_partial_present())
+  assert_true(session.partial_present_capability() is @render.DamagedRects)
+  let red = @core.Color::rgba(r=1.0, g=0.0, b=0.0, a=1.0)
+  let blue = @core.Color::rgba(r=0.0, g=0.0, b=1.0, a=1.0)
+  let old_rect = @core.Rect::new(x=2.0, y=2.0, width=4.0, height=4.0)
+  let new_rect = @core.Rect::new(x=9.0, y=9.0, width=4.0, height=4.0)
+  let first = session.render_frame(
+    @render.RenderFrameSubmission::new(
+      token=@render.FrameToken::new(surface_generation=0, sequence=0),
+      frame=@core.DrawFrame::new(
+        commands=[FillRect(old_rect, red)],
+        damage=@core.DamageRegion::full("provider partial initial frame"),
+      ),
+    ),
+  )
+  assert_true(first.presented)
+  let second = session.render_frame(
+    @render.RenderFrameSubmission::new(
+      token=@render.FrameToken::new(surface_generation=0, sequence=1),
+      frame=@core.DrawFrame::new(
+        commands=[FillRect(new_rect, blue)],
+        damage=Rects([old_rect, new_rect]),
+      ),
+    ),
+  )
+  assert_true(second.presented)
+  inspect(full_presents.val, content="1")
+  inspect(partial_presents.val, content="1")
+  assert_eq(last_partial_rects.val.length(), 1)
+  let presented_rect = last_partial_rects.val[0]
+  assert_true(
+    presented_rect.size.width * presented_rect.size.height < 16.0 * 16.0,
+  )
+  let reference = skia_test_partial_reference(metrics) catch {
+    err => fail("expected reference creation: \{err.message()}")
+  }
+  ignore(
+    reference.render_frame(
+      @core.DrawFrame::new(
+        commands=[FillRect(old_rect, red)],
+        damage=@core.DamageRegion::full("reference partial initial frame"),
+      ),
+    ),
+  )
+  ignore(
+    reference.render_frame(
+      @core.DrawFrame::new(
+        commands=[FillRect(new_rect, blue)],
+        damage=@core.DamageRegion::full("reference partial move frame"),
+      ),
+    ),
+  )
+  guard reference.last_frame() is Some(reference_frame) else {
+    fail("expected a reference frame")
+  }
+  assert_true(skia_test_buffer_matches_frame(buffer, reference_frame))
+  session.dispose()
+}
+
+///|
+test "raster falls back to a full frame when partial present fails" {
+  guard skia_available() else { return }
+  let metrics = @core.SurfaceMetrics::from_logical(
+    size=@core.Size::new(width=16.0, height=16.0),
+  )
+  let buffer : FixedArray[Byte] = FixedArray::make(16 * 16 * 4, 0)
+  let full_presents = Ref(0)
+  let partial_attempts = Ref(0)
+  let target = @render.PresentTarget::with_partial_present(
+    description="partial-raster-fallback",
+    present=frame => {
+      full_presents.val = full_presents.val + 1
+      skia_test_copy_full_present_to_buffer(buffer, frame)
+      true
+    },
+    present_partial=(_frame : @render.PixelFrame, _rects : Array[@core.Rect]) => {
+      partial_attempts.val = partial_attempts.val + 1
+      false
+    },
+  )
+  let surface = @render.HostSurface::new(
+    surface_id="partial-raster-fallback",
+    metrics~,
+    cpu_present=Some(target),
+  )
+  let provider = raster()
+  let session = match provider.bind_surface(surface) {
+    @render.Bound(session) => session
+    @render.Rejected(message) =>
+      fail("expected the raster provider to bind: \{message}")
+  }
+  let red = @core.Color::rgba(r=1.0, g=0.0, b=0.0, a=1.0)
+  let blue = @core.Color::rgba(r=0.0, g=0.0, b=1.0, a=1.0)
+  let old_rect = @core.Rect::new(x=2.0, y=2.0, width=4.0, height=4.0)
+  let new_rect = @core.Rect::new(x=9.0, y=9.0, width=4.0, height=4.0)
+  let first = session.render_frame(
+    @render.RenderFrameSubmission::new(
+      token=@render.FrameToken::new(surface_generation=0, sequence=0),
+      frame=@core.DrawFrame::new(
+        commands=[FillRect(old_rect, red)],
+        damage=@core.DamageRegion::full("fallback initial frame"),
+      ),
+    ),
+  )
+  assert_true(first.presented)
+  let second = session.render_frame(
+    @render.RenderFrameSubmission::new(
+      token=@render.FrameToken::new(surface_generation=0, sequence=1),
+      frame=@core.DrawFrame::new(
+        commands=[FillRect(new_rect, blue)],
+        damage=Rects([old_rect, new_rect]),
+      ),
+    ),
+  )
+  assert_true(second.presented)
+  inspect(full_presents.val, content="2")
+  inspect(partial_attempts.val, content="1")
+  let reference = skia_test_partial_reference(metrics) catch {
+    err => fail("expected reference creation: \{err.message()}")
+  }
+  ignore(
+    reference.render_frame(
+      @core.DrawFrame::new(
+        commands=[FillRect(old_rect, red)],
+        damage=@core.DamageRegion::full("fallback reference initial frame"),
+      ),
+    ),
+  )
+  ignore(
+    reference.render_frame(
+      @core.DrawFrame::new(
+        commands=[FillRect(new_rect, blue)],
+        damage=@core.DamageRegion::full("fallback reference move frame"),
+      ),
+    ),
+  )
+  guard reference.last_frame() is Some(reference_frame) else {
+    fail("expected a reference frame")
+  }
+  assert_true(skia_test_buffer_matches_frame(buffer, reference_frame))
   session.dispose()
 }
 
@@ -555,6 +824,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let raster = skia_partial_present_capability(
     drawable_retained=true,
     persistent_backing=false,
+    presenter_supports_partial=false,
   )
   guard raster is @render.Unsupported(raster_reason) else {
     fail("retained raster must not claim partial present")
@@ -563,6 +833,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let backing = skia_partial_present_capability(
     drawable_retained=false,
     persistent_backing=true,
+    presenter_supports_partial=true,
   )
   guard backing is @render.Unsupported(backing_reason) else {
     fail("Metal backing must not claim partial present")
@@ -571,6 +842,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
   let drawable = skia_partial_present_capability(
     drawable_retained=false,
     persistent_backing=false,
+    presenter_supports_partial=true,
   )
   guard drawable is @render.Unsupported(drawable_reason) else {
     fail("fresh GPU drawable must not claim partial present")

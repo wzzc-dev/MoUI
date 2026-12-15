@@ -1016,6 +1016,54 @@ test "image api typechecks" {
 }
 
 ///|
+test "surface read_pixels bounds match a full-frame crop" {
+  guard @native.skia_available() else { return () }
+  let size = @skia.ISize::new(16, 16)
+  match @native.Surface::raster_n32_premul(size) {
+    None => fail("expected a raster surface")
+    Some(surface) =>
+      match surface.canvas() {
+        None => fail("expected a canvas")
+        Some(canvas) => {
+          canvas.clear(@skia.Color::blue())
+          canvas.draw_rect(
+            @skia.Rect::from_xywh(1, 2, 10, 8),
+            @skia.Paint::new(color=@skia.Color::red()),
+          )
+          canvas.draw_rect(
+            @skia.Rect::from_xywh(4, 0, 2, 16),
+            @skia.Paint::new(color=@skia.Color::green()),
+          )
+          assert_true(surface.flush_and_submit())
+          let bounds = @skia.IRect::from_xywh(2, 3, 6, 5)
+          match (surface.read_pixels(), surface.read_pixels(bounds= bounds)) {
+            (Some(full), Some(crop)) => {
+              assert_eq(crop.width(), bounds.width())
+              assert_eq(crop.height(), bounds.height())
+              assert_eq(crop.row_bytes(), bounds.width() * 4)
+              for row in 0..<bounds.height() {
+                for column in 0..<bounds.width() {
+                  let full_offset =
+                    (bounds.top + row) * full.row_bytes() +
+                    (bounds.left + column) * 4
+                  let crop_offset = row * crop.row_bytes() + column * 4
+                  for channel in 0..<4 {
+                    assert_eq(
+                      crop.pixels[crop_offset + channel],
+                      full.pixels[full_offset + channel],
+                    )
+                  }
+                }
+              }
+            }
+            _ => fail("expected full and cropped pixel reads")
+          }
+        }
+      }
+  }
+}
+
+///|
 test "path api typechecks" {
   let value_path = @skia.Path::new()
     .move_to(@skia.Point::new(0, 0))

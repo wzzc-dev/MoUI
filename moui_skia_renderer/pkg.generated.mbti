@@ -223,7 +223,7 @@ pub fn SkiaPresentKind::to_repr(Self) -> @debug.Repr
 pub struct SkiaPresentTarget {
   // private fields
 }
-pub fn SkiaPresentTarget::new(description~ : String, present~ : (SkiaPixelFrame) -> Bool) -> Self
+pub fn SkiaPresentTarget::new(description~ : String, present~ : (SkiaPixelFrame) -> Bool, supports_partial_present? : Bool, present_partial? : ((SkiaPixelFrame, Array[@core.Rect]) -> Bool)?) -> Self
 
 pub struct SkiaRasterRenderer {
   // private fields
