@@ -49,7 +49,7 @@ fn macos_surface_binding(
       match macos_native_view_handle(window) {
         Some(raw_view) => {
           let renderer_metrics = metrics
-          let host_present = @render.PresentTarget::new(
+          let host_present = @render.PresentTarget::with_partial_present(
             description="macOS host CPU presenter",
             present=frame => {
               macos_present_pixels_to_view(
@@ -59,6 +59,20 @@ fn macos_surface_binding(
                 frame.row_bytes(),
                 frame.pixels(),
                 frame.pixels().length(),
+              ) ==
+              0
+            },
+            present_partial=(frame, rects) => {
+              let rect_meta = macos_partial_rect_meta(rects)
+              macos_present_partial_pixels_to_view(
+                raw_view,
+                frame.width(),
+                frame.height(),
+                frame.pixels(),
+                frame.pixels().length(),
+                rect_meta,
+                rect_meta.length(),
+                rects.length(),
               ) ==
               0
             },
