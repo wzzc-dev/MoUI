@@ -169,10 +169,14 @@ pub fn PixelFrame::width(Self) -> Int32
 pub struct PresentTarget {
   description : String
   present_fn : (PixelFrame) -> Bool
+  // private fields
 }
 pub fn PresentTarget::description(Self) -> String
 pub fn PresentTarget::new(description~ : String, present~ : (PixelFrame) -> Bool) -> Self
 pub fn PresentTarget::present(Self, PixelFrame) -> Bool
+pub fn PresentTarget::present_partial(Self, PixelFrame, Array[@core.Rect]) -> Bool
+pub fn PresentTarget::supports_partial_present(Self) -> Bool
+pub fn PresentTarget::with_partial_present(description~ : String, present~ : (PixelFrame) -> Bool, present_partial~ : (PixelFrame, Array[@core.Rect]) -> Bool) -> Self
 
 pub(all) enum RecoveryResult {
   RecoverySucceeded

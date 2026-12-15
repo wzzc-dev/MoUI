@@ -10,6 +10,42 @@ extern "C" fn macos_present_pixels_to_view(
 ) -> Int32 = "moui_macos_present_pixels_to_view"
 
 ///|
+#borrow(packed_pixels, rect_meta)
+extern "C" fn macos_present_partial_pixels_to_view(
+  raw_content_view_handle : UInt64,
+  width : Int32,
+  height : Int32,
+  packed_pixels : Bytes,
+  packed_len : Int32,
+  rect_meta : Bytes,
+  rect_meta_len : Int32,
+  rect_count : Int32,
+) -> Int32 = "moui_macos_present_partial_pixels_to_view"
+
+///|
+/// Encode physical rectangles as little-endian x, y, width, height tuples for
+/// the native resident-surface presenter.  The renderer has already clipped
+/// and rounded them to integer physical pixels.
+fn macos_partial_rect_meta(rects : Array[@core.Rect]) -> Bytes {
+  let out : Array[Byte] = []
+  for rect in rects {
+    macos_push_i32le(out, rect.origin.x.to_int())
+    macos_push_i32le(out, rect.origin.y.to_int())
+    macos_push_i32le(out, rect.size.width.to_int())
+    macos_push_i32le(out, rect.size.height.to_int())
+  }
+  Bytes::from_array(out)
+}
+
+///|
+fn macos_push_i32le(out : Array[Byte], value : Int32) -> Unit {
+  out.push((value & 0xFF).to_byte())
+  out.push(((value >> 8) & 0xFF).to_byte())
+  out.push(((value >> 16) & 0xFF).to_byte())
+  out.push(((value >> 24) & 0xFF).to_byte())
+}
+
+///|
 extern "C" fn macos_surface_layer_from_view(
   raw_content_view_handle : UInt64,
   width : Int32,

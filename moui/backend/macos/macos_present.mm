@@ -2,6 +2,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <IOSurface/IOSurface.h>
 #import <QuartzCore/QuartzCore.h>
+#import <dispatch/dispatch.h>
 #import <moonbit.h>
 #import <objc/runtime.h>
 #import <stdint.h>
@@ -92,14 +93,50 @@ static NSView *moui_host_presenter_hit_test(NSView *view, NSPoint point) {
   int32_t _presentSurfaceWidth;
   int32_t _presentSurfaceHeight;
   int _presentSurfaceSlot;
+  IOSurfaceRef _residentSurface;
+  int32_t _residentSurfaceWidth;
+  int32_t _residentSurfaceHeight;
+  BOOL _residentHasFullFrame;
+  BOOL _residentPurged;
+  CFTimeInterval _lastPresentTime;
+  dispatch_source_t _idleTimer;
 }
 - (id)presentedContents;
 - (void)setPresentedContents:(id)contents;
 - (IOSurfaceRef)presentSurfaceForWidth:(int32_t)width
                                 height:(int32_t)height;
+- (IOSurfaceRef)residentSurfaceForWidth:(int32_t)width
+                                height:(int32_t)height;
+- (BOOL)seedResidentFromLastFullFrameWidth:(int32_t)width
+                                   height:(int32_t)height;
+- (IOSurfaceRef)readyResidentSurfaceForWidth:(int32_t)width
+                                      height:(int32_t)height;
+- (void)noteFullFramePresented;
+- (void)notePartialFramePresented;
+- (void)purgeResidentIfIdle;
 @end
 
 @implementation MOUIHostPixelImageView
+
+- (instancetype)initWithFrame:(NSRect)frameRect {
+  self = [super initWithFrame:frameRect];
+  if (self == nil) {
+    return nil;
+  }
+  _idleTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+                                      dispatch_get_main_queue());
+  if (_idleTimer != NULL) {
+    __unsafe_unretained MOUIHostPixelImageView *view = self;
+    dispatch_source_set_event_handler(_idleTimer, ^{
+      [view purgeResidentIfIdle];
+    });
+    dispatch_source_set_timer(
+        _idleTimer, dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC),
+        100 * NSEC_PER_MSEC, 25 * NSEC_PER_MSEC);
+    dispatch_resume(_idleTimer);
+  }
+  return self;
+}
 
 - (id)presentedContents {
   return _presentedContents;
@@ -134,6 +171,17 @@ static NSView *moui_host_presenter_hit_test(NSView *view, NSPoint point) {
     _presentSurfaceSlot = 0;
     _presentSurfaceWidth = width;
     _presentSurfaceHeight = height;
+    if (_residentSurface != NULL) {
+      uint32_t old_state = 0;
+      IOSurfaceSetPurgeable(_residentSurface, kIOSurfacePurgeableNonVolatile,
+                            &old_state);
+      CFRelease((CFTypeRef)_residentSurface);
+      _residentSurface = NULL;
+    }
+    _residentSurfaceWidth = 0;
+    _residentSurfaceHeight = 0;
+    _residentHasFullFrame = NO;
+    _residentPurged = NO;
   }
   for (int index = 0; index < 2; index++) {
     if (_presentSurfaces[index] == NULL) {
@@ -160,6 +208,149 @@ static NSView *moui_host_presenter_hit_test(NSView *view, NSPoint point) {
   return _presentSurfaces[slot];
 }
 
+- (IOSurfaceRef)residentSurfaceForWidth:(int32_t)width
+                                height:(int32_t)height {
+  if (_residentSurface != NULL && _residentSurfaceWidth == width &&
+      _residentSurfaceHeight == height) {
+    return _residentSurface;
+  }
+  if (_residentSurface != NULL) {
+    uint32_t old_state = 0;
+    IOSurfaceSetPurgeable(_residentSurface, kIOSurfacePurgeableNonVolatile,
+                          &old_state);
+    CFRelease((CFTypeRef)_residentSurface);
+    _residentSurface = NULL;
+  }
+  _residentSurfaceWidth = width;
+  _residentSurfaceHeight = height;
+  _residentHasFullFrame = NO;
+  _residentPurged = NO;
+  NSDictionary *properties = @{
+    (id)kIOSurfaceWidth: [NSNumber numberWithInt:width],
+    (id)kIOSurfaceHeight: [NSNumber numberWithInt:height],
+    (id)kIOSurfaceBytesPerElement: [NSNumber numberWithInt:4],
+    (id)kIOSurfaceBytesPerRow: [NSNumber numberWithInt:width * 4],
+    (id)kIOSurfaceAllocSize: [NSNumber
+        numberWithLongLong:(long long)width * (long long)height * 4],
+    (id)kIOSurfacePixelFormat: [NSNumber numberWithUnsignedInt:0x42475241u],
+  };
+  _residentSurface =
+      IOSurfaceCreate((__bridge CFDictionaryRef)properties);
+  return _residentSurface;
+}
+
+- (BOOL)seedResidentFromLastFullFrameWidth:(int32_t)width
+                                   height:(int32_t)height {
+  if (_residentSurface == NULL || _presentedContents == nil) {
+    return NO;
+  }
+  if (CFGetTypeID((CFTypeRef)_presentedContents) != IOSurfaceGetTypeID()) {
+    return NO;
+  }
+  IOSurfaceRef source = (IOSurfaceRef)_presentedContents;
+  if (source == _residentSurface ||
+      IOSurfaceGetWidth(source) != (size_t)width ||
+      IOSurfaceGetHeight(source) != (size_t)height) {
+    return NO;
+  }
+  IOSurfaceLock(source, kIOSurfaceLockReadOnly, NULL);
+  IOSurfaceLock(_residentSurface, 0, NULL);
+  uint8_t *source_base = (uint8_t *)IOSurfaceGetBaseAddress(source);
+  uint8_t *resident_base = (uint8_t *)IOSurfaceGetBaseAddress(_residentSurface);
+  size_t source_stride = IOSurfaceGetBytesPerRow(source);
+  size_t resident_stride = IOSurfaceGetBytesPerRow(_residentSurface);
+  size_t row_bytes = (size_t)width * 4;
+  BOOL copied = source_base != NULL && resident_base != NULL &&
+                source_stride >= row_bytes && resident_stride >= row_bytes;
+  if (copied) {
+    for (int32_t row = 0; row < height; row++) {
+      memcpy(resident_base + (size_t)row * resident_stride,
+             source_base + (size_t)row * source_stride, row_bytes);
+    }
+  }
+  IOSurfaceUnlock(_residentSurface, 0, NULL);
+  IOSurfaceUnlock(source, kIOSurfaceLockReadOnly, NULL);
+  return copied;
+}
+
+- (IOSurfaceRef)readyResidentSurfaceForWidth:(int32_t)width
+                                      height:(int32_t)height {
+  IOSurfaceRef resident = [self residentSurfaceForWidth:width height:height];
+  if (resident == NULL) {
+    return NULL;
+  }
+  uint32_t old_state = 0;
+  if (IOSurfaceSetPurgeable(resident, kIOSurfacePurgeableNonVolatile,
+                            &old_state) != 0) {
+    return NULL;
+  }
+  BOOL lost = _residentPurged ||
+              old_state != kIOSurfacePurgeableNonVolatile;
+  _residentPurged = NO;
+  if (lost) {
+    // A purgeable surface may have discarded its pixels.  The caller must
+    // present a full frame before partial writes resume.
+    _residentHasFullFrame = NO;
+    return NULL;
+  }
+  if (!_residentHasFullFrame) {
+    if (![self seedResidentFromLastFullFrameWidth:width height:height]) {
+      return NULL;
+    }
+    _residentHasFullFrame = YES;
+  }
+  return resident;
+}
+
+- (void)noteFullFramePresented {
+  _lastPresentTime = CACurrentMediaTime();
+  // The resident surface no longer equals the newly presented frame.  The
+  // next partial present seeds it from this complete frame before patching.
+  _residentHasFullFrame = NO;
+  _residentPurged = NO;
+  if (_residentSurface != NULL) {
+    // A previous idle/occlusion purge may have marked the resident surface
+    // volatile.  The complete frame just presented is enough to reseed it, so
+    // make it non-volatile again before the next partial update.
+    uint32_t old_state = 0;
+    IOSurfaceSetPurgeable(_residentSurface, kIOSurfacePurgeableNonVolatile,
+                          &old_state);
+  }
+}
+
+- (void)notePartialFramePresented {
+  _lastPresentTime = CACurrentMediaTime();
+  _residentHasFullFrame = YES;
+  _residentPurged = NO;
+}
+
+- (void)purgeResidentIfIdle {
+  if (_residentSurface == NULL || _residentPurged) {
+    return;
+  }
+  BOOL should_purge = NO;
+  if (_lastPresentTime > 0.0 &&
+      CACurrentMediaTime() - _lastPresentTime >= 0.2) {
+    should_purge = YES;
+  }
+  NSWindow *window = self.window;
+  if (window != nil) {
+    if (window.isMiniaturized ||
+        (window.occlusionState & NSWindowOcclusionStateVisible) == 0) {
+      should_purge = YES;
+    }
+  }
+  if (!should_purge) {
+    return;
+  }
+  uint32_t old_state = 0;
+  if (IOSurfaceSetPurgeable(_residentSurface, kIOSurfacePurgeableVolatile,
+                            &old_state) == 0) {
+    _residentPurged = YES;
+    _residentHasFullFrame = NO;
+  }
+}
+
 - (void)dealloc {
   if (_presentedContents != NULL) {
     CFRelease((CFTypeRef)_presentedContents);
@@ -168,6 +359,16 @@ static NSView *moui_host_presenter_hit_test(NSView *view, NSPoint point) {
     if (_presentSurfaces[index] != NULL) {
       CFRelease((CFTypeRef)_presentSurfaces[index]);
     }
+  }
+  if (_residentSurface != NULL) {
+    uint32_t old_state = 0;
+    IOSurfaceSetPurgeable(_residentSurface, kIOSurfacePurgeableNonVolatile,
+                          &old_state);
+    CFRelease((CFTypeRef)_residentSurface);
+  }
+  if (_idleTimer != NULL) {
+    dispatch_source_cancel(_idleTimer);
+    dispatch_release(_idleTimer);
   }
   [super dealloc];
 }
@@ -231,6 +432,31 @@ static NSString *const kMouiHostPixelImageViewIdentifier =
     @"moui_host_pixel_image_view";
 static NSString *const kMouiHostGpuSurfaceViewIdentifier =
     @"moui_host_gpu_surface_view";
+
+static MOUIHostPixelImageView *moui_host_pixel_image_view(NSView *view,
+                                                          BOOL create) {
+  for (NSView *subview in view.subviews) {
+    if ([subview.identifier isEqualToString:kMouiHostPixelImageViewIdentifier] &&
+        [subview isKindOfClass:[MOUIHostPixelImageView class]]) {
+      return (MOUIHostPixelImageView *)subview;
+    }
+  }
+  if (!create) {
+    return nil;
+  }
+  MOUIHostPixelImageView *image_view =
+      [[MOUIHostPixelImageView alloc] initWithFrame:view.bounds];
+  image_view.identifier = kMouiHostPixelImageViewIdentifier;
+  image_view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  image_view.wantsLayer = YES;
+  image_view.layer.opaque = NO;
+  image_view.layer.backgroundColor = NSColor.clearColor.CGColor;
+  image_view.layer.contentsGravity = kCAGravityResize;
+  image_view.layer.needsDisplayOnBoundsChange = NO;
+  [view addSubview:image_view positioned:NSWindowAbove relativeTo:nil];
+  [image_view release];
+  return image_view;
+}
 
 // CGImage fallback buffers, double buffered and reused across frames. Only the
 // IOSurface-allocation-failure path uses them; a fresh 6.4 MB NSMutableData per
@@ -557,25 +783,9 @@ int32_t moui_macos_present_pixels_to_view(uint64_t raw_view,
   if (view == nil) {
     return 1;
   }
-  MOUIHostPixelImageView *image_view = nil;
-  for (NSView *subview in view.subviews) {
-    if ([subview.identifier isEqualToString:kMouiHostPixelImageViewIdentifier] &&
-        [subview isKindOfClass:[MOUIHostPixelImageView class]]) {
-      image_view = (MOUIHostPixelImageView *)subview;
-      break;
-    }
-  }
+  MOUIHostPixelImageView *image_view = moui_host_pixel_image_view(view, YES);
   if (image_view == nil) {
-    image_view = [[MOUIHostPixelImageView alloc] initWithFrame:view.bounds];
-    image_view.identifier = kMouiHostPixelImageViewIdentifier;
-    image_view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    image_view.wantsLayer = YES;
-    image_view.layer.opaque = NO;
-    image_view.layer.backgroundColor = NSColor.clearColor.CGColor;
-    image_view.layer.contentsGravity = kCAGravityResize;
-    image_view.layer.needsDisplayOnBoundsChange = NO;
-    [view addSubview:image_view positioned:NSWindowAbove relativeTo:nil];
-    [image_view release];
+    return 1;
   }
   // Prefer an IOSurface: Core Animation samples it straight out of shared
   // memory, while a CGImage contents object costs a CPU-side conversion plus
@@ -672,7 +882,118 @@ int32_t moui_macos_present_pixels_to_view(uint64_t raw_view,
   image_view.presentedContents = contents;
   image_view.layer.contents = image_view.presentedContents;
   [CATransaction commit];
+  [image_view noteFullFramePresented];
   if (image != NULL) CGImageRelease(image);
+  return 0;
+}
+
+static int32_t moui_read_i32le(const uint8_t *bytes) {
+  return (int32_t)((uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
+                   ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24));
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_present_partial_pixels_to_view(
+    uint64_t raw_view, int32_t width, int32_t height,
+    const uint8_t *packed_pixels, int32_t packed_len,
+    const uint8_t *rect_meta, int32_t rect_meta_len, int32_t rect_count) {
+  if (raw_view == 0 || width <= 0 || height <= 0 || rect_count < 0) {
+    return 1;
+  }
+  if (rect_count == 0) {
+    return 0;
+  }
+  if (packed_pixels == NULL || packed_len <= 0 || rect_meta == NULL ||
+      rect_meta_len <= 0 ||
+      (int64_t)rect_count * 16 != (int64_t)rect_meta_len) {
+    return 1;
+  }
+  NSView *view = (__bridge NSView *)(void *)raw_view;
+  if (view == nil) {
+    return 1;
+  }
+  MOUIHostPixelImageView *image_view =
+      moui_host_pixel_image_view(view, NO);
+  if (image_view == nil) {
+    return 1;
+  }
+  IOSurfaceRef resident = [image_view readyResidentSurfaceForWidth:width
+                                                            height:height];
+  if (resident == NULL) {
+    // No complete resident frame yet, or its pixels were purged.  The caller
+    // falls back to the whole-frame presenter, which re-establishes the full
+    // image before rectangle updates continue.
+    return 1;
+  }
+  int64_t expected_bytes = 0;
+  for (int32_t index = 0; index < rect_count; index++) {
+    const uint8_t *meta = rect_meta + (size_t)index * 16;
+    int32_t x = moui_read_i32le(meta);
+    int32_t y = moui_read_i32le(meta + 4);
+    int32_t rect_width = moui_read_i32le(meta + 8);
+    int32_t rect_height = moui_read_i32le(meta + 12);
+    if (x < 0 || y < 0 || rect_width <= 0 || rect_height <= 0 ||
+        x > width - rect_width || y > height - rect_height) {
+      return 1;
+    }
+    int64_t rect_bytes = (int64_t)rect_width * (int64_t)rect_height * 4;
+    if (rect_bytes <= 0 || expected_bytes > INT32_MAX - rect_bytes) {
+      return 1;
+    }
+    expected_bytes += rect_bytes;
+  }
+  if (expected_bytes != (int64_t)packed_len) {
+    return 1;
+  }
+  IOSurfaceLock(resident, 0, NULL);
+  uint8_t *base = (uint8_t *)IOSurfaceGetBaseAddress(resident);
+  size_t stride = IOSurfaceGetBytesPerRow(resident);
+  if (base == NULL || stride < (size_t)width * 4) {
+    IOSurfaceUnlock(resident, 0, NULL);
+    return 1;
+  }
+  size_t source_offset = 0;
+  for (int32_t index = 0; index < rect_count; index++) {
+    const uint8_t *meta = rect_meta + (size_t)index * 16;
+    int32_t x = moui_read_i32le(meta);
+    int32_t y = moui_read_i32le(meta + 4);
+    int32_t rect_width = moui_read_i32le(meta + 8);
+    int32_t rect_height = moui_read_i32le(meta + 12);
+    size_t row_bytes = (size_t)rect_width * 4;
+    for (int32_t row = 0; row < rect_height; row++) {
+      const uint8_t *source_row =
+          packed_pixels + source_offset + (size_t)row * row_bytes;
+      uint8_t *dest_row =
+          base + (size_t)(y + row) * stride + (size_t)x * 4;
+      for (int32_t column = 0; column < rect_width; column++) {
+        uint32_t value =
+            *(const uint32_t *)(source_row + (size_t)column * 4);
+        *(uint32_t *)(dest_row + (size_t)column * 4) =
+            (value & 0xFF00FF00u) | ((value & 0x000000FFu) << 16) |
+            ((value >> 16) & 0x000000FFu);
+      }
+    }
+    source_offset += row_bytes * (size_t)rect_height;
+  }
+  IOSurfaceUnlock(resident, 0, NULL);
+
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  if (!NSEqualRects(image_view.frame, view.bounds)) {
+    image_view.frame = view.bounds;
+  }
+  CGFloat scale = view.window.backingScaleFactor > 0.0
+      ? view.window.backingScaleFactor
+      : 1.0;
+  image_view.layer.contentsScale = scale;
+  id resident_contents = (__bridge id)resident;
+  // Keep one resident contents object.  Clearing the layer first forces Core
+  // Animation to sample it again even when the identity did not change.
+  image_view.layer.contents = nil;
+  image_view.presentedContents = resident_contents;
+  image_view.layer.contents = image_view.presentedContents;
+  [CATransaction commit];
+  [image_view notePartialFramePresented];
   return 0;
 }
 
@@ -718,6 +1039,144 @@ int32_t moui_macos_cpu_presenter_stable_layer_test(void) {
                    ![presenter isKindOfClass:[NSImageView class]]
                ? 1
                : 0;
+  }
+}
+
+static void moui_write_i32le(uint8_t *bytes, int32_t value) {
+  uint32_t bits = (uint32_t)value;
+  bytes[0] = (uint8_t)(bits & 0xFFu);
+  bytes[1] = (uint8_t)((bits >> 8) & 0xFFu);
+  bytes[2] = (uint8_t)((bits >> 16) & 0xFFu);
+  bytes[3] = (uint8_t)((bits >> 24) & 0xFFu);
+}
+
+static int32_t moui_host_surface_pixel(IOSurfaceRef surface, int32_t x,
+                                       int32_t y, uint32_t *out) {
+  if (surface == NULL || out == NULL) {
+    return 1;
+  }
+  IOSurfaceLock(surface, kIOSurfaceLockReadOnly, NULL);
+  uint8_t *base = (uint8_t *)IOSurfaceGetBaseAddress(surface);
+  size_t stride = IOSurfaceGetBytesPerRow(surface);
+  if (base == NULL || stride < (size_t)(x + 1) * 4) {
+    IOSurfaceUnlock(surface, kIOSurfaceLockReadOnly, NULL);
+    return 1;
+  }
+  memcpy(out, base + (size_t)y * stride + (size_t)x * 4, sizeof(*out));
+  IOSurfaceUnlock(surface, kIOSurfaceLockReadOnly, NULL);
+  return 0;
+}
+
+extern "C" MOONBIT_FFI_EXPORT
+int32_t moui_macos_cpu_presenter_partial_present_test(void) {
+  @autoreleasepool {
+    NSView *parent = [[[NSView alloc]
+        initWithFrame:NSMakeRect(0.0, 0.0, 16.0, 16.0)] autorelease];
+    uint64_t raw_parent =
+        (uint64_t)(uintptr_t)(__bridge void *)parent;
+    uint8_t full[8 * 8 * 4];
+    for (size_t index = 0; index < sizeof(full); index += 4) {
+      full[index] = 0x10;
+      full[index + 1] = 0x20;
+      full[index + 2] = 0x30;
+      full[index + 3] = 0xff;
+    }
+    if (moui_macos_present_pixels_to_view(
+            raw_parent, 8, 8, 8 * 4, full, sizeof(full)) != 0) {
+      return 0;
+    }
+    MOUIHostPixelImageView *presenter =
+        moui_host_pixel_image_view(parent, NO);
+    if (presenter == nil || presenter.presentedContents == nil ||
+        CFGetTypeID((CFTypeRef)presenter.presentedContents) !=
+            IOSurfaceGetTypeID()) {
+      return 0;
+    }
+    uint8_t patch[2 * 2 * 4];
+    for (size_t index = 0; index < sizeof(patch); index += 4) {
+      patch[index] = 0x40;
+      patch[index + 1] = 0x50;
+      patch[index + 2] = 0x60;
+      patch[index + 3] = 0xff;
+    }
+    uint8_t meta[16];
+    moui_write_i32le(meta, 3);
+    moui_write_i32le(meta + 4, 4);
+    moui_write_i32le(meta + 8, 2);
+    moui_write_i32le(meta + 12, 2);
+    if (moui_macos_present_partial_pixels_to_view(
+            raw_parent, 8, 8, patch, sizeof(patch), meta, sizeof(meta),
+            1) != 0) {
+      return 0;
+    }
+    IOSurfaceRef resident = (IOSurfaceRef)presenter.presentedContents;
+    if (presenter.layer.contents != presenter.presentedContents) {
+      return 0;
+    }
+    uint32_t untouched = 0;
+    uint32_t updated = 0;
+    if (moui_host_surface_pixel(resident, 0, 0, &untouched) != 0 ||
+        moui_host_surface_pixel(resident, 4, 5, &updated) != 0 ||
+        untouched != 0xff102030u || updated != 0xff405060u) {
+      return 0;
+    }
+
+    uint32_t old_state = 0;
+    if (IOSurfaceSetPurgeable(resident, kIOSurfacePurgeableVolatile,
+                              &old_state) != 0) {
+      return 0;
+    }
+    if (moui_macos_present_partial_pixels_to_view(
+            raw_parent, 8, 8, patch, sizeof(patch), meta, sizeof(meta),
+            1) == 0) {
+      return 0;
+    }
+    if (moui_macos_present_pixels_to_view(
+            raw_parent, 8, 8, 8 * 4, full, sizeof(full)) != 0 ||
+        moui_macos_present_partial_pixels_to_view(
+            raw_parent, 8, 8, patch, sizeof(patch), meta, sizeof(meta),
+            1) != 0) {
+      return 0;
+    }
+    resident = (IOSurfaceRef)presenter.presentedContents;
+    if (moui_host_surface_pixel(resident, 4, 5, &updated) != 0 ||
+        updated != 0xff405060u) {
+      return 0;
+    }
+
+    uint8_t full16[16 * 16 * 4];
+    for (size_t index = 0; index < sizeof(full16); index += 4) {
+      full16[index] = 0x70;
+      full16[index + 1] = 0x80;
+      full16[index + 2] = 0x90;
+      full16[index + 3] = 0xff;
+    }
+    uint8_t meta16[16];
+    moui_write_i32le(meta16, 10);
+    moui_write_i32le(meta16 + 4, 10);
+    moui_write_i32le(meta16 + 8, 2);
+    moui_write_i32le(meta16 + 12, 2);
+    // A size change with no full frame at the new size cannot seed a resident
+    // surface and must ask the caller for a full present.
+    if (moui_macos_present_partial_pixels_to_view(
+            raw_parent, 16, 16, patch, sizeof(patch), meta16, sizeof(meta16),
+            1) == 0) {
+      return 0;
+    }
+    if (moui_macos_present_pixels_to_view(
+            raw_parent, 16, 16, 16 * 4, full16, sizeof(full16)) != 0 ||
+        moui_macos_present_partial_pixels_to_view(
+            raw_parent, 16, 16, patch, sizeof(patch), meta16, sizeof(meta16),
+            1) != 0) {
+      return 0;
+    }
+    resident = (IOSurfaceRef)presenter.presentedContents;
+    uint32_t resized = 0;
+    if (moui_host_surface_pixel(resident, 10, 10, &resized) != 0 ||
+        resized != 0xff405060u) {
+      return 0;
+    }
+    return 1;
   }
 }
 

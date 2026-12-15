@@ -89,6 +89,9 @@ extern "C" fn macos_drag_region_test() -> Int32 = "moui_macos_drag_region_test"
 extern "C" fn macos_cpu_presenter_stable_layer_test() -> Int32 = "moui_macos_cpu_presenter_stable_layer_test"
 
 ///|
+extern "C" fn macos_cpu_presenter_partial_present_test() -> Int32 = "moui_macos_cpu_presenter_partial_present_test"
+
+///|
 extern "C" fn macos_accessibility_view_adapter_test() -> Int32 = "moui_macos_accessibility_view_adapter_test"
 
 ///|
@@ -109,6 +112,11 @@ test "macOS presenters gate drags to the declared region and clear safely" {
 ///|
 test "macOS CPU presenter swaps stable layer contents without NSImageView" {
   assert_eq(macos_cpu_presenter_stable_layer_test(), 1)
+}
+
+///|
+test "macOS CPU presenter updates one resident IOSurface and forces full after purge" {
+  assert_eq(macos_cpu_presenter_partial_present_test(), 1)
 }
 
 ///|

@@ -775,12 +775,50 @@ fn SkiaRasterRenderer::render_frame_inner(
           }
           self.surface_initialized = true
           let copy_start = @bench.monotonic_clock_start()
-          let skia_frame = self.read_frame()
-          let copy_us = @bench.monotonic_clock_end(copy_start)
-          self.last_frame = Some(skia_frame)
-          let present_start = @bench.monotonic_clock_start()
-          let presented = (self.target.present)(skia_frame)
-          let present_us = @bench.monotonic_clock_end(present_start)
+          let partial_frame = if self.surface_damage is SubRect &&
+            self.target.supports_partial_present() {
+            match effective {
+              Rects(rects) if !rects.is_empty() =>
+                self.read_partial_frame(rects)
+              _ => None
+            }
+          } else {
+            None
+          }
+          let mut copy_us = @bench.monotonic_clock_end(copy_start)
+          let mut present_us = 0.0
+          let presented = match partial_frame {
+            Some((frame, physical_rects)) => {
+              let present_start = @bench.monotonic_clock_start()
+              let presented = self.target.present_partial(frame, physical_rects)
+              present_us += @bench.monotonic_clock_end(present_start)
+              if presented {
+                self.last_frame = None
+              }
+              if presented {
+                true
+              } else {
+                let fallback_copy_start = @bench.monotonic_clock_start()
+                let skia_frame = self.read_frame()
+                copy_us += @bench.monotonic_clock_end(fallback_copy_start)
+                self.last_frame = Some(skia_frame)
+                let fallback_present_start = @bench.monotonic_clock_start()
+                let presented = (self.target.present)(skia_frame)
+                present_us += @bench.monotonic_clock_end(fallback_present_start)
+                presented
+              }
+            }
+            None => {
+              let full_copy_start = @bench.monotonic_clock_start()
+              let skia_frame = self.read_frame()
+              copy_us += @bench.monotonic_clock_end(full_copy_start)
+              self.last_frame = Some(skia_frame)
+              let full_present_start = @bench.monotonic_clock_start()
+              let presented = (self.target.present)(skia_frame)
+              present_us += @bench.monotonic_clock_end(full_present_start)
+              presented
+            }
+          }
           self.last_damage_report = Some(
             SkiaDamageReport::new(
               requested~,
@@ -969,6 +1007,8 @@ pub fn SkiaRasterRenderer::partial_repaint_report(
     partial_present_capability=skia_partial_present_capability(
       drawable_retained~,
       persistent_backing~,
+      surface_damage=self.surface_damage,
+      presenter_supports_partial=self.target.supports_partial_present(),
     ),
   )
 }
@@ -981,6 +1021,8 @@ fn SkiaRasterRenderer::partial_present_capability(
     drawable_retained=self.gpu_target is None,
     persistent_backing=self.gpu_target is Some(_) &&
       self.surface_route is MetalGpuSurfaceRoute,
+    surface_damage=self.surface_damage,
+    presenter_supports_partial=self.target.supports_partial_present(),
   )
 }
 

@@ -81,8 +81,8 @@
     {
       "label": "render protocols",
       "path": "moui/render/pkg.generated.mbti",
-      "lines": 679,
-      "public_declarations": 297,
+      "lines": 683,
+      "public_declarations": 300,
       "pub_all_declarations": 34
     },
     {

@@ -18,6 +18,8 @@ pub extend SkiaPixelFrame with Eq::{not_equal, equal}
 pub struct SkiaPresentTarget {
   priv description : String
   priv present : (SkiaPixelFrame) -> Bool
+  priv supports_partial_present : Bool
+  priv present_partial_fn : ((SkiaPixelFrame, Array[@core.Rect]) -> Bool)?
 }
 
 ///|
@@ -267,8 +269,16 @@ pub fn skia_gpu_metal_preflight_summary() -> String {
 pub fn SkiaPresentTarget::new(
   description~ : String,
   present~ : (SkiaPixelFrame) -> Bool,
+  supports_partial_present~ : Bool = false,
+  present_partial~ : ((SkiaPixelFrame, Array[@core.Rect]) -> Bool)? = None,
 ) -> SkiaPresentTarget {
-  { description, present, }
+  let partial_supported = supports_partial_present && present_partial is Some(_)
+  {
+    description,
+    present,
+    supports_partial_present: partial_supported,
+    present_partial_fn: present_partial,
+  }
 }
 
 ///|
@@ -297,6 +307,31 @@ pub fn SkiaPixelFrame::pixels(self : SkiaPixelFrame) -> Bytes {
 }
 
 ///|
+fn SkiaPresentTarget::supports_partial_present(
+  self : SkiaPresentTarget,
+) -> Bool {
+  self.supports_partial_present
+}
+
+///|
+fn SkiaPresentTarget::present_partial(
+  self : SkiaPresentTarget,
+  frame : SkiaPixelFrame,
+  rects : Array[@core.Rect],
+) -> Bool {
+  if !self.supports_partial_present {
+    return false
+  }
+  if rects.is_empty() {
+    return true
+  }
+  match self.present_partial_fn {
+    Some(present) => present(frame, rects)
+    None => false
+  }
+}
+
+///|
 /// Adapt a live Skia renderer to the renderer-neutral host lifecycle.
 pub fn SkiaRasterRenderer::to_renderer_session(
   self : SkiaRasterRenderer,
@@ -319,6 +354,12 @@ fn SkiaRasterRenderer::to_renderer_session_with_presented_hook(
   native_surface~ : @render.NativeSurface? = None,
   on_presented~ : (SkiaRasterRenderer) -> Unit = _renderer => (),
 ) -> @render.RendererSession {
+  let partial_present = self.partial_present_capability()
+  let surface_damage = if partial_present is @render.DamagedRects {
+    self.surface_damage
+  } else {
+    @render.FullSurfaceOnly
+  }
   @render.RendererSession::new(
     resize=metrics => {
       match native_surface {
@@ -348,8 +389,8 @@ fn SkiaRasterRenderer::to_renderer_session_with_presented_hook(
     },
     image_source~,
     image_decoder~,
-    surface_damage=self.surface_damage,
-    partial_present=self.partial_present_capability(),
+    surface_damage~,
+    partial_present~,
     platform_view=@render.RendererPlatformViewCapability::new(
       draw_platform_view_pixels=fn(
         pixels,
@@ -742,4 +783,131 @@ fn SkiaRasterRenderer::read_frame(
       }
     None => raise ReadPixelsUnavailable
   }
+}
+
+///|
+priv struct SkiaPartialReadRect {
+  bounds : @moui_skia.IRect
+}
+
+///|
+/// Map one logical damage rect to a conservative physical-pixel rectangle.
+/// The left/top edges round outward with floor and the right/bottom edges with
+/// ceil, so fractional HiDPI damage never misses a touched pixel. Rectangles
+/// fully outside the surface are dropped.
+fn skia_partial_physical_rect(
+  rect : @core.Rect,
+  width~ : Int32,
+  height~ : Int32,
+  scale_factor~ : Double,
+) -> SkiaPartialReadRect? {
+  if width <= 0 || height <= 0 || !(scale_factor > 0.0) {
+    return None
+  }
+  let left = (rect.origin.x * scale_factor)
+    .floor()
+    .to_int()
+    .clamp(min=0, max=width)
+  let top = (rect.origin.y * scale_factor)
+    .floor()
+    .to_int()
+    .clamp(min=0, max=height)
+  let right = (rect.max_x() * scale_factor)
+    .ceil()
+    .to_int()
+    .clamp(min=0, max=width)
+  let bottom = (rect.max_y() * scale_factor)
+    .ceil()
+    .to_int()
+    .clamp(min=0, max=height)
+  if right <= left || bottom <= top {
+    None
+  } else {
+    Some({ bounds: @moui_skia.IRect::new(left, top, right, bottom), })
+  }
+}
+
+///|
+fn SkiaRasterRenderer::partial_physical_rects(
+  self : SkiaRasterRenderer,
+  rects : Array[@core.Rect],
+) -> Array[SkiaPartialReadRect] {
+  let width = self.surface.width()
+  let height = self.surface.height()
+  let result : Array[SkiaPartialReadRect] = []
+  for rect in rects {
+    match
+      skia_partial_physical_rect(
+        rect,
+        width~,
+        height~,
+        scale_factor=self.metrics.scale_factor,
+      ) {
+      Some(mapped) => result.push(mapped)
+      None => ()
+    }
+  }
+  result
+}
+
+///|
+/// Read only the damaged physical rectangles and concatenate their tightly
+/// packed rows in input order. `row_bytes` is zero because the shared partial
+/// present contract defines the stride from each rectangle's width.
+fn SkiaRasterRenderer::read_partial_frame(
+  self : SkiaRasterRenderer,
+  damage_rects : Array[@core.Rect],
+) -> (SkiaPixelFrame, Array[@core.Rect])? {
+  let mapped = self.partial_physical_rects(damage_rects)
+  if mapped.is_empty() {
+    return None
+  }
+  let mut total_bytes : Int64 = 0L
+  for rect in mapped {
+    let row_bytes = rect.bounds.width_64() * 4L
+    let rect_bytes = row_bytes * rect.bounds.height_64()
+    if rect_bytes <= 0L {
+      return None
+    }
+    total_bytes = total_bytes + rect_bytes
+  }
+  if total_bytes > 2_147_483_647L {
+    return None
+  }
+  let packed : FixedArray[Byte] = FixedArray::make(total_bytes.to_int(), 0)
+  let physical_rects : Array[@core.Rect] = []
+  let mut offset = 0
+  for rect in mapped {
+    let bounds = rect.bounds
+    let row_bytes = bounds.width() * 4
+    match self.surface.read_pixels(bounds~) {
+      Some(pixmap) =>
+        for row in 0..<bounds.height() {
+          packed.blit_from_bytes(
+            offset + row * row_bytes,
+            pixmap.pixels,
+            row * pixmap.row_bytes(),
+            row_bytes,
+          )
+        }
+      None => return None
+    }
+    physical_rects.push(
+      @core.Rect::new(
+        x=bounds.left().to_double(),
+        y=bounds.top().to_double(),
+        width=bounds.width().to_double(),
+        height=bounds.height().to_double(),
+      ),
+    )
+    offset = offset + row_bytes * bounds.height()
+  }
+  let frame = {
+    width: self.surface.width(),
+    height: self.surface.height(),
+    row_bytes: 0,
+    scale_factor: self.metrics.scale_factor,
+    pixels: packed.unsafe_reinterpret_as_bytes(),
+  }
+  Some((frame, physical_rects))
 }
