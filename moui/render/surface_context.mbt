@@ -47,9 +47,24 @@ pub fn PixelFrame::pixels(self : PixelFrame) -> Bytes {
 ///|
 /// A CPU presenter owned by a platform backend. The callback is expressed in
 /// neutral bytes and does not depend on a renderer module.
+///
+/// `present` always receives a complete frame and preserves the historical
+/// whole-surface contract byte for byte. A host may additionally declare
+/// damaged-rect presentation. In that mode `present_partial` receives:
+///
+/// - a frame whose `width`/`height` describe the full physical surface;
+/// - `rects` as physical-pixel rectangles already clipped to that surface;
+/// - `frame.pixels` as the tightly packed rows of each rect in `rects` order
+///   (row stride is `rect.width * 4`); `frame.row_bytes` is unused.
+///
+/// An empty `rects` list is the `Empty` damage case and performs no write on a
+/// partial-capable target. Callers must only use `present_partial` after
+/// `supports_partial_present` returns true; unsupported targets refuse even an
+/// empty list and must receive a full `present` instead.
 pub struct PresentTarget {
   description : String
   present_fn : (PixelFrame) -> Bool
+  priv present_partial_fn : ((PixelFrame, Array[@core.Rect]) -> Bool)?
 }
 
 ///|
@@ -57,7 +72,23 @@ pub fn PresentTarget::new(
   description~ : String,
   present~ : (PixelFrame) -> Bool,
 ) -> PresentTarget {
-  { description, present_fn: present, }
+  { description, present_fn: present, present_partial_fn: None, }
+}
+
+///|
+/// Build a presenter that can additionally consume packed damaged-rect
+/// frames. The callback's presence is the capability: there is no separate
+/// boolean that can disagree with the implementation.
+pub fn PresentTarget::with_partial_present(
+  description~ : String,
+  present~ : (PixelFrame) -> Bool,
+  present_partial~ : (PixelFrame, Array[@core.Rect]) -> Bool,
+) -> PresentTarget {
+  {
+    description,
+    present_fn: present,
+    present_partial_fn: Some(present_partial),
+  }
 }
 
 ///|
@@ -68,6 +99,34 @@ pub fn PresentTarget::description(self : PresentTarget) -> String {
 ///|
 pub fn PresentTarget::present(self : PresentTarget, frame : PixelFrame) -> Bool {
   (self.present_fn)(frame)
+}
+
+///|
+/// Whether this presenter can consume the packed damaged-rect frame form.
+/// This is a presenter capability, not a renderer-name or backend inference.
+pub fn PresentTarget::supports_partial_present(self : PresentTarget) -> Bool {
+  self.present_partial_fn is Some(_)
+}
+
+///|
+/// Present only the supplied physical-pixel rectangles. Empty rects are a
+/// no-op success on a partial-capable target. Unsupported targets refuse
+/// instead of submitting the packed buffer as if it were a complete frame.
+pub fn PresentTarget::present_partial(
+  self : PresentTarget,
+  frame : PixelFrame,
+  rects : Array[@core.Rect],
+) -> Bool {
+  if self.present_partial_fn is None {
+    return false
+  }
+  if rects.is_empty() {
+    return true
+  }
+  match self.present_partial_fn {
+    Some(present) => present(frame, rects)
+    None => false
+  }
 }
 
 ///|

@@ -247,7 +247,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // PartialPresentCapability/PartialPresentFrameDecision keep
       // damaged-rect presentation in the same fail-closed renderer contract
       // family rather than creating an app-facing capability vocabulary.
-      max_count: 299,
+      // PresentTarget's with_partial_present constructor plus the
+      // supports_partial_present/present_partial accessors add three public
+      // declarations here; measured 302.
+      max_count: 302,
     },
     {
       path: "moui/render/pkg.generated.mbti",

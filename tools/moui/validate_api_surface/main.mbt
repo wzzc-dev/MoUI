@@ -753,10 +753,13 @@ fn package_budgets() -> Array[PackageBudget] {
       // source-keyed host caches after a dev-hot plugin swap (ADR 0077).
       // +23 / +11 / +2(all): the fail-closed partial-present contract adds
       // PartialPresentCapability, PartialPresentFrameDecision, and the optional
-      // RendererSession::new wiring while every current presenter stays
-      // Unsupported. Measured 679 / 297 / 34.
-      max_lines: 679,
-      max_pub_lines: 297,
+      // RendererSession::new wiring. Measured 679 / 297 / 34.
+      // +4 lines / +3 pub: PresentTarget's explicit damaged-rect capability
+      // (`with_partial_present`, `supports_partial_present`, `present_partial`);
+      // full `present` keeps the historical byte contract. Measured
+      // 683 / 300 / 34.
+      max_lines: 683,
+      max_pub_lines: 300,
       max_pub_all_lines: 34,
       required_tokens: [
         "RendererBackendKind", "RendererDescriptor", "RendererProvider", "RendererBindResult",
