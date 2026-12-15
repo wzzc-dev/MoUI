@@ -80,7 +80,7 @@ This file is generated from repository manifests and validator reports.
 | core (moui/core/pkg.generated.mbti) | 3297 | 1373 | 180 |
 | views facade (moui/views/pkg.generated.mbti) | 775 | 371 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
-| render protocols (moui/render/pkg.generated.mbti) | 679 | 297 | 34 |
+| render protocols (moui/render/pkg.generated.mbti) | 683 | 300 | 34 |
 | core diagnostics (moui/core/diagnostics/pkg.generated.mbti) | 69 | 21 | 3 |
 | render common (moui/render/common/pkg.generated.mbti) | 388 | 153 | 12 |
 | native text model (moui/render/native_text/pkg.generated.mbti) | 96 | 46 | 1 |
