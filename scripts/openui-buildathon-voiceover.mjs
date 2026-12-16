@@ -5,8 +5,9 @@
  *
  * The narration is aligned to the real recorder trace, so the spoken beats
  * follow the actual prompt, stream, validation, Prioritize, Forecast, and end
- * card events. Audio is synthesized with macOS `say`; no network service or
- * credential is used.
+ * card events. Audio is synthesized with edge-tts neural voices by default;
+ * macOS `say` remains available as a local fallback. Neither provider reads
+ * credentials from the repository or writes secrets into evidence.
  */
 
 import { createHash } from "node:crypto";
@@ -16,6 +17,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -36,8 +38,12 @@ const DEFAULT_EVIDENCE = join(
   "openui-buildathon",
   "live-recording-evidence.json",
 );
-const DEFAULT_VOICE = "Samantha";
-const DEFAULT_RATE = 205;
+const DEFAULT_PROVIDER = "edge-tts";
+const DEFAULT_EDGE_VOICE = "en-US-AndrewNeural";
+const DEFAULT_SAY_VOICE = "Samantha";
+const DEFAULT_EDGE_RATE = -5;
+const DEFAULT_SAY_RATE = 205;
+const NARRATION_GAP_SECONDS = 0.12;
 const DEFAULT_TRIM_START = 0.15;
 
 const NARRATION = Object.freeze({
@@ -75,14 +81,17 @@ Options:
   --video PATH       Silent MP4 to narrate (default: ${DEFAULT_VIDEO})
   --evidence PATH    Live recording evidence JSON (default: ${DEFAULT_EVIDENCE})
   --out PATH         Narrated MP4 (default: same as --video)
-  --voice NAME       macOS say voice (default: ${DEFAULT_VOICE})
-  --rate WPM         Speech rate (default: ${DEFAULT_RATE})
+  --provider NAME    edge-tts (default) or say
+  --voice NAME       Voice (default: ${DEFAULT_EDGE_VOICE} for edge-tts; ${DEFAULT_SAY_VOICE} for say)
+  --rate VALUE       edge-tts percent (default: ${DEFAULT_EDGE_RATE}%); say WPM (default: ${DEFAULT_SAY_RATE})
   --trim-start SEC   Seconds already trimmed before the title card (default: ${DEFAULT_TRIM_START})
   --keep-audio       Keep the generated WAV beside the MP4
   --help             Show this help
 
 The script reads recorder trace events to place narration on the real prompt,
-stream, validation, Prioritize, Forecast, and end-card beats.
+stream, validation, Prioritize, Forecast, and end-card beats. edge-tts is
+resolved from EDGE_TTS_BIN or PATH; set --provider say to use the local macOS
+fallback.
 `);
 };
 
@@ -91,8 +100,9 @@ const parseArgs = argv => {
     video: DEFAULT_VIDEO,
     evidence: DEFAULT_EVIDENCE,
     output: undefined,
-    voice: DEFAULT_VOICE,
-    rate: DEFAULT_RATE,
+    provider: DEFAULT_PROVIDER,
+    voice: undefined,
+    rate: undefined,
     trimStart: DEFAULT_TRIM_START,
     keepAudio: false,
   };
@@ -107,11 +117,14 @@ const parseArgs = argv => {
     } else if (argument === "--out") {
       options.output = resolve(argv[index + 1] ?? "");
       index += 1;
+    } else if (argument === "--provider") {
+      options.provider = argv[index + 1] ?? options.provider;
+      index += 1;
     } else if (argument === "--voice") {
       options.voice = argv[index + 1] ?? options.voice;
       index += 1;
     } else if (argument === "--rate") {
-      options.rate = Number(argv[index + 1] ?? "");
+      options.rate = argv[index + 1] ?? options.rate;
       index += 1;
     } else if (argument === "--trim-start") {
       options.trimStart = Number(argv[index + 1] ?? "");
@@ -127,24 +140,74 @@ const parseArgs = argv => {
     }
   }
   options.output ??= options.video;
+  if (!["edge-tts", "say"].includes(options.provider)) {
+    throw new Error("--provider must be edge-tts or say");
+  }
+  options.voice ??=
+    options.provider === "edge-tts" ? DEFAULT_EDGE_VOICE : DEFAULT_SAY_VOICE;
   if (options.voice.trim() === "") {
     throw new Error("--voice must not be empty");
   }
-  if (!Number.isFinite(options.rate) || options.rate < 120 || options.rate > 300) {
-    throw new Error("--rate must be between 120 and 300 words per minute");
-  }
+  options.speechRate = normalizeSpeechRate(options.provider, options.rate);
   if (!Number.isFinite(options.trimStart) || options.trimStart < 0) {
     throw new Error("--trim-start must be a non-negative number");
   }
   return options;
 };
 
+/**
+ * Normalize the provider-specific rate flag into a value, label, and unit.
+ * Exported for deterministic CLI/evidence tests.
+ */
+export const normalizeSpeechRate = (provider, value) => {
+  if (provider === "edge-tts") {
+    const raw =
+      value === undefined || value === null
+        ? `${DEFAULT_EDGE_RATE}%`
+        : String(value).trim();
+    const match = raw.match(/^([+-]?\d+(?:\.\d+)?)%?$/);
+    if (!match) {
+      throw new Error("--rate for edge-tts must be a percent, for example -5%");
+    }
+    const percent = Number(match[1]);
+    if (!Number.isFinite(percent) || percent < -20 || percent > 20) {
+      throw new Error("--rate for edge-tts must be between -20% and 20%");
+    }
+    const label = `${percent >= 0 ? "+" : ""}${percent}%`;
+    return {
+      value: percent,
+      label,
+      unit: "percent",
+    };
+  }
+  if (provider === "say") {
+    const raw =
+      value === undefined || value === null
+        ? String(DEFAULT_SAY_RATE)
+        : String(value).trim();
+    const wordsPerMinute = Number(raw);
+    if (
+      !Number.isInteger(wordsPerMinute) ||
+      wordsPerMinute < 120 ||
+      wordsPerMinute > 300
+    ) {
+      throw new Error("--rate for say must be between 120 and 300 WPM");
+    }
+    return {
+      value: wordsPerMinute,
+      label: String(wordsPerMinute),
+      unit: "words-per-minute",
+    };
+  }
+  throw new Error("--provider must be edge-tts or say");
+};
+
 const sha256File = path =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 
-const probeDuration = path => {
+const probeDuration = (path, ffprobe = "ffprobe") => {
   const result = spawnSync(
-    "ffprobe",
+    ffprobe,
     [
       "-v",
       "error",
@@ -296,61 +359,186 @@ export const planNarration = (trace, trimStart = DEFAULT_TRIM_START) => {
   ];
 };
 
-const ensureTools = () => {
-  if (process.platform !== "darwin") {
-    throw new Error("Voice synthesis requires macOS `say`");
+/**
+ * Keep narration anchored to each real trace beat while preventing overlap.
+ * A segment never starts before its planned trace time; if the previous
+ * spoken segment is still running, it waits for the configured gap instead.
+ * Exported for deterministic alignment tests.
+ */
+export const alignSegments = (segments, gap = NARRATION_GAP_SECONDS) => {
+  if (!Array.isArray(segments) || segments.length === 0) {
+    throw new Error("Narration segments must be a non-empty array");
   }
-  for (const tool of ["say", "ffmpeg", "ffprobe"]) {
-    const check = spawnSync("which", [tool], {
-      encoding: "utf8",
-    });
-    if (check.status !== 0) {
-      throw new Error(`Missing required tool: ${tool}`);
+  if (!Number.isFinite(gap) || gap < 0) {
+    throw new Error("Narration gap must be a non-negative number");
+  }
+  let previousEnd = Number.NEGATIVE_INFINITY;
+  return segments.map((segment, index) => {
+    if (
+      !segment ||
+      !Number.isFinite(segment.start) ||
+      !Number.isFinite(segment.durationSeconds) ||
+      segment.start < 0 ||
+      segment.durationSeconds <= 0
+    ) {
+      throw new Error(`Narration segment ${index} has invalid timing`);
     }
-  }
+    const start =
+      index === 0
+        ? segment.start
+        : Math.max(segment.start, previousEnd + gap);
+    previousEnd = start + segment.durationSeconds;
+    return {
+      ...segment,
+      plannedStartSeconds: segment.start,
+      start,
+      alignmentDelaySeconds: start - segment.start,
+    };
+  });
 };
 
-const synthesizeSegment = ({ text, index, tempDir, voice, rate }) => {
-  const aiffPath = join(tempDir, `segment-${index}.aiff`);
-  const wavPath = join(tempDir, `segment-${index}.wav`);
-  const speech = spawnSync(
-    "say",
-    ["-v", voice, "-r", String(rate), "-o", aiffPath, text],
-    { encoding: "utf8" },
-  );
-  if (speech.status !== 0) {
-    throw new Error(`say failed for segment ${index}: ${speech.stderr}`);
+const commandPath = command => {
+  if (command.includes("/")) {
+    const resolved = resolve(command);
+    return existsSync(resolved) ? resolved : null;
   }
+  const check = spawnSync("which", [command], { encoding: "utf8" });
+  return check.status === 0 ? check.stdout.trim().split(/\r?\n/)[0] : null;
+};
+
+const requireCommand = (command, hint) => {
+  const path = commandPath(command);
+  if (!path) {
+    throw new Error(`Missing required tool: ${command}${hint ? `. ${hint}` : ""}`);
+  }
+  return path;
+};
+
+const edgeTtsVersion = edgeTtsBin => {
+  const result = spawnSync(edgeTtsBin, ["--version"], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `edge-tts is not executable: ${result.stderr || result.stdout}`,
+    );
+  }
+  const output = `${result.stdout}\n${result.stderr}`;
+  return output.match(/\b\d+\.\d+\.\d+\b/)?.[0] ?? null;
+};
+
+const ensureTools = provider => {
+  const ffmpeg = requireCommand("ffmpeg");
+  const ffprobe = requireCommand("ffprobe");
+  if (provider === "edge-tts") {
+    const configured = process.env.EDGE_TTS_BIN || "edge-tts";
+    const edgeTtsBin = requireCommand(
+      configured,
+      "Install edge-tts or set EDGE_TTS_BIN",
+    );
+    return {
+      provider,
+      ffmpeg,
+      ffprobe,
+      edgeTtsBin,
+      edgeTtsVersion: edgeTtsVersion(edgeTtsBin),
+    };
+  }
+  if (process.platform !== "darwin") {
+    throw new Error("The `say` fallback requires macOS");
+  }
+  return {
+    provider,
+    ffmpeg,
+    ffprobe,
+    say: requireCommand("say"),
+    edgeTtsVersion: null,
+  };
+};
+
+const convertToPcmWav = ({ ffmpeg, input, output, label }) => {
   const convert = spawnSync(
-    "ffmpeg",
+    ffmpeg,
     [
       "-y",
-      "-i",
-      aiffPath,
+      "-i", input,
       "-ar",
       "48000",
       "-ac",
       "2",
       "-c:a",
       "pcm_s16le",
-      wavPath,
+      output,
     ],
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
   if (convert.status !== 0) {
-    throw new Error(`ffmpeg audio conversion failed: ${convert.stderr}`);
+    throw new Error(`${label} audio conversion failed: ${convert.stderr}`);
   }
+  if (!existsSync(output) || statSync(output).size === 0) {
+    throw new Error(`${label} audio conversion produced an empty file`);
+  }
+};
+
+const synthesizeSegment = ({
+  text,
+  index,
+  tempDir,
+  provider,
+  voice,
+  speechRate,
+  tools,
+}) => {
+  const sourcePath = join(
+    tempDir,
+    `segment-${index}.${provider === "edge-tts" ? "mp3" : "aiff"}`,
+  );
+  const wavPath = join(tempDir, `segment-${index}.wav`);
+  if (provider === "edge-tts") {
+    const speech = spawnSync(
+      tools.edgeTtsBin,
+      [
+        "--voice",
+        voice,
+        `--rate=${speechRate.label}`,
+        "--text",
+        text,
+        "--write-media",
+        sourcePath,
+      ],
+      { encoding: "utf8" },
+    );
+    if (speech.status !== 0) {
+      throw new Error(
+        `edge-tts failed for segment ${index}: ${speech.stderr || speech.stdout}`,
+      );
+    }
+    if (!existsSync(sourcePath) || statSync(sourcePath).size === 0) {
+      throw new Error(`edge-tts wrote no audio for segment ${index}`);
+    }
+  } else {
+    const speech = spawnSync(
+      tools.say,
+      ["-v", voice, "-r", String(speechRate.value), "-o", sourcePath, text],
+      { encoding: "utf8" },
+    );
+    if (speech.status !== 0) {
+      throw new Error(`say failed for segment ${index}: ${speech.stderr}`);
+    }
+  }
+  convertToPcmWav({
+    ffmpeg: tools.ffmpeg,
+    input: sourcePath,
+    output: wavPath,
+    label: `${provider} segment ${index}`,
+  });
   return {
     path: wavPath,
-    durationSeconds: probeDuration(wavPath),
+    durationSeconds: probeDuration(wavPath, tools.ffprobe),
   };
 };
 
-const mixNarration = ({
-  segments,
-  targetDuration,
-  outputPath,
-}) => {
+const mixNarration = ({ segments, targetDuration, outputPath, ffmpeg }) => {
   const inputs = [];
   const filters = [];
   segments.forEach((segment, index) => {
@@ -366,7 +554,7 @@ const mixNarration = ({
       `afade=t=out:st=${fadeStart.toFixed(3)}:d=0.55[out]`,
   );
   const result = spawnSync(
-    "ffmpeg",
+    ffmpeg,
     [
       "-y",
       ...inputs,
@@ -392,11 +580,11 @@ const mixNarration = ({
   }
 };
 
-const muxNarration = ({ video, narration, output }) => {
+const muxNarration = ({ video, narration, output, ffmpeg }) => {
   const temporaryOutput = `${output}.voiceover-tmp.mp4`;
   rmSync(temporaryOutput, { force: true });
   const result = spawnSync(
-    "ffmpeg",
+    ffmpeg,
     [
       "-y",
       "-i",
@@ -431,7 +619,7 @@ const muxNarration = ({ video, narration, output }) => {
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
-  ensureTools();
+  const tools = ensureTools(options.provider);
   if (!existsSync(options.video)) {
     throw new Error(`Missing video: ${options.video}`);
   }
@@ -439,9 +627,10 @@ const main = async () => {
     throw new Error(`Missing evidence: ${options.evidence}`);
   }
   const evidence = JSON.parse(readFileSync(options.evidence, "utf8"));
-  const segments = planNarration(evidence.trace, options.trimStart);
-  const duration = probeDuration(options.video);
-  for (const segment of segments) {
+  const duration = probeDuration(options.video, tools.ffprobe);
+  const sourceVideoSha256 = sha256File(options.video);
+  const plannedSegments = planNarration(evidence.trace, options.trimStart);
+  for (const segment of plannedSegments) {
     if (segment.start >= duration - 0.2) {
       throw new Error(
         `Narration segment ${segment.key} starts after the video ends`,
@@ -453,80 +642,119 @@ const main = async () => {
   const tempDir = join(outputDir, `.voiceover-${process.pid}`);
   rmSync(tempDir, { recursive: true, force: true });
   mkdirSync(tempDir, { recursive: true });
-  const synthesized = segments.map((segment, index) => ({
-    ...segment,
-    ...synthesizeSegment({
-      text: segment.text,
-      index,
-      tempDir,
-      voice: options.voice,
-      rate: options.rate,
-    }),
-  }));
-  for (let index = 0; index < synthesized.length - 1; index += 1) {
-    const current = synthesized[index];
-    const next = synthesized[index + 1];
-    const end = current.start + current.durationSeconds;
-    if (end > next.start - 0.05) {
-      throw new Error(
-        `Narration segment ${current.key} overlaps ${next.key}: ` +
-          `${end.toFixed(2)}s > ${next.start.toFixed(2)}s`,
-      );
-    }
-  }
-  const narrationPath = join(tempDir, "narration.wav");
-  mixNarration({
-    segments: synthesized,
-    targetDuration: duration,
-    outputPath: narrationPath,
-  });
-  const narrationDuration = probeDuration(narrationPath);
-  muxNarration({
-    video: options.video,
-    narration: narrationPath,
-    output: options.output,
-  });
-  const keptAudio = join(outputDir, "openui-buildathon-voiceover.wav");
-  if (options.keepAudio) {
-    writeFileSync(keptAudio, readFileSync(narrationPath));
-  }
-  const voiceoverEvidence = {
-    schemaVersion: 1,
-    video: options.output,
-    videoSha256: sha256File(options.output),
-    voice: {
-      provider: "macOS say",
-      voice: options.voice,
-      rate: options.rate,
-    },
-    narration: {
-      path: options.keepAudio ? keptAudio : null,
-      durationSeconds: Number(narrationDuration.toFixed(3)),
-      sha256: sha256File(narrationPath),
-    },
-    segments: synthesized.map(segment => ({
-      key: segment.key,
-      startSeconds: Number(segment.start.toFixed(3)),
-      durationSeconds: Number(segment.durationSeconds.toFixed(3)),
-      text: segment.text,
-    })),
-  };
-  const evidencePath = join(outputDir, "live-voiceover-evidence.json");
-  writeFileSync(evidencePath, JSON.stringify(voiceoverEvidence, null, 2) + "\n");
-  console.log(
-    JSON.stringify(
-      {
-        output: options.output,
-        durationSeconds: Number(narrationDuration.toFixed(3)),
-        evidence: evidencePath,
+  try {
+    const synthesized = plannedSegments.map((segment, index) => ({
+      ...segment,
+      ...synthesizeSegment({
+        text: segment.text,
+        index,
+        tempDir,
+        provider: options.provider,
         voice: options.voice,
-        segments: voiceoverEvidence.segments,
+        speechRate: options.speechRate,
+        tools,
+      }),
+    }));
+    const aligned = alignSegments(synthesized);
+    for (const segment of aligned) {
+      const end = segment.start + segment.durationSeconds;
+      if (segment.start >= duration - 0.2) {
+        throw new Error(
+          `Narration segment ${segment.key} starts after the video ends`,
+        );
+      }
+      if (end > duration - 0.25) {
+        throw new Error(
+          `Narration segment ${segment.key} is truncated at ${duration.toFixed(3)}s: ` +
+            `ends at ${end.toFixed(3)}s`,
+        );
+      }
+    }
+    const narrationPath = join(tempDir, "narration.wav");
+    mixNarration({
+      segments: aligned,
+      targetDuration: duration,
+      outputPath: narrationPath,
+      ffmpeg: tools.ffmpeg,
+    });
+    const narrationDuration = probeDuration(narrationPath, tools.ffprobe);
+    muxNarration({
+      video: options.video,
+      narration: narrationPath,
+      output: options.output,
+      ffmpeg: tools.ffmpeg,
+    });
+    const keptAudio = join(outputDir, "openui-buildathon-voiceover.wav");
+    if (options.keepAudio) {
+      writeFileSync(keptAudio, readFileSync(narrationPath));
+    }
+    const voiceoverEvidence = {
+      schemaVersion: 1,
+      video: options.output,
+      videoDurationSeconds: Number(duration.toFixed(3)),
+      sourceVideoSha256,
+      videoSha256: sha256File(options.output),
+      voice: {
+        provider: options.provider,
+        providerVersion: tools.edgeTtsVersion,
+        voice: options.voice,
+        rate: {
+          value: options.speechRate.value,
+          label: options.speechRate.label,
+          unit: options.speechRate.unit,
+        },
       },
-      null,
-      2,
-    ),
-  );
-  rmSync(tempDir, { recursive: true, force: true });
+      alignment: {
+        gapSeconds: NARRATION_GAP_SECONDS,
+        speechEndSeconds: Number(
+          Math.max(
+            ...aligned.map(
+              segment => segment.start + segment.durationSeconds,
+            ),
+          ).toFixed(3),
+        ),
+      },
+      narration: {
+        path: options.keepAudio ? keptAudio : null,
+        durationSeconds: Number(narrationDuration.toFixed(3)),
+        sha256: sha256File(narrationPath),
+      },
+      segments: aligned.map(segment => ({
+        key: segment.key,
+        plannedStartSeconds: Number(segment.plannedStartSeconds.toFixed(3)),
+        startSeconds: Number(segment.start.toFixed(3)),
+        durationSeconds: Number(segment.durationSeconds.toFixed(3)),
+        alignmentDelaySeconds: Number(
+          segment.alignmentDelaySeconds.toFixed(3),
+        ),
+        text: segment.text,
+      })),
+    };
+    const evidencePath = join(outputDir, "live-voiceover-evidence.json");
+    writeFileSync(
+      evidencePath,
+      JSON.stringify(voiceoverEvidence, null, 2) + "\n",
+    );
+    console.log(
+      JSON.stringify(
+        {
+          output: options.output,
+          durationSeconds: voiceoverEvidence.videoDurationSeconds,
+          speechEndSeconds: voiceoverEvidence.alignment.speechEndSeconds,
+          evidence: evidencePath,
+          provider: options.provider,
+          providerVersion: tools.edgeTtsVersion,
+          voice: options.voice,
+          rate: options.speechRate.label,
+          segments: voiceoverEvidence.segments,
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
 };
 
 if (

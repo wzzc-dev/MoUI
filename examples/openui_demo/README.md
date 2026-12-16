@@ -129,9 +129,10 @@ correction turn instead of a canned fallback. The recorder drives three real
 turns: initial cockpit, command-center retitle with a `BarChart`, then a
 `Reset priority` add-on, exercising tabs and both priority actions on the live
 render. To build the video and its evidence, run
-`node scripts/record-openui-buildathon.mjs`, then add local narration with
-`node scripts/openui-buildathon-voiceover.mjs`; see
-[`BUILDATHON.md`](BUILDATHON.md) for the full recording steps.
+`node scripts/record-openui-buildathon.mjs`, then add narration with
+`node scripts/openui-buildathon-voiceover.mjs` (edge-tts by default, macOS
+`say` fallback); see [`BUILDATHON.md`](BUILDATHON.md) for the full recording
+steps, voice metadata, and the native Skia evaluation.
 
 ### Run live with the mock relay
 
