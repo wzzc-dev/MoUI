@@ -87,7 +87,7 @@ pub fn ShowcaseModel::new(diagnostics_input? : @diagnostics.ShowcaseDiagnosticsI
 pub fn ShowcaseModel::program(Self) -> @core.Program[Self, ShowcaseMsg]
 pub fn ShowcaseModel::program_with_environment(Self, @services.AppEnvironment) -> @core.Program[Self, ShowcaseMsg]
 pub fn ShowcaseModel::program_with_route_host(Self, ShowcaseRouteHost, environment? : @services.AppEnvironment) -> @core.Program[Self, ShowcaseMsg]
-pub fn ShowcaseModel::subscriptions(Self, route_host? : ShowcaseRouteHost?, timer_source? : @services.TimerSource?) -> @core.Subscription[ShowcaseMsg]
+pub fn ShowcaseModel::subscriptions(Self, route_host? : ShowcaseRouteHost?, timer_source? : @services.TimerSource?, notification_events? : @services.NotificationEventSource?) -> @core.Subscription[ShowcaseMsg]
 pub fn ShowcaseModel::update(Self, ShowcaseMsg) -> Self
 pub fn ShowcaseModel::update_with_effect(Self, ShowcaseMsg, route_host? : ShowcaseRouteHost?) -> (Self, @core.Effect[ShowcaseMsg])
 pub fn ShowcaseModel::view(Self, @core.ViewEnvironment) -> @core.View[ShowcaseMsg]

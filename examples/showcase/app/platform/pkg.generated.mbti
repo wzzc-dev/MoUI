@@ -20,7 +20,7 @@ pub fn program(environment? : @services.AppEnvironment, route? : String) -> @cor
 
 pub fn program_commands() -> Array[@core.ProgramCommand[Msg]]
 
-pub fn subscriptions(Model, timer_source? : @services.TimerSource?) -> @core.Subscription[Msg]
+pub fn subscriptions(Model, timer_source? : @services.TimerSource?, notification_events? : @services.NotificationEventSource?) -> @core.Subscription[Msg]
 
 pub fn update(Model, Msg, services? : @services.AppServices) -> (Model, @core.Effect[Msg])
 
@@ -71,6 +71,10 @@ pub struct Model {
   notification_id : String
   notification_count : Int32
   notification_permission : String
+  notification_opened_count : Int32
+  notification_dismissed_count : Int32
+  notification_action_count : Int32
+  notification_last_action : String
 }
 pub fn Model::new(timer_running? : Bool, route? : String, host_label? : String) -> Self
 pub fn Model::open(Self, String) -> Self
@@ -93,7 +97,9 @@ pub(all) enum Msg {
   AnimTick
   ShortcutTick
   Notify
+  NotifyWithActions
   CancelNotification
+  NotificationEventReceived(@services.NotificationEvent)
   RequestNotificationPermission
   NotificationCompleted(Int32, @services.ServiceTaskResult[Unit])
   NotificationCancelCompleted(Int32, @services.ServiceTaskResult[Unit])
