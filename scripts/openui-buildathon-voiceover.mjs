@@ -42,16 +42,30 @@ const DEFAULT_TRIM_START = 0.15;
 
 const NARRATION = Object.freeze({
   intro:
-    "OpenUI Lang to MoUI: real model output, rendered live.",
-  prompt:
-    "I'm typing the request into the editable prompt: a Q4 revenue cockpit with metrics, tabs, a ticket table, signup, and a Prioritize action.",
-  sending: "Send starts a real request to nx GPT 6.2 Sol.",
-  receiving:
-    "The left pane shows the model's actual OpenUI Lang arriving chunk by chunk, while MoUI parses and renders it live on the right.",
-  prioritize: "Validation passed. Prioritize updates state.",
-  forecast: "Forecast switches tabs.",
+    "OpenUI Lang to MoUI: three real model turns, streamed and rendered live.",
+  prompt1:
+    "I type the first request into an editable field: a Q4 revenue cockpit with metrics, tabs, a ticket table, signup, and Prioritize.",
+  sending1: "Send starts a real request to DeepSeek V4.1 Flash.",
+  receiving1:
+    "The model's actual OpenUI Lang arrives chunk by chunk, and MoUI renders it live.",
+  prioritize1: "Prioritize writes high into shared state.",
+  forecast1: "Forecast switches the live render to its second tab.",
+  prompt2:
+    "Now I replace the prompt: retitle it Q4 Revenue Command Center, and add a quarterly revenue bar chart.",
+  sending2:
+    "A second real request streams a complete replacement program.",
+  receiving2:
+    "This response validates with the new bar chart and keeps the controls interactive.",
+  prompt3:
+    "Finally, I ask for a Reset priority button and another complete program.",
+  sending3: "The third real request streams it.",
+  receiving3:
+    "The stream adds Reset priority, then writes normal back into state.",
+  reset3: "Reset priority restores the normal state in the live renderer.",
+  renderReview:
+    "No canned fallback: three real requests, real streams, and one interactive MoUI result.",
   end:
-    "Repository and run commands are on screen. Real model stream, no canned fallback.",
+    "Repository and run commands are on screen. The video and request evidence stay local.",
 });
 
 const usage = () => {
@@ -168,50 +182,116 @@ export const planNarration = (trace, trimStart = DEFAULT_TRIM_START) => {
   if (!Array.isArray(trace) || trace.length === 0) {
     throw new Error("Recording evidence has no trace");
   }
-  const typing = findTrace(
-    trace,
-    event => event.phase === "recording" && event.status === "typing prompt",
+  const turnEvent = (turn, predicate, label) =>
+    findTrace(
+      trace,
+      event => event.turn === turn && predicate(event),
+      `turn ${turn} ${label}`,
+    );
+  const typing1 = turnEvent(
+    1,
+    event => event.phase === "recording" && event.status === "typing prompt 1",
     "typing prompt",
   );
-  const sending = findTrace(
-    trace,
-    event => event.phase === "sending",
-    "sending",
-  );
-  const receiving = findTrace(
-    trace,
+  const sending1 = turnEvent(1, event => event.phase === "sending", "sending");
+  const receiving1 = turnEvent(
+    1,
     event => event.phase === "receiving",
     "receiving",
   );
-  const prioritize = findTrace(
-    trace,
-    event => event.priority === "high",
+  const prioritize1 = turnEvent(
+    1,
+    event => event.priority === "high" && event.phase === "complete",
     "Prioritize state",
   );
-  const forecast = findTrace(
-    trace,
-    event => event.tab === "forecast",
+  const forecast1 = turnEvent(
+    1,
+    event => event.tab === "forecast" && event.phase === "complete",
     "Forecast tab",
+  );
+  const typing2 = turnEvent(
+    2,
+    event => event.phase === "recording" && event.status === "typing prompt 2",
+    "typing prompt",
+  );
+  const sending2 = turnEvent(2, event => event.phase === "sending", "sending");
+  const receiving2 = turnEvent(
+    2,
+    event => event.phase === "receiving",
+    "receiving",
+  );
+  const typing3 = turnEvent(
+    3,
+    event => event.phase === "recording" && event.status === "typing prompt 3",
+    "typing prompt",
+  );
+  const sending3 = turnEvent(3, event => event.phase === "sending", "sending");
+  const receiving3 = turnEvent(
+    3,
+    event => event.phase === "receiving",
+    "receiving",
+  );
+  const reset3 = turnEvent(
+    3,
+    event =>
+      event.phase === "complete" &&
+      event.status === "reset priority action",
+    "Reset priority state",
+  );
+  const renderReview = turnEvent(
+    3,
+    event =>
+      event.phase === "recording" && event.status === "render review",
+    "render-review",
   );
   const end = findTrace(
     trace,
-    event => event.phase === "recording" && event.status === "end card",
+    event =>
+      event.turn === 3 &&
+      event.phase === "recording" &&
+      event.status === "end card",
     "end-card",
   );
   const at = (event, offset = 0) =>
     Math.max(0.05, event.elapsedMs / 1000 - trimStart + offset);
-  const sendingAt = at(sending, 0.1);
+  const sending1At = at(sending1, 0.05);
+  const sending2At = at(sending2, 0.05);
+  const sending3At = at(sending3, 0.05);
   return [
     { key: "intro", start: 0.18, text: NARRATION.intro },
-    { key: "prompt", start: at(typing, -0.15), text: NARRATION.prompt },
-    { key: "sending", start: sendingAt, text: NARRATION.sending },
+    { key: "prompt1", start: at(typing1, 0.05), text: NARRATION.prompt1 },
+    { key: "sending1", start: sending1At, text: NARRATION.sending1 },
     {
-      key: "receiving",
-      start: Math.max(at(receiving, -0.2), sendingAt + 4.4),
-      text: NARRATION.receiving,
+      key: "receiving1",
+      start: Math.max(at(receiving1, 0.1), sending1At + 3.8),
+      text: NARRATION.receiving1,
     },
-    { key: "prioritize", start: at(prioritize, 0.1), text: NARRATION.prioritize },
-    { key: "forecast", start: at(forecast, 0.1), text: NARRATION.forecast },
+    {
+      key: "prioritize1",
+      start: at(prioritize1, 0.1),
+      text: NARRATION.prioritize1,
+    },
+    { key: "forecast1", start: at(forecast1, 0.1), text: NARRATION.forecast1 },
+    { key: "prompt2", start: at(typing2, 0.05), text: NARRATION.prompt2 },
+    { key: "sending2", start: sending2At, text: NARRATION.sending2 },
+    {
+      key: "receiving2",
+      start: Math.max(at(receiving2, 0.1), sending2At + 3.8),
+      text: NARRATION.receiving2,
+    },
+    { key: "prompt3", start: at(typing3, 0.05), text: NARRATION.prompt3 },
+    { key: "sending3", start: sending3At, text: NARRATION.sending3 },
+    {
+      key: "receiving3",
+      start: Math.max(at(receiving3, 0.1), sending3At + 3.8),
+      text: NARRATION.receiving3,
+    },
+    { key: "reset3", start: at(reset3, 0.1), text: NARRATION.reset3 },
+    {
+      key: "renderReview",
+      start: Math.max(at(renderReview, 0.1), at(reset3, 0.1) + 3.4),
+      text: NARRATION.renderReview,
+    },
     { key: "end", start: at(end, 0.12), text: NARRATION.end },
   ];
 };

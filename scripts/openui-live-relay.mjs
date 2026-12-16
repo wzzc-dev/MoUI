@@ -4,13 +4,15 @@
  * Loopback SSE relay for the OpenUI Buildathon recording.
  *
  * The browser demo speaks the existing `examples/openui_demo` live transport
- * protocol: GET /stream?payload=<OpenUiSession request JSON>. This relay turns
- * that GET into a real streaming POST to an OpenAI-compatible endpoint and
- * forwards only the model's content deltas back as SSE. It never substitutes a
- * canned response. If the upstream fails before the first token, the relay
- * retries the real request; after any token has reached the browser, an
- * upstream failure closes the stream so the app's OpenUI validation can decide
- * whether to request a real correction turn.
+ * protocol. The Web bridge POSTs the OpenUiSession request JSON as the body so
+ * multi-turn history does not exceed URL header limits; the relay also keeps
+ * GET /stream?payload=<JSON> compatibility. It turns either form into a real
+ * streaming POST to an OpenAI-compatible endpoint and forwards only the
+ * model's content deltas back as SSE. It never substitutes a canned response.
+ * If the upstream fails before the first token, the relay retries the real
+ * request; after any token has reached the browser, an upstream failure closes
+ * the stream so the app's OpenUI validation can decide whether to request a
+ * real correction turn.
  *
  * Evidence is written under the gitignored artifacts tree. It records request
  * metadata, timings, HTTP status, content hash, and the model output, but no
@@ -26,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, "..");
 const DEFAULT_ENDPOINT = "http://127.0.0.1:3425/v1/chat/completions";
-const DEFAULT_MODEL = "nx/gpt-6.2-sol";
+const DEFAULT_MODEL = "group/deepseek-v4.1-flash-1017-local";
 const DEFAULT_EVIDENCE = resolve(
   ROOT,
   "artifacts",
@@ -35,6 +37,8 @@ const DEFAULT_EVIDENCE = resolve(
 );
 const MAX_UPSTREAM_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 350;
+const MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024;
+const DEFAULT_STREAM_DELAY_MS = 10;
 
 const sleep = milliseconds =>
   new Promise(resolveSleep => setTimeout(resolveSleep, milliseconds));
@@ -49,7 +53,7 @@ const isRetryableStatus = status =>
 
 const corsHeaders = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "Content-Type, Accept",
   "access-control-expose-headers": "Retry-After, X-OpenUI-Request-Id",
   "cache-control": "no-store",
@@ -184,6 +188,21 @@ const writeEvidence = (path, record) => {
   writeFileSync(path, JSON.stringify(records, null, 2) + "\n");
 };
 
+const readRequestBody = async request => {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of request) {
+    total += chunk.length;
+    if (total > MAX_REQUEST_BODY_BYTES) {
+      const error = new Error("request body is too large");
+      error.statusCode = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+};
+
 const drainFrames = (buffer, onFrame) => {
   let rest = buffer;
   while (true) {
@@ -238,21 +257,28 @@ export async function startOpenUiLiveRelay(options = {}) {
     : resolve(options.evidencePath ?? DEFAULT_EVIDENCE);
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_UPSTREAM_ATTEMPTS);
   const retryDelayMs = Math.max(0, options.retryDelayMs ?? RETRY_DELAY_MS);
+  const requestedStreamDelay = Number(
+    options.streamDelayMs ??
+      process.env.OPENUI_DEMO_STREAM_DELAY_MS ??
+      DEFAULT_STREAM_DELAY_MS,
+  );
+  const streamDelayMs = Number.isFinite(requestedStreamDelay)
+    ? Math.min(50, Math.max(0, requestedStreamDelay))
+    : DEFAULT_STREAM_DELAY_MS;
   const records = [];
   let server = null;
   let port = 0;
 
-  const handleStream = async (request, response, requestUrl) => {
+  const handleStream = async (request, response, payloadText) => {
     const requestId = randomUUID();
     const startedAt = now();
     const started = Date.now();
-    const payloadText = requestUrl.searchParams.get("payload") ?? "";
     let payload;
     try {
       payload = JSON.parse(payloadText);
     } catch {
       writeJson(response, 400, {
-        error: "payload must be URL-encoded OpenUiSession request JSON",
+        error: "payload must be OpenUiSession request JSON",
       });
       return;
     }
@@ -273,6 +299,7 @@ export async function startOpenUiLiveRelay(options = {}) {
       requestId,
       model,
       endpoint,
+      streamDelayMs,
       startedAt,
       finishedAt: null,
       latencyMs: null,
@@ -317,6 +344,7 @@ export async function startOpenUiLiveRelay(options = {}) {
     let streamedChunks = 0;
     let contentChars = 0;
     let terminal = "pending";
+    let contentQueue = Promise.resolve();
 
     const ensureHeaders = () => {
       if (headersStarted || response.destroyed) {
@@ -345,8 +373,15 @@ export async function startOpenUiLiveRelay(options = {}) {
         ensureHeaders();
         if (!clientClosed && !response.destroyed) {
           response.write(contentFrame(filtered));
+          if (streamDelayMs > 0) {
+            await sleep(streamDelayMs);
+          }
         }
       }
+    };
+    const enqueueContent = piece => {
+      contentQueue = contentQueue.then(() => emitContent(piece));
+      return contentQueue;
     };
 
     const attemptUpstream = async attempt => {
@@ -435,7 +470,7 @@ export async function startOpenUiLiveRelay(options = {}) {
           attemptRecord.chunks += 1;
           attemptRecord.chars += decoded.content.length;
           record.upstreamModel = decoded.model ?? record.upstreamModel;
-          void emitContent(decoded.content);
+          void enqueueContent(decoded.content);
         }
       };
       try {
@@ -469,7 +504,7 @@ export async function startOpenUiLiveRelay(options = {}) {
                     attemptRecord.chars += decoded.content.length;
                     record.upstreamModel =
                       decoded.model ?? record.upstreamModel;
-                    await emitContent(decoded.content);
+                    await enqueueContent(decoded.content);
                   }
                 }
               }
@@ -477,6 +512,7 @@ export async function startOpenUiLiveRelay(options = {}) {
             break;
           }
         }
+        await contentQueue;
       } catch (error) {
         if (clientClosed) {
           return { kind: "client_closed" };
@@ -557,6 +593,7 @@ export async function startOpenUiLiveRelay(options = {}) {
         }
       }
       if (!clientClosed && !response.destroyed) {
+        await contentQueue;
         for (const tail of filter.flush()) {
           contentParts.push(tail);
           contentChars += tail.length;
@@ -601,23 +638,42 @@ export async function startOpenUiLiveRelay(options = {}) {
         model: defaultModel,
         endpoint,
         evidencePath,
+        streamDelayMs,
       });
       return;
     }
-    if (request.method === "GET" && requestUrl.pathname === "/stream") {
-      void handleStream(request, response, requestUrl).catch(error => {
-        if (!response.headersSent) {
-          writeJson(response, 500, {
-            error: error?.message ?? String(error),
-          });
-        } else if (!response.destroyed) {
-          response.end();
-        }
-      });
+    if (
+      (request.method === "GET" || request.method === "POST") &&
+      requestUrl.pathname === "/stream"
+    ) {
+      const serve = payloadText => {
+        void handleStream(request, response, payloadText).catch(error => {
+          if (!response.headersSent) {
+            writeJson(response, 500, {
+              error: error?.message ?? String(error),
+            });
+          } else if (!response.destroyed) {
+            response.end();
+          }
+        });
+      };
+      if (request.method === "POST") {
+        void readRequestBody(request).then(serve).catch(error => {
+          if (!response.headersSent) {
+            writeJson(response, error.statusCode ?? 400, {
+              error: error?.message ?? String(error),
+            });
+          } else if (!response.destroyed) {
+            response.end();
+          }
+        });
+      } else {
+        serve(requestUrl.searchParams.get("payload") ?? "");
+      }
       return;
     }
     writeJson(response, 404, {
-      error: "use GET /stream?payload=... or GET /health",
+      error: "use POST /stream, GET /stream?payload=..., or GET /health",
     });
   });
 
@@ -632,6 +688,7 @@ export async function startOpenUiLiveRelay(options = {}) {
     url: `http://127.0.0.1:${port}/stream`,
     healthUrl: `http://127.0.0.1:${port}/health`,
     evidencePath,
+    streamDelayMs,
     evidence: () => [...records],
     async close() {
       await new Promise(resolveClose => server.close(resolveClose));
@@ -645,6 +702,7 @@ const parseArgs = argv => {
     model: DEFAULT_MODEL,
     evidencePath: DEFAULT_EVIDENCE,
     port: 8787,
+    streamDelayMs: DEFAULT_STREAM_DELAY_MS,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -660,6 +718,9 @@ const parseArgs = argv => {
     } else if (arg === "--port") {
       options.port = Number(argv[index + 1] ?? "");
       index += 1;
+    } else if (arg === "--stream-delay-ms") {
+      options.streamDelayMs = Number(argv[index + 1] ?? "");
+      index += 1;
     } else if (arg === "--help" || arg === "-h") {
       console.log(`Usage: node scripts/openui-live-relay.mjs [options]
 
@@ -668,6 +729,7 @@ Options:
   --model NAME         model used when the request payload omits one
   --evidence PATH      request evidence JSON path
   --port N             fixed port (default: 8787)
+  --stream-delay-ms N  presentation pace between real deltas (default: 10)
 
 The recording script starts this relay in-process; standalone mode is for
 manual debugging. No API key is read or logged.
@@ -694,6 +756,7 @@ if (isMain()) {
     endpoint: options.endpoint,
     model: options.model,
     evidencePath: options.evidencePath,
+    streamDelayMs: options.streamDelayMs,
   });
   console.log(JSON.stringify({
     streamUrl: relay.url,

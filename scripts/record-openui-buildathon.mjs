@@ -20,21 +20,28 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { createReadStream } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { dirname, extname, join, normalize, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 import { startOpenUiLiveRelay } from "./openui-live-relay.mjs";
+import {
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  makeStaticServer,
+} from "./openui-buildathon-recording-page.mjs";
 
 const require = createRequire(import.meta.url);
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, "..");
-const DEFAULT_MODEL = "nx/gpt-6.2-sol";
+const DEFAULT_MODEL = "group/deepseek-v4.1-flash-1017-local";
 const DEFAULT_PROMPT =
   "Build a Q4 revenue cockpit with three metrics, Overview/Forecast tabs, a ticket table, email signup, and a Prioritize action.";
+const DEFAULT_FOLLOW_UP_PROMPT =
+  "Revise the same Q4 revenue cockpit: retitle the header to exactly \"Q4 Revenue Command Center\", add a BarChart of quarterly revenue, and keep the three metrics, Overview/Forecast tabs, ticket table, email signup, Prioritize action, and priority footer. Output the complete replacement program.";
+const DEFAULT_FINAL_PROMPT =
+  "Now add a Reset priority button that sets $priority back to \"normal\", keep every required component, and output the complete replacement program.";
 const DEFAULT_OUTPUT = join(
   ROOT,
   "artifacts",
@@ -58,19 +65,22 @@ const WASM_PATH = join(
   "web_wasm",
   "web_wasm.wasm",
 );
-const FRAME_WIDTH = 1440;
-const FRAME_HEIGHT = 810;
 const FPS = 30;
+const TYPING_DELAY_MILLISECONDS = 85;
 const PACING = Object.freeze({
-  titleMilliseconds: 2800,
-  afterTypingMilliseconds: 900,
-  afterSubmitMilliseconds: 700,
-  afterFirstChunkMilliseconds: 1000,
-  afterCompleteMilliseconds: 1700,
-  afterPrioritizeMilliseconds: 2200,
+  titleMilliseconds: 3000,
+  afterTypingMilliseconds: 1100,
+  afterSubmitMilliseconds: 900,
+  afterFirstChunkMilliseconds: 1200,
+  afterCompleteMilliseconds: 2200,
+  afterPrioritizeMilliseconds: 2400,
   afterForecastMilliseconds: 2400,
-  beforeEndCardMilliseconds: 700,
-  endCardMilliseconds: 4800,
+  afterFollowUpCompleteMilliseconds: 2200,
+  afterResetMilliseconds: 2400,
+  afterFinalCompleteMilliseconds: 2600,
+  sourceReviewMilliseconds: 10500,
+  beforeEndCardMilliseconds: 800,
+  endCardMilliseconds: 6000,
 });
 
 const usage = () => {
@@ -81,7 +91,9 @@ Options:
   --evidence PATH     Relay evidence JSON (default: ${DEFAULT_EVIDENCE})
   --model NAME        Model id (default: ${DEFAULT_MODEL})
   --endpoint URL      OpenAI-compatible chat completions endpoint
-  --prompt TEXT       Prompt typed into the app
+  --prompt TEXT       First prompt typed into the app
+  --prompt2 TEXT      Follow-up prompt typed after the first interactions
+  --prompt3 TEXT      Final prompt typed after the follow-up interactions
   --trim-start SEC    Drop browser warm-up seconds before the title card
   --trim-end SEC      Drop trailing seconds after the end card
   --keep-source       Keep the Playwright WebM beside the MP4
@@ -101,6 +113,8 @@ const parseArgs = argv => {
     model: DEFAULT_MODEL,
     endpoint: undefined,
     prompt: DEFAULT_PROMPT,
+    prompt2: DEFAULT_FOLLOW_UP_PROMPT,
+    prompt3: DEFAULT_FINAL_PROMPT,
     trimStart: 0.15,
     trimEnd: 0.15,
     keepSource: false,
@@ -121,6 +135,12 @@ const parseArgs = argv => {
       index += 1;
     } else if (argument === "--prompt") {
       options.prompt = argv[index + 1] ?? options.prompt;
+      index += 1;
+    } else if (argument === "--prompt2") {
+      options.prompt2 = argv[index + 1] ?? options.prompt2;
+      index += 1;
+    } else if (argument === "--prompt3") {
+      options.prompt3 = argv[index + 1] ?? options.prompt3;
       index += 1;
     } else if (argument === "--trim-start") {
       options.trimStart = Number(argv[index + 1] ?? "");
@@ -143,6 +163,12 @@ const parseArgs = argv => {
   }
   if (options.prompt.trim() === "") {
     throw new Error("--prompt must not be empty");
+  }
+  if (options.prompt2.trim() === "") {
+    throw new Error("--prompt2 must not be empty");
+  }
+  if (options.prompt3.trim() === "") {
+    throw new Error("--prompt3 must not be empty");
   }
   if (!Number.isFinite(options.trimStart) || options.trimStart < 0) {
     throw new Error("--trim-start must be a non-negative number");
@@ -173,403 +199,11 @@ const loadPlaywright = () => {
   );
 };
 
-const MIME_TYPES = new Map([
-  [".css", "text/css; charset=utf-8"],
-  [".html", "text/html; charset=utf-8"],
-  [".js", "text/javascript; charset=utf-8"],
-  [".json", "application/json; charset=utf-8"],
-  [".map", "application/json; charset=utf-8"],
-  [".mjs", "text/javascript; charset=utf-8"],
-  [".png", "image/png"],
-  [".svg", "image/svg+xml"],
-  [".wasm", "application/wasm"],
-  [".woff2", "font/woff2"],
-]);
-
-const contentTypeFor = path =>
-  MIME_TYPES.get(extname(path).toLowerCase()) ?? "application/octet-stream";
-
 const sleep = milliseconds =>
   new Promise(resolveSleep => setTimeout(resolveSleep, milliseconds));
 
 const sha256 = value =>
   createHash("sha256").update(value, "utf8").digest("hex");
-
-const recordingPage = ({ appSrc, model }) => String.raw`<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenUI Buildathon Live Recording</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --ink: #f4f7ff;
-        --muted: #9aabc5;
-        --line: rgba(159, 181, 219, 0.22);
-        --panel: rgba(10, 20, 36, 0.86);
-        --accent: #ffb86b;
-        --accent-two: #7df9ff;
-        --good: #b9ff66;
-      }
-      * { box-sizing: border-box; }
-      html, body {
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-        background: #07101d;
-        color: var(--ink);
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-      }
-      #demo {
-        position: absolute;
-        inset: 0;
-        width: ${FRAME_WIDTH}px;
-        height: ${FRAME_HEIGHT}px;
-        border: 0;
-        background: #f6f7f9;
-      }
-      .title-card, .end-card {
-        position: absolute;
-        z-index: 20;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 64px 110px;
-        background:
-          radial-gradient(circle at 76% 28%, rgba(125, 249, 255, 0.16), transparent 31%),
-          radial-gradient(circle at 20% 82%, rgba(255, 184, 107, 0.14), transparent 35%),
-          linear-gradient(140deg, #06101f 0%, #0d1930 54%, #07101d 100%);
-        transition: opacity 520ms ease, visibility 520ms ease;
-        pointer-events: none;
-      }
-      .title-card::after, .end-card::after {
-        content: "";
-        position: absolute;
-        inset: 34px;
-        border: 1px solid rgba(151, 179, 218, 0.16);
-        border-radius: 24px;
-      }
-      .title-card h1, .end-card h1 {
-        position: relative;
-        z-index: 1;
-        margin: 0;
-        font-size: 78px;
-        line-height: 0.98;
-        letter-spacing: -0.055em;
-        text-align: center;
-        text-wrap: balance;
-      }
-      .title-card h1 .accent, .end-card h1 .accent {
-        color: var(--accent);
-      }
-      .title-card .track, .end-card .track {
-        position: relative;
-        z-index: 1;
-        margin-bottom: 18px;
-        color: var(--accent);
-        font-size: 13px;
-        font-weight: 750;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-      }
-      .title-card .subhead {
-        position: relative;
-        z-index: 1;
-        margin-top: 22px;
-        color: #c5d4e9;
-        font-size: 27px;
-        letter-spacing: -0.025em;
-      }
-      .title-badges {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        gap: 10px;
-        margin-top: 32px;
-      }
-      .title-badges span {
-        padding: 8px 13px;
-        border: 1px solid rgba(151, 179, 218, 0.25);
-        border-radius: 999px;
-        color: #b6c6dd;
-        font-size: 12px;
-        letter-spacing: 0.07em;
-        text-transform: uppercase;
-      }
-      .title-meta {
-        position: relative;
-        z-index: 1;
-        margin-top: 28px;
-        color: var(--good);
-        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 14px;
-        letter-spacing: 0.01em;
-      }
-      body[data-phase="split"] .title-card,
-      body[data-phase="end"] .title-card {
-        opacity: 0;
-        visibility: hidden;
-      }
-      .end-card {
-        align-items: flex-start;
-        justify-content: center;
-        padding-left: 98px;
-        padding-right: 98px;
-        opacity: 0;
-        visibility: hidden;
-      }
-      body[data-phase="end"] .end-card {
-        opacity: 1;
-        visibility: visible;
-      }
-      .end-card .track { margin-bottom: 12px; }
-      .end-card h1 {
-        margin-top: 0;
-        font-size: 54px;
-        text-align: left;
-      }
-      .repo-url {
-        position: relative;
-        z-index: 1;
-        margin: 18px 0 22px;
-        color: var(--accent-two);
-        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 30px;
-        letter-spacing: -0.02em;
-      }
-      .command-stack {
-        position: relative;
-        z-index: 1;
-        display: grid;
-        width: 920px;
-        max-width: 100%;
-        gap: 9px;
-      }
-      .command-row {
-        display: grid;
-        grid-template-columns: 128px 1fr;
-        align-items: center;
-        gap: 16px;
-        padding: 10px 15px;
-        border: 1px solid rgba(151, 179, 218, 0.2);
-        border-radius: 10px;
-        background: rgba(10, 21, 38, 0.72);
-      }
-      .command-row .label {
-        color: #8fa3bd;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .command-row code {
-        color: #eef4ff;
-        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 15px;
-        white-space: nowrap;
-      }
-      .live-proof {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 18px;
-      }
-      .live-proof span {
-        padding: 7px 10px;
-        border: 1px solid rgba(185, 255, 102, 0.3);
-        border-radius: 999px;
-        color: var(--good);
-        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 12px;
-      }
-      .end-note {
-        position: relative;
-        z-index: 1;
-        margin-top: 14px;
-        color: #aebfd8;
-        font-size: 13px;
-        line-height: 1.45;
-      }
-      #cursor, #click-ring {
-        position: absolute;
-        z-index: 40;
-        left: 0;
-        top: 0;
-        pointer-events: none;
-      }
-      #cursor {
-        width: 18px;
-        height: 18px;
-        margin-left: -9px;
-        margin-top: -9px;
-        border: 2px solid #07101d;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 0 3px rgba(255, 248, 236, 0.9), 0 2px 12px rgba(0, 0, 0, 0.28);
-        opacity: 0.95;
-        transition: transform 300ms cubic-bezier(.22,.8,.25,1);
-      }
-      #click-ring {
-        width: 34px;
-        height: 34px;
-        margin-left: -17px;
-        margin-top: -17px;
-        border: 2px solid rgba(255, 184, 107, 0.95);
-        border-radius: 50%;
-        opacity: 0;
-      }
-      body:not([data-phase="split"]) #cursor,
-      body:not([data-phase="split"]) #click-ring {
-        opacity: 0;
-      }
-      #click-ring.pulse { animation: click-pulse 520ms ease-out; }
-      @keyframes click-pulse {
-        0% { opacity: 0.9; transform: scale(0.45); }
-        100% { opacity: 0; transform: scale(1.55); }
-      }
-    </style>
-  </head>
-  <body data-phase="title">
-    <iframe id="demo" title="MoUI OpenUI Lang live demo"></iframe>
-    <section class="title-card">
-      <div class="track">OpenUI Buildathon · Renderer track</div>
-      <h1>OpenUI Lang <span class="accent">→</span> MoUI</h1>
-      <div class="subhead">One real model response, streamed and rendered live</div>
-      <div class="title-badges">
-        <span>editable prompt</span>
-        <span>real SSE request</span>
-        <span>interactive renderer</span>
-      </div>
-      <div class="title-meta" id="title-model"></div>
-    </section>
-    <section class="end-card">
-      <div class="track">OpenUI Buildathon · Renderer track</div>
-      <h1>Repository and run path</h1>
-      <div class="repo-url">https://github.com/wzzc-dev/MoUI</div>
-      <div class="command-stack">
-        <div class="command-row">
-          <span class="label">Install addon</span>
-          <code>moon add wzzc-dev/moui_openui</code>
-        </div>
-        <div class="command-row">
-          <span class="label">Build demo</span>
-          <code>moon build examples/openui_demo/web_wasm --target wasm-gc</code>
-        </div>
-        <div class="command-row">
-          <span class="label">Live relay</span>
-          <code>node scripts/openui-live-relay.mjs</code>
-        </div>
-        <div class="command-row">
-          <span class="label">Record</span>
-          <code>node scripts/record-openui-buildathon.mjs</code>
-        </div>
-      </div>
-      <div class="live-proof">
-        <span id="end-model"></span>
-        <span id="end-chunks"></span>
-        <span>validation: valid</span>
-      </div>
-      <div class="end-note" id="end-endpoint"></div>
-      <div class="end-note">
-        Demo: examples/openui_demo · deterministic tests remain · local artifact only · no API key embedded
-      </div>
-    </section>
-    <div id="cursor"></div>
-    <div id="click-ring"></div>
-    <script>
-      const demo = document.querySelector("#demo");
-      const cursor = document.querySelector("#cursor");
-      const clickRing = document.querySelector("#click-ring");
-      const model = ${JSON.stringify(model)};
-      demo.src = ${JSON.stringify(appSrc)};
-      document.querySelector("#title-model").textContent =
-        "Model " + model + " · no canned response";
-      document.querySelector("#end-model").textContent = "model: " + model;
-      window.recordingUI = {
-        ready: true,
-        setPhase(phase) {
-          document.body.dataset.phase = phase;
-        },
-        movePointer(pointX, pointY) {
-          const transform = "translate(" + pointX + "px, " + pointY + "px)";
-          cursor.style.transform = transform;
-          clickRing.style.transform = transform;
-        },
-        pulseClick() {
-          clickRing.classList.remove("pulse");
-          void clickRing.offsetWidth;
-          clickRing.classList.add("pulse");
-        },
-        setSummary(summary) {
-          document.querySelector("#end-model").textContent =
-            "model: " + summary.model;
-          document.querySelector("#end-chunks").textContent =
-            summary.chunks + " streamed SSE chunks · request " +
-            summary.requestId.slice(0, 8);
-          document.querySelector("#end-endpoint").textContent =
-            "Endpoint: " + summary.endpoint;
-        },
-      };
-    </script>
-  </body>
-</html>`;
-
-const makeStaticServer = ({ relay, model }) => {
-  const appParameters = new URLSearchParams({
-    stream_url: relay.url,
-    model,
-    autostart: "0",
-    validation: "demo",
-    layout: "recording",
-    width: String(FRAME_WIDTH),
-    height: String(FRAME_HEIGHT),
-  });
-  const appSrc = `/examples/openui_demo/web_wasm/index.html?${appParameters}`;
-  const wrapper = recordingPage({ appSrc, model });
-  return createServer((request, response) => {
-    const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (requestUrl.pathname === "/__openui_buildathon_live_recording.html") {
-      response.writeHead(200, {
-        "cache-control": "no-store",
-        "content-type": "text/html; charset=utf-8",
-      });
-      response.end(wrapper);
-      return;
-    }
-    if (requestUrl.pathname === "/favicon.ico") {
-      response.writeHead(204, { "cache-control": "no-store" });
-      response.end();
-      return;
-    }
-    let pathname;
-    try {
-      pathname = decodeURIComponent(requestUrl.pathname);
-    } catch {
-      response.writeHead(400).end("bad request");
-      return;
-    }
-    const filePath = normalize(join(ROOT, pathname));
-    if (filePath !== ROOT && !filePath.startsWith(ROOT + sep)) {
-      response.writeHead(403).end("forbidden");
-      return;
-    }
-    if (!existsSync(filePath) || !statSync(filePath).isFile()) {
-      response.writeHead(404).end("not found");
-      return;
-    }
-    response.writeHead(200, {
-      "cache-control": "no-store",
-      "content-type": contentTypeFor(filePath),
-    });
-    createReadStream(filePath).pipe(response);
-  });
-};
 
 const waitForAppFrame = async (page, timeout = 30000) => {
   const deadline = Date.now() + timeout;
@@ -587,7 +221,7 @@ const waitForAppFrame = async (page, timeout = 30000) => {
   throw new Error("Timed out waiting for the OpenUI demo iframe");
 };
 
-const recordObservation = (observation, trace, startedAt) => {
+const recordObservation = (observation, trace, startedAt, turn = 1) => {
   if (!observation) {
     return;
   }
@@ -603,6 +237,7 @@ const recordObservation = (observation, trace, startedAt) => {
     elapsedMs: now - startedAt,
     phase: observation.phase,
     status: observation.status,
+    turn,
     chunks: observation.chunks,
     chars: observation.chars,
     validation: observation.validation,
@@ -648,6 +283,35 @@ const waitForRelayRecord = async (relay, timeout = 15000) => {
     await sleep(150);
   }
   throw new Error("Timed out waiting for completed relay evidence");
+};
+
+const waitForTurnRecord = async (
+  relay,
+  { prompt, content, timeout = 30000 },
+) => {
+  const deadline = Date.now() + timeout;
+  const trimmedContent =
+    typeof content === "string" ? content.trim() : "";
+  while (Date.now() < deadline) {
+    const records = relay.evidence();
+    const primary = records.findLast(
+      record => record.userMessage === prompt,
+    );
+    const final = records.findLast(
+      record =>
+        record.terminal === "complete" &&
+        trimmedContent !== "" &&
+        record.responseText.includes(trimmedContent),
+    );
+    if (
+      primary?.attempts.some(attempt => attempt.status === 200) &&
+      final
+    ) {
+      return { primary, final };
+    }
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for live turn evidence: ${prompt}`);
 };
 
 const transcodeVideo = ({ input, output, trimStart, trimEnd }) => {
@@ -822,6 +486,9 @@ const main = async () => {
   let appFrame;
   let finalObservation;
   let finalRecord;
+  let firstSubmittedAt = null;
+  let totalChunks = 0;
+  const turnEvidence = [];
   try {
     await page.goto(
       `http://127.0.0.1:${port}/__openui_buildathon_live_recording.html`,
@@ -836,7 +503,7 @@ const main = async () => {
       null,
       { timeout: 90000 },
     );
-    recordObservation(await readObservation(appFrame), trace, startedAt);
+    recordObservation(await readObservation(appFrame), trace, startedAt, 1);
     await sleep(PACING.titleMilliseconds);
 
     await page.evaluate(() => window.recordingUI.setPhase("split"));
@@ -844,216 +511,424 @@ const main = async () => {
     const textbox = appFrame
       .locator('.moui-semantics-layer [role="textbox"]')
       .first();
-    await clickSemanticControl(page, textbox, 550);
-    const promptTypingStartedAt = Date.now();
-    trace.push({
-      recordedAt: promptTypingStartedAt,
-      elapsedMs: promptTypingStartedAt - startedAt,
-      phase: "recording",
-      status: "typing prompt",
-      chunks: 0,
-      chars: 0,
-      validation: "pending",
-      tab: "",
-      priority: "",
-    });
-    await page.keyboard.type(options.prompt, { delay: 55 });
-    await sleep(PACING.afterTypingMilliseconds);
-    const typedObservation = await readObservation(appFrame);
-    if (typedObservation?.prompt !== options.prompt) {
-      throw new Error(
-        "Typed prompt did not reach the app's editable text area",
-      );
-    }
-    await page.screenshot({
-      path: join(outputDir, "live-recording-typed.png"),
-    });
-
-    const sendButton = appFrame.getByRole("button", {
-      name: "Send",
-      exact: true,
-    });
-    await clickSemanticControl(page, sendButton, 800);
-    const submittedAt = Date.now();
-    await appFrame.waitForFunction(
-      () => globalThis.__mouiOpenUiLiveObservation?.phase === "sending",
-      null,
-      { timeout: 15000 },
-    );
-    recordObservation(await readObservation(appFrame), trace, startedAt);
-    await sleep(PACING.afterSubmitMilliseconds);
-    await page.screenshot({
-      path: join(outputDir, "live-recording-sending.png"),
-    });
-
-    await appFrame.waitForFunction(
-      () => {
-        const phase = globalThis.__mouiOpenUiLiveObservation?.phase;
-        return phase === "receiving" || phase === "complete" || phase === "failed";
-      },
-      null,
-      { timeout: 120000 },
-    );
-    await sleep(PACING.afterFirstChunkMilliseconds);
-    await page.screenshot({
-      path: join(outputDir, "live-recording-streaming-1.png"),
-    });
-    recordObservation(await readObservation(appFrame), trace, startedAt);
-
-    let streamStartedAt = Date.now();
-    let captureTwoDone = false;
-    let captureThreeDone = false;
-    const terminalDeadline = Date.now() + 180000;
-    while (Date.now() < terminalDeadline) {
-      finalObservation = await readObservation(appFrame);
-      recordObservation(finalObservation, trace, startedAt);
-      if (
-        !captureTwoDone &&
-        finalObservation?.phase === "receiving" &&
-        Date.now() - streamStartedAt >= 2500
-      ) {
-        captureTwoDone = true;
-        await page.screenshot({
-          path: join(outputDir, "live-recording-streaming-2.png"),
-        });
-      }
-      if (
-        !captureThreeDone &&
-        finalObservation?.phase === "receiving" &&
-        Date.now() - streamStartedAt >= 5200
-      ) {
-        captureThreeDone = true;
-        await page.screenshot({
-          path: join(outputDir, "live-recording-streaming-3.png"),
-        });
-      }
-      if (
-        finalObservation?.phase === "complete" ||
-        finalObservation?.phase === "failed"
-      ) {
-        break;
-      }
-      await sleep(180);
-    }
-    if (!finalObservation) {
-      throw new Error("No live observation was available after submission");
-    }
-    if (finalObservation.phase !== "complete") {
-      throw new Error(
-        `Live model request ended in ${finalObservation.phase}: ${finalObservation.status}`,
-      );
-    }
-    if (finalObservation.validation !== "valid" || finalObservation.done !== true) {
-      throw new Error(
-        `Model output did not validate: ${finalObservation.validation}`,
-      );
-    }
-    if (
-      !Number.isFinite(finalObservation.chunks) ||
-      finalObservation.chunks <= 0 ||
-      finalObservation.chars <= 0
-    ) {
-      throw new Error("The live model response had no streamed chunks");
-    }
-    if (
-      typeof finalObservation.content !== "string" ||
-      !finalObservation.content.includes("root = ")
-    ) {
-      throw new Error("The app did not expose extracted OpenUI Lang source");
-    }
-
-    await appFrame.waitForFunction(
-      () => {
-        const layer = document.querySelector(".moui-semantics-layer");
-        const text = layer?.innerText ?? "";
-        return (
-          text.includes("Live model request") &&
-          text.includes("OpenUI Lang source from the real stream") &&
-          text.includes("Rendered by MoUI")
+    const pushTraceEvent = (phase, status, turn, observation = null) => {
+      const now = Date.now();
+      trace.push({
+        recordedAt: now,
+        elapsedMs: now - startedAt,
+        phase,
+        status,
+        turn,
+        chunks: observation?.chunks ?? 0,
+        chars: observation?.chars ?? 0,
+        validation: observation?.validation ?? "pending",
+        tab: observation?.tab ?? "",
+        priority: observation?.priority ?? "",
+      });
+    };
+    const readLive = async turn => {
+      const observation = await readObservation(appFrame);
+      recordObservation(observation, trace, startedAt, turn);
+      return observation;
+    };
+    const typePrompt = async ({
+      turn,
+      prompt,
+      clear,
+      screenshot,
+    }) => {
+      await clickSemanticControl(page, textbox, 550);
+      if (clear) {
+        // The Web host owns a hidden native textarea. Cmd+A is deliberately
+        // not forwarded through the canvas shortcut path, so use the
+        // semantics-layer textarea's real input channel to empty it, then
+        // type the replacement with trusted keyboard events. This keeps the
+        // prompt edits genuine while avoiding a fragile select-all shortcut.
+        await textbox.fill("");
+        await appFrame.waitForFunction(
+          () => globalThis.__mouiOpenUiLiveObservation?.prompt === "",
+          null,
+          { timeout: 10000 },
         );
-      },
-      null,
-      { timeout: 15000 },
-    );
-    await page.screenshot({
-      path: join(outputDir, "live-recording-complete.png"),
-    });
-    finalRecord = await waitForRelayRecord(relay);
-    const primaryRecord = relay
-      .evidence()
-      .find(record => record.userMessage === options.prompt);
-    if (!primaryRecord) {
-      throw new Error("Relay evidence did not contain the typed prompt request");
-    }
-    if (!primaryRecord.attempts.some(attempt => attempt.status === 200)) {
-      throw new Error("The typed prompt never received an HTTP 200 model stream");
-    }
-    if (finalRecord.model !== options.model) {
-      throw new Error(
-        `Relay used ${finalRecord.model}, expected ${options.model}`,
+        // Re-focus the canvas-owned native text input before trusted typing;
+        // the semantics textarea's fill path does not carry Space characters.
+        await clickSemanticControl(page, textbox, 120);
+      }
+      pushTraceEvent("recording", `typing prompt ${turn}`, turn);
+      await page.keyboard.type(prompt, { delay: TYPING_DELAY_MILLISECONDS });
+      await sleep(PACING.afterTypingMilliseconds);
+      const typedObservation = await readLive(turn);
+      if (typedObservation?.prompt !== prompt) {
+        const actual =
+          typeof typedObservation?.prompt === "string"
+            ? typedObservation.prompt
+            : "";
+        throw new Error(
+          `Typed prompt ${turn} did not reach the app's editable text area ` +
+            `(expected ${prompt.length} chars, got ${actual.length})`,
+        );
+      }
+      await page.screenshot({
+        path: join(outputDir, screenshot),
+      });
+    };
+    const verifyTurn = async ({
+      turn,
+      prompt,
+      submittedAt,
+      observation,
+    }) => {
+      const { primary, final } = await waitForTurnRecord(relay, {
+        prompt,
+        content: observation.content,
+        timeout: 60000,
+      });
+      if (!primary.attempts.some(attempt => attempt.status === 200)) {
+        throw new Error(
+          `Turn ${turn} never received an HTTP 200 model stream`,
+        );
+      }
+      if (final.model !== options.model) {
+        throw new Error(
+          `Turn ${turn} used ${final.model}, expected ${options.model}`,
+        );
+      }
+      if (
+        final.streamedChunks <= 0 ||
+        final.contentChars <= 0 ||
+        typeof final.responseText !== "string"
+      ) {
+        throw new Error(`Turn ${turn} has no streamed model content`);
+      }
+      if (final.contentSha256 !== sha256(final.responseText)) {
+        throw new Error(`Turn ${turn} content hash is inconsistent`);
+      }
+      if (!final.responseText.includes(observation.content.trim())) {
+        throw new Error(
+          `Turn ${turn} rendered source is not contained in the relayed response`,
+        );
+      }
+      if (JSON.stringify(final).toLowerCase().includes("authorization")) {
+        throw new Error(
+          `Turn ${turn} relay evidence contains authorization data`,
+        );
+      }
+      turnEvidence.push({
+        turn,
+        prompt,
+        submittedAt: new Date(submittedAt).toISOString(),
+        completedAt: new Date().toISOString(),
+        phase: observation.phase,
+        status: observation.status,
+        validation: observation.validation,
+        chunks: observation.chunks,
+        chars: observation.chars,
+        tab: observation.tab,
+        priority: observation.priority,
+        sourceSha256: sha256(observation.content),
+        sourcePreview: observation.content.slice(0, 500),
+        promptRequestId: primary.requestId,
+        requestId: final.requestId,
+        latencyMs: final.latencyMs,
+        streamedChunks: final.streamedChunks,
+        contentChars: final.contentChars,
+        contentSha256: final.contentSha256,
+      });
+      totalChunks += final.streamedChunks;
+      return final;
+    };
+    const captureTurn = async ({
+      turn,
+      prompt,
+      afterCompleteMilliseconds,
+    }) => {
+      const prefix = turn === 1 ? "live-recording" : `live-recording-${turn}`;
+      const send = appFrame.getByRole("button", {
+        name: "Send",
+        exact: true,
+      });
+      await clickSemanticControl(page, send, 900);
+      const submittedAt = Date.now();
+      firstSubmittedAt ??= submittedAt;
+      pushTraceEvent("sending", `sending request ${turn}`, turn);
+      await appFrame.waitForFunction(
+        () => {
+          const phase = globalThis.__mouiOpenUiLiveObservation?.phase;
+          return (
+            phase === "sending" ||
+            phase === "receiving" ||
+            phase === "complete" ||
+            phase === "failed"
+          );
+        },
+        null,
+        { timeout: 15000 },
       );
-    }
-    if (
-      finalRecord.streamedChunks <= 0 ||
-      finalRecord.contentChars <= 0 ||
-      typeof finalRecord.responseText !== "string"
-    ) {
-      throw new Error("Relay evidence contains no streamed model content");
-    }
-    if (
-      finalRecord.contentSha256 !== sha256(finalRecord.responseText)
-    ) {
-      throw new Error("Relay evidence content hash is inconsistent");
-    }
-    if (
-      !finalRecord.responseText.includes(finalObservation.content.trim())
-    ) {
-      throw new Error(
-        "Rendered source is not contained in the relayed model response",
+      await readLive(turn);
+      await sleep(PACING.afterSubmitMilliseconds);
+      await page.screenshot({
+        path: join(outputDir, `${prefix}-sending.png`),
+      });
+
+      await appFrame.waitForFunction(
+        () => {
+          const phase = globalThis.__mouiOpenUiLiveObservation?.phase;
+          return (
+            phase === "receiving" ||
+            phase === "complete" ||
+            phase === "failed"
+          );
+        },
+        null,
+        { timeout: 120000 },
       );
-    }
-    if (
-      JSON.stringify(finalRecord).toLowerCase().includes("authorization")
-    ) {
-      throw new Error("Relay evidence unexpectedly contains authorization data");
-    }
-    await sleep(PACING.afterCompleteMilliseconds);
-    await page.screenshot({
-      path: join(outputDir, "live-recording-validation.png"),
+      await sleep(PACING.afterFirstChunkMilliseconds);
+      let observation = await readLive(turn);
+      await page.screenshot({
+        path: join(outputDir, `${prefix}-streaming-1.png`),
+      });
+
+      const streamStartedAt = Date.now();
+      let secondCaptureDone = false;
+      const terminalDeadline = Date.now() + 180000;
+      while (Date.now() < terminalDeadline) {
+        observation = await readLive(turn);
+        if (
+          !secondCaptureDone &&
+          observation?.phase === "receiving" &&
+          Date.now() - streamStartedAt >= 3000
+        ) {
+          secondCaptureDone = true;
+          await page.screenshot({
+            path: join(outputDir, `${prefix}-streaming-2.png`),
+          });
+        }
+        if (
+          observation?.phase === "complete" ||
+          observation?.phase === "failed"
+        ) {
+          break;
+        }
+        await sleep(180);
+      }
+      if (!observation) {
+        throw new Error(
+          `Turn ${turn} had no live observation after submission`,
+        );
+      }
+      if (observation.phase !== "complete") {
+        throw new Error(
+          `Turn ${turn} ended in ${observation.phase}: ${observation.status}`,
+        );
+      }
+      if (
+        observation.validation !== "valid" ||
+        observation.done !== true
+      ) {
+        throw new Error(
+          `Turn ${turn} output did not validate: ${observation.validation}`,
+        );
+      }
+      if (
+        !Number.isFinite(observation.chunks) ||
+        observation.chunks <= 0 ||
+        observation.chars <= 0
+      ) {
+        throw new Error(`Turn ${turn} had no streamed chunks`);
+      }
+      if (
+        typeof observation.content !== "string" ||
+        !observation.content.includes("root = ")
+      ) {
+        throw new Error(`Turn ${turn} did not expose OpenUI Lang source`);
+      }
+      await appFrame.waitForFunction(
+        () => {
+          const layer = document.querySelector(".moui-semantics-layer");
+          const text = layer?.innerText ?? "";
+          return (
+            text.includes("Live model request") &&
+            text.includes("OpenUI Lang source from the real stream") &&
+            text.includes("Rendered by MoUI")
+          );
+        },
+        null,
+        { timeout: 15000 },
+      );
+      await page.screenshot({
+        path: join(outputDir, `${prefix}-complete.png`),
+      });
+      const record = await verifyTurn({
+        turn,
+        prompt,
+        submittedAt,
+        observation,
+      });
+      await sleep(afterCompleteMilliseconds);
+      await page.screenshot({
+        path: join(outputDir, `${prefix}-validation.png`),
+      });
+      return { observation, record };
+    };
+    const clickInteraction = async ({
+      turn,
+      locator,
+      field,
+      value,
+      description,
+      screenshot,
+      holdMilliseconds,
+    }) => {
+      await clickSemanticControl(page, locator, 900);
+      await appFrame.waitForFunction(
+        ([observedField, expectedValue]) =>
+          globalThis.__mouiOpenUiLiveObservation?.[observedField] ===
+          expectedValue,
+        [field, value],
+        { timeout: 10000 },
+      );
+      const observation = await readLive(turn);
+      pushTraceEvent("complete", description, turn, observation);
+      await page.screenshot({
+        path: join(outputDir, screenshot),
+      });
+      await sleep(holdMilliseconds);
+      return observation;
+    };
+    const reviewRenderedPane = async turn => {
+      pushTraceEvent("recording", "render review", turn);
+      await page.evaluate(() =>
+        window.recordingUI.movePointer(1020, 500),
+      );
+      await page.mouse.move(1020, 500);
+      await page.mouse.wheel(0, 620);
+      await sleep(2600);
+      await page.mouse.wheel(0, 620);
+      await sleep(2600);
+      await page.screenshot({
+        path: join(outputDir, "live-recording-render-review.png"),
+      });
+      await page.mouse.wheel(0, -1240);
+      await sleep(PACING.sourceReviewMilliseconds - 5200);
+    };
+
+    await typePrompt({
+      turn: 1,
+      prompt: options.prompt,
+      clear: false,
+      screenshot: "live-recording-typed.png",
     });
+    const first = await captureTurn({
+      turn: 1,
+      prompt: options.prompt,
+      afterCompleteMilliseconds: PACING.afterCompleteMilliseconds,
+    });
+    finalObservation = first.observation;
+    finalRecord = first.record;
 
     const prioritize = appFrame.getByRole("button", {
       name: "Prioritize",
       exact: true,
     });
-    await clickSemanticControl(page, prioritize, 900);
-    await appFrame.waitForFunction(
-      () => globalThis.__mouiOpenUiLiveObservation?.priority === "high",
-      null,
-      { timeout: 10000 },
-    );
-    finalObservation = await readObservation(appFrame);
-    recordObservation(finalObservation, trace, startedAt);
-    await page.screenshot({
-      path: join(outputDir, "live-recording-prioritize.png"),
+    finalObservation = await clickInteraction({
+      turn: 1,
+      locator: prioritize,
+      field: "priority",
+      value: "high",
+      description: "prioritize action",
+      screenshot: "live-recording-prioritize.png",
+      holdMilliseconds: PACING.afterPrioritizeMilliseconds,
     });
-    await sleep(PACING.afterPrioritizeMilliseconds);
-
     const forecast = appFrame.locator(
       '.moui-semantics-layer [role="tab"][aria-label="Forecast"]',
     ).first();
-    await clickSemanticControl(page, forecast, 900);
-    await appFrame.waitForFunction(
-      () => globalThis.__mouiOpenUiLiveObservation?.tab === "forecast",
-      null,
-      { timeout: 10000 },
-    );
-    finalObservation = await readObservation(appFrame);
-    recordObservation(finalObservation, trace, startedAt);
-    await page.screenshot({
-      path: join(outputDir, "live-recording-forecast.png"),
+    finalObservation = await clickInteraction({
+      turn: 1,
+      locator: forecast,
+      field: "tab",
+      value: "forecast",
+      description: "forecast tab",
+      screenshot: "live-recording-forecast.png",
+      holdMilliseconds: PACING.afterForecastMilliseconds,
     });
-    await sleep(PACING.afterForecastMilliseconds);
+
+    await typePrompt({
+      turn: 2,
+      prompt: options.prompt2,
+      clear: true,
+      screenshot: "live-recording-2-typed.png",
+    });
+    const second = await captureTurn({
+      turn: 2,
+      prompt: options.prompt2,
+      afterCompleteMilliseconds:
+        PACING.afterFollowUpCompleteMilliseconds,
+    });
+    finalObservation = second.observation;
+    finalRecord = second.record;
+    if (!finalObservation.content.includes("Q4 Revenue Command Center")) {
+      throw new Error("Turn 2 did not apply the requested command-center title");
+    }
+    if (!finalObservation.content.includes("BarChart")) {
+      throw new Error("Turn 2 did not add the requested revenue BarChart");
+    }
+
+    const overview = appFrame.locator(
+      '.moui-semantics-layer [role="tab"][aria-label="Overview"]',
+    ).first();
+    finalObservation = await clickInteraction({
+      turn: 2,
+      locator: overview,
+      field: "tab",
+      value: "overview",
+      description: "second turn overview tab",
+      screenshot: "live-recording-2-overview.png",
+      holdMilliseconds: 1600,
+    });
+    const forecast2 = appFrame.locator(
+      '.moui-semantics-layer [role="tab"][aria-label="Forecast"]',
+    ).first();
+    finalObservation = await clickInteraction({
+      turn: 2,
+      locator: forecast2,
+      field: "tab",
+      value: "forecast",
+      description: "second turn forecast tab",
+      screenshot: "live-recording-2-forecast.png",
+      holdMilliseconds: 1800,
+    });
+
+    await typePrompt({
+      turn: 3,
+      prompt: options.prompt3,
+      clear: true,
+      screenshot: "live-recording-3-typed.png",
+    });
+    const third = await captureTurn({
+      turn: 3,
+      prompt: options.prompt3,
+      afterCompleteMilliseconds: PACING.afterFinalCompleteMilliseconds,
+    });
+    finalObservation = third.observation;
+    finalRecord = third.record;
+    if (!finalObservation.content.includes("Reset priority")) {
+      throw new Error("Turn 3 did not add the requested Reset priority button");
+    }
+
+    const reset = appFrame.getByRole("button", {
+      name: "Reset priority",
+      exact: true,
+    });
+    finalObservation = await clickInteraction({
+      turn: 3,
+      locator: reset,
+      field: "priority",
+      value: "normal",
+      description: "reset priority action",
+      screenshot: "live-recording-3-reset.png",
+      holdMilliseconds: PACING.afterResetMilliseconds,
+    });
+    await reviewRenderedPane(3);
     await sleep(PACING.beforeEndCardMilliseconds);
 
     await page.evaluate(
@@ -1061,7 +936,8 @@ const main = async () => {
       {
         model: finalRecord.model,
         endpoint,
-        chunks: finalRecord.streamedChunks,
+        turns: turnEvidence.length,
+        chunks: totalChunks,
         requestId: finalRecord.requestId,
       },
     );
@@ -1072,6 +948,7 @@ const main = async () => {
       elapsedMs: endCardStartedAt - startedAt,
       phase: "recording",
       status: "end card",
+      turn: 3,
       chunks: finalObservation?.chunks ?? 0,
       chars: finalObservation?.chars ?? 0,
       validation: finalObservation?.validation ?? "valid",
@@ -1089,9 +966,15 @@ const main = async () => {
       recordedAt: new Date().toISOString(),
       model: options.model,
       endpoint,
+      transport: {
+        streamDelayMs: relay.streamDelayMs,
+        typingDelayMs: TYPING_DELAY_MILLISECONDS,
+      },
       prompt: options.prompt,
-      submittedAt: new Date(submittedAt).toISOString(),
+      prompts: [options.prompt, options.prompt2, options.prompt3],
+      submittedAt: new Date(firstSubmittedAt).toISOString(),
       trace,
+      turns: turnEvidence,
       app: {
         phase: finalObservation?.phase,
         status: finalObservation?.status,

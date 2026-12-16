@@ -40,9 +40,10 @@ const messagePayload = (text = "Build a live Q4 cockpit") => ({
   ],
 });
 
-const readClientStream = async url => {
+const readClientStream = async (url, init = {}) => {
   const response = await fetch(url, {
     headers: { accept: "text/event-stream" },
+    ...init,
   });
   assert.equal(response.status, 200);
   const text = await response.text();
@@ -138,6 +139,45 @@ test("relay sends a real stream request, retries, and forwards model content", a
     await relay.close();
     await close(upstream);
     rmSync(evidenceDir, { recursive: true, force: true });
+  }
+});
+
+test("relay accepts a POST stream body without a URL payload", async () => {
+  const { server: upstream, requests } = startUpstream(async ({ response }) => {
+    response.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+    });
+    response.write(sse({
+      model: "test-model",
+      choices: [{ delta: { content: "root = Stack([title])" } }],
+    }));
+    response.end("data: [DONE]\n\n");
+  });
+  const upstreamPort = await listen(upstream);
+  const relay = await startOpenUiLiveRelay({
+    endpoint: `http://127.0.0.1:${upstreamPort}/v1/chat/completions`,
+    model: "test-model",
+    evidencePath: null,
+    retryDelayMs: 0,
+  });
+
+  try {
+    const payload = messagePayload("Build from a POST body");
+    const stream = await readClientStream(relay.url, {
+      method: "POST",
+      headers: {
+        accept: "text/event-stream",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0].body.messages, payload.messages);
+    assert.equal(stream.content, "root = Stack([title])");
+  } finally {
+    await relay.close();
+    await close(upstream);
   }
 });
 

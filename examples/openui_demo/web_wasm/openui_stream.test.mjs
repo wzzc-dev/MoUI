@@ -127,6 +127,28 @@ test("retries HTTP 503 with deterministic backoff and completes", async () => {
   assert.equal(takeEvents(bridge).length, 0);
 });
 
+test("OpenUI request payload is POSTed as JSON without a URL payload", async () => {
+  const payload = JSON.stringify({
+    messages: [{ role: "user", content: "Build live" }],
+  });
+  const { fetch, calls } = queueFetch([
+    sseResponse(["data: real chunk\n\n", "data: [DONE]\n\n"]),
+  ]);
+  const bridge = createOpenUiStreamImports({
+    fetch,
+    sleep: immediateSleep([]),
+  });
+
+  bridge.start(STREAM_URL, "{}", payload);
+  await waitFor(bridge, queued => terminalEvent(queued) !== undefined);
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.body, payload);
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(new URL(calls[0].url).searchParams.has("payload"), false);
+});
+
 test("Retry-After raises the wait and is capped at the policy maximum", async () => {
   const delays = [];
   const { fetch } = queueFetch([

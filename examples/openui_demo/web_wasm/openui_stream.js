@@ -6,9 +6,12 @@
 // the same create/read handle ABI that window/web uses, because wasm-gc string
 // values are not raw JS strings.
 //
-// The bridge is transport-only: it issues the GET, keeps the AbortController,
-// parses SSE frames, and queues small JSON event records. Polling and turning
-// those records into LiveEvent values stays on the MoonBit side.
+// The bridge is transport-only: it issues the real request, keeps the
+// AbortController, parses SSE frames, and queues small JSON event records.
+// Polling and turning those records into LiveEvent values stays on the
+// MoonBit side. Requests with an OpenUI payload use POST so multi-turn
+// conversation history never lands in the URL header. The relay also keeps
+// its GET query compatibility path.
 
 const EVENT_STREAM_ACCEPT = "text/event-stream";
 // Mirrors `OpenUiRetryPolicy::new()` defaults from moui_openui. The bridge is
@@ -299,7 +302,7 @@ export function createOpenUiStreamImports(options = {}) {
     let target;
     try {
       target = new URL(url, baseHref);
-      target.searchParams.set("payload", payloadJson);
+      target.searchParams.delete("payload");
     } catch (error) {
       return {
         outcome: "failure",
@@ -313,15 +316,25 @@ export function createOpenUiStreamImports(options = {}) {
     }
     let response;
     try {
-      response = await fetchImpl(target.toString(), {
-        method: "GET",
-        headers: {
-          Accept: EVENT_STREAM_ACCEPT,
-          ...parseHeaders(headersJson),
-        },
+      const body = typeof payloadJson === "string" ? payloadJson : "";
+      const usePost = body !== "";
+      const headers = {
+        Accept: EVENT_STREAM_ACCEPT,
+        ...parseHeaders(headersJson),
+      };
+      const request = {
+        method: usePost ? "POST" : "GET",
+        headers,
         cache: "no-store",
         signal: controller.signal,
-      });
+      };
+      if (usePost) {
+        headers["Content-Type"] = "application/json";
+        request.body = body;
+      } else {
+        target.searchParams.set("payload", body);
+      }
+      response = await fetchImpl(target.toString(), request);
     } catch (error) {
       if (gen !== generation || error?.name === "AbortError") {
         return { outcome: "abort" };
