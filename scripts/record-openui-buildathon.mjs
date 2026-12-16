@@ -1,37 +1,51 @@
 #!/usr/bin/env node
 
 /**
- * Records the OpenUI Buildathon demo against the real Web wasm-gc renderer.
+ * Records the OpenUI Buildathon demo against a live OpenAI-compatible model.
  *
- * The page is intentionally headed: Chromium's headless WebGPU path on macOS
- * does not provide a stable canvas surface for this demo. The script starts a
- * local static server, records the Playwright video, then remuxes it to a
- * 30 fps H.264 MP4. OpenUI source text comes from the wasm app's own streaming
- * chunks, and every interaction is dispatched through the rendered controls.
+ * The script starts the loopback SSE relay in-process, serves the Web wasm-gc
+ * demo, types into the app's real text area, submits the prompt, and waits for
+ * a model response that the app validates and renders. No canned response or
+ * cached chunk list is used. The left source pane reads the app's extracted
+ * OpenUI Lang content; the right pane is the live MoUI render tree.
  */
 
-import { createReadStream } from "node:fs";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
+  readFileSync,
   readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
+import { createReadStream } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+
+import { startOpenUiLiveRelay } from "./openui-live-relay.mjs";
 
 const require = createRequire(import.meta.url);
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, "..");
+const DEFAULT_MODEL = "nx/gpt-6.2-sol";
+const DEFAULT_PROMPT =
+  "Build a Q4 revenue cockpit with three metrics, Overview/Forecast tabs, a ticket table, email signup, and a Prioritize action.";
 const DEFAULT_OUTPUT = join(
   ROOT,
   "artifacts",
   "openui-buildathon",
-  "openui-buildathon-demo.mp4",
+  "openui-buildathon-live-demo.mp4",
+);
+const DEFAULT_EVIDENCE = join(
+  ROOT,
+  "artifacts",
+  "openui-buildathon",
+  "live-request-evidence.json",
 );
 const WASM_PATH = join(
   ROOT,
@@ -44,18 +58,33 @@ const WASM_PATH = join(
   "web_wasm",
   "web_wasm.wasm",
 );
-const CHUNK_TOTAL_HINT = 38;
 const FRAME_WIDTH = 1440;
 const FRAME_HEIGHT = 810;
 const FPS = 30;
+const PACING = Object.freeze({
+  titleMilliseconds: 5200,
+  afterTypingMilliseconds: 1200,
+  afterSubmitMilliseconds: 900,
+  afterFirstChunkMilliseconds: 1400,
+  afterCompleteMilliseconds: 2200,
+  afterPrioritizeMilliseconds: 4000,
+  afterForecastMilliseconds: 4200,
+  beforeEndCardMilliseconds: 1000,
+  endCardMilliseconds: 16000,
+});
 
 const usage = () => {
   console.error(`Usage: node scripts/record-openui-buildathon.mjs [options]
 
 Options:
   --out PATH          Output MP4 (default: ${DEFAULT_OUTPUT})
+  --evidence PATH     Relay evidence JSON (default: ${DEFAULT_EVIDENCE})
+  --model NAME        Model id (default: ${DEFAULT_MODEL})
+  --endpoint URL      OpenAI-compatible chat completions endpoint
+  --prompt TEXT       Prompt typed into the app
   --trim-start SEC    Drop browser warm-up seconds before the title card
   --trim-end SEC      Drop trailing seconds after the end card
+  --keep-source       Keep the Playwright WebM beside the MP4
   --help              Show this help
 
 Before running:
@@ -68,27 +97,52 @@ Playwright is resolved from NODE_PATH, node_modules, or PLAYWRIGHT_MODULE.
 const parseArgs = argv => {
   const options = {
     output: DEFAULT_OUTPUT,
-    trimStart: 0.45,
+    evidencePath: DEFAULT_EVIDENCE,
+    model: DEFAULT_MODEL,
+    endpoint: undefined,
+    prompt: DEFAULT_PROMPT,
+    trimStart: 0.15,
     trimEnd: 0.15,
+    keepSource: false,
   };
   for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--out") {
+    const argument = argv[index];
+    if (argument === "--out") {
       options.output = resolve(argv[index + 1] ?? "");
       index += 1;
-    } else if (arg === "--trim-start") {
+    } else if (argument === "--evidence") {
+      options.evidencePath = resolve(argv[index + 1] ?? "");
+      index += 1;
+    } else if (argument === "--model") {
+      options.model = argv[index + 1] ?? options.model;
+      index += 1;
+    } else if (argument === "--endpoint") {
+      options.endpoint = argv[index + 1] ?? options.endpoint;
+      index += 1;
+    } else if (argument === "--prompt") {
+      options.prompt = argv[index + 1] ?? options.prompt;
+      index += 1;
+    } else if (argument === "--trim-start") {
       options.trimStart = Number(argv[index + 1] ?? "");
       index += 1;
-    } else if (arg === "--trim-end") {
+    } else if (argument === "--trim-end") {
       options.trimEnd = Number(argv[index + 1] ?? "");
       index += 1;
-    } else if (arg === "--help" || arg === "-h") {
+    } else if (argument === "--keep-source") {
+      options.keepSource = true;
+    } else if (argument === "--help" || argument === "-h") {
       usage();
       process.exit(0);
     } else {
       usage();
-      throw new Error(`Unknown argument: ${arg}`);
+      throw new Error(`Unknown argument: ${argument}`);
     }
+  }
+  if (options.model.trim() === "") {
+    throw new Error("--model must not be empty");
+  }
+  if (options.prompt.trim() === "") {
+    throw new Error("--prompt must not be empty");
   }
   if (!Number.isFinite(options.trimStart) || options.trimStart < 0) {
     throw new Error("--trim-start must be a non-negative number");
@@ -124,28 +178,38 @@ const MIME_TYPES = new Map([
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
   [".json", "application/json; charset=utf-8"],
+  [".map", "application/json; charset=utf-8"],
   [".mjs", "text/javascript; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
   [".wasm", "application/wasm"],
+  [".woff2", "font/woff2"],
 ]);
 
-const recordingPage = String.raw`<!doctype html>
+const contentTypeFor = path =>
+  MIME_TYPES.get(extname(path).toLowerCase()) ?? "application/octet-stream";
+
+const sleep = milliseconds =>
+  new Promise(resolveSleep => setTimeout(resolveSleep, milliseconds));
+
+const sha256 = value =>
+  createHash("sha256").update(value, "utf8").digest("hex");
+
+const recordingPage = ({ appSrc, model }) => String.raw`<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenUI Buildathon Recording</title>
+    <title>OpenUI Buildathon Live Recording</title>
     <style>
       :root {
         color-scheme: dark;
-        --ink: #f3f6ff;
-        --muted: #93a3bd;
-        --line: rgba(161, 184, 220, 0.2);
-        --panel: rgba(11, 20, 35, 0.92);
-        --panel-strong: #0b1423;
+        --ink: #f4f7ff;
+        --muted: #9aabc5;
+        --line: rgba(159, 181, 219, 0.22);
+        --panel: rgba(10, 20, 36, 0.86);
         --accent: #ffb86b;
-        --accent-2: #7df9ff;
+        --accent-two: #7df9ff;
         --good: #b9ff66;
       }
       * { box-sizing: border-box; }
@@ -158,241 +222,12 @@ const recordingPage = String.raw`<!doctype html>
         color: var(--ink);
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
       }
-      button, pre, code { font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace; }
-      .recording-shell {
-        position: relative;
-        width: 1440px;
-        height: 810px;
-        padding: 0 20px 18px;
-        background:
-          radial-gradient(circle at 88% -10%, rgba(125, 249, 255, 0.12), transparent 32%),
-          radial-gradient(circle at 5% 108%, rgba(255, 184, 107, 0.1), transparent 35%),
-          linear-gradient(135deg, #07101d 0%, #0b1422 48%, #09111e 100%);
-      }
-      .recording-shell::before {
-        content: "";
+      #demo {
         position: absolute;
         inset: 0;
-        pointer-events: none;
-        opacity: 0.22;
-        background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-        background-size: 40px 40px;
-        mask-image: linear-gradient(to bottom, black, transparent 75%);
-      }
-      .topbar {
-        position: relative;
-        z-index: 2;
-        height: 58px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--line);
-      }
-      .brand-lockup {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        font-weight: 650;
-        letter-spacing: -0.02em;
-      }
-      .brand-lockup .arrow { color: var(--accent); }
-      .brand-lockup .muted { color: var(--muted); font-weight: 500; font-size: 14px; }
-      .tech-stack { display: flex; align-items: center; gap: 8px; }
-      .badge {
-        padding: 5px 9px;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        color: #c3d1e6;
-        font-size: 11px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-      }
-      .live-pill {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 6px 10px;
-        border: 1px solid rgba(185, 255, 102, 0.35);
-        border-radius: 999px;
-        color: var(--good);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.09em;
-      }
-      .live-pill::before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--good);
-        box-shadow: 0 0 12px rgba(185, 255, 102, 0.9);
-      }
-      .split {
-        position: relative;
-        z-index: 2;
-        display: grid;
-        grid-template-columns: 500px 1fr;
-        grid-template-rows: minmax(0, 1fr);
-        gap: 18px;
-        height: calc(100% - 58px);
-        min-height: 0;
-        padding-top: 16px;
-      }
-      .left-pane {
-        display: flex;
-        min-width: 0;
-        min-height: 0;
-        flex-direction: column;
-        gap: 12px;
-        overflow: hidden;
-      }
-      .prompt-card, .source-card, .action-card {
-        border: 1px solid var(--line);
-        background: var(--panel);
-        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.2);
-      }
-      .prompt-card { border-radius: 14px; padding: 15px 17px 16px; }
-      .eyebrow {
-        color: var(--accent);
-        font-size: 10px;
-        font-weight: 750;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-      }
-      .prompt-text {
-        margin-top: 9px;
-        color: #e3ebfb;
-        font-size: 15px;
-        line-height: 1.45;
-        letter-spacing: -0.01em;
-      }
-      .prompt-text strong { color: #fff; }
-      .source-card {
-        display: flex;
-        min-height: 0;
-        flex: 1;
-        flex-direction: column;
-        overflow: hidden;
-        border-radius: 14px;
-      }
-      .source-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 14px 10px;
-        border-bottom: 1px solid rgba(161, 184, 220, 0.13);
-      }
-      .source-head .eyebrow { color: var(--accent-2); }
-      .chunk-count {
-        color: #c8d6ea;
-        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 10px;
-      }
-      .progress-track {
-        height: 3px;
-        margin: 0 14px;
-        overflow: hidden;
-        background: rgba(255,255,255,0.08);
-      }
-      .progress-fill {
-        display: block;
-        width: 0%;
-        height: 100%;
-        background: linear-gradient(90deg, var(--accent), var(--accent-2));
-        box-shadow: 0 0 12px rgba(125, 249, 255, 0.45);
-        transition: width 120ms linear;
-      }
-      .source-scroll {
-        min-height: 0;
-        flex: 1;
-        overflow: hidden;
-        padding: 10px 0 12px;
-      }
-      .code {
-        margin: 0;
-        padding: 0 13px;
-        color: #dce6f8;
-        font-size: 10.5px;
-        line-height: 1.48;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-      .code .line { display: grid; grid-template-columns: 22px 1fr; gap: 7px; }
-      .code .ln { color: #52647e; text-align: right; user-select: none; }
-      .code .str { color: #ffd49a; }
-      .code .var { color: #8be9fd; }
-      .code .num { color: #b9ff66; }
-      .code .component { color: #ffb86b; }
-      .code .action { color: #ff8fa3; }
-      .action-card {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 54px;
-        padding: 11px 14px;
-        border-radius: 14px;
-      }
-      .action-dot {
-        width: 9px;
-        height: 9px;
-        flex: 0 0 auto;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 14px rgba(255, 184, 107, 0.55);
-      }
-      .action-copy {
-        min-width: 0;
-        color: #c9d6e9;
-        font-size: 12px;
-        line-height: 1.35;
-      }
-      .action-copy strong { color: #fff; font-weight: 650; }
-      .render-pane {
-        display: flex;
-        min-width: 0;
-        min-height: 0;
-        flex-direction: column;
-        overflow: hidden;
-        border: 1px solid rgba(161, 184, 220, 0.23);
-        border-radius: 16px;
-        background: #dde4ef;
-        box-shadow: 0 26px 70px rgba(0,0,0,0.35);
-      }
-      .render-head {
-        display: flex;
-        height: 34px;
-        flex: 0 0 auto;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 12px;
-        border-bottom: 1px solid rgba(15, 32, 54, 0.12);
-        background: #e9eef6;
-        color: #34445b;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .render-head .renderer-note { color: #6b7b91; font-weight: 600; }
-      .screen-wrap {
-        position: relative;
-        min-height: 0;
-        flex: 1;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f4f6f9;
-      }
-      .screen-wrap iframe {
-        display: block;
-        width: 1040px;
-        height: 820px;
-        flex: 0 0 auto;
+        width: ${FRAME_WIDTH}px;
+        height: ${FRAME_HEIGHT}px;
         border: 0;
-        transform: scale(0.836);
-        transform-origin: center center;
         background: #f6f7f9;
       }
       .title-card, .end-card {
@@ -405,10 +240,11 @@ const recordingPage = String.raw`<!doctype html>
         justify-content: center;
         padding: 64px 110px;
         background:
-          radial-gradient(circle at 76% 28%, rgba(125, 249, 255, 0.16), transparent 30%),
-          radial-gradient(circle at 20% 82%, rgba(255, 184, 107, 0.14), transparent 34%),
+          radial-gradient(circle at 76% 28%, rgba(125, 249, 255, 0.16), transparent 31%),
+          radial-gradient(circle at 20% 82%, rgba(255, 184, 107, 0.14), transparent 35%),
           linear-gradient(140deg, #06101f 0%, #0d1930 54%, #07101d 100%);
-        transition: opacity 560ms ease, visibility 560ms ease;
+        transition: opacity 520ms ease, visibility 520ms ease;
+        pointer-events: none;
       }
       .title-card::after, .end-card::after {
         content: "";
@@ -416,13 +252,12 @@ const recordingPage = String.raw`<!doctype html>
         inset: 34px;
         border: 1px solid rgba(151, 179, 218, 0.16);
         border-radius: 24px;
-        pointer-events: none;
       }
       .title-card h1, .end-card h1 {
         position: relative;
         z-index: 1;
         margin: 0;
-        font-size: 76px;
+        font-size: 78px;
         line-height: 0.98;
         letter-spacing: -0.055em;
         text-align: center;
@@ -430,6 +265,16 @@ const recordingPage = String.raw`<!doctype html>
       }
       .title-card h1 .accent, .end-card h1 .accent {
         color: var(--accent);
+      }
+      .title-card .track, .end-card .track {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 18px;
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
       }
       .title-card .subhead {
         position: relative;
@@ -444,70 +289,75 @@ const recordingPage = String.raw`<!doctype html>
         z-index: 1;
         display: flex;
         gap: 10px;
-        margin-top: 34px;
+        margin-top: 32px;
       }
       .title-badges span {
         padding: 8px 13px;
         border: 1px solid rgba(151, 179, 218, 0.25);
         border-radius: 999px;
-        color: #aebfd8;
+        color: #b6c6dd;
         font-size: 12px;
         letter-spacing: 0.07em;
         text-transform: uppercase;
       }
+      .title-meta {
+        position: relative;
+        z-index: 1;
+        margin-top: 28px;
+        color: var(--good);
+        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 14px;
+        letter-spacing: 0.01em;
+      }
       body[data-phase="split"] .title-card,
-      body[data-phase="end"] .title-card { opacity: 0; visibility: hidden; }
-      .end-card {
+      body[data-phase="end"] .title-card {
         opacity: 0;
         visibility: hidden;
       }
-      body[data-phase="end"] .end-card { opacity: 1; visibility: visible; }
       .end-card {
         align-items: flex-start;
         justify-content: center;
         padding-left: 98px;
         padding-right: 98px;
+        opacity: 0;
+        visibility: hidden;
       }
-      .end-card .track {
-        position: relative;
-        z-index: 1;
-        color: var(--accent);
-        font-size: 13px;
-        font-weight: 750;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
+      body[data-phase="end"] .end-card {
+        opacity: 1;
+        visibility: visible;
       }
+      .end-card .track { margin-bottom: 12px; }
       .end-card h1 {
-        margin-top: 15px;
-        font-size: 58px;
+        margin-top: 0;
+        font-size: 54px;
         text-align: left;
       }
       .repo-url {
         position: relative;
         z-index: 1;
-        margin: 22px 0 26px;
-        color: var(--accent-2);
+        margin: 18px 0 22px;
+        color: var(--accent-two);
         font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
-        font-size: 31px;
+        font-size: 30px;
         letter-spacing: -0.02em;
       }
       .command-stack {
         position: relative;
         z-index: 1;
         display: grid;
-        width: 900px;
+        width: 920px;
         max-width: 100%;
-        gap: 10px;
+        gap: 9px;
       }
       .command-row {
         display: grid;
-        grid-template-columns: 118px 1fr;
+        grid-template-columns: 128px 1fr;
         align-items: center;
         gap: 16px;
-        padding: 12px 15px;
+        padding: 10px 15px;
         border: 1px solid rgba(151, 179, 218, 0.2);
         border-radius: 10px;
-        background: rgba(10, 21, 38, 0.7);
+        background: rgba(10, 21, 38, 0.72);
       }
       .command-row .label {
         color: #8fa3bd;
@@ -518,15 +368,33 @@ const recordingPage = String.raw`<!doctype html>
       }
       .command-row code {
         color: #eef4ff;
-        font-size: 17px;
+        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 15px;
         white-space: nowrap;
+      }
+      .live-proof {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .live-proof span {
+        padding: 7px 10px;
+        border: 1px solid rgba(185, 255, 102, 0.3);
+        border-radius: 999px;
+        color: var(--good);
+        font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
       }
       .end-note {
         position: relative;
         z-index: 1;
-        margin-top: 22px;
+        margin-top: 14px;
         color: #aebfd8;
-        font-size: 15px;
+        font-size: 13px;
+        line-height: 1.45;
       }
       #cursor, #click-ring {
         position: absolute;
@@ -543,9 +411,9 @@ const recordingPage = String.raw`<!doctype html>
         border: 2px solid #07101d;
         border-radius: 50%;
         background: var(--accent);
-        box-shadow: 0 0 0 3px rgba(255, 248, 236, 0.9), 0 2px 12px rgba(0,0,0,0.28);
+        box-shadow: 0 0 0 3px rgba(255, 248, 236, 0.9), 0 2px 12px rgba(0, 0, 0, 0.28);
         opacity: 0.95;
-        transition: transform 360ms cubic-bezier(.22,.8,.25,1);
+        transition: transform 300ms cubic-bezier(.22,.8,.25,1);
       }
       #click-ring {
         width: 34px;
@@ -557,260 +425,126 @@ const recordingPage = String.raw`<!doctype html>
         opacity: 0;
       }
       body:not([data-phase="split"]) #cursor,
-      body:not([data-phase="split"]) #click-ring { opacity: 0; }
+      body:not([data-phase="split"]) #click-ring {
+        opacity: 0;
+      }
       #click-ring.pulse { animation: click-pulse 520ms ease-out; }
       @keyframes click-pulse {
         0% { opacity: 0.9; transform: scale(0.45); }
         100% { opacity: 0; transform: scale(1.55); }
       }
-      .fade-in { animation: fade-in 600ms ease both; }
-      @keyframes fade-in {
-        from { opacity: 0; transform: translateY(9px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
     </style>
   </head>
   <body data-phase="title">
-    <div class="recording-shell">
-      <header class="topbar">
-        <div class="brand-lockup">
-          <span>OpenUI Lang</span><span class="arrow">→</span><span>MoUI</span>
-          <span class="muted">renderer proof</span>
+    <iframe id="demo" title="MoUI OpenUI Lang live demo"></iframe>
+    <section class="title-card">
+      <div class="track">OpenUI Buildathon · Renderer track</div>
+      <h1>OpenUI Lang <span class="accent">→</span> MoUI</h1>
+      <div class="subhead">One real model response, streamed and rendered live</div>
+      <div class="title-badges">
+        <span>editable prompt</span>
+        <span>real SSE request</span>
+        <span>interactive renderer</span>
+      </div>
+      <div class="title-meta" id="title-model"></div>
+    </section>
+    <section class="end-card">
+      <div class="track">OpenUI Buildathon · Renderer track</div>
+      <h1>Repository and run path</h1>
+      <div class="repo-url">https://github.com/wzzc-dev/MoUI</div>
+      <div class="command-stack">
+        <div class="command-row">
+          <span class="label">Install addon</span>
+          <code>moon add wzzc-dev/moui_openui</code>
         </div>
-        <div class="tech-stack">
-          <span class="badge">MoonBit</span>
-          <span class="badge">wasm-gc</span>
-          <span class="badge">WebGPU</span>
-          <span class="live-pill">Live render</span>
+        <div class="command-row">
+          <span class="label">Build demo</span>
+          <code>moon build examples/openui_demo/web_wasm --target wasm-gc</code>
         </div>
-      </header>
-      <main class="split">
-        <section class="left-pane">
-          <article class="prompt-card fade-in">
-            <div class="eyebrow">Prompt</div>
-            <div class="prompt-text">
-              Build an <strong>interactive revenue dashboard</strong> that streams
-              as OpenUI Lang and renders with MoUI controls, state, tabs,
-              tool queries, and form inputs.
-            </div>
-          </article>
-          <article class="source-card">
-            <div class="source-head">
-              <div class="eyebrow">Streamed OpenUI Lang</div>
-              <div class="chunk-count" id="chunk-count">waiting for chunks</div>
-            </div>
-            <div class="progress-track"><span class="progress-fill" id="progress-fill"></span></div>
-            <div class="source-scroll" id="source-scroll">
-              <pre class="code" id="source-code"><span class="ln">…</span></pre>
-            </div>
-          </article>
-          <article class="action-card">
-            <span class="action-dot"></span>
-            <div class="action-copy" id="action-copy">
-              <strong>Starting the wasm-gc renderer…</strong> the same response
-              drives source on the left and rendered UI on the right.
-            </div>
-          </article>
-        </section>
-        <section class="render-pane">
-          <div class="render-head">
-            <span>Rendered by MoUI</span>
-            <span class="renderer-note">1040 × 820 logical canvas · live</span>
-          </div>
-          <div class="screen-wrap">
-            <iframe id="demo" title="MoUI OpenUI Lang demo"
-              src="/examples/openui_demo/web_wasm/index.html?bust=__BUST__"></iframe>
-          </div>
-        </section>
-      </main>
-      <section class="title-card">
-        <h1>OpenUI Lang <span class="accent">→</span> MoUI</h1>
-        <div class="subhead">A new renderer in MoonBit</div>
-        <div class="title-badges">
-          <span>incremental parser</span>
-          <span>typed view tree</span>
-          <span>WebGPU / Skia</span>
+        <div class="command-row">
+          <span class="label">Live relay</span>
+          <code>node scripts/openui-live-relay.mjs</code>
         </div>
-      </section>
-      <section class="end-card">
-        <div class="track">OpenUI Buildathon · Renderer track</div>
-        <h1>Repository and run path</h1>
-        <div class="repo-url">https://github.com/wzzc-dev/MoUI</div>
-        <div class="command-stack">
-          <div class="command-row">
-            <span class="label">Install addon</span>
-            <code>moon add wzzc-dev/moui_openui</code>
-          </div>
-          <div class="command-row">
-            <span class="label">Build demo</span>
-            <code>moon build examples/openui_demo/web_wasm --target wasm-gc</code>
-          </div>
-          <div class="command-row">
-            <span class="label">Serve locally</span>
-            <code>python3 -m http.server 8080</code>
-          </div>
+        <div class="command-row">
+          <span class="label">Record</span>
+          <code>node scripts/record-openui-buildathon.mjs</code>
         </div>
-        <div class="end-note">
-          Demo: examples/openui_demo · Native macOS Skia path included in the repository
-        </div>
-      </section>
-      <div id="cursor"></div>
-      <div id="click-ring"></div>
-    </div>
+      </div>
+      <div class="live-proof">
+        <span id="end-model"></span>
+        <span id="end-chunks"></span>
+        <span>validation: valid</span>
+      </div>
+      <div class="end-note" id="end-endpoint"></div>
+      <div class="end-note">
+        Demo: examples/openui_demo · deterministic tests remain · local artifact only · no API key embedded
+      </div>
+    </section>
+    <div id="cursor"></div>
+    <div id="click-ring"></div>
     <script>
       const demo = document.querySelector("#demo");
-      const sourceCode = document.querySelector("#source-code");
-      const sourceScroll = document.querySelector("#source-scroll");
-      const chunkCount = document.querySelector("#chunk-count");
-      const progressFill = document.querySelector("#progress-fill");
-      const actionCopy = document.querySelector("#action-copy");
       const cursor = document.querySelector("#cursor");
       const clickRing = document.querySelector("#click-ring");
-      let chunks = [];
-      let shownChunks = -1;
-      let complete = false;
-
-      const escapeHtml = value => String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;");
-
-      const highlightLine = line => {
-        let output = "";
-        let index = 0;
-        const identifier = /[A-Za-z_]/;
-        const identifierTail = /[A-Za-z0-9_]/;
-        while (index < line.length) {
-          const ch = line[index];
-          if (ch === '"') {
-            let end = index + 1;
-            while (end < line.length) {
-              if (line[end] === "\\") {
-                end += 2;
-                continue;
-              }
-              if (line[end] === '"') {
-                end += 1;
-                break;
-              }
-              end += 1;
-            }
-            output += '<span class="str">' + escapeHtml(line.slice(index, end)) + "</span>";
-            index = end;
-          } else if (ch === "$") {
-            let end = index + 1;
-            while (end < line.length && identifierTail.test(line[end])) end += 1;
-            output += '<span class="var">' + escapeHtml(line.slice(index, end)) + "</span>";
-            index = end;
-          } else if (/[0-9]/.test(ch)) {
-            let end = index + 1;
-            while (end < line.length && /[0-9.]/.test(line[end])) end += 1;
-            output += '<span class="num">' + escapeHtml(line.slice(index, end)) + "</span>";
-            index = end;
-          } else if (identifier.test(ch)) {
-            let end = index + 1;
-            while (end < line.length && identifierTail.test(line[end])) end += 1;
-            const word = line.slice(index, end);
-            const next = line[end] ?? "";
-            const cls = word.startsWith("@") ? "action" : next === "(" ? "component" : "";
-            output += cls
-              ? '<span class="' + cls + '">' + escapeHtml(word) + "</span>"
-              : escapeHtml(word);
-            index = end;
-          } else {
-            output += escapeHtml(ch);
-            index += 1;
-          }
-        }
-        return output;
-      };
-
-      const renderSource = count => {
-        const visible = chunks.slice(0, count).join("");
-        const lines = visible === "" ? ["// waiting for the first OpenUI Lang chunk…"] : visible.split("\n");
-        sourceCode.innerHTML = lines
-          .map((line, index) =>
-            '<span class="line"><span class="ln">' + String(index + 1).padStart(2, " ") +
-            "</span><span>" + highlightLine(line) + "</span></span>",
-          )
-          .join("");
-        sourceScroll.scrollTop = sourceScroll.scrollHeight;
-      };
-
-      const refreshSource = () => {
-        let innerText = "";
-        try {
-          const win = demo.contentWindow;
-          const nextChunks = win?.__mouiOpenUiDemoSourceChunks;
-          if (Array.isArray(nextChunks) && nextChunks.length > 0) {
-            chunks = nextChunks.map(String);
-          }
-          innerText = win?.document?.body?.innerText ?? "";
-        } catch {
-          return;
-        }
-        const streaming = innerText.match(/streaming chunk (\d+)\/(\d+)/);
-        const finished = innerText.includes("stream complete");
-        const reported = streaming ? Number(streaming[1]) : finished && chunks.length > 0 ? chunks.length : 0;
-        let nextShown = shownChunks;
-        if (reported < shownChunks - 1) {
-          nextShown = reported;
-        } else if (reported > shownChunks) {
-          nextShown = reported;
-        } else if (chunks.length > 0 && shownChunks < 0) {
-          nextShown = reported;
-        }
-        if (nextShown !== shownChunks || chunks.length > 0 && sourceCode.dataset.total !== String(chunks.length)) {
-          shownChunks = Math.max(0, nextShown);
-          sourceCode.dataset.total = String(chunks.length);
-          renderSource(shownChunks);
-        }
-        complete = finished || (chunks.length > 0 && shownChunks >= chunks.length);
-        const total = chunks.length || Number(streaming?.[2]) || __CHUNK_HINT__;
-        chunkCount.textContent = complete
-          ? total + " / " + total + " chunks · parser complete"
-          : shownChunks + " / " + total + " chunks · parser live";
-        progressFill.style.width = (Math.max(0, Math.min(1, total > 0 ? shownChunks / total : 0)) * 100) + "%";
-      };
-
-      setInterval(refreshSource, 80);
-      demo.addEventListener("load", refreshSource);
-
+      const model = ${JSON.stringify(model)};
+      demo.src = ${JSON.stringify(appSrc)};
+      document.querySelector("#title-model").textContent =
+        "Model " + model + " · no canned response";
+      document.querySelector("#end-model").textContent = "model: " + model;
       window.recordingUI = {
+        ready: true,
         setPhase(phase) {
           document.body.dataset.phase = phase;
         },
-        setAction(html) {
-          actionCopy.innerHTML = html;
-        },
-        movePointer(x, y) {
-          cursor.style.transform = "translate(" + x + "px, " + y + "px)";
-          clickRing.style.transform = "translate(" + x + "px, " + y + "px)";
+        movePointer(pointX, pointY) {
+          const transform = "translate(" + pointX + "px, " + pointY + "px)";
+          cursor.style.transform = transform;
+          clickRing.style.transform = transform;
         },
         pulseClick() {
           clickRing.classList.remove("pulse");
           void clickRing.offsetWidth;
           clickRing.classList.add("pulse");
         },
-        ready: true,
+        setSummary(summary) {
+          document.querySelector("#end-model").textContent =
+            "model: " + summary.model;
+          document.querySelector("#end-chunks").textContent =
+            summary.chunks + " streamed SSE chunks · request " +
+            summary.requestId.slice(0, 8);
+          document.querySelector("#end-endpoint").textContent =
+            "Endpoint: " + summary.endpoint;
+        },
       };
-      document.documentElement.dataset.ready = "1";
     </script>
   </body>
-</html>`.replaceAll("__CHUNK_HINT__", String(CHUNK_TOTAL_HINT))
-  .replaceAll("__BUST__", `${Date.now()}`);
+</html>`;
 
-const contentTypeFor = path => MIME_TYPES.get(extname(path).toLowerCase()) ?? "application/octet-stream";
-
-const makeStaticServer = () =>
-  createServer((request, response) => {
+const makeStaticServer = ({ relay, model }) => {
+  const appParameters = new URLSearchParams({
+    stream_url: relay.url,
+    model,
+    autostart: "0",
+    validation: "demo",
+    layout: "recording",
+    width: String(FRAME_WIDTH),
+    height: String(FRAME_HEIGHT),
+  });
+  const appSrc = `/examples/openui_demo/web_wasm/index.html?${appParameters}`;
+  const wrapper = recordingPage({ appSrc, model });
+  return createServer((request, response) => {
     const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (requestUrl.pathname === "/__openui_buildathon_recording.html") {
+    if (requestUrl.pathname === "/__openui_buildathon_live_recording.html") {
       response.writeHead(200, {
         "cache-control": "no-store",
         "content-type": "text/html; charset=utf-8",
       });
-      response.end(recordingPage);
+      response.end(wrapper);
+      return;
+    }
+    if (requestUrl.pathname === "/favicon.ico") {
+      response.writeHead(204, { "cache-control": "no-store" });
+      response.end();
       return;
     }
     let pathname;
@@ -821,7 +555,7 @@ const makeStaticServer = () =>
       return;
     }
     const filePath = normalize(join(ROOT, pathname));
-    if (!filePath.startsWith(ROOT)) {
+    if (filePath !== ROOT && !filePath.startsWith(ROOT + sep)) {
       response.writeHead(403).end("forbidden");
       return;
     }
@@ -835,56 +569,85 @@ const makeStaticServer = () =>
     });
     createReadStream(filePath).pipe(response);
   });
+};
 
-const sleep = milliseconds => new Promise(resolveSleep => setTimeout(resolveSleep, milliseconds));
+const waitForAppFrame = async (page, timeout = 30000) => {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const frame = page
+      .frames()
+      .find(candidate =>
+        candidate.url().includes("/examples/openui_demo/web_wasm/index.html"),
+      );
+    if (frame) {
+      return frame;
+    }
+    await sleep(100);
+  }
+  throw new Error("Timed out waiting for the OpenUI demo iframe");
+};
 
-const waitForIframeText = (page, text, timeout = 20000) =>
-  page.waitForFunction(
-    needle => document.querySelector("#demo")?.contentDocument?.body?.innerText?.includes(needle) ?? false,
-    text,
-    { timeout },
+const recordObservation = (observation, trace, startedAt) => {
+  if (!observation) {
+    return;
+  }
+  const now = Date.now();
+  const previous = trace[trace.length - 1];
+  const phaseChanged = !previous || previous.phase !== observation.phase;
+  const sampleDue = !previous || now - previous.recordedAt >= 1000;
+  if (!phaseChanged && !sampleDue) {
+    return;
+  }
+  trace.push({
+    recordedAt: now,
+    elapsedMs: now - startedAt,
+    phase: observation.phase,
+    status: observation.status,
+    chunks: observation.chunks,
+    chars: observation.chars,
+    validation: observation.validation,
+    tab: observation.tab,
+    priority: observation.priority,
+  });
+};
+
+const readObservation = frame =>
+  frame.evaluate(() => globalThis.__mouiOpenUiLiveObservation ?? null);
+
+const movePointer = async (page, locator) => {
+  await locator.waitFor({ state: "visible", timeout: 15000 });
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error("Could not read the semantic control bounds");
+  }
+  const pointX = box.x + box.width / 2;
+  const pointY = box.y + box.height / 2;
+  await page.evaluate(
+    ({ x, y }) => window.recordingUI.movePointer(x, y),
+    { x: pointX, y: pointY },
   );
-
-const action = (page, html) => page.evaluate(value => window.recordingUI.setAction(value), html);
-
-const pointAt = async (page, locator, { duration = 650, pulse = true } = {}) => {
-  await locator.waitFor({ state: "visible", timeout: 12000 });
-  const frameBox = await page.locator("#demo").boundingBox();
-  if (!frameBox) {
-    throw new Error("Could not find the demo iframe.");
-  }
-  const innerBox = await locator.evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    return {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    };
-  });
-  const x = frameBox.x + innerBox.x * (frameBox.width / 1040);
-  const y = frameBox.y + innerBox.y * (frameBox.height / 820);
-  await page.evaluate(point => window.recordingUI.movePointer(point.x, point.y), { x, y });
-  await sleep(duration);
-  if (pulse) {
-    await page.evaluate(() => window.recordingUI.pulseClick());
-  }
-  return { x, y };
+  return { x: pointX, y: pointY, box };
 };
 
-const clickControl = async (page, locator) => {
-  await pointAt(page, locator);
-  await locator.evaluate(element => element.click());
-  await sleep(280);
+const clickSemanticControl = async (page, locator, holdMilliseconds = 700) => {
+  const point = await movePointer(page, locator);
+  await sleep(holdMilliseconds);
+  await page.evaluate(() => window.recordingUI.pulseClick());
+  await page.mouse.click(point.x, point.y);
+  return point;
 };
 
-const typeIntoNote = async (page, locator, text) => {
-  await pointAt(page, locator, { duration: 550 });
-  await locator.evaluate(element => {
-    element.click();
-    element.focus();
-  });
-  await sleep(180);
-  await page.keyboard.type(text, { delay: 72 });
-  await sleep(450);
+const waitForRelayRecord = async (relay, timeout = 15000) => {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const records = relay.evidence();
+    const complete = records.findLast(record => record.terminal === "complete");
+    if (complete) {
+      return complete;
+    }
+    await sleep(150);
+  }
+  throw new Error("Timed out waiting for completed relay evidence");
 };
 
 const transcodeVideo = ({ input, output, trimStart, trimEnd }) => {
@@ -904,11 +667,16 @@ const transcodeVideo = ({ input, output, trimStart, trimEnd }) => {
   if (probe.status !== 0) {
     throw new Error(`ffprobe failed: ${probe.stderr}`);
   }
-  const duration = Number(probe.stdout.trim());
-  if (!Number.isFinite(duration) || duration <= trimStart + trimEnd) {
-    throw new Error(`Recorded video is too short: ${probe.stdout.trim()} seconds`);
+  const sourceDuration = Number(probe.stdout.trim());
+  if (
+    !Number.isFinite(sourceDuration) ||
+    sourceDuration <= trimStart + trimEnd
+  ) {
+    throw new Error(
+      `Recorded video is too short: ${probe.stdout.trim()} seconds`,
+    );
   }
-  const targetDuration = duration - trimStart - trimEnd;
+  const targetDuration = sourceDuration - trimStart - trimEnd;
   const result = spawnSync(
     "ffmpeg",
     [
@@ -920,7 +688,7 @@ const transcodeVideo = ({ input, output, trimStart, trimEnd }) => {
       "-t",
       targetDuration.toFixed(3),
       "-vf",
-      `fps=${FPS},scale=${FRAME_WIDTH}:${FRAME_HEIGHT}:flags=lanczos`,
+      `fps=${FPS},scale=${FRAME_WIDTH}:${FRAME_HEIGHT}:flags=lanczos,setsar=1`,
       "-frames:v",
       String(Math.round(targetDuration * FPS)),
       "-c:v",
@@ -941,7 +709,27 @@ const transcodeVideo = ({ input, output, trimStart, trimEnd }) => {
   if (result.status !== 0) {
     throw new Error(`ffmpeg failed: ${result.stderr}`);
   }
-  return { sourceDuration: duration, targetDuration };
+  return { sourceDuration, targetDuration };
+};
+
+const probeVideo = path => {
+  const result = spawnSync(
+    "ffprobe",
+    [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate",
+      "-of",
+      "json",
+      path,
+    ],
+    { encoding: "utf8" },
+  );
+  if (result.status !== 0) {
+    throw new Error(`ffprobe metadata failed: ${result.stderr}`);
+  }
+  return JSON.parse(result.stdout);
 };
 
 const main = async () => {
@@ -956,12 +744,27 @@ const main = async () => {
   }
   const { chromium } = loadPlaywright();
   const outputDir = dirname(options.output);
-  const videoDir = join(outputDir, ".playwright-video");
+  const videoDir = join(outputDir, ".playwright-live-video");
   mkdirSync(outputDir, { recursive: true });
   rmSync(videoDir, { recursive: true, force: true });
   mkdirSync(videoDir, { recursive: true });
+  rmSync(options.evidencePath, { recursive: true, force: true });
 
-  const server = makeStaticServer();
+  const relay = await startOpenUiLiveRelay({
+    endpoint: options.endpoint,
+    model: options.model,
+    evidencePath: options.evidencePath,
+  });
+  const healthResponse = await fetch(relay.healthUrl);
+  if (!healthResponse.ok) {
+    throw new Error(`Relay health failed: HTTP ${healthResponse.status}`);
+  }
+  const health = await healthResponse.json();
+  const endpoint = health.endpoint;
+  const server = makeStaticServer({
+    relay,
+    model: options.model,
+  });
   await new Promise((resolveListen, rejectListen) => {
     server.once("error", rejectListen);
     server.listen(0, "127.0.0.1", resolveListen);
@@ -988,130 +791,334 @@ const main = async () => {
     },
   });
   const page = await context.newPage();
-  const demoFrame = page.frameLocator("#demo");
+  const trace = [];
+  const startedAt = Date.now();
+  const consoleMessages = [];
+  const failedResponses = [];
+  page.on("console", message => {
+    if (message.type() === "error" || message.type() === "warning") {
+      consoleMessages.push({
+        type: message.type(),
+        text: message.text(),
+      });
+    }
+  });
+  page.on("pageerror", error => {
+    consoleMessages.push({
+      type: "pageerror",
+      text: error.stack || String(error),
+    });
+  });
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      failedResponses.push({
+        status: response.status(),
+        url: response.url(),
+      });
+    }
+  });
+
   let video;
+  let appFrame;
+  let finalObservation;
+  let finalRecord;
   try {
     await page.goto(
-      `http://127.0.0.1:${port}/__openui_buildathon_recording.html`,
+      `http://127.0.0.1:${port}/__openui_buildathon_live_recording.html`,
       { waitUntil: "domcontentloaded" },
     );
     await page.waitForFunction(() => window.recordingUI?.ready === true, null, {
       timeout: 10000,
     });
-    await waitForIframeText(page, "stream complete", 30000);
+    appFrame = await waitForAppFrame(page);
+    await appFrame.waitForFunction(
+      () => globalThis.__mouiOpenUiLiveObservation?.phase === "editing",
+      null,
+      { timeout: 90000 },
+    );
+    recordObservation(await readObservation(appFrame), trace, startedAt);
+    await sleep(PACING.titleMilliseconds);
 
-    await page.waitForTimeout(1800);
-    await demoFrame
-      .getByRole("button", { name: "Replay stream", exact: true })
-      .evaluate(element => element.click());
-    await waitForIframeText(page, "streaming chunk", 10000);
-    await page.waitForTimeout(380);
     await page.evaluate(() => window.recordingUI.setPhase("split"));
-    await action(
-      page,
-      "<strong>Streaming the response…</strong> 38 OpenUI Lang chunks become an evaluated MoUI view tree.",
-    );
-    await page.waitForTimeout(700);
+    await sleep(850);
+    const textbox = appFrame
+      .locator('.moui-semantics-layer [role="textbox"]')
+      .first();
+    await clickSemanticControl(page, textbox, 550);
+    await page.keyboard.type(options.prompt, { delay: 55 });
+    await sleep(PACING.afterTypingMilliseconds);
+    const typedObservation = await readObservation(appFrame);
+    if (typedObservation?.prompt !== options.prompt) {
+      throw new Error(
+        "Typed prompt did not reach the app's editable text area",
+      );
+    }
+    await page.screenshot({
+      path: join(outputDir, "live-recording-typed.png"),
+    });
 
-    await waitForIframeText(page, "stream complete", 20000);
-    await page.waitForTimeout(1650);
-    await action(
-      page,
-      "<strong>Response rendered.</strong> The parser retained its state store and mounted an interaction runtime.",
+    const sendButton = appFrame.getByRole("button", {
+      name: "Send",
+      exact: true,
+    });
+    await clickSemanticControl(page, sendButton, 800);
+    const submittedAt = Date.now();
+    await appFrame.waitForFunction(
+      () => globalThis.__mouiOpenUiLiveObservation?.phase === "sending",
+      null,
+      { timeout: 15000 },
     );
-    await page.waitForTimeout(1450);
+    recordObservation(await readObservation(appFrame), trace, startedAt);
+    await sleep(PACING.afterSubmitMilliseconds);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-sending.png"),
+    });
 
-    await action(
-      page,
-      '<strong>Prioritize</strong> dispatches <span style="color:#7df9ff">@Set($priority, "high")</span> through the host event path.',
+    await appFrame.waitForFunction(
+      () => {
+        const phase = globalThis.__mouiOpenUiLiveObservation?.phase;
+        return phase === "receiving" || phase === "complete" || phase === "failed";
+      },
+      null,
+      { timeout: 120000 },
     );
-    await clickControl(
-      page,
-      demoFrame.getByRole("button", { name: "Prioritize", exact: true }),
-    );
-    await waitForIframeText(page, "Priority: high", 5000);
-    await page.waitForTimeout(2600);
+    await sleep(PACING.afterFirstChunkMilliseconds);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-streaming-1.png"),
+    });
+    recordObservation(await readObservation(appFrame), trace, startedAt);
 
-    await action(
-      page,
-      '<strong>Forecast tab</strong> writes the bound <span style="color:#7df9ff">$tab</span> state and swaps the rendered table.',
-    );
-    await clickControl(
-      page,
-      demoFrame.getByRole("tab", { name: "Forecast", exact: true }),
-    );
-    await waitForIframeText(page, "Tab: forecast", 5000);
-    await page.waitForTimeout(1700);
-    await clickControl(
-      page,
-      demoFrame.getByRole("tab", { name: "Overview", exact: true }),
-    );
-    await waitForIframeText(page, "Tab: overview", 5000);
-    await page.waitForTimeout(1250);
-    await clickControl(
-      page,
-      demoFrame.getByRole("tab", { name: "Forecast", exact: true }),
-    );
-    await waitForIframeText(page, "Tab: forecast", 5000);
-    await page.waitForTimeout(2100);
+    let streamStartedAt = Date.now();
+    let captureTwoDone = false;
+    let captureThreeDone = false;
+    const terminalDeadline = Date.now() + 180000;
+    while (Date.now() < terminalDeadline) {
+      finalObservation = await readObservation(appFrame);
+      recordObservation(finalObservation, trace, startedAt);
+      if (
+        !captureTwoDone &&
+        finalObservation?.phase === "receiving" &&
+        Date.now() - streamStartedAt >= 2500
+      ) {
+        captureTwoDone = true;
+        await page.screenshot({
+          path: join(outputDir, "live-recording-streaming-2.png"),
+        });
+      }
+      if (
+        !captureThreeDone &&
+        finalObservation?.phase === "receiving" &&
+        Date.now() - streamStartedAt >= 5200
+      ) {
+        captureThreeDone = true;
+        await page.screenshot({
+          path: join(outputDir, "live-recording-streaming-3.png"),
+        });
+      }
+      if (
+        finalObservation?.phase === "complete" ||
+        finalObservation?.phase === "failed"
+      ) {
+        break;
+      }
+      await sleep(180);
+    }
+    if (!finalObservation) {
+      throw new Error("No live observation was available after submission");
+    }
+    if (finalObservation.phase !== "complete") {
+      throw new Error(
+        `Live model request ended in ${finalObservation.phase}: ${finalObservation.status}`,
+      );
+    }
+    if (finalObservation.validation !== "valid" || finalObservation.done !== true) {
+      throw new Error(
+        `Model output did not validate: ${finalObservation.validation}`,
+      );
+    }
+    if (
+      !Number.isFinite(finalObservation.chunks) ||
+      finalObservation.chunks <= 0 ||
+      finalObservation.chars <= 0
+    ) {
+      throw new Error("The live model response had no streamed chunks");
+    }
+    if (
+      typeof finalObservation.content !== "string" ||
+      !finalObservation.content.includes("root = ")
+    ) {
+      throw new Error("The app did not expose extracted OpenUI Lang source");
+    }
 
-    await action(
-      page,
-      '<strong>Closed filter</strong> reruns <span style="color:#7df9ff">listTickets({status: "closed"})</span> through the tool registry.',
+    await appFrame.waitForFunction(
+      () => {
+        const layer = document.querySelector(".moui-semantics-layer");
+        const text = layer?.innerText ?? "";
+        return (
+          text.includes("Live model request") &&
+          text.includes("OpenUI Lang source from the real stream") &&
+          text.includes("Rendered by MoUI")
+        );
+      },
+      null,
+      { timeout: 15000 },
     );
-    await clickControl(
-      page,
-      demoFrame.getByRole("button", { name: "Closed", exact: true }),
-    );
-    await waitForIframeText(page, "Ticket filter: closed", 5000);
-    await page.waitForTimeout(2600);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-complete.png"),
+    });
+    finalRecord = await waitForRelayRecord(relay);
+    const primaryRecord = relay
+      .evidence()
+      .find(record => record.userMessage === options.prompt);
+    if (!primaryRecord) {
+      throw new Error("Relay evidence did not contain the typed prompt request");
+    }
+    if (!primaryRecord.attempts.some(attempt => attempt.status === 200)) {
+      throw new Error("The typed prompt never received an HTTP 200 model stream");
+    }
+    if (finalRecord.model !== options.model) {
+      throw new Error(
+        `Relay used ${finalRecord.model}, expected ${options.model}`,
+      );
+    }
+    if (
+      finalRecord.streamedChunks <= 0 ||
+      finalRecord.contentChars <= 0 ||
+      typeof finalRecord.responseText !== "string"
+    ) {
+      throw new Error("Relay evidence contains no streamed model content");
+    }
+    if (
+      finalRecord.contentSha256 !== sha256(finalRecord.responseText)
+    ) {
+      throw new Error("Relay evidence content hash is inconsistent");
+    }
+    if (
+      !finalRecord.responseText.includes(finalObservation.content.trim())
+    ) {
+      throw new Error(
+        "Rendered source is not contained in the relayed model response",
+      );
+    }
+    if (
+      JSON.stringify(finalRecord).toLowerCase().includes("authorization")
+    ) {
+      throw new Error("Relay evidence unexpectedly contains authorization data");
+    }
+    await sleep(PACING.afterCompleteMilliseconds);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-validation.png"),
+    });
 
-    await action(
-      page,
-      "<strong>Typing a note</strong> updates the live input and bound form state on the rendered canvas.",
+    const prioritize = appFrame.getByRole("button", {
+      name: "Prioritize",
+      exact: true,
+    });
+    await clickSemanticControl(page, prioritize, 900);
+    await appFrame.waitForFunction(
+      () => globalThis.__mouiOpenUiLiveObservation?.priority === "high",
+      null,
+      { timeout: 10000 },
     );
-    await typeIntoNote(
-      page,
-      demoFrame.getByRole("textbox", { name: "Add a note", exact: true }),
-      "Q4 renewal follow-up",
-    );
-    await page.waitForTimeout(2700);
+    finalObservation = await readObservation(appFrame);
+    recordObservation(finalObservation, trace, startedAt);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-prioritize.png"),
+    });
+    await sleep(PACING.afterPrioritizeMilliseconds);
 
-    await action(
-      page,
-      "<strong>Replay stream</strong> resets the parser, renderer, and state store, then starts chunk 1 again.",
+    const forecast = appFrame.locator(
+      '.moui-semantics-layer [role="tab"][aria-label="Forecast"]',
+    ).first();
+    await clickSemanticControl(page, forecast, 900);
+    await appFrame.waitForFunction(
+      () => globalThis.__mouiOpenUiLiveObservation?.tab === "forecast",
+      null,
+      { timeout: 10000 },
     );
-    await clickControl(
-      page,
-      demoFrame.getByRole("button", { name: "Replay stream", exact: true }),
-    );
-    await waitForIframeText(page, "streaming chunk", 5000);
-    await page.waitForTimeout(3200);
+    finalObservation = await readObservation(appFrame);
+    recordObservation(finalObservation, trace, startedAt);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-forecast.png"),
+    });
+    await sleep(PACING.afterForecastMilliseconds);
+    await sleep(PACING.beforeEndCardMilliseconds);
 
-    await action(
-      page,
-      "<strong>Finish now</strong> drains the remaining parser chunks immediately; the rendered tree completes in place.",
+    await page.evaluate(
+      summary => window.recordingUI.setSummary(summary),
+      {
+        model: finalRecord.model,
+        endpoint,
+        chunks: finalRecord.streamedChunks,
+        requestId: finalRecord.requestId,
+      },
     );
-    await clickControl(
-      page,
-      demoFrame.getByRole("button", { name: "Finish now", exact: true }),
-    );
-    await waitForIframeText(page, "stream complete", 5000);
-    await page.waitForTimeout(3750);
-
-    await action(
-      page,
-      "<strong>Same stream, same UI.</strong> OpenUI Lang source, MoonBit parser, MoUI view tree, one interactive canvas.",
-    );
-    await page.waitForTimeout(2250);
     await page.evaluate(() => window.recordingUI.setPhase("end"));
-    await page.waitForTimeout(11600);
+    await sleep(1150);
+    await page.screenshot({
+      path: join(outputDir, "live-recording-end.png"),
+    });
+    await sleep(PACING.endCardMilliseconds);
+
+    const observationEvidence = {
+      schemaVersion: 1,
+      recordedAt: new Date().toISOString(),
+      model: options.model,
+      endpoint,
+      prompt: options.prompt,
+      submittedAt: new Date(submittedAt).toISOString(),
+      trace,
+      app: {
+        phase: finalObservation?.phase,
+        status: finalObservation?.status,
+        validation: finalObservation?.validation,
+        chunks: finalObservation?.chunks,
+        chars: finalObservation?.chars,
+        tab: finalObservation?.tab,
+        priority: finalObservation?.priority,
+        sourceSha256:
+          typeof finalObservation?.content === "string"
+            ? sha256(finalObservation.content)
+            : null,
+        sourcePreview:
+          typeof finalObservation?.content === "string"
+            ? finalObservation.content.slice(0, 500)
+            : "",
+      },
+      requests: relay.evidence().map(record => ({
+        requestId: record.requestId,
+        model: record.model,
+        upstreamModel: record.upstreamModel,
+        endpoint: record.endpoint,
+        terminal: record.terminal,
+        latencyMs: record.latencyMs,
+        attempts: record.attempts.map(attempt => ({
+          attempt: attempt.attempt,
+          status: attempt.status,
+          latencyMs: attempt.latencyMs,
+          chunks: attempt.chunks,
+          chars: attempt.chars,
+          error: attempt.error,
+        })),
+        streamedChunks: record.streamedChunks,
+        contentChars: record.contentChars,
+        contentSha256: record.contentSha256,
+        userMessageChars: record.userMessageChars,
+      })),
+      consoleMessages,
+      failedResponses,
+    };
+    writeFileSync(
+      join(outputDir, "live-recording-evidence.json"),
+      JSON.stringify(observationEvidence, null, 2) + "\n",
+    );
   } finally {
     video = page.video();
     await page.close().catch(() => {});
     await context.close().catch(() => {});
     await browser.close().catch(() => {});
     await new Promise(resolveClose => server.close(resolveClose));
+    await relay.close().catch(() => {});
   }
 
   const videoPath = video ? await video.path().catch(() => "") : "";
@@ -1124,29 +1131,34 @@ const main = async () => {
   if (!recorded) {
     throw new Error(`No Playwright video found in ${videoDir}`);
   }
+  if (options.keepSource) {
+    const sourcePath = join(outputDir, "openui-buildathon-live-source.webm");
+    mkdirSync(dirname(sourcePath), { recursive: true });
+    rmSync(sourcePath, { force: true });
+    writeFileSync(sourcePath, readFileSync(recorded));
+  }
   const transcribed = transcodeVideo({
     input: recorded,
     output: options.output,
     trimStart: options.trimStart,
     trimEnd: options.trimEnd,
   });
-  console.log(
-    JSON.stringify(
-      {
-        output: options.output,
-        sourceVideo: recorded,
-        sourceDurationSeconds: Number(transcribed.sourceDuration.toFixed(3)),
-        durationSeconds: Number(transcribed.targetDuration.toFixed(3)),
-        width: FRAME_WIDTH,
-        height: FRAME_HEIGHT,
-        fps: FPS,
-        codec: "h264",
-      },
-      null,
-      2,
-    ),
-  );
-  rmSync(videoDir, { recursive: true, force: true });
+  const metadata = probeVideo(options.output);
+  const result = {
+    output: options.output,
+    sourceVideo: recorded,
+    sourceDurationSeconds: Number(transcribed.sourceDuration.toFixed(3)),
+    durationSeconds: Number(transcribed.targetDuration.toFixed(3)),
+    model: options.model,
+    endpoint: finalRecord?.endpoint ?? null,
+    requestId: finalRecord?.requestId ?? null,
+    evidence: options.evidencePath,
+    ffprobe: metadata,
+  };
+  console.log(JSON.stringify(result, null, 2));
+  if (!options.keepSource) {
+    rmSync(videoDir, { recursive: true, force: true });
+  }
 };
 
 main().catch(error => {

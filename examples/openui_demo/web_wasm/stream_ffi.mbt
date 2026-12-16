@@ -45,10 +45,7 @@ extern "wasm" fn stream_poll() -> StreamString = "openui_stream" "poll"
 extern "wasm" fn stream_cancel() -> Unit = "openui_stream" "cancel"
 
 ///|
-extern "wasm" fn stream_publish_source(text : StreamString) -> Unit = "openui_stream" "publish_source"
-
-///|
-extern "wasm" fn stream_publish_source_chunks(json : StreamString) -> Unit = "openui_stream" "publish_source_chunks"
+extern "wasm" fn stream_observe(json : StreamString) -> Unit = "openui_stream" "observe"
 
 ///|
 fn stream_to_extern(text : String) -> StreamString {
@@ -96,6 +93,7 @@ fn web_transport(
     url=config.stream_url,
     headers=config.headers,
     model=config.model,
+    validation_profile=config.validation_profile,
     start=request => {
       stream_start(
         stream_to_extern(request.url),
@@ -107,5 +105,6 @@ fn web_transport(
       @openui_demo_app.decode_live_events(stream_from_extern(stream_poll()))
     },
     cancel=() => stream_cancel(),
+    observe=json => stream_observe(stream_to_extern(json)),
   )
 }

@@ -569,17 +569,21 @@ export function createOpenUiStreamImports(options = {}) {
     },
     finish_read_string() {},
     // --- live demo host surface ---
-    publish_source(text) {
-      globalThis.__mouiOpenUiDemoSource = String(text ?? "");
-    },
-    publish_source_chunks(json) {
+    observe(json) {
       try {
-        const chunks = JSON.parse(String(json ?? "[]"));
-        globalThis.__mouiOpenUiDemoSourceChunks = Array.isArray(chunks)
-          ? chunks.map(chunk => String(chunk))
-          : [];
+        const observation = JSON.parse(String(json ?? "{}"));
+        globalThis.__mouiOpenUiLiveObservation = observation;
+        const history = globalThis.__mouiOpenUiLiveObservationHistory ?? [];
+        history.push(observation);
+        if (history.length > 5000) {
+          history.splice(0, history.length - 5000);
+        }
+        globalThis.__mouiOpenUiLiveObservationHistory = history;
       } catch {
-        globalThis.__mouiOpenUiDemoSourceChunks = [];
+        globalThis.__mouiOpenUiLiveObservation = {
+          parseError: true,
+          raw: String(json ?? ""),
+        };
       }
     },
     query() {

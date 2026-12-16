@@ -49,6 +49,8 @@ pub fn demo_source_chunks_json() -> String {
 pub(all) enum Msg {
   Tick
   Ui(@openui.OpenUiEvent)
+  PromptChanged(String)
+  SubmitPrompt
   Restart
   Complete
   Abort
@@ -195,6 +197,7 @@ pub fn update(model : Model, msg : Msg) -> Model {
   match msg {
     Tick => feed_next(model)
     Ui(event) => apply_ui_event(model, event)
+    PromptChanged(_) | SubmitPrompt => ()
     Restart => reset_stream(model)
     Complete =>
       while !model.finished {
@@ -411,30 +414,95 @@ pub fn view(model : Model) -> @moui.View[Msg] {
 ///|
 fn view_live(model : Model) -> @moui.View[Msg] {
   let live = model.live.unwrap()
+  if live.layout == "recording" {
+    return view_live_recording(model)
+  }
   let session = live.session
   let status = live.status
   let source = session.program()
   let rendered = render_program(model, source)
-  let fraction = if live.done { 1.0 } else { 0.4 }
+  let fraction = if live.done {
+    1.0
+  } else if live.phase == "receiving" {
+    0.58
+  } else if live.phase == "validating" {
+    0.86
+  } else if live.phase == "sending" {
+    0.18
+  } else {
+    0.0
+  }
+  let model_name = live.transport.model.unwrap_or("not configured")
+  let phase_line = "Model: " +
+    model_name +
+    " · Phase: " +
+    live.phase +
+    " · Validation: " +
+    live.validation
   let controls = @views.row(
     [
-      @views.button("Abort stream", on_click=Abort),
-      @views.button("Retry turn", on_click=Retry),
-      @views.button("Replay prompt", on_click=Restart),
-      @views.text("Events: \{model.events}"),
+      @views.button("Send", on_click=SubmitPrompt),
+      @views.button(
+        "Stop stream",
+        on_click=Abort,
+        variant=@views.ButtonVariant::Outline,
+      ),
+      @views.button(
+        "Retry turn",
+        on_click=Retry,
+        variant=@views.ButtonVariant::Outline,
+      ),
+      @views.button(
+        "Replay prompt",
+        on_click=Restart,
+        variant=@views.ButtonVariant::Outline,
+      ),
+    ],
+    spacing=10.0,
+    align=@views.CrossAlign::Center,
+  )
+  let stats = @views.row(
+    [
+      @views.text("Events: \{model.events}", role=@views.TextRole::Caption),
       @views.text("SSE chunks: \{live.chunks}"),
       @views.text("Retries: \{live.retries}"),
       @views.text("Chars: \{session.content().length()}"),
+      @views.text("Corrections: \{live.corrections}"),
     ],
     spacing=12.0,
     align=@views.CrossAlign::Center,
   )
+  let state_line = "State: tab=" +
+    session.state().get("$tab").to_text() +
+    " · priority=" +
+    session.state().get("$priority").to_text()
   let shell = @views.column(
     [
-      @views.text("OpenUI live model stream", role=@views.TextRole::Title),
-      @views.text(status, role=@views.TextRole::Caption),
-      @views.progress(fraction, label="live stream", value_text=status),
+      @views.text(
+        "Real model → OpenUI Lang → MoUI",
+        role=@views.TextRole::Title,
+        width=920.0,
+      ),
+      @views.text(
+        phase_line,
+        role=@views.TextRole::Caption,
+        width=920.0,
+        wrap=true,
+      ),
+      @views.text(status, role=@views.TextRole::Caption, width=920.0, wrap=true),
+      @views.text_area(
+        live.prompt_text,
+        on_input=text => PromptChanged(text),
+        placeholder="Describe the dashboard, then press Send",
+        lines=4,
+        width=920.0,
+        line_height=24.0,
+        on_submit=Some(SubmitPrompt),
+      ),
       controls,
+      stats,
+      @views.text(state_line, role=@views.TextRole::Caption, width=920.0),
+      @views.progress(fraction, label="live stream", value_text=status),
       rendered,
       runtime_status_card(model),
     ],
@@ -448,16 +516,159 @@ fn view_live(model : Model) -> @moui.View[Msg] {
 }
 
 ///|
+/// Two-pane recording layout: an editable prompt and the real streamed source
+/// on the left, the evaluated MoUI render tree on the right.
+fn view_live_recording(model : Model) -> @moui.View[Msg] {
+  let live = model.live.unwrap()
+  let session = live.session
+  let status = live.status
+  let source = session.content()
+  let rendered = render_program(model, session.program())
+  let fraction = if live.done {
+    1.0
+  } else if live.phase == "receiving" {
+    0.58
+  } else if live.phase == "validating" {
+    0.86
+  } else if live.phase == "sending" {
+    0.18
+  } else {
+    0.0
+  }
+  let model_name = live.transport.model.unwrap_or("not configured")
+  let phase_line = "Model: " +
+    model_name +
+    " · Phase: " +
+    live.phase +
+    " · Validation: " +
+    live.validation
+  let controls = @views.row(
+    [
+      @views.button("Send", on_click=SubmitPrompt),
+      @views.button(
+        "Stop stream",
+        on_click=Abort,
+        variant=@views.ButtonVariant::Outline,
+      ),
+      @views.button(
+        "Retry turn",
+        on_click=Retry,
+        variant=@views.ButtonVariant::Outline,
+      ),
+    ],
+    spacing=8.0,
+    align=@views.CrossAlign::Center,
+  )
+  let stats = "SSE chunks: " +
+    live.chunks.to_string() +
+    " · Chars: " +
+    session.content().length().to_string() +
+    " · Retries: " +
+    live.retries.to_string() +
+    " · Corrections: " +
+    live.corrections.to_string()
+  let state_line = "State: tab=" +
+    session.state().get("$tab").to_text() +
+    " · priority=" +
+    session.state().get("$priority").to_text()
+  let source_text = if source == "" {
+    "// waiting for the first real model chunk…"
+  } else {
+    source
+  }
+  let source_card = @views.card(
+    @views.scroll_view(
+      @views.text(
+        source_text,
+        role=@views.TextRole::Mono,
+        width=376.0,
+        wrap=true,
+        align=@text.TextAlign::TextStart,
+      ),
+      width=382.0,
+      height=390.0,
+    ),
+    width=406.0,
+    padding=12.0,
+  )
+  let left = @views.column(
+    [
+      @views.text(
+        "Live model request",
+        role=@views.TextRole::Title,
+        width=406.0,
+      ),
+      @views.text(
+        phase_line,
+        role=@views.TextRole::Caption,
+        width=406.0,
+        wrap=true,
+      ),
+      @views.text(status, role=@views.TextRole::Caption, width=406.0, wrap=true),
+      @views.text_area(
+        live.prompt_text,
+        on_input=text => PromptChanged(text),
+        placeholder="Describe the dashboard, then press Send",
+        lines=4,
+        width=406.0,
+        line_height=22.0,
+        on_submit=Some(SubmitPrompt),
+      ),
+      controls,
+      @views.text(stats, role=@views.TextRole::Caption, width=406.0, wrap=true),
+      @views.progress(fraction, label="live model stream", value_text=status),
+      @views.text(
+        "OpenUI Lang source from the real stream",
+        role=@views.TextRole::Label,
+        width=406.0,
+      ),
+      source_card,
+    ],
+    spacing=8.0,
+  )
+  let host_event = if model.last_event == "" {
+    "Host event: none"
+  } else {
+    "Host event: " + model.last_event
+  }
+  let right = @views.column(
+    [
+      @views.row(
+        [
+          @views.text("Rendered by MoUI", role=@views.TextRole::Title),
+          @views.text(state_line, role=@views.TextRole::Caption),
+        ],
+        spacing=16.0,
+        align=@views.CrossAlign::Center,
+      ),
+      @views.text(host_event, role=@views.TextRole::Caption, width=940.0),
+      @views.scroll_view(rendered, width=940.0, height=660.0),
+    ],
+    spacing=8.0,
+  )
+  @views.container(
+    @views.row([left, right], spacing=20.0, align=@views.CrossAlign::Start),
+    width=1400.0,
+    height=770.0,
+    padding=16.0,
+  )
+}
+
+///|
 pub fn program_with_environment(
   environment : @services.AppEnvironment,
   transport~ : LiveTransport? = None,
+  autostart~ : Bool = true,
+  initial_prompt~ : String = live_initial_prompt(),
+  layout~ : String = "default",
 ) -> @moui.Program[Model, Msg] {
   let timer = environment.timer()
   @moui.Program::new_with_environment(
     init=() => {
       (
         match transport {
-          Some(value) => live_model(value)
+          Some(value) =>
+            live_model(value, prompt=initial_prompt, autostart~, layout~)
           None => Model::new()
         },
         @moui.Effect::none(),

@@ -4,6 +4,9 @@ pub(all) struct LiveConfig {
   stream_url : String
   model : String?
   headers : Array[(String, String)]
+  autostart : Bool
+  validation_profile : String
+  layout : String
 }
 
 ///|
@@ -90,7 +93,29 @@ pub fn live_config_from_query(query : String) -> LiveConfig? {
     Some(value) => parse_header_list(value)
     None => []
   }
-  Some({ stream_url, model, headers, })
+  let autostart = match query_parameter(query, "autostart") {
+    Some(value) => value != "0" && value != "false"
+    None => true
+  }
+  let validation_profile = match query_parameter(query, "validation") {
+    Some(value) =>
+      if value.trim() == "" {
+        "render"
+      } else {
+        value.trim().to_owned()
+      }
+    None => "render"
+  }
+  let layout = match query_parameter(query, "layout") {
+    Some(value) =>
+      if value.trim() == "" {
+        "default"
+      } else {
+        value.trim().to_owned()
+      }
+    None => "default"
+  }
+  Some({ stream_url, model, headers, autostart, validation_profile, layout, })
 }
 
 ///|
@@ -115,8 +140,27 @@ pub fn program_for_query(
       program_with_environment(
         environment,
         transport=Some(transport_for(config)),
+        autostart=config.autostart,
+        initial_prompt=if config.autostart { live_initial_prompt() } else { "" },
+        layout=config.layout,
       )
     StreamMode::Canned => program_with_environment(environment)
+  }
+}
+
+///|
+/// Read an integer query parameter, falling back when it is absent or invalid.
+pub fn query_int(query : String, name : String, fallback : Int32) -> Int32 {
+  match query_parameter(query, name) {
+    Some(value) => {
+      let parsed = @string.parse_int(value.trim()) catch { _ => fallback }
+      if parsed > 0 {
+        parsed.to_int()
+      } else {
+        fallback
+      }
+    }
+    None => fallback
   }
 }
 

@@ -10,17 +10,29 @@ import {
 // Values
 pub fn decode_live_events(String) -> Array[LiveEvent]
 
+pub fn demo_source() -> String
+
+pub fn demo_source_chunks_json() -> String
+
 pub fn last_host_event(Model) -> String
 
 pub fn live_config_from_query(String) -> LiveConfig?
 
-pub fn live_model(LiveTransport, prompt? : String) -> Model
+pub fn live_corrections(Model) -> Int32
+
+pub fn live_model(LiveTransport, prompt? : String, autostart? : Bool, layout? : String) -> Model
+
+pub fn live_phase(Model) -> String
+
+pub fn live_prompt(Model) -> String
 
 pub fn live_request_payload(Model) -> String
 
 pub fn live_session(Model) -> @moui_openui.OpenUiSession?
 
 pub fn live_status(Model) -> String
+
+pub fn live_validation(Model) -> String
 
 pub fn parse_header_list(String) -> Array[(String, String)]
 
@@ -30,7 +42,9 @@ pub fn program_for_query(@services.AppEnvironment, String, (LiveConfig) -> LiveT
 
 pub fn program_static() -> @core.Program[Model, Msg]
 
-pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTransport?) -> @core.Program[Model, Msg]
+pub fn program_with_environment(@services.AppEnvironment, transport? : LiveTransport?, autostart? : Bool, initial_prompt? : String, layout? : String) -> @core.Program[Model, Msg]
+
+pub fn query_int(String, String, Int32) -> Int32
 
 pub fn runtime_events(Model) -> Array[@moui_openui.OpenUiInteractionEvent]
 
@@ -67,6 +81,9 @@ pub(all) struct LiveConfig {
   stream_url : String
   model : String?
   headers : Array[(String, String)]
+  autostart : Bool
+  validation_profile : String
+  layout : String
 }
 
 pub(all) enum LiveEvent {
@@ -91,11 +108,13 @@ pub struct LiveTransport {
   url : String
   headers : Array[(String, String)]
   model : String?
+  validation_profile : String
   start_fn : (LiveRequest) -> Unit
   poll_fn : () -> Array[LiveEvent]
   cancel_fn : () -> Unit
+  observe_fn : (String) -> Unit
 }
-pub fn LiveTransport::new(url~ : String, headers? : Array[(String, String)], model? : String?, start~ : (LiveRequest) -> Unit, poll~ : () -> Array[LiveEvent], cancel~ : () -> Unit) -> Self
+pub fn LiveTransport::new(url~ : String, headers? : Array[(String, String)], model? : String?, validation_profile? : String, start~ : (LiveRequest) -> Unit, poll~ : () -> Array[LiveEvent], cancel~ : () -> Unit, observe? : (String) -> Unit) -> Self
 
 pub struct Model {
   mut stream : @moui_openui.OpenUiStream
@@ -114,6 +133,8 @@ pub fn Model::new() -> Self
 pub(all) enum Msg {
   Tick
   Ui(@moui_openui.OpenUiEvent)
+  PromptChanged(String)
+  SubmitPrompt
   Restart
   Complete
   Abort
