@@ -13,6 +13,7 @@
   (local, gitignored artifact)
 - Request evidence: `artifacts/openui-buildathon/live-request-evidence.json`
   and `artifacts/openui-buildathon/live-recording-evidence.json`
+- Voiceover evidence: `artifacts/openui-buildathon/live-voiceover-evidence.json`
 
 The local endpoint is unauthenticated for this take. No API key, bearer token,
 or authorization header is read by the relay, embedded in the page, written to
@@ -87,11 +88,12 @@ moon run examples/openui_demo/macos_skia --target native
 
 The recorder starts its own relay and static server, so it does not depend on
 the manual relay above. It requires a built wasm bundle, Playwright, `ffmpeg`,
-and `ffprobe`:
+and `ffprobe`. On macOS, the optional voiceover pass also uses `say`:
 
 ```sh
 moon build examples/openui_demo/web_wasm --target wasm-gc
 node scripts/record-openui-buildathon.mjs --keep-source
+node scripts/openui-buildathon-voiceover.mjs --keep-audio
 ```
 
 Useful options are `--model`, `--endpoint`, `--prompt`, `--out`, `--evidence`,
@@ -106,23 +108,30 @@ the model request did not complete with valid OpenUI Lang. The final video,
 source WebM, screenshots, and evidence remain under gitignored `artifacts/` and
 must not be uploaded or submitted automatically.
 
+The voiceover pass reads the recorder's actual event trace and places local
+macOS `say` narration on the typing, sending, streaming, validation,
+`Prioritize`, `Forecast`, and end-card beats. The take uses `Samantha` at 205
+words per minute. It uses no network TTS service and no credentials. The
+generated WAV and `live-voiceover-evidence.json` stay beside the MP4 under
+gitignored `artifacts/`.
+
 ## Video description
 
-The roughly one-minute recording starts with a titled OpenUI Lang → MoUI card.
-It then shows the actual App editable prompt being typed and submitted, the
-real request moving from `sending` to `receiving`, and the OpenUI Lang source
-appearing chunk by chunk on the left. On the right, the same model response is
-parsed, evaluated, and rendered by MoUI. The recording clicks `Prioritize` and
-switches to `Forecast` to prove the result remains interactive, then ends with
-the repository URL, run commands, model, endpoint, streamed chunk count, and
-validation status.
+The 38.1-second recording opens with a compact three-second title card and is
+narrated throughout. It then shows the actual App editable prompt being typed
+and submitted, the real request moving from `sending` to `receiving`, and the
+OpenUI Lang source appearing chunk by chunk on the left. On the right, the same
+model response is parsed, evaluated, and rendered by MoUI. The recording clicks
+`Prioritize` and switches to `Forecast` to prove the result remains
+interactive, then closes on a six-second repository and run-path card with the
+model, endpoint, streamed chunk count, and validation status.
 
-The current local take is 56.17 seconds, 1440×810, 30 fps H.264. Inspect it
-with:
+The current local take is 38.1 seconds, 1440×810, 30 fps H.264 with AAC stereo
+audio. Inspect it with:
 
 ```sh
 ffprobe -v error \
-  -show_entries format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate \
+  -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,channels,sample_rate \
   -of json artifacts/openui-buildathon/openui-buildathon-live-demo.mp4
 ```
 
@@ -149,3 +158,5 @@ text. It deliberately records no authorization headers or credentials.
 `live-recording-evidence.json` records the app phase trace, typed prompt,
 extracted source hash, request summaries, console errors, and failed HTTP
 responses from the recorded browser session.
+`live-voiceover-evidence.json` records the local TTS voice, speech rate,
+narration segment timing, audio hash, and final video hash.

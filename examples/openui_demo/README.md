@@ -119,8 +119,9 @@ control starts the model turn, the status moves through `sending`, `receiving`,
 `validating`, and `complete`, and the source pane shows the model response as it
 arrives. The `validation=demo` profile requires the recording's metrics, tabs,
 table, form, and `Prioritize` state action; rejected output triggers a real
-correction turn instead of a canned fallback. To build the whole video and its
-evidence in one command, run `node scripts/record-openui-buildathon.mjs`; see
+correction turn instead of a canned fallback. To build the video and its
+evidence, run `node scripts/record-openui-buildathon.mjs`, then add local
+narration with `node scripts/openui-buildathon-voiceover.mjs`; see
 [`BUILDATHON.md`](BUILDATHON.md) for the full recording steps.
 
 ### Run live with the mock relay

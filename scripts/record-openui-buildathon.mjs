@@ -62,15 +62,15 @@ const FRAME_WIDTH = 1440;
 const FRAME_HEIGHT = 810;
 const FPS = 30;
 const PACING = Object.freeze({
-  titleMilliseconds: 5200,
-  afterTypingMilliseconds: 1200,
-  afterSubmitMilliseconds: 900,
-  afterFirstChunkMilliseconds: 1400,
-  afterCompleteMilliseconds: 2200,
-  afterPrioritizeMilliseconds: 4000,
-  afterForecastMilliseconds: 4200,
-  beforeEndCardMilliseconds: 1000,
-  endCardMilliseconds: 16000,
+  titleMilliseconds: 2800,
+  afterTypingMilliseconds: 900,
+  afterSubmitMilliseconds: 700,
+  afterFirstChunkMilliseconds: 1000,
+  afterCompleteMilliseconds: 1700,
+  afterPrioritizeMilliseconds: 2200,
+  afterForecastMilliseconds: 2400,
+  beforeEndCardMilliseconds: 700,
+  endCardMilliseconds: 4800,
 });
 
 const usage = () => {
@@ -845,6 +845,18 @@ const main = async () => {
       .locator('.moui-semantics-layer [role="textbox"]')
       .first();
     await clickSemanticControl(page, textbox, 550);
+    const promptTypingStartedAt = Date.now();
+    trace.push({
+      recordedAt: promptTypingStartedAt,
+      elapsedMs: promptTypingStartedAt - startedAt,
+      phase: "recording",
+      status: "typing prompt",
+      chunks: 0,
+      chars: 0,
+      validation: "pending",
+      tab: "",
+      priority: "",
+    });
     await page.keyboard.type(options.prompt, { delay: 55 });
     await sleep(PACING.afterTypingMilliseconds);
     const typedObservation = await readObservation(appFrame);
@@ -1054,6 +1066,18 @@ const main = async () => {
       },
     );
     await page.evaluate(() => window.recordingUI.setPhase("end"));
+    const endCardStartedAt = Date.now();
+    trace.push({
+      recordedAt: endCardStartedAt,
+      elapsedMs: endCardStartedAt - startedAt,
+      phase: "recording",
+      status: "end card",
+      chunks: finalObservation?.chunks ?? 0,
+      chars: finalObservation?.chars ?? 0,
+      validation: finalObservation?.validation ?? "valid",
+      tab: finalObservation?.tab ?? "",
+      priority: finalObservation?.priority ?? "",
+    });
     await sleep(1150);
     await page.screenshot({
       path: join(outputDir, "live-recording-end.png"),
