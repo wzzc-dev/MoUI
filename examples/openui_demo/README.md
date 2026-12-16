@@ -1,13 +1,20 @@
 # OpenUI Lang streaming demo
 
-This example streams a canned OpenUI Lang response into `moui_openui` and
-renders it through MoUI. The response exercises Stack, Card, Text, Metric,
-Table, Tabs, Buttons, Form, Input, Select, and BarChart. Button actions and
-control changes write into the shared `OpenUiStateStore`, so the demo proves
-the renderer adapter is interactive rather than a static parser display. Once
-the stream finishes, the app mounts an `OpenUiInteractionRuntime` with
-deterministic ticket tools: queries return visible rows and the Create button
-runs a real mutation through the same event path.
+This example has two paths. The deterministic offline path streams a canned
+OpenUI Lang response and remains the default for tests and screenshots. The live
+path used by the Buildathon recording opens an editable prompt, submits a real
+OpenAI-compatible chat request through the loopback SSE relay, displays the
+actual streamed OpenUI Lang, and renders it incrementally through MoUI. Both
+paths exercise Stack, Card, Text, Metric, Table, Tabs, Buttons, Form, Input,
+Select, and BarChart. Button actions and control changes write into the shared
+`OpenUiStateStore`, so the renderer adapter stays interactive rather than a
+static parser display. Once the stream finishes, the app mounts an
+`OpenUiInteractionRuntime` with deterministic ticket tools: queries return
+visible rows and the Create button runs a real mutation through the same event
+path.
+
+The real-model recording flow, endpoint, model, and evidence are documented in
+[`BUILDATHON.md`](BUILDATHON.md).
 
 ## Build and run
 
@@ -64,19 +71,68 @@ OPENUI_DEMO_HEADERS="Authorization: Bearer $OPENUI_DEMO_TOKEN" \
 moon run examples/openui_demo/macos_skia --target native
 ```
 
-The relay must accept a GET request whose `payload` query parameter is the
-URL-encoded JSON from `OpenUiSession::request_json`, and respond with
-`text/event-stream`. Each `data:` field may be OpenAI-compatible delta JSON
-(`choices[0].delta.content`), plain model text, or an error payload; `[DONE]`
-ends the turn. Multi-line `data:`, `event:`, `retry:`, comments, heartbeats,
-and chunk boundaries split mid-line are handled. The demo builds the request
-from `moui_openui` session history, feeds chunks into `OpenUiStream`, renders
-incrementally, and exposes **Abort stream** and **Retry turn** controls plus
-connection, retry, and failure status. Transport and protocol failures retry
-with deterministic exponential backoff before a final error is shown.
+The Web bridge POSTs the JSON produced by `OpenUiSession::request_json` to the
+stream URL, so multi-turn history stays out of the URL. The relay must accept
+that POST body as `application/json` and respond with `text/event-stream`; it
+may also keep a legacy `GET` path whose `payload` query parameter is the
+URL-encoded request JSON. Each `data:` field may be OpenAI-compatible delta
+JSON (`choices[0].delta.content`), plain model text, or an error payload;
+`[DONE]` ends the turn. Multi-line `data:`, `event:`, `retry:`, comments,
+heartbeats, and chunk boundaries split mid-line are handled. The demo builds
+the request from `moui_openui` session history, feeds chunks into
+`OpenUiStream`, renders incrementally, and exposes **Abort stream** and
+**Retry turn** controls plus connection, retry, and failure status. Transport
+and protocol failures retry with deterministic exponential backoff before a
+final error is shown.
 
 Keep secrets in the environment only; never commit URLs with embedded tokens
 or header values. The relay is a demo convenience, not part of `moui_openui`.
+
+### Run live with a real model
+
+The Buildathon recording uses an OpenAI-compatible endpoint at
+`http://127.0.0.1:3425/v1/chat/completions` with model
+`group/deepseek-v4.1-flash-1017-local` and `stream: true`. The local endpoint is
+unauthenticated for this take. No API key or authorization header is read,
+logged, written into the page, or committed.
+
+Build and serve the Web demo:
+
+```sh
+moon build examples/openui_demo/web_wasm --target wasm-gc
+python3 -m http.server 8080
+```
+
+Start the relay in another terminal:
+
+```sh
+node scripts/openui-live-relay.mjs
+```
+
+It listens on `127.0.0.1:8787` by default and forwards only the upstream
+model's SSE content deltas. It adds a 10 ms presentation pause between real
+deltas by default; `--stream-delay-ms` changes only that pacing and never
+changes the content. Use `--endpoint` and `--model` to target another
+OpenAI-compatible service or another entry from `/v1/models`. Open the live
+two-pane layout with:
+
+```text
+http://localhost:8080/examples/openui_demo/web_wasm/index.html?stream_url=http://127.0.0.1:8787/stream&model=group/deepseek-v4.1-flash-1017-local&autostart=0&validation=demo&layout=recording&width=1440&height=810
+```
+
+`autostart=0` starts in editing mode so the prompt can be typed. The `Send`
+control starts the model turn, the status moves through `sending`, `receiving`,
+`validating`, and `complete`, and the source pane shows the model response as it
+arrives. The `validation=demo` profile requires the recording's metrics, tabs,
+table, form, and `Prioritize` state action; rejected output triggers a real
+correction turn instead of a canned fallback. The recorder drives three real
+turns: initial cockpit, command-center retitle with a `BarChart`, then a
+`Reset priority` add-on, exercising tabs and both priority actions on the live
+render. To build the video and its evidence, run
+`node scripts/record-openui-buildathon.mjs`, then add narration with
+`node scripts/openui-buildathon-voiceover.mjs` (edge-tts by default, macOS
+`say` fallback); see [`BUILDATHON.md`](BUILDATHON.md) for the full recording
+steps, voice metadata, and the native Skia evaluation.
 
 ### Run live with the mock relay
 

@@ -127,6 +127,28 @@ test("retries HTTP 503 with deterministic backoff and completes", async () => {
   assert.equal(takeEvents(bridge).length, 0);
 });
 
+test("OpenUI request payload is POSTed as JSON without a URL payload", async () => {
+  const payload = JSON.stringify({
+    messages: [{ role: "user", content: "Build live" }],
+  });
+  const { fetch, calls } = queueFetch([
+    sseResponse(["data: real chunk\n\n", "data: [DONE]\n\n"]),
+  ]);
+  const bridge = createOpenUiStreamImports({
+    fetch,
+    sleep: immediateSleep([]),
+  });
+
+  bridge.start(STREAM_URL, "{}", payload);
+  await waitFor(bridge, queued => terminalEvent(queued) !== undefined);
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.body, payload);
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(new URL(calls[0].url).searchParams.has("payload"), false);
+});
+
 test("Retry-After raises the wait and is capped at the policy maximum", async () => {
   const delays = [];
   const { fetch } = queueFetch([
@@ -333,4 +355,29 @@ test("abort cancels the active fetch without emitting a failure", async () => {
   assert.equal(calls, 1);
   assert.deepEqual(takeEvents(bridge), []);
   assert.equal(globalThis.__openuiStreamBridgeDebug.lastError, "");
+});
+
+test("observe stores the latest live state and bounded history", () => {
+  const bridge = createOpenUiStreamImports({
+    fetch: () => Promise.reject("unused"),
+  });
+  bridge.observe(JSON.stringify({
+    phase: "receiving",
+    status: "receiving chunk 3",
+    content: "root = Stack([title])",
+  }));
+  assert.deepEqual(globalThis.__mouiOpenUiLiveObservation, {
+    phase: "receiving",
+    status: "receiving chunk 3",
+    content: "root = Stack([title])",
+  });
+  for (let index = 0; index < 5005; index += 1) {
+    bridge.observe(JSON.stringify({ phase: "receiving", index }));
+  }
+  assert.equal(globalThis.__mouiOpenUiLiveObservationHistory.length, 5000);
+  assert.equal(globalThis.__mouiOpenUiLiveObservationHistory.at(-1).index, 5004);
+  bridge.observe("{bad json");
+  assert.equal(globalThis.__mouiOpenUiLiveObservation.parseError, true);
+  assert.equal(bridge.publish_source, undefined);
+  assert.equal(bridge.publish_source_chunks, undefined);
 });

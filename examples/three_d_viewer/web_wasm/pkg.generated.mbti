@@ -2,6 +2,21 @@
 package "examples/three_d_viewer/web_wasm"
 
 // Values
+pub fn start() -> Unit
+
+pub fn web_complete_async_clipboard_read(Int32, Bool, Int32) -> Unit
+
+pub fn web_complete_async_file_dialog(Int32, Bool, Int32) -> Unit
+
+pub fn web_dispatch_event(Int32, Int32, Int32, Int32, Double, Int32) -> Unit
+
+pub fn web_dispatch_platform_view_event(Int32, Int32, Int32, Int32, Int32, Bool) -> Unit
+
+pub fn web_dispatch_pointer_input(Int32, Int32, Double, Double, Double, Double, Int32, Int32, Int32, Double) -> Int32
+
+pub fn web_dispatch_route(Int32, Int32) -> Unit
+
+pub fn web_dispatch_semantics_action(Int32, Int32, Int32, Int32, Int32, Int32) -> Unit
 
 // Errors
 

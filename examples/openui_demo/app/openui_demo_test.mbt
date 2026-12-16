@@ -89,7 +89,7 @@ test "live model streams SSE events into the session and renders" {
     requests.val[0].url.has_prefix("http://localhost/stream?payload="),
   )
   assert_true(requests.val[0].payload.contains("\"model\":\"fake-model\""))
-  assert_true(requests.val[0].payload.contains("Build a revenue dashboard"))
+  assert_true(requests.val[0].payload.contains("Build a Q4 revenue cockpit"))
   events.val.push(
     @app.LiveEvent::Chunk(
       "]]>openui:content\nroot = Stack([t])\nt = Text(\"Live ready\")\n",
@@ -236,13 +236,13 @@ test "web query gates live streaming and keeps the canned path" {
   )
   let (live_model, _) = live.runtime_init()
   assert_eq(factory_calls.val, 1)
-  assert_eq(@app.live_status(live_model), "connecting")
+  assert_eq(@app.live_status(live_model), "sending request to openui-demo")
   assert_eq(requests.val.length(), 1)
   assert_true(
     requests.val[0].url.has_prefix("http://127.0.0.1:8787/stream?payload="),
   )
   assert_true(requests.val[0].payload.contains("\"model\":\"openui-demo\""))
-  assert_true(requests.val[0].payload.contains("Build a revenue dashboard"))
+  assert_true(requests.val[0].payload.contains("Build a Q4 revenue cockpit"))
 }
 
 ///|
@@ -559,6 +559,206 @@ test "live demo validation blocks a form submit without starting a turn" {
   )
   harness.tap_text("Submit live")
   assert_eq(requests.val.length(), 2)
-  assert_eq(@app.live_status(model), "connecting")
+  assert_eq(@app.live_status(model), "sending request to model")
   assert_true(@app.runtime_last_blocked_submit(model) is None)
+}
+
+///|
+fn live_test_valid_demo_source() -> String {
+  "]]>openui:content\n" +
+  "root = Stack([header, metrics, tabs, actions, footer, signupCard], \"column\", 12)\n" +
+  "$tab = \"overview\"\n" +
+  "$priority = \"normal\"\n" +
+  "header = Text(\"Live Q4 Revenue\", \"heading\")\n" +
+  "metrics = Stack([m1, m2, m3], \"row\", 12)\n" +
+  "m1 = Metric(\"Revenue\", 840000)\n" +
+  "m2 = Metric(\"Target\", 1000000)\n" +
+  "m3 = Metric(\"Achieved\", 84)\n" +
+  "tabs = Tabs([overviewTab, forecastTab], $tab)\n" +
+  "overviewTab = TabItem(\"overview\", \"Overview\", [ticketTable])\n" +
+  "forecastTab = TabItem(\"forecast\", \"Forecast\", [forecastText])\n" +
+  "ticketTable = Table([Col(\"ID\", [\"T-101\"]), Col(\"Subject\", [\"Billing sync\"]), Col(\"Status\", [\"Open\"])])\n" +
+  "forecastText = Text(\"Forecast detail from the real response\", \"body\")\n" +
+  "actions = Buttons([prioritizeButton])\n" +
+  "prioritizeButton = Button(\"Prioritize\", @Set($priority, \"high\"), \"primary\")\n" +
+  "footer = Text(\"Priority: \" + $priority, \"body\")\n" +
+  "signupCard = Form(\"signup\", [emailInput])\n" +
+  "emailInput = FormControl(\"Email\", [Input(\"email\", \"you@example.com\", \"email\", { required: true, email: true })])\n" +
+  "]]>openui:end"
+}
+
+///|
+test "live recording layout keeps the prompt source and renderer interactive" {
+  let events : Ref[Array[@app.LiveEvent]] = Ref([])
+  let requests : Ref[Array[@app.LiveRequest]] = Ref([])
+  let transport = @app.LiveTransport::new(
+    url="http://localhost/stream",
+    model=Some("nx/test-model"),
+    validation_profile="demo",
+    start=request => requests.val.push(request),
+    poll=() => {
+      let queued = events.val
+      events.val = []
+      queued
+    },
+    cancel=() => (),
+  )
+  let prompt = "Build a live Q4 revenue cockpit"
+  let model = @app.live_model(
+    transport,
+    prompt~,
+    autostart=false,
+    layout="recording",
+  )
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1440.0,
+    height=810.0,
+  )
+  assert_true(harness.has_text("Live model request"))
+  assert_true(harness.has_text("OpenUI Lang source from the real stream"))
+  assert_true(harness.has_text("Rendered by MoUI"))
+  harness.tap_text("Send")
+  assert_eq(requests.val.length(), 1)
+  assert_true(requests.val[0].payload.contains(prompt))
+
+  events.val.push(@app.LiveEvent::Chunk(live_test_valid_demo_source()))
+  events.val.push(@app.LiveEvent::Complete)
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(@app.live_phase(model), "complete")
+  assert_eq(@app.live_validation(model), "valid")
+  assert_true(
+    @app.live_session(model).unwrap().content().contains("Live Q4 Revenue"),
+  )
+  let completed = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1440.0,
+    height=810.0,
+  )
+  assert_true(completed.has_text("Live Q4 Revenue"))
+  assert_true(completed.has_text("Forecast"))
+
+  completed.tap_text("Prioritize")
+  assert_eq(
+    @app.live_session(model).unwrap().state().get("$priority").to_text(),
+    "high",
+  )
+  completed.tap_text("Forecast")
+  assert_eq(
+    @app.live_session(model).unwrap().state().get("$tab").to_text(),
+    "forecast",
+  )
+  assert_true(completed.has_text("Forecast detail from the real response"))
+}
+
+///|
+test "live prompt editing submits the typed request through Send" {
+  let requests : Ref[Array[@app.LiveRequest]] = Ref([])
+  let observations : Ref[Array[String]] = Ref([])
+  let transport = @app.LiveTransport::new(
+    url="http://localhost/stream",
+    model=Some("nx/test-model"),
+    start=request => requests.val.push(request),
+    poll=() => [],
+    cancel=() => (),
+    observe=json => observations.val.push(json),
+  )
+  let model = @app.live_model(transport, prompt="", autostart=false)
+  assert_eq(requests.val.length(), 0)
+  assert_eq(@app.live_phase(model), "editing")
+  assert_eq(@app.live_status(model), "ready for prompt")
+
+  let typed = "Build a support cockpit with live revenue, forecast tabs, and a priority ticket action."
+  ignore(@app.update(model, @app.Msg::PromptChanged(typed)))
+  assert_eq(@app.live_prompt(model), typed)
+  assert_true(observations.val[observations.val.length() - 1].contains(typed))
+
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  harness.tap_text("Send")
+  assert_eq(requests.val.length(), 1)
+  assert_eq(@app.live_phase(model), "sending")
+  assert_eq(@app.live_status(model), "sending request to nx/test-model")
+  assert_true(requests.val[0].payload.contains(typed))
+  let latest = observations.val[observations.val.length() - 1]
+  assert_true(latest.contains("\"phase\":\"sending\""))
+  assert_true(latest.contains("\"lastUser\":"))
+  assert_true(latest.contains(typed))
+}
+
+///|
+test "invalid live output requests a real correction before rendering" {
+  let requests : Ref[Array[@app.LiveRequest]] = Ref([])
+  let events : Ref[Array[@app.LiveEvent]] = Ref([])
+  let transport = @app.LiveTransport::new(
+    url="http://localhost/stream",
+    model=Some("nx/test-model"),
+    validation_profile="demo",
+    start=request => requests.val.push(request),
+    poll=() => {
+      let queued = events.val
+      events.val = []
+      queued
+    },
+    cancel=() => (),
+  )
+  let prompt = "Build a live Q4 support cockpit"
+  let model = @app.live_model(transport, prompt~)
+  assert_eq(requests.val.length(), 1)
+
+  events.val.push(
+    @app.LiveEvent::Chunk(
+      "]]>openui:content\nroot = Text(\"invalid first draft\")\n]]>openui:end",
+    ),
+  )
+  events.val.push(@app.LiveEvent::Complete)
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(requests.val.length(), 2)
+  assert_eq(@app.live_corrections(model), 1)
+  assert_eq(@app.live_phase(model), "sending")
+  assert_true(@app.live_status(model).contains("requesting real correction #1"))
+  assert_true(requests.val[1].payload.contains("invalid first draft"))
+  assert_true(
+    requests.val[1].payload.contains("rejected by the live MoUI renderer"),
+  )
+  assert_true(requests.val[1].payload.contains(prompt))
+
+  events.val.push(@app.LiveEvent::Chunk(live_test_valid_demo_source()))
+  events.val.push(@app.LiveEvent::Complete)
+  ignore(@app.update(model, @app.Msg::Tick))
+  assert_eq(requests.val.length(), 2)
+  assert_eq(@app.live_corrections(model), 1)
+  assert_eq(@app.live_phase(model), "complete")
+  assert_eq(@app.live_validation(model), "valid")
+  assert_eq(@app.live_status(model), "stream complete")
+
+  let harness = @test_support.WidgetHarness::from_program(
+    program=@moui.Program::simple(
+      init=model,
+      update=@app.update,
+      view=@app.view,
+    ),
+    width=1100.0,
+    height=900.0,
+  )
+  assert_true(harness.has_text("Live Q4 Revenue"))
+  harness.tap_text("Prioritize")
+  assert_eq(@app.state_value(model, "$priority").to_text(), "high")
+  harness.tap_text("Forecast")
+  assert_true(harness.has_text("Forecast detail from the real response"))
 }
