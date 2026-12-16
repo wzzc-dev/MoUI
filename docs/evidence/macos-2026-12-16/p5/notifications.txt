@@ -1,0 +1,266 @@
+macOS notifications matching-host L3 - 2026-12-16
+==================================================
+
+Host
+----
+host=zcdeMac-mini.local
+ProductName: macOS
+ProductVersion: 26.3
+BuildVersion: 25D125
+architecture: arm64
+processor: Apple M4
+
+Source and bundle
+-----------------
+repo: wzzc-dev/MoUI
+branch: wzzc-dev/moui-macos-notifications-l3
+base: 8183bfac6 (origin/main at branch creation)
+implementation commit: 13d3a7bb3 (Showcase notification test controls)
+bundle: /Applications/Showcase.app
+bundle id: dev.wzzc.moui.dev.showcase.macos-skia
+AX process: macos_skia (PID 95181)
+window: MoUI Showcase
+route: platform/host-services
+
+The Showcase change under test only adds test controls and event counters. `Notify with actions`
+uses the existing public `NotificationRequest.actions` API with actions `open` and `archive`;
+the `Notification events:` line renders `opened`/`dismissed`/`action` counters from the existing
+`NotificationEventSource`. No new notification API was added.
+
+Package and LaunchServices launch
+---------------------------------
+$ moui package macos examples/showcase --renderer skia --output dist/macos \
+    --name Showcase --bundle-id dev.wzzc.moui.dev.showcase.macos-skia --debug --json
+# output bundle: dist/macos/Showcase.app
+
+$ cp -R dist/macos/Showcase.app /Applications/Showcase.app
+$ codesign --verify --deep --strict --verbose=2 /Applications/Showcase.app
+/Applications/Showcase.app: code has no resources but signature indicates they must be present
+
+$ codesign --force --deep --sign - /Applications/Showcase.app
+$ codesign --verify --deep --strict --verbose=2 /Applications/Showcase.app
+/Applications/Showcase.app: valid on disk
+/Applications/Showcase.app: satisfies its Designated Requirement
+
+$ /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Showcase.app
+$ open -n /Applications/Showcase.app
+$ pgrep -fl macos_skia
+95181 /Applications/Showcase.app/Contents/MacOS/macos_skia
+$ /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' /Applications/Showcase.app/Contents/Info.plist
+dev.wzzc.moui.dev.showcase.macos-skia
+
+The app was launched from /Applications through `open -n`; the raw `_build` bundle and the inner
+`Contents/MacOS/macos_skia` binary were not launched directly. The packaged output initially
+failed strict codesign verification with "code has no resources but signature indicates they
+must be present"; ad-hoc re-signing produced the valid-on-disk result above.
+
+AX helpers
+----------
+ax-dump and ax-press are local helpers under gitignored
+artifacts/platform-evidence/macos/p5-l3/notifications/. They completed with AX status 0, so no
+Accessibility permission blocked the evidence run. `ax-dump --pid PID --dump` emits the AX tree;
+`ax-press PID NEEDLE ACTION` invokes either an AX action name or a custom notification action
+string.
+
+Permission
+----------
+Initial AX dump:
+Permission: unknown
+Last: Showcase Platform ready
+
+$ ax-press 95181 "Request permission" AXPress
+action=AXPress status=0
+
+AX after the first request:
+Permission: restricted
+Last: Respond to the system prompt, then request permission again
+
+After responding to the macOS permission prompt, a second request was issued:
+
+$ ax-press 95181 "Request permission" AXPress
+action=AXPress status=0
+
+AX after the second request:
+Permission: granted
+Last: Notification permission granted
+
+Real banner
+-----------
+$ ax-press 95181 "Notify" AXPress
+action=AXPress status=0
+
+AX after send:
+Notifications sent: 1
+Permission: granted
+Active notification: showcase-notification-2
+
+System log:
+2026-12-16 09:45:56.421 Df usernoted[788:40bc03b] [com.apple.unc:application] Delivering <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"033A-69A2" req:"showcase-notification-2" uuid:"AA653F20" source:"06D37A23" category:"moui.notification.default"> to [ .alert .lockScreen .notificationCenter ]: updatedExisting: true
+
+A later real default notification was presented as a banner:
+2026-12-16 09:47:42.450 Df usernoted[788:40bde76] [com.apple.unc:application] Delivering <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"55DA-3F0B" req:"showcase-notification-5" uuid:"AB546815" source:"06D37A23" category:"moui.notification.default"> to [ .alert .lockScreen .notificationCenter ]: updatedExisting: false
+2026-12-16 09:47:42.452 Df usernoted[788:40bde76] [com.apple.unc:application] Presenting <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"55DA-3F0B" req:"showcase-notification-5" uuid:"AB546815" source:"06D37A23" category:"moui.notification.default"> as banner (["sound", "list", "banner"])
+
+Screenshots:
+- artifacts/platform-evidence/macos/p5-l3/notifications/notify-banner.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/notify-second-banner-1s.png
+
+Default click
+-------------
+Before the click, ax-dump output (also saved as ax-before-click.json):
+Notifications sent: 6
+Permission: granted
+Active notification: showcase-notification-7
+Notification events: opened=0 dismissed=0 action=2 last=open
+
+Notification Center was opened through the clock menu extra:
+$ ax-press 699 "com.apple.menuextra.clock" AXPress
+action=AXPress status=0
+$ ax-dump --pid 781 --dump > nc-open.json
+
+The dump exposed the real Showcase stack:
+Showcase，MoUI Showcase, Hello from the platform service probe，已叠放
+
+The stack was pressed and the real Showcase notification card was pressed; the saved press
+outputs each recorded `action=AXPress status=0`:
+- artifacts/platform-evidence/macos/p5-l3/notifications/press-showcase-card.txt
+- artifacts/platform-evidence/macos/p5-l3/notifications/press-showcase-notification.txt
+
+After the click, ax-dump output (saved as ax-after-notification-click.json):
+Notifications sent: 6
+Permission: granted
+Active notification: showcase-notification-7
+Last: Notification event: opened id=showcase-notification-5 action=none
+Notification events: opened=1 dismissed=0 action=2 last=none
+
+Delta from the before dump: opened 0 -> 1; the received event was the default open and carried
+`action=none`.
+
+System log:
+2026-12-16 09:50:24.482 Df usernoted[788:40c1089] [com.apple.unc:application] Received response <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"55DA-3F0B" req:"showcase-notification-5" uuid:"AB546815" source:"06D37A23" category:"moui.notification.default" <response action: contents actIdent:  foreground: true text: nil> >
+2026-12-16 09:50:24.484 Df usernoted[788:40c1089] [com.apple.unc:application] Bringing app dev.wzzc.moui.dev.showcase.macos-skia front for response with URL: file:///Applications/Showcase.app/
+
+Frontmost: after-notification-click.png shows the menu bar application name `Showcase` while
+Notification Center is visible, together with `Notification events: opened=1 dismissed=0 action=2
+last=none`.
+
+Screenshots/AX:
+- artifacts/platform-evidence/macos/p5-l3/notifications/after-notification-click.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/nc-open.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/nc-after-click.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/ax-before-click.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/ax-after-notification-click.json
+
+Dismiss
+-------
+$ ax-press 95181 "Notify" AXPress
+action=AXPress status=0
+
+Before dismissing, ax-dump output (saved as ax-before-dismiss2.json):
+Notifications sent: 8
+Permission: granted
+Active notification: showcase-notification-9
+Notification events: opened=1 dismissed=0 action=2 last=none
+
+System log:
+2026-12-16 09:51:44.847 Df usernoted[788:40c3fa3] [com.apple.unc:application] Delivering <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"4881-DF62" req:"showcase-notification-9" uuid:"F9E7D6FC" source:"06D37A23" category:"moui.notification.default"> to [ .alert .lockScreen .notificationCenter ]: updatedExisting: false
+2026-12-16 09:51:44.849 Df usernoted[788:40c3fa3] [com.apple.unc:application] Presenting <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"4881-DF62" req:"showcase-notification-9" uuid:"F9E7D6FC" source:"06D37A23" category:"moui.notification.default"> as banner (["sound", "list", "banner"])
+
+Notification Center was opened again and the real Showcase card was dismissed with its custom
+system close action, not the in-app Cancel button:
+
+$ ax-press 781 "Showcase MoUI Showcase, Hello from the platform service probe" $'Name:关闭\nTarget:0x0\nSelector:(null)'
+action=Name:关闭
+Target:0x0
+Selector:(null) status=0
+
+After dismiss, ax-dump output (saved as ax-after-custom-close.json):
+Notifications sent: 8
+Permission: granted
+Active notification: showcase-notification-9
+Last: Notification event: dismissed id=showcase-notification-9 action=none
+Notification events: opened=1 dismissed=1 action=2 last=none
+
+Delta: dismissed 0 -> 1.
+
+System log:
+2026-12-16 09:52:32.821 Df usernoted[788:40c4c4b] [com.apple.unc:application] Received response <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"4881-DF62" req:"showcase-notification-9" uuid:"F9E7D6FC" source:"06D37A23" category:"moui.notification.default" <response action: closed actIdent:  foreground: false text: nil> >
+2026-12-16 09:52:32.821 Df usernoted[788:40c4c4b] [com.apple.unc:application] Remove record from response action: <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"4881-DF62" req:"showcase-notification-9" uuid:"F9E7D6FC" source:"06D37A23" category:"moui.notification.default" <response action: closed actIdent:  foreground: false text: nil> >
+
+This is the system close action (`closed`, `foreground: false`), not an app cancel request.
+
+Screenshots:
+- artifacts/platform-evidence/macos/p5-l3/notifications/dismiss2-nc-open.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/dismiss2-after-custom-close.png
+
+Action button
+-------------
+The action notification was sent through the existing public API:
+actions = [NotificationAction::new(id="open", label="Open"),
+           NotificationAction::new(id="archive", label="Archive")]
+
+$ ax-press 95181 "Notify with actions" AXPress
+action=AXPress status=0
+
+Before clicking the action, ax-dump output (saved as ax-before-action-click.json):
+Notifications sent: 9
+Permission: granted
+Active notification: showcase-notification-10
+Notification events: opened=1 dismissed=1 action=2 last=none
+
+System log:
+2026-12-16 09:52:56.591 Df usernoted[788:40c569e] [com.apple.unc:application] Delivering <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"37A8-BAAF" req:"showcase-notification-10" uuid:"D7AB7EDF" source:"06D37A23" category:"moui.notification.2657568631"> to [ .alert .lockScreen .notificationCenter ]: updatedExisting: false
+2026-12-16 09:52:56.593 Df usernoted[788:40c569e] [com.apple.unc:application] Presenting <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"37A8-BAAF" req:"showcase-notification-10" uuid:"D7AB7EDF" source:"06D37A23" category:"moui.notification.2657568631"> as banner (["sound", "list", "banner"])
+
+Notification Center AX dump nc-before-action-click.json exposed the real Showcase action card
+(AXDescription: `Showcase MoUI Showcase, Hello from the platform service probe`) with custom
+actions:
+Name:显示详细信息
+Name:Archive
+Name:Open
+Name:关闭
+
+$ ax-press 781 "Showcase MoUI Showcase, Hello from the platform service probe" $'Name:Open\nTarget:0x0\nSelector:(null)'
+action=Name:Open
+Target:0x0
+Selector:(null) status=0
+
+After the action, ax-dump output (saved as ax-after-action-click.json):
+Notifications sent: 9
+Permission: granted
+Active notification: showcase-notification-10
+Last: Notification event: action id=showcase-notification-10 action=open
+Notification events: opened=1 dismissed=1 action=3 last=open
+
+Delta: action 2 -> 3 and last=open.
+
+System log:
+2026-12-16 09:53:37.180 Df NotificationCenter[781:1afd] [com.apple.unc:application] [dev.wzzc.moui.dev.showcase.macos-skia:D7AB7EDF:37A8-BAAF] action moui.action.open
+2026-12-16 09:53:37.181 Df usernoted[788:40c54bc] [com.apple.unc:application] Received response <NotificationRecord app:"dev.wzzc.moui.dev.showcase.macos-skia" ident:"37A8-BAAF" req:"showcase-notification-10" uuid:"D7AB7EDF" source:"06D37A23" category:"moui.notification.2657568631" <response action: action actIdent: moui.action.open foreground: true text: nil> >
+2026-12-16 09:53:37.182 Df usernoted[788:40c54bc] [com.apple.unc:application] Bringing app dev.wzzc.moui.dev.showcase.macos-skia front for response with URL: file:///Applications/Showcase.app/
+
+Frontmost: action-after-open.png shows the menu bar application name `Showcase`; the AX counters
+show `action=3 last=open`.
+
+Screenshots/AX:
+- artifacts/platform-evidence/macos/p5-l3/notifications/action-sent-banner.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/action-nc-open.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/action-after-open.png
+- artifacts/platform-evidence/macos/p5-l3/notifications/ax-before-action-click.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/ax-after-action-click.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/nc-before-action-click.json
+- artifacts/platform-evidence/macos/p5-l3/notifications/press-notification-open-action.txt
+
+Result
+------
+All required L3 behaviors were observed on the real Showcase app launched as a registered
+/Applications bundle:
+- permission: granted
+- real banner delivery: observed and logged
+- default click: Opened id=showcase-notification-5 with foreground true; app frontmost
+- dismiss: Dismissed id=showcase-notification-9 from the system close action
+- action: Action id=showcase-notification-10 action=open with foreground true
+
+The 2026-12-12 unbundled probe failure is not used as current evidence. This run does not claim
+CI or simulated input; all interactions were with the real app and real Notification Center
+cards. Screenshots are in gitignored artifacts/; this transcript is the committed text evidence.

@@ -49,9 +49,9 @@
     {
       "platform": "macos",
       "capability": "notifications",
-      "status": "degraded",
+      "status": "available",
       "phase": "P1",
-      "note": "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel. The 2026-12-12 matching-host P5 probe on zcdeMac-mini.local could not exercise the API because it was not packaged: send and cancel both returned code=unavailable message=macOS notifications require an app bundle; use `moui run macos` or `moui package macos`. Existing packaged-app evidence remains permission-denied, so click/action L3 is still missing and the row stays degraded. Evidence: PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/notifications.txt."
+      "note": "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel. Matching-host L3 passed 2026-12-16 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) with a packaged Showcase app at implementation commit 13d3a7bb3: the .app was copied to /Applications, ad-hoc signed, registered with lsregister -f, and launched with open -n. Permission was granted; a real banner was delivered; clicking the real notification produced Opened id=showcase-notification-5 and brought macos_skia frontmost; invoking the system close action produced Dismissed id=showcase-notification-9; clicking the Open action produced Action id=showcase-notification-10 action=open. Evidence: docs/evidence/macos-2026-12-16/p5/notifications.txt."
     },
     {
       "platform": "windows",
