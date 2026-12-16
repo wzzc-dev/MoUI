@@ -12,7 +12,40 @@ struct PhysicalRouteContract {
 }
 
 ///|
-let max_evidence_age_days : Int64 = 45
+struct EvidenceAgePolicy {
+  evidence_level : String
+  max_age_days : Int64
+}
+
+///|
+let max_ci_evidence_age_days : Int64 = 45
+
+///|
+let max_device_evidence_age_days : Int64 = 180
+
+///|
+fn evidence_age_policy(
+  evidence_required : String,
+) -> Result[EvidenceAgePolicy, String] {
+  match evidence_required {
+    "matching-device L3" | "matching-client L3" =>
+      Ok({
+        evidence_level: evidence_required,
+        max_age_days: max_device_evidence_age_days,
+      })
+    "L3" | "L2+first-frame" | "L0-L2" =>
+      Ok({
+        evidence_level: evidence_required,
+        max_age_days: max_ci_evidence_age_days,
+      })
+    _ =>
+      Err(
+        "unsupported evidenceRequired \"" +
+        evidence_required +
+        "\"; add its evidence age policy explicitly",
+      )
+  }
+}
 
 ///|
 fn product_platforms() -> Array[String] {

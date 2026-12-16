@@ -1036,15 +1036,14 @@ test "surface read_pixels bounds match a full-frame crop" {
           )
           assert_true(surface.flush_and_submit())
           let bounds = @skia.IRect::from_xywh(2, 3, 6, 5)
-          match (surface.read_pixels(), surface.read_pixels(bounds= bounds)) {
+          match (surface.read_pixels(), surface.read_pixels(bounds~)) {
             (Some(full), Some(crop)) => {
               assert_eq(crop.width(), bounds.width())
               assert_eq(crop.height(), bounds.height())
               assert_eq(crop.row_bytes(), bounds.width() * 4)
               for row in 0..<bounds.height() {
                 for column in 0..<bounds.width() {
-                  let full_offset =
-                    (bounds.top + row) * full.row_bytes() +
+                  let full_offset = (bounds.top + row) * full.row_bytes() +
                     (bounds.left + column) * 4
                   let crop_offset = row * crop.row_bytes() + column * 4
                   for channel in 0..<4 {

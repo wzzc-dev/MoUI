@@ -20,6 +20,14 @@ fn valid_physical_device() -> Json {
 }
 
 ///|
+fn policy_for(evidence_required : String) -> EvidenceAgePolicy {
+  match evidence_age_policy(evidence_required) {
+    Ok(policy) => policy
+    Err(message) => abort(message)
+  }
+}
+
+///|
 test "passed provenance accepts a matching artifact" {
   let errors : Array[String] = []
   validate_provenance(
@@ -50,14 +58,82 @@ test "staleness rejects old and future evidence" {
     "{\"sourceBuild\":{\"status\":\"passed\"},\"rendererL2\":{\"status\":\"partial\"},\"runtimeL3\":{\"status\":\"failed\"},\"evidenceProvenance\":{\"kind\":\"matching-host-artifact\",\"status\":\"passed\",\"host\":\"host\",\"artifact\":\"a\",\"verifiedOn\":\"2020-01-01\"}}",
   )
   let stale_errors : Array[String] = []
-  validate_staleness(stale, "checks/platforms/macos.json", stale_errors)
+  validate_staleness(
+    stale,
+    "checks/platforms/macos.json",
+    policy_for("L3"),
+    stale_errors,
+  )
   assert_true(stale_errors[0].contains("evidence is stale"))
   let future = test_json(
     "{\"sourceBuild\":{\"status\":\"passed\"},\"rendererL2\":{\"status\":\"partial\"},\"runtimeL3\":{\"status\":\"failed\"},\"evidenceProvenance\":{\"kind\":\"matching-host-artifact\",\"status\":\"passed\",\"host\":\"host\",\"artifact\":\"a\",\"verifiedOn\":\"2999-01-01\"}}",
   )
   let future_errors : Array[String] = []
-  validate_staleness(future, "checks/platforms/macos.json", future_errors)
+  validate_staleness(
+    future,
+    "checks/platforms/macos.json",
+    policy_for("L3"),
+    future_errors,
+  )
   assert_true(future_errors[0].contains("is in the future"))
+}
+
+///|
+test "matrix evidence levels select explicit bounded age windows" {
+  assert_eq(policy_for("matching-device L3").max_age_days, 180L)
+  assert_eq(policy_for("matching-client L3").max_age_days, 180L)
+  assert_eq(policy_for("L3").max_age_days, 45L)
+  assert_eq(policy_for("L2+first-frame").max_age_days, 45L)
+  assert_eq(policy_for("L0-L2").max_age_days, 45L)
+  match evidence_age_policy("matching-device L2") {
+    Err(message) =>
+      assert_true(message.contains("unsupported evidenceRequired"))
+    Ok(_) => fail("unknown evidence levels must not receive an age window")
+  }
+}
+
+///|
+test "device-bound evidence passes at 46 days and fails at 181 days" {
+  let base = match parse_iso_date_days("2026-12-01") {
+    Some(day) => day
+    None => fail("test date must be valid")
+  }
+  let policy = policy_for("matching-device L3")
+  let fresh_errors : Array[String] = []
+  validate_evidence_age(
+    Some("2026-12-01"),
+    base + 46L,
+    "checks/platforms/harmonyos.json",
+    policy,
+    fresh_errors,
+  )
+  assert_eq(fresh_errors.length(), 0)
+  let stale_errors : Array[String] = []
+  validate_evidence_age(
+    Some("2026-12-01"),
+    base + 181L,
+    "checks/platforms/harmonyos.json",
+    policy,
+    stale_errors,
+  )
+  assert_true(stale_errors[0].contains("max 180 days for matching-device L3"))
+}
+
+///|
+test "desktop evidence at 46 days fails the 45-day window" {
+  let base = match parse_iso_date_days("2026-12-01") {
+    Some(day) => day
+    None => fail("test date must be valid")
+  }
+  let errors : Array[String] = []
+  validate_evidence_age(
+    Some("2026-12-01"),
+    base + 46L,
+    "checks/platforms/windows.json",
+    policy_for("L3"),
+    errors,
+  )
+  assert_true(errors[0].contains("max 45 days for L3"))
 }
 
 ///|
