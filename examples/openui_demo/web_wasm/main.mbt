@@ -1,6 +1,10 @@
 ///|
 #export_name("_start")
 pub fn start() -> Unit {
+  stream_publish_source(stream_to_extern(@openui_demo_app.demo_source()))
+  stream_publish_source_chunks(
+    stream_to_extern(@openui_demo_app.demo_source_chunks_json()),
+  )
   let environment = @services.AppEnvironment::new(
     timer=Some(@web.web_timer_source()),
   )

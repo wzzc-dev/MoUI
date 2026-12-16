@@ -569,6 +569,19 @@ export function createOpenUiStreamImports(options = {}) {
     },
     finish_read_string() {},
     // --- live demo host surface ---
+    publish_source(text) {
+      globalThis.__mouiOpenUiDemoSource = String(text ?? "");
+    },
+    publish_source_chunks(json) {
+      try {
+        const chunks = JSON.parse(String(json ?? "[]"));
+        globalThis.__mouiOpenUiDemoSourceChunks = Array.isArray(chunks)
+          ? chunks.map(chunk => String(chunk))
+          : [];
+      } catch {
+        globalThis.__mouiOpenUiDemoSourceChunks = [];
+      }
+    },
     query() {
       return querySearch(options);
     },
