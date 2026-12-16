@@ -73,7 +73,14 @@ fn ShowcaseModel::program_with_optional_route_host(
     },
     view=(model, env) => model.view(env),
     subscriptions=model => {
-      model.subscriptions(route_host~, timer_source=environment.timer())
+      model.subscriptions(
+        route_host~,
+        timer_source=environment.timer(),
+        notification_events=environment
+          .services()
+          .platform()
+          .notification_events(),
+      )
     },
   ).with_commands(commands=_model => {
     [
@@ -106,8 +113,9 @@ pub fn ShowcaseModel::subscriptions(
   self : ShowcaseModel,
   route_host~ : ShowcaseRouteHost? = None,
   timer_source~ : @services.TimerSource? = None,
+  notification_events~ : @services.NotificationEventSource? = None,
 ) -> @moui.Subscription[ShowcaseMsg] {
-  showcase_subscriptions(self, route_host, timer_source)
+  showcase_subscriptions(self, route_host, timer_source, notification_events)
 }
 
 ///|
@@ -115,14 +123,16 @@ fn showcase_subscriptions(
   model : ShowcaseModel,
   route_host : ShowcaseRouteHost?,
   timer_source : @services.TimerSource?,
+  notification_events : @services.NotificationEventSource?,
 ) -> @moui.Subscription[ShowcaseMsg] {
   let subs = [
     @components.subscriptions(model.components).map(msg => ComponentsMsg(msg)),
     @patterns.subscriptions(model.patterns).map(msg => PatternsMsg(msg)),
     // Platform timers stay mapped even when another workspace is visible.
-    @platform.subscriptions(model.platform, timer_source~).map(msg => {
-      PlatformMsg(msg)
-    }),
+    @platform.subscriptions(model.platform, timer_source~, notification_events~).map(msg => {
+        PlatformMsg(msg)
+      },
+    ),
     @diagnostics.subscriptions(model.diagnostics).map(msg => DiagnosticsMsg(msg)),
   ]
   let host_route = match route_host {

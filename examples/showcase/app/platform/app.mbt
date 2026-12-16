@@ -33,6 +33,10 @@ pub struct Model {
   notification_id : String
   notification_count : Int32
   notification_permission : String
+  notification_opened_count : Int32
+  notification_dismissed_count : Int32
+  notification_action_count : Int32
+  notification_last_action : String
 }
 
 ///|
@@ -52,7 +56,9 @@ pub(all) enum Msg {
   AnimTick
   ShortcutTick
   Notify
+  NotifyWithActions
   CancelNotification
+  NotificationEventReceived(@services.NotificationEvent)
   RequestNotificationPermission
   NotificationCompleted(Int32, @services.ServiceTaskResult[Unit])
   NotificationCancelCompleted(Int32, @services.ServiceTaskResult[Unit])
@@ -106,6 +112,10 @@ pub fn Model::new(
     notification_id: "",
     notification_count: 0,
     notification_permission: "unknown",
+    notification_opened_count: 0,
+    notification_dismissed_count: 0,
+    notification_action_count: 0,
+    notification_last_action: "none",
   }
 }
 
@@ -275,7 +285,40 @@ pub fn update(
       )
     RequestNotificationPermission => start_permission_request(model, services)
     Notify => start_notification(model, services)
+    NotifyWithActions => start_notification_with_actions(model, services)
     CancelNotification => start_notification_cancel(model, services)
+    NotificationEventReceived(event) => {
+      let (kind, opened, dismissed, action_count, action_id) = match
+        event.kind {
+        @services.NotificationEventKind::Opened => ("opened", 1, 0, 0, "none")
+        @services.NotificationEventKind::Dismissed =>
+          ("dismissed", 0, 1, 0, "none")
+        @services.NotificationEventKind::Action =>
+          (
+            "action",
+            0,
+            0,
+            1,
+            match event.action_id {
+              Some(id) => id
+              None => "none"
+            },
+          )
+      }
+      (
+        {
+          ..model,
+          notification_opened_count: model.notification_opened_count + opened,
+          notification_dismissed_count: model.notification_dismissed_count +
+          dismissed,
+          notification_action_count: model.notification_action_count +
+          action_count,
+          notification_last_action: action_id,
+          last_event: "Notification event: \{kind} id=\{event.id} action=\{action_id}",
+        },
+        @moui.Effect::none(),
+      )
+    }
     NotificationCompleted(generation, result) =>
       (complete_notification(model, generation, result), @moui.Effect::none())
     NotificationCancelCompleted(generation, result) =>
@@ -560,6 +603,7 @@ pub fn view(model : Model) -> @moui.View[Msg] {
 pub fn subscriptions(
   model : Model,
   timer_source~ : @services.TimerSource? = None,
+  notification_events~ : @services.NotificationEventSource? = None,
 ) -> @moui.Subscription[Msg] {
   let subs : Array[@moui.Subscription[Msg]] = []
   match timer_source {
@@ -587,6 +631,17 @@ pub fn subscriptions(
     }
     None => ()
   }
+  match notification_events {
+    Some(source) =>
+      subs.push(
+        source.subscription(
+          key="showcase-platform:notification-events",
+          label="Showcase platform notification events",
+          map=event => NotificationEventReceived(event),
+        ),
+      )
+    None => ()
+  }
   @moui.Subscription::batch(subs)
 }
 
@@ -601,7 +656,14 @@ pub fn program(
     update=(model, msg) => update(model, msg, services=environment.services()),
     view~,
     subscriptions=model => {
-      subscriptions(model, timer_source=environment.timer())
+      subscriptions(
+        model,
+        timer_source=environment.timer(),
+        notification_events=environment
+          .services()
+          .platform()
+          .notification_events(),
+      )
     },
   ).with_commands(commands=_model => program_commands())
 }

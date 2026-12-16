@@ -201,9 +201,11 @@ pub fn macos_desktop_capability_matrix(
         "NSStatusItem + NSMenu set/remove and Activated/MenuOpened/Action events are wired. Matching-host L3 passed 2026-12-06 on macOS 26.3 build 25D125 arm64 at implementation commit b86ef9424: System Events clicked a text status item, opened its menu, and selected Open, producing Activated kind=0, MenuOpened kind=2, and Action kind=3 action=open. SecondaryActivated is unsupported by design; icon loading and fallback remain L2-covered.",
       ),
     ),
-    @services.DesktopCapability::degraded(
+    @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Notifications,
-      reason="UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate delivery are wired through PlatformChannel. On 2026-12-12 the matching-host P5 probe on zcdeMac-mini.local was not packaged, so send and cancel both returned code=unavailable message=macOS notifications require an app bundle (use `moui run macos` or `moui package macos`). Existing packaged-app evidence remains permission-denied, so click/action L3 is still missing and the row stays degraded.",
+      reason=Some(
+        "UNUserNotificationCenter send/cancel, default click, action buttons, and dismiss delegate events are wired through PlatformChannel. Matching-host L3 passed 2026-12-16 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64) with a packaged Showcase app at implementation commit 13d3a7bb3: the .app was copied to /Applications, ad-hoc signed, registered with lsregister -f, and launched with open -n. Permission was granted; a real banner was delivered; clicking the real notification produced Opened id=showcase-notification-5 and brought macos_skia frontmost; invoking the system close action produced Dismissed id=showcase-notification-9; clicking the Open action produced Action id=showcase-notification-10 action=open. Evidence: docs/evidence/macos-2026-12-16/p5/notifications.txt.",
+      ),
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::GlobalShortcuts,

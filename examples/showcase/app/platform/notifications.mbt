@@ -23,6 +23,7 @@ fn start_permission_request(
 fn start_notification(
   model : Model,
   services : @services.AppServices,
+  actions~ : Array[@services.NotificationAction] = [],
 ) -> (Model, @moui.Effect[Msg]) {
   let generation = model.next_service
   let id = "showcase-notification-\{generation}"
@@ -42,10 +43,22 @@ fn start_notification(
         id~,
         title="MoUI Showcase",
         body="Hello from the platform service probe",
+        actions~,
       ),
     )
     .effect(map=result => NotificationCompleted(generation, result)),
   )
+}
+
+///|
+fn start_notification_with_actions(
+  model : Model,
+  services : @services.AppServices,
+) -> (Model, @moui.Effect[Msg]) {
+  start_notification(model, services, actions=[
+    @services.NotificationAction::new(id="open", label="Open"),
+    @services.NotificationAction::new(id="archive", label="Archive"),
+  ])
 }
 
 ///|
@@ -199,9 +212,15 @@ fn notification_card(model : Model) -> @moui.View[Msg] {
           "Active notification: \{model.notification_id}"
         },
       ),
+      text(
+        "Notification events: opened=\{model.notification_opened_count} dismissed=\{model.notification_dismissed_count} action=\{model.notification_action_count} last=\{model.notification_last_action}",
+      ).accessibility_label(
+        "Notification events opened \{model.notification_opened_count} dismissed \{model.notification_dismissed_count} action \{model.notification_action_count} last \{model.notification_last_action}",
+      ),
       row([
         button("Request permission", on_click=RequestNotificationPermission),
         button("Notify", on_click=Notify),
+        button("Notify with actions", on_click=NotifyWithActions),
         button("Cancel", on_click=CancelNotification),
       ]),
     ]),

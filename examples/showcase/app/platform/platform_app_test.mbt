@@ -124,6 +124,70 @@ test "notification actions use typed service tasks" {
 }
 
 ///|
+test "action notification preserves public action metadata" {
+  let fake = @services.FakeAppServices::new()
+  let (sent, _) = @platform.update(
+    @platform.Model::new(),
+    NotifyWithActions,
+    services=fake.services(),
+  )
+  match fake.notification(sent.notification_id) {
+    Some(request) => {
+      inspect(request.actions.length(), content="2")
+      inspect(request.actions[0].id, content="open")
+      inspect(request.actions[1].id, content="archive")
+    }
+    None => fail("expected action notification request")
+  }
+}
+
+///|
+test "notification event subscription updates visible counters" {
+  let source = @services.NotificationEventSource::new()
+  let model = @platform.Model::new()
+  let plan = @runtime.subscription_plan_summary(
+    @platform.subscriptions(model, notification_events=Some(source)),
+  )
+  inspect(plan.source_count(), content="1")
+  let (opened, _) = @platform.update(
+    model,
+    NotificationEventReceived(
+      @services.NotificationEvent::new(
+        id="showcase-notification-1",
+        kind=@services.NotificationEventKind::Opened,
+      ),
+    ),
+  )
+  inspect(opened.notification_opened_count, content="1")
+  let (dismissed, _) = @platform.update(
+    opened,
+    NotificationEventReceived(
+      @services.NotificationEvent::new(
+        id="showcase-notification-1",
+        kind=@services.NotificationEventKind::Dismissed,
+      ),
+    ),
+  )
+  inspect(dismissed.notification_dismissed_count, content="1")
+  let (acted, _) = @platform.update(
+    dismissed,
+    NotificationEventReceived(
+      @services.NotificationEvent::new(
+        id="showcase-notification-1",
+        kind=@services.NotificationEventKind::Action,
+        action_id=Some("open"),
+      ),
+    ),
+  )
+  inspect(acted.notification_action_count, content="1")
+  inspect(acted.notification_last_action, content="open")
+  inspect(
+    acted.last_event,
+    content="Notification event: action id=showcase-notification-1 action=open",
+  )
+}
+
+///|
 test "notification completion advances count and cancel clears the id" {
   let (sent, _) = @platform.update(@platform.Model::new(), Notify)
   assert_true(sent.notification_id != "")
