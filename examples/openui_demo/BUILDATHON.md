@@ -165,7 +165,7 @@ automatically.
 The voiceover pass reads the recorder's actual event trace and places narration
 on the typing, sending, streaming, interaction, and end-card beats. The final
 take uses edge-tts `7.4.2` with the `en-US-AndrewNeural` neural voice at a
-`-5%` rate. Both Andrew and Ava were synthesized at `-5%` on the same 16-word
+`-5%` rate. Both Andrew and Ava were synthesized at `-5%` on the same short
 sample; Andrew was selected for its warm/confident profile and slightly tighter
 delivery (6.648 s versus 6.840 s). The script keeps a 0.12 s minimum gap,
 delays a later segment only when the previous real trace beat is still
