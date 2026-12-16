@@ -147,7 +147,7 @@ test "damage: environment toggle forces full, no-op write does not repaint" {
 
 ///|
 test "damage: keyed-cell click keeps activation damage conservative" {
-  // excel-grid-navigation shape: the click activates the cell and emits a
+  // spreadsheet grid-navigation shape: the click activates the cell and emits a
   // model message. Activation remains a conservative full-surface class even
   // though a direct paint-only projection can now use precise dirty bounds.
   let program : @core.Program[(Int32, Int32), (Int32, Int32)] = @core.Program::simple(

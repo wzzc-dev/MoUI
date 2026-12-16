@@ -52,7 +52,6 @@
     ["Showcase", "assets/screenshots/showcase.webp"],
     ["Markdown Editor", "assets/screenshots/markdown_editor.webp"],
     ["Mo Workbench", "assets/screenshots/mo_workbench.webp"],
-    ["Excel", "assets/screenshots/excel.webp"],
     ["WebView", "assets/screenshots/webview.webp"],
     ["Android", "assets/screenshots/android-componentgallery.webp"],
     ["iOS", "assets/screenshots/ios-componentgallery.webp"],

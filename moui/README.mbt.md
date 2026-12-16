@@ -46,8 +46,7 @@ Detailed notes live in:
 The example suite is intentionally small but covers the breadth of the
 runtime. Showcase is the visual component catalog; Markdown Editor is the
 large WYSIWYG editing demo; Mo Workbench is the native-Skia-first desktop
-agent dogfood app; Excel Viewer renders `moonbitlang/mbtexcel` workbooks with
-the MoUI data table surface; PDF Workbench exercises document reading/light
+agent dogfood app; PDF Workbench exercises document reading/light
 editing on the native Skia route with a lightweight UI shell, a separate
 `pdflite` adapter package for real PDF model/writeback checks, and a
 native-only PDFium adapter for real page bitmap rasterization; Design Systems
@@ -60,7 +59,6 @@ surface, written in MoUI itself.
 <div align="center">
   <img src="https://raw.githubusercontent.com/wzzc-dev/MoUI/refs/heads/main/resource/screenshots/mo_workbench.png" width="400px"/>
   <img src="https://raw.githubusercontent.com/wzzc-dev/MoUI/refs/heads/main/resource/screenshots/showcase.png" width="400px"/>
-  <img src="https://raw.githubusercontent.com/wzzc-dev/MoUI/refs/heads/main/resource/screenshots/excel.png" width="400px"/>
 </div>
 
 ## Project Shape
@@ -99,9 +97,8 @@ surface, written in MoUI itself.
   thin entrypoints. Featured examples: `examples/showcase` (visual catalog,
   Skia mainline; native WGPU diagnostics are external in `moui-mbt/moui_wgpu`,
   Sun entrypoints are external in MoUI-Sun),
-  `examples/mo_workbench` (macOS-Skia agent desktop), `examples/excel`
-  (`mbtexcel` workbook renderer), `examples/pdf_workbench` (native PDF
-  read/edit). `examples/showcase` stays independent of `moui_theme`;
+  `examples/mo_workbench` (macOS-Skia agent desktop), `examples/pdf_workbench`
+  (native PDF read/edit). `examples/showcase` stays independent of `moui_theme`;
   `examples/design_systems` is the dedicated addon diagnostic example that
   exercises the official-system entrypoint packages on Web wasm-gc plus macOS,
   Windows, and Linux Skia entrypoints.
@@ -277,12 +274,6 @@ external [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)
 repository. The Sun entrypoint lives in the external
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 
-Build and run Excel Viewer on the Skia mainline:
-
-```sh
-moon run examples/excel/macos_skia --target native
-```
-
 Build and run PDF Workbench on the Skia mainline:
 
 ```sh
@@ -370,9 +361,6 @@ belongs to the external `moui-mbt/moui_wgpu` repository. When Visual Studio's
 bundled vcpkg refuses direct classic installs, run the setup helper from the
 repository root; it creates an ignored manifest workspace under
 `.tools\vcpkg-msvc` and installs `zlib:x64-windows` there.
-
-Excel Viewer does not currently ship a Windows entrypoint; its retained native
-entrypoint is macOS Skia.
 
 ## Linux Native
 

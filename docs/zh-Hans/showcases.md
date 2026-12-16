@@ -27,9 +27,3 @@ Components 用于聚焦的可复用视图，Patterns 用于应用工作流，Pla
 和移动探针，Diagnostics 用于运行时/渲染器检查。
 
 GitHub 源码：https://github.com/wzzc-dev/MoUI/tree/main/examples/showcase
-
-## Excel Viewer
-
-Excel Viewer 使用 MoUI 数据表组件渲染 MoonBit Excel 文件。
-
-GitHub 源码：https://github.com/wzzc-dev/MoUI/tree/main/examples/excel

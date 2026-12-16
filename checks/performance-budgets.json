@@ -59,25 +59,6 @@
         "packageBytes": { "baseline": 83886080, "maxRegressionPercent": 10, "higherIsBetter": false }
       }
     },
-    "excel-grid-navigation": {
-      "minimumSamples": 30,
-      "timings": {
-        "buildMs": { "p50": 10, "p95": 22, "p99": 33, "maxRegressionPercent": 25 },
-        "layoutMs": { "p50": 14, "p95": 32, "p99": 48, "maxRegressionPercent": 25 },
-        "paintMs": { "p50": 32, "p95": 44, "p99": 80, "maxRegressionPercent": 25 },
-        "drawMs": { "p50": 0.5, "p95": 1.2, "p99": 1.5, "maxRegressionPercent": 25 },
-        "presentMs": { "p50": 16, "p95": 32, "p99": 48, "maxRegressionPercent": 25 },
-        "frameMs": { "p50": 36, "p95": 72, "p99": 108, "maxRegressionPercent": 20 },
-        "totalMs": { "p50": 30, "p95": 38, "p99": 42, "maxRegressionPercent": 25 }
-      },
-      "resources": {
-        "peakRssBytes": { "baseline": 805306368, "maxRegressionPercent": 20, "higherIsBetter": false },
-        "allocationCount": { "baseline": 3500000, "maxRegressionPercent": 20, "higherIsBetter": false },
-        "cacheHitRate": { "baseline": 0, "maxRegressionPercent": 10, "higherIsBetter": true },
-        "startupMs": { "baseline": 1800, "maxRegressionPercent": 20, "higherIsBetter": false },
-        "packageBytes": { "baseline": 104857600, "maxRegressionPercent": 10, "higherIsBetter": false }
-      }
-    },
     "virtual-list-100k": {
       "minimumSamples": 30,
       "timings": {

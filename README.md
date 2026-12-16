@@ -222,7 +222,6 @@ moon run examples/showcase/linux_skia --target native
 
 - **Mo Workbench** is the native-Skia desktop agent dogfood app; `macos_skia` is
   the wired entrypoint. See [Mo Workbench](docs/mo-workbench.md).
-- **Excel Viewer** renders MoonBit Excel workbooks with data-table components.
 
 For all example commands, package shapes, and platform coverage, see
 [Examples](docs/examples.md) and [Showcases](docs/showcases.md).
@@ -243,6 +242,24 @@ WYSIWYG Markdown editor, and [MoUI Studio](https://github.com/wzzc-dev/moui_stud
 
 See [Architecture map](docs/architecture-map.md) for the package layer map and
 [Architecture](docs/architecture.md) for the full narrative.
+
+## Related repositories
+
+Experimental renderers, the TUI stack, and sibling creative-coding work live
+outside this repository in the [`moui-mbt`](https://github.com/moui-mbt)
+organization. `wzzc-dev/moui` keeps only their compatibility surfaces and does
+not build or publish them:
+
+| Repository | Owns |
+|---|---|
+| [`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) | TUI renderer, host, acceptance apps, and the PTY gate behind the `moui_terminal` and `TerminalAnsiNative` surface kept here (ADR 0081) |
+| [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) | Native WGPU renderer and its native examples — the experimental diagnostic route, not a product default |
+| [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) | Sun CPU raster lab behind the public Sun labels and CLI mapping kept here (ADR 0080) |
+| [`moui-mbt/mo_creative`](https://github.com/moui-mbt/mo_creative) | p5 creative-coding layer and its Toys, renderer-neutral and draw-only (ADR 0082) |
+
+Each keeps its own CI and release catalog. A composition root that needs one
+declares it explicitly; the boundary rules are in
+[Architecture](docs/architecture.md).
 
 ## For framework contributors
 

@@ -54,7 +54,6 @@ lifecycle、surface creation 和 input，MoUI 入口负责 program 和 renderer 
 | Design Systems | 附加包诊断用 source-mapped design-system 预览和第一方主题采样器 | `examples/design_systems/app/`, `examples/design_systems/{web_wasm,macos_skia}/` | 覆盖 Material、Fluent、Sickle 主题预览、density/token diagnostics，以及保留的 Web/macOS 入口 |
 | Settings | Settings shell 模式 | `examples/settings/app/` | 表单 section、侧边栏导航、分段主题模式、toggle 偏好，以及可保存状态的 snapshot/restore |
 | Data Table | 面向操作型数据浏览器的模式 | `examples/data_table/app/` | 搜索/过滤 toolbar 模式、状态 chip、`ColumnVisibilityState`、带 `DataSortState` 的可排序表头、应用拥有的列宽/列顺序状态、带 `SelectionState` 的行选择、选择 toolbar 操作、树过滤器、loading/error/empty 状态、`PaginationState`、公开 `pagination` 和 `detail_panel`、model-level filtering 与 data slicing |
-| Excel | Spreadsheet workbook 原型 | `examples/excel/{cell,formula,sheet,xlsx,app}/`, `examples/excel/macos_skia/` | 原生 `.xlsx` load/save、spreadsheet shell、formula/name bars、sheet tabs、编辑与 undo/redo，以及保留的 macOS Skia 入口 |
 | File Importer | 文件导入工作流模式 | `examples/file_importer/app/` | Drop zone、typed `ServiceTask`、成功/失败/取消消息和 selected file list，不暴露 host request id |
 | WebView Demo | 原生 platform WebView 模式 | `examples/webview_demo/app/` | 受控 `web_view` primitive、native host capability fallback、address bar、controller navigation tasks、JSON Bridge request/response，以及 macOS Skia native entrypoint |
 | PDF Workbench | PDF 阅读和轻量编辑原型 | `examples/pdf_workbench/app/` | 简洁的原生 PDF reader/editor shell、host binary file service open/save flow、PDFium page bitmap preview、fit-width responsive reading canvas、scrollable page/inspector panels、reader fullscreen toggle、page navigation/direct page jump/search/metadata summaries、可 undo/可 discard 的 preview rotate/crop/stamp/title/bookmark/note edit state、用于真实 parsing/writeback checks 的独立 `pdflite_adapter` 包、JSONL pdflite helper protocol 加 native process transport、用于 page rasterization 的 native-only `pdfium_adapter` 包、macOS/Windows/Linux Skia native entrypoints |
@@ -312,26 +311,6 @@ row-selection、`column_visibility_panel`、`selection_toolbar`、`pagination` �
 `detail_panel` helper 来形成可复用 view structure。Filter predicates、async requests、
 pointer-specific header gestures、column width/order persistence 和 bulk action effects 仍由
 应用拥有。
-
-## Excel
-
-Excel 示例是原生 spreadsheet-workbook 原型。应用包拥有 MoUI 应用、TEA messages、
-host-service file effects 和 command map，而应用私有的 `cell`、`formula`、`sheet`
-与 `xlsx` 包拥有 cell coordinates/value formatting、formula evaluation、pure workbook
-operations 和 `mbtexcel` import/export。可见界面有意以桌面 spreadsheet 为先：分组的
-file/edit/format/number/view 控件、formula 和 cell-reference 输入、可滚动网格、底部
-sheet tabs、状态栏、颜色 swatch、数字格式以及 heat-map display。
-
-聚焦 Excel 检查：
-
-```sh
-moon test examples/excel/cell --target native
-moon test examples/excel/formula --target native
-moon test examples/excel/sheet --target native
-moon test examples/excel/xlsx --target native
-moon test examples/excel/app --target native
-moon check examples/excel/macos_skia --target native
-```
 
 ## File Importer
 
@@ -702,11 +681,6 @@ moon test examples/custom_control/widgets --target native
 moon test examples/custom_control/app --target native
 moon test examples/settings/app --target native
 moon test examples/data_table/app --target native
-moon test examples/excel/cell --target native
-moon test examples/excel/formula --target native
-moon test examples/excel/sheet --target native
-moon test examples/excel/xlsx --target native
-moon test examples/excel/app --target native
 moon test examples/file_importer/app --target native
 moon test examples/pdf_workbench/app --target native
 moon test examples/pdf_workbench/pdflite_service_protocol --target native

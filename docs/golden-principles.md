@@ -47,9 +47,14 @@ the signal (plan `cohesion-governance-convergence`, D1/D2).
     or compile-critical-path review shows `core` dominates. Action: split by
     domain into `core/<domain>` subpackages with the root facade re-exporting
     (`pub using`); consumers keep `wzzc-dev/moui/core`. At the 0.4.0 window the
-    measured values are 2,735 mbti lines, 1,159 public declarations, and 146
-    importing manifests, so the split is not triggered; re-measure at each
-    release window. Until then file-level organization is the contract.
+    measured values were 2,735 mbti lines, 1,159 public declarations, and 146
+    importing manifests; at the 0.11.0 window (2026-12-16) they are 3,297 mbti
+    lines, 1,373 `pub` plus 180 `pub(all)` declarations, and 140 importing
+    manifests — only the public-declaration signal has fired, so the split
+    still needs a second one (an mbti-line trend to ~3.5k or a recorded
+    coupling/compile-path finding). Re-measure with the thermometer in
+    `docs/maintenance.md` § Release Window Checklist; until then file-level
+    organization is the contract.
 19. **Host orchestration seam** — **actioned by ADR 0059**: `HostRuntimeDriver`,
     `AppBuilder`/`run_app`, `RedrawScheduler`, and the host event adapters live
     in `moui/apphost`; `moui/runtime` production imports only `moui/core`.

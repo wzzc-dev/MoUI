@@ -8,6 +8,12 @@ const DEFAULT_REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)))
 const HEADING = /^##\s+(.+?)\s*$/;
 const CHECKBOX = /^\s*- \[( |x|X)\] /;
 
+// `docs/plans/active/` is in-flight working memory, not a backlog: the cap is
+// the count the last release-window review left it with, and it only moves
+// down (see docs/plans/README.md § Active-plan WIP cap). At the cap, adding a
+// plan means retiring one in the same change.
+const ACTIVE_PLAN_CAP = 46;
+
 export const validateRepository = repoRoot => {
   const root = resolve(repoRoot);
   const plansDir = join(root, "docs/plans/active");
@@ -58,10 +64,15 @@ export const validateRepository = repoRoot => {
       warnings.push(relativePath);
     }
   }
+  if (files.length > ACTIVE_PLAN_CAP) {
+    errors.push(
+      `docs/plans/active: ${files.length} active plans exceed the WIP cap of ${ACTIVE_PLAN_CAP}; retire a plan into done/INDEX.md or debt/ in the same change (docs/plans/README.md § Active-plan WIP cap)`,
+    );
+  }
   if (errors.length > 0) {
     throw new Error(errors.join("\n"));
   }
-  return { planCount: files.length, warnings };
+  return { planCount: files.length, cap: ACTIVE_PLAN_CAP, warnings };
 };
 
 const usage = () => {
@@ -95,11 +106,11 @@ const main = () => {
     const result = validateRepository(repoRoot);
     if (result.warnings.length > 0) {
       console.log(
-        `active plan bookkeeping: ok (${result.planCount} active plans); warning: ${result.warnings.length} plan(s) have an all-unchecked Acceptance section: ${result.warnings.join(", ")}`,
+        `active plan bookkeeping: ok (${result.planCount}/${ACTIVE_PLAN_CAP} active plans); warning: ${result.warnings.length} plan(s) have an all-unchecked Acceptance section: ${result.warnings.join(", ")}`,
       );
     } else {
       console.log(
-        `active plan bookkeeping: ok (${result.planCount} active plans)`,
+        `active plan bookkeeping: ok (${result.planCount}/${ACTIVE_PLAN_CAP} active plans)`,
       );
     }
   } catch (error) {

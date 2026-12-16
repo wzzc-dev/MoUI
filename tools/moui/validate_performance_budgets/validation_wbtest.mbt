@@ -55,7 +55,7 @@ fn performance_test_catalog_json() -> String {
   let scroll =
     #|{"minLayoutCacheHitRate":0.2,"maxLayoutCacheMissesPerFrame":20,"minRenderCacheHitRate":0.1,"maxRenderCacheMissesPerFrame":20}
   let structural = "{\"minimumFrames\":5,\"artifactRunsForReview\":2,\"varianceRule\":\"two matching-run artifacts before any timing ratchet\",\"leafScenarios\":{\"leaf-update-1k-builder-cache\":\{leaf},\"leaf-update-10k-builder-cache\":\{leaf}},\"scrollScenarios\":{\"showcase-runtime-scroll\":\{scroll}}}"
-  "{\"schemaVersion\":2,\"runner\":\"native-skia-raster\",\"updatePolicy\":{\"owner\":\"runtime\",\"requiredApprovals\":1,\"reasonRequired\":true},\"structural\":\{structural},\"scenarios\":{\"showcase-runtime-scroll\":\{scenario},\"excel-grid-navigation\":\{scenario},\"virtual-list-100k\":\{scenario},\"multi-window-4\":\{scenario},\"deep-tree-env-toggle\":\{scenario}}}"
+  "{\"schemaVersion\":2,\"runner\":\"native-skia-raster\",\"updatePolicy\":{\"owner\":\"runtime\",\"requiredApprovals\":1,\"reasonRequired\":true},\"structural\":\{structural},\"scenarios\":{\"showcase-runtime-scroll\":\{scenario},\"virtual-list-100k\":\{scenario},\"multi-window-4\":\{scenario},\"deep-tree-env-toggle\":\{scenario}}}"
 }
 
 ///|
@@ -87,7 +87,7 @@ fn performance_test_result_json_with_scroll_misses(
   let scroll = "{\"samples\":\{samples},\"resources\":\{resources},\"cache\":\{scroll_cache}}"
   let leaf = performance_test_leaf_result(node_builds)
   let leaf_scenarios = "{\"leaf-update-1k-builder-cache\":\{leaf},\"leaf-update-10k-builder-cache\":\{leaf}}"
-  "{\"schemaVersion\":1,\"runner\":\"native-skia-raster\",\"scenarios\":{\"showcase-runtime-scroll\":\{scroll},\"excel-grid-navigation\":\{slide},\"virtual-list-100k\":\{slide},\"multi-window-4\":\{slide},\"deep-tree-env-toggle\":\{slide}},\"leafUpdate\":{\"schemaVersion\":2,\"scenarios\":\{leaf_scenarios}}}"
+  "{\"schemaVersion\":1,\"runner\":\"native-skia-raster\",\"scenarios\":{\"showcase-runtime-scroll\":\{scroll},\"virtual-list-100k\":\{slide},\"multi-window-4\":\{slide},\"deep-tree-env-toggle\":\{slide}},\"leafUpdate\":{\"schemaVersion\":2,\"scenarios\":\{leaf_scenarios}}}"
 }
 
 ///|

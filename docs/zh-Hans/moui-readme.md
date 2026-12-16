@@ -53,7 +53,6 @@ View[Msg] -> ElementTree -> LayoutTree -> RenderTree -> DrawCommand -> renderer
   <br/><br/>
 
   <img src="../../resource/screenshots/mo_workbench.png" width="48%" alt="Mo 工作台"/>
-  <img src="../../resource/screenshots/excel.png" width="48%" alt="Excel"/>
 
   <br/><br/>
 
@@ -127,7 +126,7 @@ node scripts/conformance-capture-scaffold.mjs --mode benchmark
 <a id="running-examples"></a>
 ## 运行示例
 
-重点示例 `showcase`、`mo_workbench` 和 `excel` 在 `examples/<name>/app` 中共享 app 逻辑，并暴露很薄的平台入口。Showcase 使用 `web_wasm`、桌面 renderer 专用入口，以及 `android_window_hosted`、`ios_window_hosted` 和 `harmonyos_window_hosted` mobile 入口。
+重点示例 `showcase` 和 `mo_workbench` 在 `examples/<name>/app` 中共享 app 逻辑，并暴露很薄的平台入口。Showcase 使用 `web_wasm`、桌面 renderer 专用入口，以及 `android_window_hosted`、`ios_window_hosted` 和 `harmonyos_window_hosted` mobile 入口。
 
 要在 mobile 平台试用 Showcase，请按平台专用的设置、构建和运行说明操作：[Android](../android-support.md)、[iOS](../ios-support.md) 或 [HarmonyOS](../harmonyos-support.md)。标准示例使用 `wzzc-dev/window` template 和 `*_window_hosted` 入口；应用代码不需要维护原生项目副本。
 
@@ -173,21 +172,11 @@ moon run examples/showcase/linux_skia --target native
 moon run examples/mo_workbench/macos_skia --target native
 ```
 
-### Excel Viewer
-
-使用 MoUI data table 组件的 MoonBit Excel（`moonbitlang/mbtexcel`）文件渲染器。共享 app 逻辑位于 `examples/excel/app`；保留的入口为 `macos_skia`。
-
-```sh
-# macOS Skia
-moon run examples/excel/macos_skia --target native
-```
-
 重点示例的聚焦 app-package 测试：
 
 ```sh
 moon test examples/mo_workbench/app --target native
 moon test examples/showcase/app --target native
-moon test examples/excel/app --target native
 ```
 
 参见 [Showcase](../../examples/showcase/README.mbt.md)、[示例](../examples.md)、[Markdown 编辑器](../markdown-editor.md)、[Mo 工作台](../mo-workbench.md) 和 [Showcases](../showcases.md)，了解 package 形态和平台覆盖。

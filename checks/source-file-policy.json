@@ -78,11 +78,6 @@
       "reason": "Existing end-to-end renderer smoke harness. Raised 1698->1704 2026-10-25 for src_rect atlas extraction pixel assertions; quantized 1704->1725 to the 25-line budget step in the same day so the ceiling sits on the quantum while still covering the file's 1704 lines."
     },
     {
-      "path": "examples/excel/sheet/sheet.mbt",
-      "maxLines": 1900,
-      "reason": "Existing spreadsheet domain implementation. Quantized 1875->1900 2026-11-06 (measured 1878) for the formatting-only `#derive` migration to MoonBit 0.10.20."
-    },
-    {
       "path": "moui_skia/native/skia_stub_canvas.cpp",
       "maxLines": 1750,
       "reason": "Existing native canvas bridge implementation."
@@ -131,11 +126,6 @@
       "path": "moui_skia/moui_skia_render_test.mbt",
       "maxLines": 1350,
       "reason": "Existing Skia binding render integration test."
-    },
-    {
-      "path": "moui_richtext/editor_session.mbt",
-      "maxLines": 4350,
-      "reason": "Existing rich-text editor session state machine. Quantized 4250->4275 2026-11-06 (measured 4253) for the formatting-only `#derive` migration to MoonBit 0.10.20. Raised 4275->4350 2026-11-14 (three 25-line quanta, measured 4340) for the markdown palette session state, per-block line-metric cache, and table/local-edit fast paths landed with the visual-quality baseline."
     },
     {
       "path": "scripts/record-web-runtime-presentation.mjs",

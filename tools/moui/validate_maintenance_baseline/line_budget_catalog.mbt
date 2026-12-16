@@ -223,7 +223,6 @@ fn file_budgets() -> Array[FileBudget] {
     { path: "examples/pdf_workbench/app/view_preview.mbt", max_lines: 315, },
     { path: "examples/pdf_workbench/app/view_sidebar.mbt", max_lines: 285, },
     { path: "examples/pdf_workbench/app/view_inspector.mbt", max_lines: 470, },
-    { path: "examples/excel/sheet/sheet.mbt", max_lines: 1878, },
     // The opt-in Modern preview keeps one deliberately explicit catalog
     // module: every specimen, caption, and token reference is visible in
     // source so the Astryx visual comparison stays auditable.

@@ -53,13 +53,6 @@ fn website_showcase_entries() -> Array[WebsiteShowcaseEntry] {
       source_url: "https://github.com/wzzc-dev/MoUI/tree/main/examples/mo_workbench/app",
     },
     {
-      slug: "excel",
-      title_key: "showcase.excel.title",
-      subtitle_key: "showcase.excel.subtitle",
-      status_key: "showcase.status.source",
-      source_url: "https://github.com/wzzc-dev/MoUI/tree/main/examples/excel/app",
-    },
-    {
       slug: "webview",
       title_key: "showcase.webview.title",
       subtitle_key: "showcase.webview.subtitle",

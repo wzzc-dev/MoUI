@@ -74,6 +74,23 @@ reader can tell a review from real progress. Checkbox bookkeeping is separate:
 `node scripts/validate-active-plan-bookkeeping.mjs` warns when an Acceptance section has
 no checked item and fails when a Release Checklist has an unchecked one.
 
+## Active-plan WIP cap
+
+`active/` is in-flight working memory, not a backlog. It is capped at the count
+the last review left it with — currently **46** active plans against 95 archived
+rows in [done/INDEX.md](done/INDEX.md) and 5 debt notes. The number lives in
+`scripts/validate-active-plan-bookkeeping.mjs` (`ACTIVE_PLAN_CAP`).
+
+The rule is retire-one-to-add-one: when `active/` is at the cap, adding a plan
+means retiring one in the same change — delete the body and add its row to
+`done/INDEX.md` with the last commit that touched it, or move the remaining work
+to `debt/<id>.md`. The cap only moves down, by the number of plans a
+release-window review retires; raising it needs a reason recorded in that same
+review. `node scripts/validate-active-plan-bookkeeping.mjs` fails above the cap
+and prints the count either way. The cadence owner is the release-window
+checklist in [maintenance.md](../maintenance.md), so plans do not grow while
+nobody is looking.
+
 ## Active
 
 | Plan | Summary |

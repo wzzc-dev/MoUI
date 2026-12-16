@@ -1,6 +1,5 @@
 import {
   "moonbitlang/core/env",
-  "examples/excel/app" @excel,
   "examples/showcase/app" @showcase,
   "wzzc-dev/moui/core",
   "wzzc-dev/moui/render",

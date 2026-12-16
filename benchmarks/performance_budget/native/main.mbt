@@ -503,19 +503,6 @@ fn perf_showcase_runtimes(
 }
 
 ///|
-fn perf_excel_runtimes(
-  width : Double,
-  height : Double,
-) -> Array[@runtime.AppRuntime] {
-  [
-    @runtime.AppRuntime::new_program(
-      program=@excel.program(),
-      size=@core.Size::new(width~, height~),
-    ),
-  ]
-}
-
-///|
 fn perf_virtual_list_runtimes(
   width : Double,
   height : Double,
@@ -646,20 +633,6 @@ fn perf_drive_showcase(
         phase=Move,
         wheel_delta=@core.Point::new(x=0.0, y=direction),
       ),
-    ),
-  )
-}
-
-///|
-fn perf_drive_excel(
-  runtimes : Array[@runtime.AppRuntime],
-  index : Int32,
-) -> Unit {
-  let x = 92.0 + (index % 6).to_double() * 110.0
-  let y = 172.0 + (index / 6 % 8).to_double() * 28.0
-  runtimes[0].dispatch_event(
-    Pointer(
-      @core.PointerEvent::new(position=@core.Point::new(x~, y~), phase=Down),
     ),
   )
 }
@@ -1320,12 +1293,6 @@ fn main {
     perf_run_scenario(
       "showcase-runtime-scroll", 1280.0, 720.0, perf_showcase_runtimes, perf_no_prepare,
       perf_drive_showcase, frames, warmup,
-    ),
-  )
-  scenarios["excel-grid-navigation"] = perf_scenario_json(
-    perf_run_scenario(
-      "excel-grid-navigation", 1280.0, 800.0, perf_excel_runtimes, perf_no_prepare,
-      perf_drive_excel, frames, warmup,
     ),
   )
   scenarios["virtual-list-100k"] = perf_scenario_json(

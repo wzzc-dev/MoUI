@@ -140,12 +140,6 @@
       "featured": false
     },
     {
-      "id": "excel",
-      "path": "examples/excel",
-      "title": "Excel Viewer",
-      "featured": true
-    },
-    {
       "id": "terminal",
       "path": "examples/terminal",
       "title": "Terminal",

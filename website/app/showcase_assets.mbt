@@ -8,7 +8,6 @@ fn showcase_image_source(slug : String) -> String {
   match slug {
     "android-componentgallery" =>
       "assets/screenshots/android-componentgallery.webp"
-    "excel" => "assets/screenshots/excel.webp"
     "gallery-dark" => "assets/screenshots/gallery-dark.webp"
     "gallery-light" => "assets/screenshots/gallery-light.webp"
     "harmonyos-componentgallery" =>

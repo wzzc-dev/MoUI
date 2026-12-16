@@ -174,7 +174,6 @@ moon run examples/showcase/linux_skia --target native
 ```
 
 - **Mo Workbench** 是原生 Skia 优先的桌面 agent 内部产品；`macos_skia` 是已接通的入口。见 [Mo Workbench](docs/mo-workbench.md)。
-- **Excel Viewer** 使用数据表组件渲染 MoonBit Excel 工作簿。
 
 全部示例命令、包形态与平台覆盖见[示例](docs/examples.md)与[Showcases](docs/showcases.md)。
 
@@ -188,6 +187,19 @@ moon run examples/showcase/linux_skia --target native
 - `examples/*/app` 保存共享应用逻辑，平台子包与 `website/` 是轻薄入口与演示表面。
 
 包分层图见[架构地图](docs/architecture-map.md)，完整叙述见[架构](docs/architecture.md)。
+
+## 相关仓库
+
+实验性渲染器、TUI 栈与相邻的创意编程工作位于本仓库之外的 [`moui-mbt`](https://github.com/moui-mbt) 组织。`wzzc-dev/moui` 只保留它们的兼容表面，不构建也不发布其中任何一个：
+
+| 仓库 | 归属 |
+|---|---|
+| [`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) | TUI renderer、host、验收应用与 PTY 门禁；本仓库保留 `moui_terminal` 与 `TerminalAnsiNative` 兼容表面（ADR 0081） |
+| [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) | 原生 WGPU 渲染器与其原生示例 — 实验性诊断路线，不作为产品默认 |
+| [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) | Sun CPU 栅格实验室；本仓库只保留公共 Sun 标签与 CLI 映射（ADR 0080） |
+| [`moui-mbt/mo_creative`](https://github.com/moui-mbt/mo_creative) | p5 创意编程层与 Toys，renderer-neutral 且只负责绘制（ADR 0082） |
+
+各自维护独立的 CI 与发布目录。需要其一的组合根应显式声明依赖；边界规则见[架构](docs/architecture.md)。
 
 ## 框架贡献者
 

@@ -531,11 +531,6 @@ moon test moui_devtools --target native
 moon test moui_skia --target native
 moon test examples/counter/app --target native
 moon test examples/showcase/app --target native
-moon test examples/excel/cell --target native
-moon test examples/excel/formula --target native
-moon test examples/excel/sheet --target native
-moon test examples/excel/xlsx --target native
-moon test examples/excel/app --target native
 moon test examples/pdf_workbench/app --target native
 moon test examples/pdf_workbench/pdflite_adapter --target native
 moon test examples/pdf_workbench/pdflite_service_protocol --target native
@@ -647,7 +642,7 @@ execution matrix described in "Declared vs executed test matrix".
 The PR profile validates the checked-in performance budget catalog and its
 MoonBit validator without downloading a renderer. The macOS `benchmark-scaffold`
 job is the canonical measured producer: it runs the native Skia Raster workloads
-for Showcase, Excel, a 100k-row virtual list, and four runtime
+for Showcase, a 100k-row virtual list, and four runtime
 windows, then uploads `artifacts/performance/result.json`. Structural update and
 scroll-cache counters block that job. The Showcase scroll budget pairs cache
 hit-rate floors with absolute layout/render misses per frame, so a change that

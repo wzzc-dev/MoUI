@@ -149,7 +149,7 @@ test "website showcases lazy grid renders visible screenshots only" {
     .draw_commands()
   let showcase_titles = [
     "Gallery", "Showcase", "iOS Showcase", "HarmonyOS Showcase", "Markdown Editor",
-    "Mo Workbench", "Excel Viewer", "WebView Demo", "Android Showcase",
+    "Mo Workbench", "WebView Demo", "Android Showcase",
   ]
   let visible_titles = showcase_titles.filter(title => has_text(commands, title))
   assert_true(visible_titles.length() > 0)
@@ -158,7 +158,7 @@ test "website showcases lazy grid renders visible screenshots only" {
     "assets/screenshots/gallery-light.webp", "assets/screenshots/showcase.webp",
     "assets/screenshots/ios-componentgallery.webp", "assets/screenshots/harmonyos-componentgallery.webp",
     "assets/screenshots/markdown_editor.webp", "assets/screenshots/mo_workbench.webp",
-    "assets/screenshots/excel.webp", "assets/screenshots/webview.webp", "assets/screenshots/android-componentgallery.webp",
+    "assets/screenshots/webview.webp", "assets/screenshots/android-componentgallery.webp",
   ]
   let visible_sources = screenshot_sources.filter(source => {
     has_image_source(commands, source)

@@ -76,7 +76,6 @@ entrypoint supplies the program and renderer provider. Run
 | Design Systems | Addon diagnostic theme sampler | `examples/design_systems/app/`, `examples/design_systems/{web_wasm,macos_skia}/` | Source-mapped design-system diagnostics with retained Web and macOS Skia entrypoints |
 | Settings | Settings shell pattern | `examples/settings/app/` | Form sections, sidebar navigation, segmented theme mode, toggle preferences, saveable state snapshot/restore |
 | Data Table | Operational data browser pattern | `examples/data_table/app/` | Search/filter toolbar pattern, status chips, `ColumnVisibilityState`, sortable table headers with `DataSortState`, app-owned column width/order state, row selection with `SelectionState`, selection toolbar actions, tree filters, loading/error/empty states, `PaginationState`, public `pagination` and `detail_panel`, model-level filtering and data slicing |
-| Excel | Spreadsheet workbook prototype | `examples/excel/app/`, `examples/excel/{cell,formula,sheet,xlsx}/`, `examples/excel/macos_skia/` | Native `.xlsx` workflow, spreadsheet shell, formulas, editing, and typed file services |
 | File Importer | File import workflow pattern | `examples/file_importer/app/` | Drop zone plus typed `ServiceTaskResult` success/failure/cancellation flow |
 | WebView Demo | Native platform WebView pattern | `examples/webview_demo/app/` | Controlled WebView with retained macOS Skia entrypoint |
 | PDF Workbench | PDF reading and light editing prototype | `examples/pdf_workbench/app/` | Typed binary file services, PDF adapters, and retained macOS Skia entrypoint |
@@ -367,28 +366,6 @@ table sort-header, row-selection, `column_visibility_panel`,
 `selection_toolbar`, `pagination`, and `detail_panel` helpers for reusable view
 structure. Filter predicates, async requests, pointer-specific header gestures,
 column width/order persistence, and bulk action effects remain app-owned.
-
-## Excel
-
-The Excel example is a native spreadsheet-workbook prototype. The app package
-owns the MoUI application, TEA messages, host-service file effects, and command map,
-while app-private `cell`, `formula`, `sheet`, and `xlsx` packages own cell
-coordinates/value formatting, formula evaluation, pure workbook operations, and
-`mbtexcel` import/export. The visible surface is intentionally desktop
-spreadsheet-first: grouped file/edit/format/number/view controls, formula and
-cell-reference inputs, scrollable grid, bottom sheet tabs, status bar, color
-swatches, number formatting, and heat-map display.
-
-Focused Excel checks:
-
-```sh
-moon test examples/excel/cell --target native
-moon test examples/excel/formula --target native
-moon test examples/excel/sheet --target native
-moon test examples/excel/xlsx --target native
-moon test examples/excel/app --target native
-moon check examples/excel/macos_skia --target native
-```
 
 ## File Importer
 
@@ -817,11 +794,6 @@ moon test examples/custom_control/widgets --target native
 moon test examples/custom_control/app --target native
 moon test examples/settings/app --target native
 moon test examples/data_table/app --target native
-moon test examples/excel/cell --target native
-moon test examples/excel/formula --target native
-moon test examples/excel/sheet --target native
-moon test examples/excel/xlsx --target native
-moon test examples/excel/app --target native
 moon test examples/file_importer/app --target native
 moon test examples/pdf_workbench/app --target native
 moon test examples/pdf_workbench/pdflite_service_protocol --target native

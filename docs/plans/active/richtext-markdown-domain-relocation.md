@@ -7,7 +7,7 @@
 > relocation plan itself still applies to the `moui_richtext` surface.
 
 - **Status**: active
-- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-09-07
+- **Last reviewed**: 2026-12-16 — the file-level split of `editor_session.mbt` landed (see Progress); the relocation into `moui_markdown` itself is still unstarted
 - **RFC**: none (no invariant change; `moui_richtext` is an addon, and the
   target package follows the existing domain-facade pattern)
 - **Goal**: Cut `wzzc-dev/moui_richtext`'s public surface from the current
@@ -90,3 +90,8 @@
       `examples/markdown_editor/web_wasm` green.
 - [ ] Hot-path benchmark counters within noise of the 2026-09-02 baseline.
 - [ ] Guidance (EN + zh-Hans) describes the two-package split.
+## Progress
+
+| Date | Note |
+|------|------|
+| 2026-12-16 | File-level split of the 4,350-line `editor_session.mbt` into seven owner files in the same package — `editor_session_types` (data model), `_transaction` (edit construction), `_edit` (apply/incremental/fence), `_layout` (layout cache + scroll geometry), `_height_index` (prefix-sum index + estimates), `_analysis` (outline/counts/dirty/reveal) and the retained session file (construction, queries, block assignment). Public API is unchanged (`pkg.generated.mbti` identical), and the `checks/source-file-policy.json` ratchet entry is gone because every file is now under the 1,200-line hard limit. Groundwork for workstream 1: the domain files can move to `moui_markdown` as a set. |

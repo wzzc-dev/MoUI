@@ -49,7 +49,6 @@ This file is generated from repository manifests and validator reports.
 | ./examples/showcase |
 | ./examples/disabled_input_demo |
 | ./examples/design_systems |
-| ./examples/excel |
 | ./examples/pdf_workbench |
 | ./examples/settings |
 | ./examples/data_table |
@@ -113,7 +112,6 @@ This file is generated from repository manifests and validator reports.
 | Showcase | examples/showcase | yes |
 | Disabled Input Demo | examples/disabled_input_demo | no |
 | Design Systems | examples/design_systems | no |
-| Excel Viewer | examples/excel | yes |
 | PDF Workbench | examples/pdf_workbench | no |
 | Settings | examples/settings | no |
 | Data Table | examples/data_table | no |

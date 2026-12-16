@@ -121,6 +121,45 @@ The experimental Sun CPU raster stack lives in the external
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab, not in this
 repository or its root `moon.work`.
 
+## Release Window Checklist
+
+Run this list at every release window (`moon.mod` version bump and its release
+PR) and at least once per quarter. Each row defers to the file that owns the
+rule; this section only fixes the cadence and the measurement.
+
+| Item | Rule owner | What the window must produce |
+|---|---|---|
+| Ratchet catalog review | _Catalog review cadence_ above | Dead/high-water entries in `tools/moui/validate_maintenance_baseline` and `checks/api-surface-report.json` retired or re-baselined in a dedicated `chore:` change |
+| `moui/core` split trigger | `docs/golden-principles.md` item 18 | Fresh thermometer numbers recorded below; a second fired signal opens the split, no signal leaves the file-level contract |
+| Active-plan WIP cap | `docs/plans/README.md` § Active-plan WIP cap | Stale `active/` plans retired into `done/INDEX.md` or `debt/`, then the cap lowered to the new count |
+
+### `moui/core` structure thermometer
+
+Item 18 fires on two independent signals, so it needs numbers, not memory.
+Measure from the repository root:
+
+```sh
+wc -l moui/core/pkg.generated.mbti                  # signal 1: mbti lines (~3.5k)
+rg -c '^pub' moui/core/pkg.generated.mbti           # signal 2: public declarations (~1,200)
+rg -l --glob moon.pkg 'wzzc-dev/moui/core' | wc -l  # signal 3: importing manifests (~180)
+```
+
+Keep `rg` ignore rules on (no `--no-ignore`): the build tree holds generated
+copies of the same manifests and more than doubles the last signal.
+
+Recorded windows:
+
+| Window | mbti lines | public declarations | importing manifests | Fired signals |
+|---|---|---|---|---|
+| 0.4.0 | 2,735 | 1,159 | 146 | none |
+| 0.11.0 (2026-12-16) | 3,297 | 1,373 `pub` + 180 `pub(all)` | 140 | public declarations |
+
+At 0.11.0 one of the two required signals has fired, so the split is armed but
+not open: the next window either records a second signal (mbti lines trending
+to ~3.5k, or a coupling/compile-critical-path finding that `core` dominates) and
+opens the split, or restates the numbers and keeps file-level organization as
+the contract.
+
 ## Diagnostic Routes
 
 Native WGPU is an **external experimental** diagnostic in

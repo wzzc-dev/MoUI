@@ -30,9 +30,3 @@ Patterns for application workflows, Platform for host services and mobile
 probes, and Diagnostics for runtime/renderer inspection.
 
 GitHub source: https://github.com/wzzc-dev/MoUI/tree/main/examples/showcase
-
-## Excel Viewer
-
-Excel Viewer renders MoonBit Excel files with MoUI data table components.
-
-GitHub source: https://github.com/wzzc-dev/MoUI/tree/main/examples/excel

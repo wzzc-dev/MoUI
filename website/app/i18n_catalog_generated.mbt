@@ -239,7 +239,6 @@ pub let generated_i18n_catalogs : Array[GeneratedI18nCatalog] = [
           "Real app surfaces that exercise the same public View[Msg] model.",
         ),
       ),
-      ("showcase.excel.title", GeneratedI18nMessage::Text("Excel Viewer")),
       ("tutorial.concept.msg", GeneratedI18nMessage::Text("Msg")),
       ("tutorial.concept.row", GeneratedI18nMessage::Text("Row")),
       ("docs.loading_markdown", GeneratedI18nMessage::Text("Loading Markdown")),
@@ -335,10 +334,6 @@ pub let generated_i18n_catalogs : Array[GeneratedI18nCatalog] = [
         GeneratedI18nMessage::Text("platform smoke paths."),
       ),
       ("platform.showcase.title", GeneratedI18nMessage::Text("Showcase")),
-      (
-        "showcase.excel.subtitle",
-        GeneratedI18nMessage::Text("MoonBit Excel file renderer"),
-      ),
       ("showcase.markdown.title", GeneratedI18nMessage::Text("Markdown Editor")),
       ("showcase.showcase.title", GeneratedI18nMessage::Text("Showcase")),
       (
@@ -798,7 +793,6 @@ pub let generated_i18n_catalogs : Array[GeneratedI18nCatalog] = [
           "真实应用界面使用同一套公开 View[Msg] 模型。",
         ),
       ),
-      ("showcase.excel.title", GeneratedI18nMessage::Text("Excel 查看器")),
       ("tutorial.concept.msg", GeneratedI18nMessage::Text("消息")),
       ("tutorial.concept.row", GeneratedI18nMessage::Text("行")),
       (
@@ -903,10 +897,6 @@ pub let generated_i18n_catalogs : Array[GeneratedI18nCatalog] = [
         GeneratedI18nMessage::Text("平台冒烟路径。"),
       ),
       ("platform.showcase.title", GeneratedI18nMessage::Text("案例展示")),
-      (
-        "showcase.excel.subtitle",
-        GeneratedI18nMessage::Text("MoonBit Excel 文件渲染器"),
-      ),
       (
         "showcase.markdown.title",
         GeneratedI18nMessage::Text("Markdown 编辑器"),

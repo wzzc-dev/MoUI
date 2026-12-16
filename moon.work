@@ -40,7 +40,6 @@ members = [
   "./examples/showcase",
   "./examples/disabled_input_demo",
   "./examples/design_systems",
-  "./examples/excel",
   "./examples/pdf_workbench",
   "./examples/settings",
   "./examples/data_table",

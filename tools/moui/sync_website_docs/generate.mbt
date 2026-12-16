@@ -284,7 +284,6 @@ fn website_readme_markdown_content(content : String) -> String {
     ("gallery-dark.png", "gallery-dark"),
     ("showcase.png", "showcase"),
     ("mo_workbench.png", "mo_workbench"),
-    ("excel.png", "excel"),
     ("webview.png", "webview"),
     ("ios-componentgallery.png", "ios-componentgallery"),
     ("harmonyos-componentgallery.png", "harmonyos-componentgallery"),

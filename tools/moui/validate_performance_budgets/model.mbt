@@ -53,8 +53,7 @@ struct StructuralBudget {
 
 ///|
 let required_scenarios : Array[String] = [
-  "showcase-runtime-scroll", "excel-grid-navigation", "virtual-list-100k", "multi-window-4",
-  "deep-tree-env-toggle",
+  "showcase-runtime-scroll", "virtual-list-100k", "multi-window-4", "deep-tree-env-toggle",
 ]
 
 ///|
