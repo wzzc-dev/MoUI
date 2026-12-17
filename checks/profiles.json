@@ -66,14 +66,6 @@
           ]
         },
         {
-          "name": "workspace test host selection",
-          "argv": [
-            "node",
-            "--test",
-            "scripts/workspace-test-packages.test.mjs"
-          ]
-        },
-        {
           "name": "Web host import contracts",
           "argv": [
             "node",

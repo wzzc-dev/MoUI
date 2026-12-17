@@ -7,6 +7,12 @@ Do not place `moui_skia` binding checks here; keep those under
 
 Current tools:
 
+- `workspace_test_sweep/` enumerates `moon.work` package directories, filters
+  host-mismatched packages by platform/provider/manifest tags, runs the
+  remaining packages with `moon test`, and runs `moui_tests/golden` separately
+  through `scripts/run-golden-skia.mjs`. `--dry-run` prints the selection
+  summary and skipped package list without executing tests, and
+  `--platform NAME` overrides host detection for cross-host inspection.
 - `generate_core_derives/` regenerates `moui/core/derives.generated.mbt` from
   the `#derive(...)` attributes and hand-written `pub impl` trait blocks in
   `moui/core/{paint,semantics,theme}.mbt`; the generated file re-exports
