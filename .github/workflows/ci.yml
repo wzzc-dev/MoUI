@@ -156,13 +156,13 @@ jobs:
       # the baseline job, then a second full compile in the PR profile job, then
       # a third partial one for the sweep, and the generated-interface job added
       # a fourth `moon info` pass. Now the native profile runs format, check,
-      # interface drift and the package matrix in order, and the 316-package
-      # sweep reuses that same _build on the same runner.
+      # interface drift and the package matrix in order, and the workspace
+      # test sweep reuses that same _build on the same runner.
       - name: Run PR native profile
         run: sh scripts/check.sh --profile pr-native --skip-submodule-init
 
       - name: Run full workspace test sweep
-        run: node scripts/run-workspace-tests.mjs
+        run: moon run tools/moui/workspace_test_sweep --target native --
 
   linux-platform:
     name: Linux platform contracts

@@ -39,16 +39,17 @@ files and ratchets are deliberately absent from
 re-baselines the main repo's budgets (2026-10-16 owner decision).
 
 The workspace test sweep follows the same split: the PR gate job runs
-`node scripts/run-workspace-tests.mjs` right after the native profile, which
-derives every member from `moon.work` and skips `moui_studio`. It is host-aware:
-generic packages run on every host, while host- and provider-tagged packages only
-run on their matching host; mobile targets are omitted from desktop-host runs and
-the complete skipped set is printed with platform tags. Host-specific coverage
-remains in the host-guarded platform profiles and iOS host-simulator path. The
-same job reuses `_build`; studio tests (including the Rust fixture E2E) stay in `wzzc-dev/moui_studio` CI, so main-repo checkouts need no Rust toolchain.
+`moon run tools/moui/workspace_test_sweep --target native --` right after the
+native profile, which derives every member from `moon.work` and skips
+`moui_studio`. Generic packages run on every host; packages tagged for another
+host or provider are skipped and printed with their tags, so mobile targets are
+omitted from desktop-host runs. `moui_tests/golden` is removed and run serially
+through `node scripts/run-golden-skia.mjs` after the remaining packages pass,
+preserving its real Skia provider. Pass `--dry-run` to print the selection
+without running tests. Host-specific coverage remains in the host-guarded platform profiles and iOS
+host-simulator path. The job reuses `_build`; studio tests stay in `wzzc-dev/moui_studio` CI, so checkouts need no Rust toolchain.
 
-`checks/source-file-policy.json` ceilings are quantum values, not snapshots: every
-`ratchets[].maxLines` must be a multiple of `logic.budgetStepLines` (25 lines).
+`checks/source-file-policy.json` ceilings are quantum values, not snapshots: every `ratchets[].maxLines` must be a multiple of `logic.budgetStepLines` (25 lines).
 Growing a registered file inside its quantum needs no registry edit, and shrinking
 one leaves the ceiling alone instead of demanding a bookkeeping commit. New files
 over `logic.hardLimitLines` (1200 lines) still require a human to classify or

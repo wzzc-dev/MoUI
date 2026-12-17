@@ -1,0 +1,17 @@
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/async/types",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "wzzc-dev/moui_tools" @tools,
+}
+
+import {
+} for "wbtest"
+
+supported_targets = "+native"
+
+pkgtype(kind: "executable")
