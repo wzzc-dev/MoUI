@@ -1,11 +1,11 @@
 name = "wzzc-dev/moui_renderer_testkit"
 
-version = "0.11.0"
+version = "0.11.1"
 
 preferred_target = "native"
 
 import {
-  "wzzc-dev/moui@0.11.0",
+  "wzzc-dev/moui@0.11.1",
 }
 
 repository = "https://github.com/wzzc-dev/MoUI.git"
