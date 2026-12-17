@@ -7,6 +7,18 @@ Do not place `moui_skia` binding checks here; keep those under
 
 Current tools:
 
+- `run_golden_skia/` pins `MOUI_GOLDEN_HOST` to the checked-in macOS or Linux
+  baseline key, removes the generic Skia stub overrides from the child
+  environment, and runs `moon test moui_tests/golden --target native` with
+  inherited stdio. `scripts/run-golden-skia.mjs` is the compatibility wrapper.
+- `bump_release_line/` validates a numeric `major.minor.patch` release line,
+  updates public module manifests from `checks/release-modules.json`, rewrites
+  workspace member dependency pins, and updates the three scaffold version
+  constants. `--repo-root` keeps the update testable against a temporary copy.
+- `validate_ecosystem_metadata/` checks compatibility, component-quality, and
+  portfolio-governance metadata against the release line declared by
+  `moui/moon.mod`, including evidence paths and the external consumer gate.
+- `support/` is the native-only shared package for JSON, metadata, semver, and quoted-value scanning.
 - `workspace_test_sweep/` enumerates `moon.work` package directories, filters
   host-mismatched packages by platform/provider/manifest tags, runs the
   remaining packages with `moon test`, and runs `moui_tests/golden` separately

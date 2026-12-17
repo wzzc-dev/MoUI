@@ -16,6 +16,7 @@ fn moonbit_tool_wrapper_budgets() -> Array[WrapperBudget] {
     },
     { path: "scripts/validate-doc-budget.mjs", max_lines: 12, },
     { path: "scripts/validate-doc-references.mjs", max_lines: 12, },
+    { path: "scripts/validate-ecosystem-metadata.mjs", max_lines: 12, },
     { path: "scripts/validate-guidance-consistency.mjs", max_lines: 12, },
     { path: "scripts/validate-harness-invariants.mjs", max_lines: 16, },
     { path: "scripts/validate-gpu-promotion-manifest.mjs", max_lines: 20, },
