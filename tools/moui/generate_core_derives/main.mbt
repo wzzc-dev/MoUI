@@ -1,14 +1,19 @@
 ///|
-struct CliOptions {
-  repo_root : String
-  output : String
-  help : Bool
+using @support {
+  type GeneratedSourceSpec,
+  create_temp_dir,
+  format_generated,
+  parse_tool_cli,
+  remove_temp_dir,
+  verify_generated_file,
+  write_temp_generated,
 }
 
 ///|
 fn usage() -> String {
   (
     #|Usage: tools/moui/generate_core_derives [--repo-root PATH] [--output PATH]
+    #|[--check]
     #|
     #|Regenerates moui/core/derives.generated.mbt from the `#derive(...)`
     #|attributes
@@ -18,45 +23,11 @@ fn usage() -> String {
     #|explicit `pub extend` lines (MoonBit implicit promotion is deprecated).
     #|
     #|The default output is moui/core/derives.generated.mbt under the repo root.
-    #|Drift checking is orchestrated by scripts/generate-core-derives.mjs
-    #|(--check), which formats the fresh output with moonfmt before comparing.
+    #|Write mode formats the generated file with moonfmt. `--check` writes to a
+    #|temporary directory, formats it, and byte-compares it with the committed
+    #|file without modifying the repository.
     #|
   )
-}
-
-///|
-fn parse_cli(args : Array[String]) -> Result[CliOptions, String] {
-  let mut repo_root = "."
-  let mut output = ""
-  let mut help = false
-  let mut index = 0
-  while index < args.length() {
-    match args[index] {
-      "--help" | "-h" => {
-        help = true
-        index += 1
-      }
-      "--repo-root" => {
-        if index + 1 >= args.length() {
-          return Err("missing value for --repo-root")
-        }
-        repo_root = args[index + 1]
-        index += 2
-      }
-      "--output" => {
-        if index + 1 >= args.length() {
-          return Err("missing value for --output")
-        }
-        output = args[index + 1]
-        index += 2
-      }
-      value => return Err("Unknown argument: " + value)
-    }
-  }
-  if output == "" {
-    output = @tools.resolve_path(repo_root, "moui/core/derives.generated.mbt")
-  }
-  Ok({ repo_root, output, help, })
 }
 
 ///|
@@ -82,10 +53,7 @@ fn emit_extend_block(entry : TypeDerives) -> Result[String, String] {
   for trait_name in canonical_trait_order() {
     let requested = entry.derived.contains(trait_name) ||
       entry.impld.contains(trait_name)
-    if !requested {
-      continue
-    }
-    if seen.contains(trait_name) {
+    if !requested || seen.contains(trait_name) {
       continue
     }
     seen.insert(trait_name)
@@ -123,8 +91,61 @@ fn generate_output(parsed : Array[ParsedSource]) -> Result[String, String] {
 }
 
 ///|
-fn run(args : Array[String]) -> Int32 {
-  let options = match parse_cli(args) {
+let generated_relative : String = "moui/core/derives.generated.mbt"
+
+///|
+let generated_spec : GeneratedSourceSpec = {
+  tool: "generate-core-derives",
+  stale: "generated core derives source is out of date",
+  regenerate: "node scripts/generate-core-derives.mjs",
+  missing: "missing generated core derives source",
+}
+
+///|
+fn generate_for_repo(repo_root : String) -> Result[String, String] {
+  let parsed : Array[ParsedSource] = []
+  for file in derive_source_files {
+    let path = @tools.resolve_path(repo_root, file)
+    let text = match @tools.read_required_text(path, file) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+    match parse_source(file, text) {
+      Ok(parsed_source) => parsed.push(parsed_source)
+      Err(message) => return Err(message)
+    }
+  }
+  generate_output(parsed)
+}
+
+///|
+async fn check_generated(repo_root : String, output : String) -> Int32 {
+  let temporary = match
+    create_temp_dir("moui-core-derives-", generated_spec.tool) {
+    Some(value) => value
+    None => return 1
+  }
+  let generated = @tools.join_path(temporary, "derives.generated.mbt")
+  let write_status = write_temp_generated(
+    generated,
+    output,
+    generated_spec.tool,
+  )
+  let status = if write_status == 0 {
+    let (status, _) = verify_generated_file(
+      generated_spec, repo_root, generated_relative, generated,
+    )
+    status
+  } else {
+    write_status
+  }
+  remove_temp_dir(temporary)
+  status
+}
+
+///|
+async fn run(args : Array[String]) -> Int32 {
+  let cli = match parse_tool_cli(args, ["--output"], ["--check"]) {
     Ok(value) => value
     Err(message) => {
       println(message)
@@ -132,51 +153,46 @@ fn run(args : Array[String]) -> Int32 {
       return 2
     }
   }
-  if options.help {
+  if cli.help {
     println(usage())
     return 0
   }
-  let parsed : Array[ParsedSource] = []
-  for file in derive_source_files {
-    let path = @tools.resolve_path(options.repo_root, file)
-    let text = match @tools.read_required_text(path, file) {
-      Ok(value) => value
-      Err(message) => {
-        println("generate-core-derives: ERROR " + message)
-        return 1
+  let output = match cli.values.get("--output") {
+    Some(path) =>
+      if path == "" {
+        @tools.resolve_path(cli.repo_root, generated_relative)
+      } else {
+        path
       }
-    }
-    match parse_source(file, text) {
-      Ok(parsed_source) => parsed.push(parsed_source)
-      Err(message) => {
-        println("generate-core-derives: ERROR " + message)
-        return 1
-      }
-    }
+    None => @tools.resolve_path(cli.repo_root, generated_relative)
   }
-  let output = match generate_output(parsed) {
+  let generated = match generate_for_repo(cli.repo_root) {
     Ok(value) => value
     Err(message) => {
       println("generate-core-derives: ERROR " + message)
       return 1
     }
   }
-  match @tools.write_text_file(options.output, output, options.output) {
-    Ok(_) => {
-      println("wrote " + options.output)
-      0
-    }
+  if cli.flags.contains("--check") {
+    return check_generated(cli.repo_root, generated)
+  }
+  match @tools.write_text_file(output, generated, output) {
+    Ok(_) => println("wrote " + output)
     Err(message) => {
       println("generate-core-derives: ERROR " + message)
-      1
+      return 1
     }
   }
+  format_generated(output, cli.repo_root, generated_spec.tool)
 }
 
 ///|
 fn main {
-  let code = run(@tools.args_without_program(@env.args()))
-  if code != 0 {
-    @sys.exit(code)
+  let exit_code = Ref(0)
+  @async.run_async_main(() => {
+    exit_code.val = run(@tools.args_without_program(@env.args()))
+  })
+  if exit_code.val != 0 {
+    @env.exit(exit_code.val)
   }
 }

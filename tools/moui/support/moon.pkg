@@ -1,4 +1,6 @@
 import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/json",
   "wzzc-dev/moui_tools" @tools,
 }

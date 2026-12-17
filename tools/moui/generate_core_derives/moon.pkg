@@ -1,7 +1,8 @@
 import {
+  "moonbitlang/core/async",
   "moonbitlang/core/env",
-  "moonbitlang/x/sys",
   "wzzc-dev/moui_tools" @tools,
+  "wzzc-dev/moui_tools/moui/support",
 }
 
 supported_targets = "+native"
