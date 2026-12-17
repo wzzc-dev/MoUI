@@ -22,6 +22,64 @@ test "lucide subset is complete and every path parses" {
 }
 
 ///|
+fn assert_lucide_point_in_view_box(name : String, point : @core.Point) -> Unit {
+  if point.x < 0.0 || point.x > 24.0 || point.y < 0.0 || point.y > 24.0 {
+    abort("lucide icon " + name + " has a path point outside the 24x24 viewBox")
+  }
+}
+
+///|
+fn assert_lucide_path_in_view_box(name : String) -> Unit {
+  let path = match lucide_icon_path_data(name) {
+    Some(path) => path
+    None => abort("missing path data for " + name)
+  }
+  let (verbs, _) = svg_icon_parse(
+    "<svg viewBox=\"0 0 24 24\"><path d=\"" + path + "\"/></svg>",
+  )
+  for verb in verbs {
+    match verb {
+      MoveTo(point) | LineTo(point) =>
+        assert_lucide_point_in_view_box(name, point)
+      QuadTo(control, point) => {
+        assert_lucide_point_in_view_box(name, control)
+        assert_lucide_point_in_view_box(name, point)
+      }
+      CubicTo(first, second, point) => {
+        assert_lucide_point_in_view_box(name, first)
+        assert_lucide_point_in_view_box(name, second)
+        assert_lucide_point_in_view_box(name, point)
+      }
+      Close => ()
+    }
+  }
+}
+
+///|
+test "lucide flattened paths have no relative movetos" {
+  for name in lucide_icon_names() {
+    match lucide_icon_path_data(name) {
+      Some(path) => assert_false(path.contains("m"))
+      None => abort("missing path data for " + name)
+    }
+  }
+}
+
+///|
+test "lucide multi-shape icons stay inside the 24x24 viewBox" {
+  for name in ["upload", "download", "arrow-right", "x", "move"] {
+    assert_lucide_path_in_view_box(name)
+  }
+}
+
+///|
+test "lucide icons stay inside the 24x24 viewBox" {
+  for name in lucide_icon_names() {
+    assert_lucide_path_in_view_box(name)
+  }
+}
+
+///|
 test "lucide icon draws and unknown names paint nothing" {
   let view : @core.View[Unit] = lucide_icon("search", size=24.0)
   let layout = view.layout(svg_icon_test_layout_context())
