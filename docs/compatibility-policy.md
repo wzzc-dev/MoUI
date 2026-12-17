@@ -39,13 +39,16 @@ drift gate.
 
 ## 0.11.x Line
 
-The current synchronized line is `0.11.x`. `0.11.0` ("Visual craft fixes and
-design-system trim") advances every public module together with responsive
-grid, spring property animation, event-propagation controls, idle-frame
-presentation, a runtime render-failure boundary, and table virtualization.
-It is breaking for `ThemePreset`/`DesignPreset` consumers and for direct
+The current synchronized line is `0.11.x`. `0.11.1` is a patch release that
+normalizes flattened Lucide shape paths; it is additive and keeps the `0.11.0`
+API and package boundaries. `0.11.0` ("Visual craft fixes and design-system
+trim") advances every public module together with responsive grid, spring
+property animation, event-propagation controls, idle-frame presentation, a
+runtime render-failure boundary, and table virtualization. It is breaking for
+`ThemePreset`/`DesignPreset` consumers and for direct
 `ViewEventContext`/`ViewEventResult` struct literals; migration examples are in
-`docs/releases/0.11.0.md`. `checks/compatibility-policy.json`
+`docs/releases/0.11.0.md`. The patch details are in
+`docs/releases/0.11.1.md`. `checks/compatibility-policy.json`
 `currentReleaseLine` is the machine-readable source of truth; the docs, module
 manifests, and `docs/compatibility-matrix.md` must agree with it.
 
