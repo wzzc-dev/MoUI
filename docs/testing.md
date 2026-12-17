@@ -40,12 +40,12 @@ re-baselines the main repo's budgets (2026-10-16 owner decision).
 
 The workspace test sweep follows the same split: the PR gate job runs
 `node scripts/run-workspace-tests.mjs` right after the native profile, which
-derives every member from `moon.work` and skips `moui_studio`. Running it in the
-same job is deliberate: the sweep reuses the `_build` the profile already
-produced instead of compiling all 316 packages a second time. Studio package
-tests — including the wasm-plugin E2E that needs the Rust-built fixture — run in
-`wzzc-dev/moui_studio` CI, so a fresh main-repo checkout never needs a Rust
-toolchain to pass the sweep.
+derives every member from `moon.work` and skips `moui_studio`. It is host-aware:
+generic packages run on every host, while host- and provider-tagged packages only
+run on their matching host; mobile targets are omitted from desktop-host runs and
+the complete skipped set is printed with platform tags. Host-specific coverage
+remains in the host-guarded platform profiles and iOS host-simulator path. The
+same job reuses `_build`; studio tests (including the Rust fixture E2E) stay in `wzzc-dev/moui_studio` CI, so main-repo checkouts need no Rust toolchain.
 
 `checks/source-file-policy.json` ceilings are quantum values, not snapshots: every
 `ratchets[].maxLines` must be a multiple of `logic.budgetStepLines` (25 lines).
