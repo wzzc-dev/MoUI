@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { repoRoot } from "./lib/moonbit-tool-runner.mjs";
+import { selectHostPackages } from "./lib/workspace-test-packages.mjs";
 
 const SKIP_DIRS = new Set(["_build", ".git", ".repos", "node_modules", "dist", "target", "artifacts"]);
 const MANIFESTS = ["moon.pkg", "moon.pkg.json"];
@@ -30,10 +31,21 @@ if (targets.length === 0) {
 
 const isPackageDir = dir => MANIFESTS.some(name => existsSync(join(dir, name)));
 const isModuleRoot = dir => MODULE_MANIFESTS.some(name => existsSync(join(dir, name)));
-const packages = [];
+const readPackageManifest = dir => {
+  for (const name of MANIFESTS) {
+    const path = join(dir, name);
+    if (existsSync(path)) return readFileSync(path, "utf8");
+  }
+  return null;
+};
+const workspacePackages = [];
+const packageManifests = new Map();
 const walk = dir => {
   if (!existsSync(dir)) return;
-  if (isPackageDir(dir)) packages.push(dir);
+  if (isPackageDir(dir)) {
+    workspacePackages.push(dir);
+    packageManifests.set(dir, readPackageManifest(dir));
+  }
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory() || SKIP_DIRS.has(entry.name)) continue;
     const child = join(dir, entry.name);
@@ -44,8 +56,19 @@ const walk = dir => {
   }
 };
 for (const member of targets) walk(member);
-if (packages.length === 0) {
+if (workspacePackages.length === 0) {
   console.error("no package directories found under the workspace members");
+  process.exit(1);
+}
+
+const {
+  hostTag,
+  selected: packages,
+  skipped,
+} = selectHostPackages(workspacePackages, process.platform, packageManifests);
+const hostLabel = hostTag ?? process.platform;
+if (packages.length === 0) {
+  console.error(`no packages match the ${hostLabel} host`);
   process.exit(1);
 }
 
@@ -63,8 +86,15 @@ if (sweepPackages.length === 0) {
 }
 console.log(
   `workspace tests: ${sweepPackages.length} packages in ${targets.length} members` +
-    (runGoldenSeparately ? " (golden runs separately with real Skia)" : ""),
+    (runGoldenSeparately ? " (golden runs separately with real Skia)" : "") +
+    `; skipped ${skipped.length} host-mismatched packages for ${hostLabel}`,
 );
+if (skipped.length > 0) {
+  console.log(`workspace tests skipped on ${hostLabel}:`);
+  for (const { packagePath, hostTags } of skipped) {
+    console.log(`  ${packagePath} [${hostTags.join(", ")}]`);
+  }
+}
 
 const result = spawnSync("moon", ["test", ...sweepPackages, ...process.argv.slice(2)], {
   cwd: repoRoot,
