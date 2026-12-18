@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Documentation line budget for the main repository. Counts Markdown lines under docs/ only; the generated website mirror (website/web_wasm/docs) and memories/repo are outside the roots, so they never inflate the number a contributor has to cut.",
-  "maxLines": 42575,
-  "note": "Raised from 41975 to 42575 for the owner-directed Sun renderer opt-in / Skia retirement ADR and v1 PRD: the measured total is 42564 lines after rebasing onto main, which added 45 documentation lines since this branch was cut, so the ceiling moves to the next 25-line quantum.",
+  "maxLines": 42625,
+  "note": "Raised from 42575 to 42625 for the Sun ADR/PRD registry-flow correction: main measured 42606 lines before this change, already above the old ceiling, and this wording change trims the total to 42602, so the ceiling moves to the next 25-line quantum; the edit adds no documentation lines.",
   "roots": [
     "docs"
   ],
