@@ -86,9 +86,15 @@ moui run macos .       # or: moui run windows . / moui run linux . / moui run we
 ```
 
 `moui new` writes shared app logic plus Web and the current host desktop
-entrypoint. The generated `moon.mod` pins `moui`, `moui_web_renderer`, and
-`moui_skia_renderer` at the current release line; the scaffold is shared with
-`moui agent init --here`.
+entrypoint. The generated `moon.mod` pins `moui`, `moui_web_renderer`, and the
+selected native provider: `moui_skia_renderer` by default, or
+`moui_sun_renderer@0.11.0` when `--renderer sun` is passed. The scaffold is
+shared with `moui agent init --here`. `moui.project.json` records
+`"renderer": "skia" | "sun"`; a missing field means Skia for older projects.
+Renderer precedence is `--renderer` > `MOUI_RENDERER` >
+`moui.project.json.renderer` > `skia`. Explicit Sun selection with a missing
+dependency fails nonzero and never falls back to Skia; Sun is desktop-only for
+now.
 
 Use `--template hello` for a smaller skeleton. Mobile targets are opt-in:
 
@@ -112,7 +118,7 @@ Mobile projects use `moui build <platform>` and `moui verify`; see
 |---|---|
 | `app/` | Shared TEA model, update, and view |
 | `web_wasm/` | Thin browser entrypoint |
-| `macos_skia/`, `windows_skia/`, `linux_skia/` | Thin native entrypoints |
+| `macos_<renderer>/`, `windows_<renderer>/`, `linux_<renderer>/` | Thin native entrypoints (`skia` default, `sun` opt-in) |
 
 ## Agent CLI and `moui-dev` skill pack
 

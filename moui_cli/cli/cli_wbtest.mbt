@@ -26,6 +26,64 @@ test "new parser applies host defaults and project defaults" {
   inspect(options.title, content="DemoApp")
   inspect(options.moui_version, content=@plan.default_moui_dependency_version)
   inspect(options.platforms.join(","), content="web,linux")
+  inspect(options.renderer, content="skia")
+}
+
+///|
+test "new parser resolves renderer from flag, environment, then skia" {
+  @env.unset_env_var(@plan.moui_renderer_env_var)
+  let explicit = parse_new_args(
+    ["demo_app", "--renderer", "sun", "--platform", "linux"],
+    "/workspace",
+    Linux,
+  )
+  guard explicit is Ok({ options: Some(options), .. }) else {
+    fail("expected explicit sun scaffold arguments to parse")
+  }
+  inspect(options.renderer, content="sun")
+  @env.set_env_var(@plan.moui_renderer_env_var, "sun")
+  let from_env = parse_new_args(
+    ["demo_app", "--platform", "linux"],
+    "/workspace",
+    Linux,
+  )
+  guard from_env is Ok({ options: Some(env_options), .. }) else {
+    fail("expected MOUI_RENDERER to select sun")
+  }
+  inspect(env_options.renderer, content="sun")
+  let cli_wins = parse_new_args(
+    ["demo_app", "--renderer", "skia", "--platform", "linux"],
+    "/workspace",
+    Linux,
+  )
+  guard cli_wins is Ok({ options: Some(cli_options), .. }) else {
+    fail("expected the CLI renderer to override MOUI_RENDERER")
+  }
+  inspect(cli_options.renderer, content="skia")
+  @env.set_env_var(@plan.moui_renderer_env_var, "metal")
+  match
+    parse_new_args(["demo_app", "--platform", "linux"], "/workspace", Linux) {
+    Err(message) =>
+      inspect(
+        message,
+        content="MOUI_RENDERER must be skia or sun, got: metal (refusing to fall back to skia)",
+      )
+    Ok(_) => fail("expected an invalid MOUI_RENDERER to fail closed")
+  }
+  match
+    parse_new_args(
+      ["demo_app", "--renderer", "metal", "--platform", "linux"],
+      "/workspace",
+      Linux,
+    ) {
+    Err(message) =>
+      inspect(
+        message,
+        content="--renderer must be skia or sun, got: metal (refusing to fall back to skia)",
+      )
+    Ok(_) => fail("expected an invalid --renderer to fail closed")
+  }
+  @env.unset_env_var(@plan.moui_renderer_env_var)
 }
 
 ///|

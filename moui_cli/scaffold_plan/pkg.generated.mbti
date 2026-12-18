@@ -10,17 +10,23 @@ pub let default_moui_dependency_version : String
 
 pub let default_moui_skia_renderer_dependency_version : String
 
+pub let default_moui_sun_renderer_dependency_version : String
+
 pub fn default_platforms(HostPlatform) -> Array[String]
+
+pub let default_renderer : String
 
 pub fn default_title(String) -> String
 
-pub fn desktop_main_text(String, String) -> String
+pub fn desktop_main_text(String, String, renderer? : String) -> String
 
-pub fn desktop_pkg_text(String, String) -> String
+pub fn desktop_pkg_text(String, String, renderer? : String) -> String
 
 pub fn is_mobile_platform(String) -> Bool
 
 pub fn is_platform(String) -> Bool
+
+pub fn is_renderer(String) -> Bool
 
 pub fn macos_plist_document_types(ProjectManifest) -> String
 
@@ -30,13 +36,17 @@ pub fn macos_plist_xml_escape(String) -> String
 
 pub fn mobile_config_text(ProjectOptions) -> String
 
-pub fn mobile_entrypoint_main_text(String) -> String
+pub fn mobile_entrypoint_main_text(String, renderer? : String) -> String
 
-pub fn mobile_entrypoint_pkg_text(String, String) -> String
+pub fn mobile_entrypoint_pkg_text(String, String, renderer? : String) -> String
 
 pub fn moon_work_text() -> String
 
+pub let moui_renderer_env_var : String
+
 pub fn normalize_platforms(HostPlatform, Array[String]) -> Result[Array[String], String]
+
+pub fn normalize_renderer(String) -> String?
 
 pub fn normalized_path(String) -> String
 
@@ -49,6 +59,10 @@ pub fn product_name(String) -> String
 pub fn project_id_from_path(String) -> String
 
 pub fn readme_text(ProjectOptions, String) -> String
+
+pub fn renderer_module(String) -> String
+
+pub fn resolve_renderer(String?, String?, String?) -> Result[String, String]
 
 pub fn text_file(String, String) -> PlannedFile
 
@@ -98,6 +112,7 @@ pub(all) struct ProjectManifest {
   title : String
   module_name : String
   moui_version : String
+  renderer : String
   platforms : Array[String]
   bundle_id : String?
   file_associations : Array[ManifestFileAssociation]
@@ -112,6 +127,7 @@ pub(all) struct ProjectOptions {
   title : String
   moui_version : String
   moui_skia_renderer_version : String
+  renderer : String
   template : String
   platforms : Array[String]
   bundle_id : String?

@@ -31,6 +31,7 @@ pub fn ensure_readme_file(project_root : String) -> Result[String?, String] {
     title: manifest.title,
     moui_version: manifest.moui_version,
     moui_skia_renderer_version: @plan.default_moui_skia_renderer_dependency_version,
+    renderer: manifest.renderer,
     template: "counter",
     platforms: manifest.platforms.copy(),
     bundle_id: manifest.bundle_id,

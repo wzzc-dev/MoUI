@@ -48,6 +48,8 @@ moon install wzzc-dev/moui_cli/cmd/moui
 moui new my_app
 # Optional smaller skeleton:
 # moui new my_app --template hello
+# Optional experimental Sun native renderer (desktop only):
+# moui new my_app --renderer sun --platform linux
 
 cd my_app
 moon update
@@ -55,8 +57,18 @@ moon check
 ```
 
 `moui new` writes shared app logic plus Web and the **current host desktop**
-entrypoint (macOS / Windows / Linux Skia). Mobile platforms are opt-in with
-`--platform android|ios|harmonyos` and `--bundle-id`.
+entrypoint (macOS / Windows / Linux, named `<platform>_skia` by default). Mobile
+platforms are opt-in with `--platform android|ios|harmonyos` and `--bundle-id`.
+
+Native Skia remains the default and mainline renderer. The experimental Sun
+provider is opt-in with `--renderer sun`; it generates
+`<platform>_sun` entrypoints and the `wzzc-dev/moui_sun_renderer@0.11.0`
+dependency without importing Skia. The generated `moui.project.json` records
+`"renderer": "skia" | "sun"` (missing means Skia for older projects). Renderer
+precedence is `--renderer` > `MOUI_RENDERER` >
+`moui.project.json.renderer` > `skia`. If Sun is explicitly selected but its
+dependency is unavailable, the command fails nonzero with an explicit error;
+it never falls back to Skia. Sun scaffolding is desktop-only for now.
 
 ### Run desktop (host-dependent)
 
@@ -75,6 +87,7 @@ moui package linux . --linux-format=deb
 
 # Direct moon invocation still works:
 # moon run macos_skia --target native
+# (use macos_sun for a project generated with --renderer sun)
 ```
 
 The Linux Debian archive is opt-in and replaces the bundle output for that

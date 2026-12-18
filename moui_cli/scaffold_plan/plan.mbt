@@ -82,10 +82,24 @@ pub fn validate_project_options(
   if !valid_version(options.moui_version) {
     return Err("MoUI version contains unsupported characters")
   }
+  if !is_renderer(options.renderer) {
+    return Err(
+      "renderer must be skia or sun, got: " +
+      options.renderer +
+      " (default: skia)",
+    )
+  }
   for platform in options.platforms {
     if !is_platform(platform) {
       return Err("unsupported normalized platform: " + platform)
     }
+  }
+  if options.renderer == "sun" && options.platforms.any(is_mobile_platform) {
+    return Err(
+      "renderer sun currently supports desktop entrypoints only; " +
+      "mobile platforms (android/ios/harmonyos) must use skia or be built " +
+      "through a Sun-specific host integration (no fallback to skia is performed)",
+    )
   }
   let requires_bundle = options.platforms.any(is_mobile_platform)
   match (requires_bundle, options.bundle_id) {
@@ -109,11 +123,13 @@ fn moon_mod_text(options : ProjectOptions) -> String {
     )
   }
   if options.platforms.any(platform => platform != "web") {
-    renderer_imports.push(
-      "  \"wzzc-dev/moui_skia_renderer@" +
-      options.moui_skia_renderer_version +
-      "\",",
-    )
+    let native_renderer = if options.renderer == "sun" {
+      "wzzc-dev/moui_sun_renderer@" +
+      default_moui_sun_renderer_dependency_version
+    } else {
+      "wzzc-dev/moui_skia_renderer@" + options.moui_skia_renderer_version
+    }
+    renderer_imports.push("  \"" + native_renderer + "\",")
   }
   let template =
     #|name = "__MODULE__"
@@ -405,13 +421,22 @@ pub fn web_html_text(title : String) -> String {
 }
 
 ///|
-pub fn desktop_pkg_text(module_name : String, platform : String) -> String {
+pub fn desktop_pkg_text(
+  module_name : String,
+  platform : String,
+  renderer~ : String = "skia",
+) -> String {
+  let renderer_import = if renderer == "sun" {
+    "  \"wzzc-dev/moui_sun_renderer\" @render_sun,"
+  } else {
+    "  \"wzzc-dev/moui_skia_renderer\" @render_skia,"
+  }
   let template =
     #|import {
     #|  "wzzc-dev/moui/runtime",
     #|  "wzzc-dev/moui/apphost",
     #|  "wzzc-dev/moui/backend/__PLATFORM__" @platform_host,
-    #|  "wzzc-dev/moui_skia_renderer" @render_skia,
+    #|__RENDERER_IMPORT__
     #|  "__MODULE__/app" @app,
     #|}
     #|
@@ -426,16 +451,29 @@ pub fn desktop_pkg_text(module_name : String, platform : String) -> String {
   template
   .replace_all(old="__MODULE__", new=module_name)
   .replace_all(old="__PLATFORM__", new=platform)
+  .replace_all(old="__RENDERER_IMPORT__", new=renderer_import)
 }
 
 ///|
-pub fn desktop_main_text(title : String, platform : String) -> String {
+pub fn desktop_main_text(
+  title : String,
+  platform : String,
+  renderer~ : String = "skia",
+) -> String {
   let title = moon_string(title)
   let skia_platform = match platform {
     "macos" => "MacOS"
     "windows" => "Windows"
     "linux" => "Linux"
     _ => abort("unsupported desktop platform: " + platform)
+  }
+  let renderer_line = if renderer == "sun" {
+    ".render(@render_sun.raster())"
+  } else {
+    ".render_all(@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::__SKIA_PLATFORM__))".replace_all(
+      old="__SKIA_PLATFORM__",
+      new=skia_platform,
+    )
   }
   let template =
     #|///|
@@ -446,13 +484,13 @@ pub fn desktop_main_text(title : String, platform : String) -> String {
     #|    height=480.0,
     #|  )
     #|  @apphost.run_app("__TITLE__", runtime)
-    #|    .render_all(@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::__SKIA_PLATFORM__))
+    #|    __RENDERER_LINE__
     #|    .backend(@platform_host.entry())
     #|    .run()
     #|}
   template
   .replace_all(old="__TITLE__", new=title)
-  .replace_all(old="__SKIA_PLATFORM__", new=skia_platform)
+  .replace_all(old="__RENDERER_LINE__", new=renderer_line)
 }
 
 ///|
@@ -511,6 +549,24 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
   builder.write_string(
     "- These versions are independent: upgrading the CLI does not change the project dependency until you edit `moon.mod` / regenerate.\n\n",
   )
+  builder.write_string("## Renderer\n\n")
+  builder.write_string(
+    "- Selected renderer: `" + options.renderer + "` (default: `skia`).\n",
+  )
+  if options.renderer == "sun" {
+    builder.write_string(
+      "- Sun is an opt-in external provider: `wzzc-dev/moui_sun_renderer@" +
+      default_moui_sun_renderer_dependency_version +
+      "`. The project does not fall back to Skia.\n",
+    )
+  } else {
+    builder.write_string(
+      "- Skia is the mainline renderer. The project does not import the Sun provider.\n",
+    )
+  }
+  builder.write_string(
+    "- Override per command with `--renderer skia|sun` or the `MOUI_RENDERER` environment variable; the CLI flag wins, then the environment, then `moui.project.json`.\n\n",
+  )
   builder.write_string("## Platforms\n\n")
   for platform in options.platforms {
     builder.write_string("- `" + platform + "`\n")
@@ -520,13 +576,19 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
   builder.write_string("moon update\n")
   builder.write_string("moui doctor\n")
   if options.platforms.contains("macos") {
-    builder.write_string("moon run macos_skia --target native\n")
+    builder.write_string(
+      "moon run macos_" + options.renderer + " --target native\n",
+    )
   }
   if options.platforms.contains("windows") {
-    builder.write_string("moon run windows_skia --target native\n")
+    builder.write_string(
+      "moon run windows_" + options.renderer + " --target native\n",
+    )
   }
   if options.platforms.contains("linux") {
-    builder.write_string("moon run linux_skia --target native\n")
+    builder.write_string(
+      "moon run linux_" + options.renderer + " --target native\n",
+    )
   }
   if options.platforms.contains("web") {
     builder.write_string("moon build web_wasm --target wasm-gc\n")
@@ -543,13 +605,19 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
     builder.write_string("moon check web_wasm --target wasm-gc\n")
   }
   if options.platforms.contains("macos") {
-    builder.write_string("moon run macos_skia --target native\n")
+    builder.write_string(
+      "moon run macos_" + options.renderer + " --target native\n",
+    )
   }
   if options.platforms.contains("windows") {
-    builder.write_string("moon run windows_skia --target native\n")
+    builder.write_string(
+      "moon run windows_" + options.renderer + " --target native\n",
+    )
   }
   if options.platforms.contains("linux") {
-    builder.write_string("moon run linux_skia --target native\n")
+    builder.write_string(
+      "moon run linux_" + options.renderer + " --target native\n",
+    )
   }
   builder.write_string("```\n\n")
   builder.write_string("## Project maintenance\n\n")
@@ -625,6 +693,7 @@ pub fn build_project_file_plan(
     title: options.title,
     module_name: options.module_name,
     moui_version: options.moui_version,
+    renderer: options.renderer,
     platforms: options.platforms.copy(),
     bundle_id: options.bundle_id,
     file_associations: [],
@@ -676,17 +745,21 @@ pub fn build_project_file_plan(
   }
   for platform in ["macos", "windows", "linux"] {
     if options.platforms.contains(platform) {
-      let directory = platform + "_skia"
+      let directory = platform + "_" + options.renderer
       files.push(
         text_file(
           directory + "/moon.pkg",
-          desktop_pkg_text(options.module_name, platform),
+          desktop_pkg_text(
+            options.module_name,
+            platform,
+            renderer=options.renderer,
+          ),
         ),
       )
       files.push(
         text_file(
           directory + "/main.mbt",
-          desktop_main_text(options.title, platform),
+          desktop_main_text(options.title, platform, renderer=options.renderer),
         ),
       )
     }
@@ -699,13 +772,17 @@ pub fn build_project_file_plan(
         files.push(
           text_file(
             directory + "/moon.pkg",
-            mobile_entrypoint_pkg_text(options.module_name, platform),
+            mobile_entrypoint_pkg_text(
+              options.module_name,
+              platform,
+              renderer=options.renderer,
+            ),
           ),
         )
         files.push(
           text_file(
             directory + "/main.mbt",
-            mobile_entrypoint_main_text(platform),
+            mobile_entrypoint_main_text(platform, renderer=options.renderer),
           ),
         )
       }

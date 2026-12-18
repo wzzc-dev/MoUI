@@ -33,6 +33,7 @@ fn manifest_json(manifest : ProjectManifest) -> Json {
     ("title", Json(manifest.title)),
     ("module", Json(manifest.module_name)),
     ("mouiVersion", Json(manifest.moui_version)),
+    ("renderer", Json(manifest.renderer)),
     ("platforms", Json(manifest.platforms)),
     ("fileAssociations", Json::array(file_associations)),
     ("urlSchemes", Json::array(url_schemes)),
@@ -251,6 +252,18 @@ pub fn parse_project_manifest(text : String) -> Result[ProjectManifest, String] 
     Ok(value) => value
     Err(message) => return Err(message)
   }
+  let renderer = match fields.get("renderer") {
+    Some(String(value)) =>
+      match normalize_renderer(value) {
+        Some(renderer) => renderer
+        None =>
+          return Err(
+            "moui.project.json renderer must be skia or sun, got: " + value,
+          )
+      }
+    Some(_) => return Err("moui.project.json renderer must be a string")
+    None => default_renderer
+  }
   let platforms = match fields.get("platforms") {
     Some(Array(values)) => {
       let result : Array[String] = []
@@ -288,6 +301,7 @@ pub fn parse_project_manifest(text : String) -> Result[ProjectManifest, String] 
     title,
     module_name,
     moui_version,
+    renderer,
     platforms,
     bundle_id,
     file_associations,
@@ -300,6 +314,7 @@ pub fn parse_project_manifest(text : String) -> Result[ProjectManifest, String] 
     title: manifest.title,
     moui_version: manifest.moui_version,
     moui_skia_renderer_version: default_moui_skia_renderer_dependency_version,
+    renderer: manifest.renderer,
     template: "counter",
     platforms: manifest.platforms,
     bundle_id: manifest.bundle_id,

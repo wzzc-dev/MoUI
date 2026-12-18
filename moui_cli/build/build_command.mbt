@@ -67,8 +67,12 @@ pub fn build_usage() -> String {
     #|  --skia-root PATH            Skia package root. Defaults from `moui config`.
     #|  --build-dir PATH            Build output directory. Defaults to ./artifacts/<platform>.
     #|  --output PATH                Output artifact path. Defaults to <build-dir>/<app-id>.<ext>.
-    #|  --renderer NAME             Renderer override (auto / skia / wgpu diagnostic / sun external/lab for
-    #|                              desktop/web; auto / skia / wgpu for mobile).
+    #|  --renderer NAME             Desktop/web renderer: auto / skia / wgpu
+    #|                              diagnostic / sun opt-in. Resolution:
+    #|                              --renderer > MOUI_RENDERER >
+    #|                              moui.project.json.renderer > auto. Mobile
+    #|                              keeps auto / skia / skia-raster / skia-gpu /
+    #|                              wgpu.
     #|  --release                   Desktop/web: build in release mode with --strip.
     #|  --fallback-skia             Allow Skia fallback when primary renderer fails.
     #|  --prepare-only               Stop after preparing native build inputs.

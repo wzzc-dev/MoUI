@@ -50,7 +50,12 @@ pub fn run_usage() -> String {
     #|Options:
     #|  --mobile-config PATH    Path to moui.mobile.json. Defaults to ./moui.mobile.json.
     #|  --device ID             Target device id. Defaults to the first device.
-    #|  --renderer NAME         Renderer override (auto / skia / wgpu diagnostic).
+    #|  --renderer NAME         Desktop/web renderer: auto / skia / wgpu
+    #|                          diagnostic / sun opt-in. Resolution:
+    #|                          --renderer > MOUI_RENDERER >
+    #|                          moui.project.json.renderer > auto. A manifest
+    #|                          without the field selects skia; auto remains for
+    #|                          bare entrypoints without a manifest.
     #|  --fallback-skia        Allow Skia fallback when primary renderer fails.
     #|  --prepare-only          Stop after preparing native build inputs.
     #|  --build-only            Stop after producing the build artifact.

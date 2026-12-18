@@ -2,13 +2,19 @@
 pub fn mobile_entrypoint_pkg_text(
   module_name : String,
   platform : String,
+  renderer~ : String = "skia",
 ) -> String {
+  let renderer_import = if renderer == "sun" {
+    "  \"wzzc-dev/moui_sun_renderer\" @render_sun,"
+  } else {
+    "  \"wzzc-dev/moui_skia_renderer\" @render_skia,"
+  }
   let template =
     #|import {
     #|  "wzzc-dev/moui/runtime",
     #|  "wzzc-dev/moui/apphost",
     #|  "wzzc-dev/moui/backend/__PLATFORM__" @platform_host,
-    #|  "wzzc-dev/moui_skia_renderer" @render_skia,
+    #|__RENDERER_IMPORT__
     #|  "__MODULE__/app" @app,
     #|}
     #|
@@ -22,15 +28,27 @@ pub fn mobile_entrypoint_pkg_text(
   template
   .replace_all(old="__MODULE__", new=module_name)
   .replace_all(old="__PLATFORM__", new=platform)
+  .replace_all(old="__RENDERER_IMPORT__", new=renderer_import)
 }
 
 ///|
-pub fn mobile_entrypoint_main_text(platform : String) -> String {
+pub fn mobile_entrypoint_main_text(
+  platform : String,
+  renderer~ : String = "skia",
+) -> String {
   let skia_platform = match platform {
     "android" => "Android"
     "ios" => "IOS"
     "harmonyos" => "HarmonyOS"
     _ => abort("unsupported embedded-runtime platform: " + platform)
+  }
+  let renderer_line = if renderer == "sun" {
+    ".render(@render_sun.raster())"
+  } else {
+    ".render_all(@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::__SKIA_PLATFORM__))".replace_all(
+      old="__SKIA_PLATFORM__",
+      new=skia_platform,
+    )
   }
   let template =
     #|///|
@@ -42,9 +60,9 @@ pub fn mobile_entrypoint_main_text(platform : String) -> String {
     #|    height=640.0,
     #|  )
     #|  @apphost.run_app("MoUI app (window-hosted)", runtime)
-    #|    .render_all(@render_skia.from_env(platform=@render_skia.NativeGpuPlatform::__SKIA_PLATFORM__))
+    #|    __RENDERER_LINE__
     #|    .backend(@platform_host.entry())
     #|    .run()
     #|}
-  template.replace_all(old="__SKIA_PLATFORM__", new=skia_platform)
+  template.replace_all(old="__RENDERER_LINE__", new=renderer_line)
 }

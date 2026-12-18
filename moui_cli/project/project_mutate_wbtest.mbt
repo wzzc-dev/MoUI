@@ -54,6 +54,57 @@ test "add platform updates manifest and writes entrypoints" {
 }
 
 ///|
+test "add platform preserves the Sun renderer selection" {
+  let root = test_temp_path("add-platform-sun")
+  remove_tree(root)
+  let options = {
+    ..test_project_options(["web", "linux"], renderer="sun"),
+    target: root,
+  }
+  match generate_project_with_validator(options, _ => Ok(())) {
+    Ok(_) => ()
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  match
+    add_platforms_to_project({
+      project_root: root,
+      platforms: ["macos"],
+      bundle_id: None,
+    }) {
+    Ok((added, files)) => {
+      inspect(added.join(","), content="macos")
+      inspect(files.contains("macos_sun/main.mbt"), content="true")
+      inspect(files.contains("macos_skia/main.mbt"), content="false")
+    }
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  let manifest = match read_project_manifest(root) {
+    Ok(value) => value
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  inspect(manifest.renderer, content="sun")
+  inspect(manifest.platforms.join(","), content="web,macos,linux")
+  inspect(
+    @fs.path_exists(join_path(root, "macos_sun/moon.pkg")),
+    content="true",
+  )
+  inspect(
+    @fs.path_exists(join_path(root, "macos_skia/moon.pkg")),
+    content="false",
+  )
+  remove_tree(root)
+}
+
+///|
 
 ///|
 test "doctor fix creates missing moon.work and README" {

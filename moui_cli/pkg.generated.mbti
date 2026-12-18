@@ -109,6 +109,14 @@ pub fn process_nul_terminated_or_empty(String) -> Bytes
 
 pub fn process_tmp_dir() -> String
 
+pub fn project_manifest_root(String) -> String?
+
+pub fn project_missing_renderer_message(String, String) -> String
+
+pub fn project_module_has_renderer(String, String) -> Bool
+
+pub fn project_renderer_at(String) -> Result[String?, String]
+
 pub fn project_search_roots(String) -> Array[String]
 
 pub fn read_file_bytes_optional(String) -> Bytes?
@@ -125,7 +133,15 @@ pub fn rename_path(String, String) -> Result[Unit, String]
 
 pub fn replace_file_atomic(String, Bytes) -> Result[Unit, String]
 
+pub fn resolve_desktop_command_renderer(String, String?) -> Result[String, String]
+
+pub fn resolve_desktop_renderer(String, String?) -> Result[String, String]
+
+pub fn resolve_new_renderer(String?) -> Result[String, String]
+
 pub fn resolve_path(String, String) -> String
+
+pub fn resolve_project_renderer(String, String?) -> Result[String, String]
 
 pub fn stage_file_plan(String, Array[@scaffold_plan.PlannedFile]) -> Result[String, String]
 

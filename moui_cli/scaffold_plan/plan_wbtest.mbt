@@ -3,6 +3,7 @@ fn test_project_options(
   platforms : Array[String],
   bundle_id~ : String? = None,
   template~ : String = "counter",
+  renderer~ : String = "skia",
 ) -> ProjectOptions {
   {
     target: "unused",
@@ -11,6 +12,7 @@ fn test_project_options(
     title: "Sample App",
     moui_version: default_moui_dependency_version,
     moui_skia_renderer_version: default_moui_skia_renderer_dependency_version,
+    renderer,
     template,
     platforms,
     bundle_id,
@@ -115,6 +117,12 @@ test "project names and validation reject unsafe identifiers" {
     module_name: "missing-owner",
   }
   inspect(validate_project_options(bad_module) is Err(_), content="true")
+  let bad_renderer = { ..test_project_options(["web"]), renderer: "metal", }
+  match validate_project_options(bad_renderer) {
+    Err(message) =>
+      assert_true(message.contains("renderer must be skia or sun"))
+    Ok(_) => fail("expected an unknown renderer to be rejected")
+  }
 }
 
 ///|
@@ -162,6 +170,7 @@ test "default macOS project file plan is exact" {
     "  \"title\": \"Sample App\",",
     "  \"module\": \"example/sample_app\",",
     "  \"mouiVersion\": \"" + default_moui_dependency_version + "\",",
+    "  \"renderer\": \"skia\",",
     "  \"platforms\": [",
     "    \"web\",",
     "    \"macos\"",
@@ -190,6 +199,7 @@ test "default macOS project file plan is exact" {
       default_moui_skia_renderer_dependency_version,
     ),
   )
+  assert_false(root_mod.contains("wzzc-dev/moui_sun_renderer"))
   assert_true(root_mod.contains("preferred_target = \"native\""))
   let web_pkg = test_planned_text(files, "web_wasm/moon.pkg")
   assert_true(web_pkg.contains("wzzc-dev/moui_web_renderer"))
@@ -222,7 +232,9 @@ test "default macOS project file plan is exact" {
   let desktop_pkg = test_planned_text(files, "macos_skia/moon.pkg")
   let desktop_main = test_planned_text(files, "macos_skia/main.mbt")
   assert_true(desktop_pkg.contains("wzzc-dev/moui/backend/macos"))
-  assert_true(desktop_pkg.contains("wzzc-dev/moui_skia_renderer"))
+  assert_true(
+    desktop_pkg.contains("  \"wzzc-dev/moui_skia_renderer\" @render_skia,"),
+  )
   assert_true(desktop_pkg.contains("wzzc-dev/moui/runtime"))
   assert_true(desktop_pkg.contains("wzzc-dev/moui/apphost"))
   assert_false(desktop_pkg.contains("wzzc-dev/moui/backend/macos/"))
@@ -234,6 +246,72 @@ test "default macOS project file plan is exact" {
     ),
   )
   assert_true(desktop_main.contains(".backend(@platform_host.entry())"))
+}
+
+///|
+test "sun scaffold emits only the sun provider and renderer startup" {
+  let files = match
+    build_project_file_plan(
+      test_project_options(["web", "linux"], renderer="sun"),
+      "0.0.0-test",
+    ) {
+    Ok(files) => files
+    Err(message) => fail(message)
+  }
+  let paths : Array[String] = []
+  for file in files {
+    paths.push(file.path)
+  }
+  assert_true(paths.contains("linux_sun/main.mbt"))
+  assert_true(paths.contains("linux_sun/moon.pkg"))
+  assert_false(paths.contains("linux_skia/main.mbt"))
+  let root_mod = test_planned_text(files, "moon.mod")
+  assert_true(
+    root_mod.contains(
+      "wzzc-dev/moui_sun_renderer@" +
+      default_moui_sun_renderer_dependency_version,
+    ),
+  )
+  assert_true(
+    root_mod.contains(
+      "wzzc-dev/moui_web_renderer@" + default_web_renderer_dependency_version,
+    ),
+  )
+  assert_false(root_mod.contains("wzzc-dev/moui_skia_renderer"))
+  let desktop_pkg = test_planned_text(files, "linux_sun/moon.pkg")
+  assert_true(
+    desktop_pkg.contains("  \"wzzc-dev/moui_sun_renderer\" @render_sun,"),
+  )
+  assert_true(desktop_pkg.contains("@render_sun"))
+  assert_false(desktop_pkg.contains("@render_skia"))
+  let desktop_main = test_planned_text(files, "linux_sun/main.mbt")
+  assert_true(desktop_main.contains(".render(@render_sun.raster())"))
+  assert_false(desktop_main.contains("@render_skia"))
+  assert_false(desktop_main.contains(".render_all("))
+  let manifest = test_planned_text(files, "moui.project.json")
+  assert_true(manifest.contains("\"renderer\": \"sun\""))
+  let readme = test_planned_text(files, "README.md")
+  assert_true(readme.contains("Selected renderer: `sun`"))
+  assert_true(readme.contains("moon run linux_sun --target native"))
+}
+
+///|
+test "sun scaffold rejects mobile platforms without skia fallback" {
+  match
+    build_project_file_plan(
+      test_project_options(
+        ["web", "android"],
+        bundle_id=Some("dev.example.sample"),
+        renderer="sun",
+      ),
+      "0.0.0-test",
+    ) {
+    Err(message) => {
+      assert_true(message.contains("renderer sun"))
+      assert_true(message.contains("no fallback to skia"))
+    }
+    Ok(_) => fail("expected sun + mobile to fail closed")
+  }
 }
 
 ///|
@@ -331,6 +409,7 @@ test "project manifest parser rejects unsupported and duplicate platforms" {
     title: unsupported.title,
     module_name: unsupported.module_name,
     moui_version: unsupported.moui_version,
+    renderer: "skia",
     platforms: ["web", "plan9"],
     bundle_id: None,
     file_associations: [],
@@ -384,7 +463,9 @@ test "project manifest parses optional file associations and URL schemes" {
   assert_eq(manifest.url_schemes.length(), 1)
   assert_eq(manifest.url_schemes[0].scheme, "demo")
   assert_eq(manifest.url_schemes[0].handler, "dev.example.demo")
+  assert_eq(manifest.renderer, "skia")
   let rendered = manifest.to_json_text()
+  assert_true(rendered.contains("\"renderer\": \"skia\""))
   assert_true(rendered.contains("\"fileAssociations\""))
   assert_true(rendered.contains("\"urlSchemes\""))
   assert_true(rendered.contains("\"mimeType\": \"text/markdown\""))
@@ -450,6 +531,40 @@ test "project manifest rejects invalid association declarations" {
 }
 
 ///|
+test "project manifest renderer accepts sun and rejects unknown values" {
+  let base =
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "id": "demo",
+    #|  "title": "Demo",
+    #|  "module": "example/demo",
+    #|  "mouiVersion": "0.10.7",
+    #|  "renderer": "__RENDERER__",
+    #|  "platforms": ["linux"]
+    #|}
+  let sun = base.replace(old="__RENDERER__", new="sun")
+  match parse_project_manifest(sun) {
+    Ok(manifest) => {
+      assert_eq(manifest.renderer, "sun")
+      assert_true(manifest.to_json_text().contains("\"renderer\": \"sun\""))
+    }
+    Err(message) => fail(message)
+  }
+  let invalid = base.replace(old="__RENDERER__", new="metal")
+  match parse_project_manifest(invalid) {
+    Err(message) =>
+      assert_true(
+        message.contains(
+          "moui.project.json renderer must be skia or sun, got: metal",
+        ),
+      )
+    Ok(_) => fail("expected an unknown manifest renderer to fail closed")
+  }
+  let not_string = base.replace(old="\"__RENDERER__\"", new="1")
+  inspect(parse_project_manifest(not_string) is Err(_), content="true")
+}
+
+///|
 test "macOS plist declarations include document and URL types with escaping" {
   let manifest : ProjectManifest = {
     schema_version: 1,
@@ -457,6 +572,7 @@ test "macOS plist declarations include document and URL types with escaping" {
     title: "Demo & <Docs>",
     module_name: "example/demo",
     moui_version: "0.10.7",
+    renderer: "skia",
     platforms: ["macos"],
     bundle_id: Some("dev.example.demo"),
     file_associations: [

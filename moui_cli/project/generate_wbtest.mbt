@@ -3,6 +3,7 @@ pub fn test_project_options(
   platforms : Array[String],
   bundle_id~ : String? = None,
   template~ : String = "counter",
+  renderer~ : String = "skia",
 ) -> @plan.ProjectOptions {
   {
     target: "unused",
@@ -11,6 +12,7 @@ pub fn test_project_options(
     title: "Sample App",
     moui_version: @plan.default_moui_dependency_version,
     moui_skia_renderer_version: @plan.default_moui_skia_renderer_dependency_version,
+    renderer,
     template,
     platforms,
     bundle_id,
@@ -49,5 +51,31 @@ test "failed project validation leaves no target directory" {
   let target_exists = @fs.path_exists(target)
   remove_tree(target)
   inspect(result is Err("injected validation failure"), content="true")
+  inspect(target_exists, content="false")
+}
+
+///|
+test "sun scaffold rejects mobile platforms before dependency validation" {
+  let target = test_temp_path("sun-mobile-rejected")
+  remove_tree(target)
+  let options = {
+    ..test_project_options(
+      ["web", "android"],
+      bundle_id=Some("dev.example.sample"),
+      renderer="sun",
+    ),
+    target,
+  }
+  let result = generate_project(options)
+  let target_exists = @fs.path_exists(target)
+  remove_tree(target)
+  match result {
+    Err(message) => {
+      assert_true(message.contains("renderer sun"))
+      assert_true(message.contains("desktop entrypoints only"))
+      assert_false(message.contains("could not be validated"))
+    }
+    Ok(_) => fail("expected sun + mobile to fail closed")
+  }
   inspect(target_exists, content="false")
 }

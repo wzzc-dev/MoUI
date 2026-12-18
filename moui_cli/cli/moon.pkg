@@ -16,4 +16,5 @@ options(
 
 import {
   "moonbitlang/core/json",
+  "moonbitlang/core/env",
 } for "wbtest"

@@ -115,12 +115,20 @@ pub fn run_build_desktop(
       build_usage(),
     )
   }
+  let renderer = match
+    @rt.resolve_desktop_command_renderer(
+      resolve_path(options.workspace_root, parsed.app),
+      options.renderer,
+    ) {
+    Ok(value) => value
+    Err(message) => return failed_outcome(message, parsed.json, build_usage())
+  }
   let flow = match
     resolve_desktop_flow(
       options.workspace_root,
       parsed.app,
       parsed.platform,
-      renderer=options.renderer.unwrap_or("auto"),
+      renderer~,
     ) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, parsed.json, build_usage())

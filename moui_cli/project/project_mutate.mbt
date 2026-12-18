@@ -1,11 +1,14 @@
 ///|
-pub fn platform_entrypoint_directory(platform : String) -> String {
+pub fn platform_entrypoint_directory(
+  platform : String,
+  renderer~ : String = "skia",
+) -> String {
   if platform == "web" {
     "web_wasm"
   } else if @plan.is_mobile_platform(platform) {
     platform + "_window_hosted"
   } else {
-    platform + "_skia"
+    platform + "_" + renderer
   }
 }
 
@@ -28,28 +31,46 @@ pub fn platform_files_for(
     ])
   }
   if platform == "macos" || platform == "windows" || platform == "linux" {
-    let directory = platform_entrypoint_directory(platform)
+    let directory = platform_entrypoint_directory(
+      platform,
+      renderer=options.renderer,
+    )
     return Ok([
       @plan.text_file(
         directory + "/moon.pkg",
-        @plan.desktop_pkg_text(options.module_name, platform),
+        @plan.desktop_pkg_text(
+          options.module_name,
+          platform,
+          renderer=options.renderer,
+        ),
       ),
       @plan.text_file(
         directory + "/main.mbt",
-        @plan.desktop_main_text(options.title, platform),
+        @plan.desktop_main_text(
+          options.title,
+          platform,
+          renderer=options.renderer,
+        ),
       ),
     ])
   }
   if @plan.is_mobile_platform(platform) {
-    let directory = platform_entrypoint_directory(platform)
+    let directory = platform_entrypoint_directory(
+      platform,
+      renderer=options.renderer,
+    )
     return Ok([
       @plan.text_file(
         directory + "/moon.pkg",
-        @plan.mobile_entrypoint_pkg_text(options.module_name, platform),
+        @plan.mobile_entrypoint_pkg_text(
+          options.module_name,
+          platform,
+          renderer=options.renderer,
+        ),
       ),
       @plan.text_file(
         directory + "/main.mbt",
-        @plan.mobile_entrypoint_main_text(platform),
+        @plan.mobile_entrypoint_main_text(platform, renderer=options.renderer),
       ),
     ])
   }
@@ -193,6 +214,7 @@ pub fn add_platforms_to_project(
     title: manifest.title,
     moui_version: manifest.moui_version,
     moui_skia_renderer_version: @plan.default_moui_skia_renderer_dependency_version,
+    renderer: manifest.renderer,
     template: "counter",
     platforms: merged,
     bundle_id,
@@ -217,6 +239,7 @@ pub fn add_platforms_to_project(
     title: manifest.title,
     module_name: manifest.module_name,
     moui_version: manifest.moui_version,
+    renderer: manifest.renderer,
     platforms: merged.copy(),
     bundle_id,
     file_associations: manifest.file_associations,

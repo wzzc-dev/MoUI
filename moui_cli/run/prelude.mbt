@@ -19,6 +19,7 @@ using @rt {
   path_is_file,
   process_exec_argv,
   remove_tree,
+  resolve_path,
   stdout_outcome,
   type CliOutcome,
 }

@@ -232,7 +232,7 @@ pub fn paths_config_from_json(@json.Json) -> Result[PathsConfig, String]
 
 pub fn paths_config_to_json(PathsConfig) -> @json.Json
 
-pub fn platform_entrypoint_directory(String) -> String
+pub fn platform_entrypoint_directory(String, renderer? : String) -> String
 
 pub fn platform_files_for(@scaffold_plan.ProjectOptions, String) -> Result[Array[@scaffold_plan.PlannedFile], String]
 
