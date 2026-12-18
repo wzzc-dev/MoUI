@@ -76,6 +76,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [wechat-support.md](wechat-support.md) | `deep` | WeChat Mini Program (微信小程序) Skyline Canvas 2D + wasm-gc host |
 | [window-hosted-moui.md](window-hosted-moui.md) | `canonical` | Embedded-runtime event-loop ownership and route |
 | [renderer-capability-report.md](renderer-capability-report.md) | `canonical` | Renderer capability matrix |
+| [prd/sun-renderer-v1.md](prd/sun-renderer-v1.md) | `canonical` | Sun v1 scope, six-platform gates, migration, and rollback |
 | [3d-capability-report.md](3d-capability-report.md) | `canonical` | 3D addon moved to `moui-mbt/moui_3d`; pointer doc |
 | [gpu-promotion-runbook.md](gpu-promotion-runbook.md) | `deep` | GPU promotion process |
 
