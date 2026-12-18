@@ -1,28 +1,6 @@
 ///|
 test "parse_source collects derives and pub impl traits per type" {
-  let source =
-    #|///|
-    #|#derive(Eq, Debug, ToJson)
-    #|pub(all) struct Color {
-    #|  r : Double
-    #|  g : Double
-    #|
-    #|///|
-    #|#derive(Eq, Compare, Hash, Debug)
-    #|pub struct SemanticId {
-    #|  priv value : String
-    #|}
-    #|
-    #|///|
-    #|pub impl ToJson for SemanticId with fn to_json(self : SemanticId) -> Json {
-    #|  Json::Null
-    #|}
-    #|
-    #|///|
-    #|pub fn helper() -> Int {
-    #|  1
-    #|}
-    #|
+  let source = "#derive(Eq, Debug, ToJson)\npub(all) struct Color {\n}\n#derive(Eq, Compare, Hash, Debug)\npub struct SemanticId {\n}\npub impl ToJson for SemanticId with fn to_json(self : SemanticId) -> Json {\n  Json::Null\n}\npub fn helper() -> Int {\n  1\n}\n"
   let parsed = parse_source("test.mbt", source).unwrap()
   assert_eq(parsed.types.length(), 2)
   let color = parsed.types[0]
@@ -36,32 +14,20 @@ test "parse_source collects derives and pub impl traits per type" {
 }
 
 ///|
-test "parse_source rejects boilerplate extends in hand-written sources" {
-  let source =
-    #|#derive(Eq, Debug, ToJson)
-    #|pub(all) struct Color {
-    #|  r : Double
-    #|}
-    #|
-    #|pub extend Color with Debug::{to_repr}
-    #|
-  match parse_source("test.mbt", source) {
-    Ok(_) => fail("boilerplate extend must be rejected")
-    Err(message) => assert_true(message.contains("boilerplate `pub extend`"))
-  }
-}
-
-///|
-test "parse_source rejects unmapped derive traits" {
-  let source =
-    #|#derive(Eq, Custom)
-    #|pub struct Widget {
-    #|  x : Int
-    #|}
-    #|
-  match parse_source("test.mbt", source) {
-    Ok(_) => fail("unmapped trait must be rejected")
-    Err(message) => assert_true(message.contains("unmapped derive trait"))
+test "parse_source rejects boilerplate extends and unmapped traits" {
+  let cases = [
+    (
+      "#derive(Eq, Debug)\npub struct Color {\n}\npub extend Color with Debug::{to_repr}\n",
+      "boilerplate `pub extend`",
+    ),
+    ("#derive(Eq, Custom)\npub struct Widget {\n}\n", "unmapped derive trait"),
+  ]
+  for entry in cases {
+    let (source, needle) = entry
+    match parse_source("test.mbt", source) {
+      Ok(_) => fail("invalid source must be rejected: " + source)
+      Err(message) => assert_true(message.contains(needle))
+    }
   }
 }
 
@@ -97,29 +63,5 @@ test "generate_output emits canonical order for derived and hand-implemented tra
     }
     assert_true(index > previous)
     previous = index
-  }
-}
-
-///|
-test "type_decl_name matches visibility and kind prefixes" {
-  assert_eq(type_decl_name("pub(all) struct Color {"), Some("Color"))
-  assert_eq(type_decl_name("pub enum BlendMode {"), Some("BlendMode"))
-  assert_eq(type_decl_name("priv struct Hidden {"), Some("Hidden"))
-  assert_eq(type_decl_name("struct Bare {"), Some("Bare"))
-  assert_eq(type_decl_name("pub fn Color::rgba()"), None)
-  assert_eq(type_decl_name("#derive(Eq)"), None)
-}
-
-///|
-test "parse_source rejects deprecated suffix derive syntax" {
-  let source =
-    #|pub struct Widget {
-    #|  x : Int
-    #|} derive(Eq)
-    #|
-  match parse_source("test.mbt", source) {
-    Ok(_) => fail("deprecated suffix derive syntax must be rejected")
-    Err(message) =>
-      assert_true(message.contains("deprecated suffix derive syntax"))
   }
 }

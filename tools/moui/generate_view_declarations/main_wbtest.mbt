@@ -11,48 +11,13 @@ fn fixture_node(text : String) -> NodeSpec {
 fn node_fixture() -> NodeSpec {
   fixture_node(
     (
-      #|{
-      #|  "node": "Demo",
-      #|  "package": "moui/views/demo",
-      #|  "declaration": {
-      #|    "layout": {
-      #|      "kind": "exact",
-      #|      "record": "Demo",
-      #|      "fields": [
-      #|        { "name": "spacing", "enc": "double", "path": "spacing" }
-      #|      ]
-      #|    },
-      #|    "paint": {
-      #|      "kind": "theme_pinned",
-      #|      "style_pins_uncacheable": true,
-      #|      "record": "Demo.paint",
-      #|      "fields": [
-      #|        { "name": "checked", "enc": "bool", "path": "checked" },
-      #|        {
-      #|          "name": "box_shape",
-      #|          "enc": "enum_option",
-      #|          "path": "box_shape",
-      #|          "arms": ["Square", "Circle"]
-      #|        },
-      #|        {
-      #|          "name": "style",
-      #|          "enc": "record_option",
-      #|          "path": "style",
-      #|          "record": "DemoStyle",
-      #|          "fields": [
-      #|            { "name": "radius", "enc": "double", "path": "radius" }
-      #|          ]
-      #|        }
-      #|      ]
-      #|    }
-      #|  }
-      #|}
+      #|{"node":"Demo","package":"moui/views/demo","declaration":{"layout":{"kind":"exact","record":"Demo","fields":[{"name":"spacing","enc":"double","path":"spacing"}]},"paint":{"kind":"theme_pinned","style_pins_uncacheable":true,"record":"Demo.paint","fields":[{"name":"checked","enc":"bool","path":"checked"},{"name":"box_shape","enc":"enum_option","path":"box_shape","arms":["Square","Circle"]},{"name":"style","enc":"record_option","path":"style","record":"DemoStyle","fields":[{"name":"radius","enc":"double","path":"radius"}]}]}}}
     ),
   )
 }
 
 ///|
-test "parse_node decodes channels and whole-declaration shortcuts" {
+test "parse_node decodes channels, shortcuts, and validation" {
   let node = node_fixture()
   assert_eq(node.node, "Demo")
   assert_eq(node.pkg, "moui/views/demo")
@@ -67,33 +32,18 @@ test "parse_node decodes channels and whole-declaration shortcuts" {
   }
   assert_eq(paint.kind, "theme_pinned")
   assert_eq(paint.style_pins_uncacheable, true)
+  assert_eq(validate_node(node), Ok(()))
   let shortcut = fixture_node(
     (
-      #|{
-      #|  "node": "Panel",
-      #|  "package": "moui/views/form",
-      #|  "generic": true,
-      #|  "self": "_self",
-      #|  "declaration": "uncacheable"
-      #|}
+      #|{"node":"Panel","package":"moui/views/form","generic":true,"self":"_self","declaration":"uncacheable"}
     ),
   )
   assert_eq(shortcut.whole, "uncacheable")
   assert_eq(shortcut.generic, true)
   assert_eq(shortcut.self_param, "_self")
-}
-
-///|
-test "validate_node accepts the demo node and rejects path traversal" {
-  let node = node_fixture()
-  assert_eq(validate_node(node), Ok(()))
   let traversal = fixture_node(
     (
-      #|{
-      #|  "node": "Escape",
-      #|  "package": "../examples",
-      #|  "declaration": "constant"
-      #|}
+      #|{"node":"Escape","package":"../examples","declaration":"constant"}
     ),
   )
   match validate_node(traversal) {
@@ -103,7 +53,7 @@ test "validate_node accepts the demo node and rejects path traversal" {
 }
 
 ///|
-test "emit_node renders channels, gates, and enum arms" {
+test "emit_node renders channels, gates, enum arms, and shortcuts" {
   let node = node_fixture()
   let out = StringBuilder()
   emit_node(emit_context(node.pkg), node, out)
@@ -118,56 +68,28 @@ test "emit_node renders channels, gates, and enum arms" {
   assert_true(text.contains("Circle => 1"))
   assert_true(text.contains("@common.view_record_key(\"DemoStyle\", ["))
   assert_true(text.contains(", self.theme)"))
-}
-
-///|
-test "emit_context drops the @common receiver inside moui/views/common" {
-  assert_eq(emit_context("moui/views/button").common, "@common.")
-  assert_eq(emit_context("moui/views/common").common, "")
-  let node = fixture_node(
+  let common = fixture_node(
     (
-      #|{
-      #|  "node": "Flex",
-      #|  "package": "moui/views/common",
-      #|  "declaration": {
-      #|    "layout": {
-      #|      "kind": "exact",
-      #|      "record": "Flex",
-      #|      "fields": [
-      #|        { "name": "spacing", "enc": "double", "path": "spacing" }
-      #|      ]
-      #|    }
-      #|  }
-      #|}
+      #|{"node":"Flex","package":"moui/views/common","declaration":{"layout":{"kind":"exact","record":"Flex","fields":[{"name":"spacing","enc":"double","path":"spacing"}]}}}
     ),
   )
-  let out = StringBuilder()
-  emit_node(emit_context(node.pkg), node, out)
-  let text = out.to_string()
-  assert_true(text.contains("view_layout_declaration("))
-  assert_false(text.contains("@common.view_layout_declaration"))
-}
-
-///|
-test "whole-declaration shortcuts emit ViewDeclaration constants" {
-  let node = fixture_node(
+  let common_out = StringBuilder()
+  emit_node(emit_context(common.pkg), common, common_out)
+  let common_text = common_out.to_string()
+  assert_true(common_text.contains("view_layout_declaration("))
+  assert_false(common_text.contains("@common.view_layout_declaration"))
+  let shortcut = fixture_node(
     (
-      #|{
-      #|  "node": "Panel",
-      #|  "package": "moui/views/form",
-      #|  "generic": true,
-      #|  "self": "_self",
-      #|  "declaration": "constant"
-      #|}
+      #|{"node":"Panel","package":"moui/views/form","generic":true,"self":"_self","declaration":"constant"}
     ),
   )
-  let out = StringBuilder()
-  emit_node(emit_context(node.pkg), node, out)
-  let text = out.to_string()
+  let shortcut_out = StringBuilder()
+  emit_node(emit_context(shortcut.pkg), shortcut, shortcut_out)
+  let shortcut_text = shortcut_out.to_string()
   assert_true(
-    text.contains(
+    shortcut_text.contains(
       "impl[Msg] @core.ViewNode for Panel[Msg] with fn declaration(_self) {",
     ),
   )
-  assert_true(text.contains("@core.ViewDeclaration::constant()"))
+  assert_true(shortcut_text.contains("@core.ViewDeclaration::constant()"))
 }

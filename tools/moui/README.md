@@ -18,7 +18,8 @@ Current tools:
 - `validate_ecosystem_metadata/` checks compatibility, component-quality, and
   portfolio-governance metadata against the release line declared by
   `moui/moon.mod`, including evidence paths and the external consumer gate.
-- `support/` is the native-only shared package for JSON, metadata, semver, and quoted-value scanning.
+- `support/` is the native-only shared package for CLI parsing, JSON access,
+  semver, quoted-value scanning, and generated-source check orchestration.
 - `workspace_test_sweep/` enumerates `moon.work` package directories, filters
   host-mismatched packages by platform/provider/manifest tags, runs the
   remaining packages with `moon test`, and runs `moui_tests/golden` separately
@@ -29,14 +30,23 @@ Current tools:
   the `#derive(...)` attributes and hand-written `pub impl` trait blocks in
   `moui/core/{paint,semantics,theme}.mbt`; the generated file re-exports
   derived trait methods across package boundaries with explicit `pub extend`
-  lines (MoonBit implicit method promotion is deprecated). Drift is checked by
-  `scripts/generate-core-derives.mjs --check` (pr profile).
+  lines (MoonBit implicit method promotion is deprecated). Write mode formats
+  the output with `moonfmt`; `--check` formats a temporary copy and
+  byte-compares it with the committed file. The Node entrypoint
+  `scripts/generate-core-derives.mjs` is a thin wrapper (pr profile).
 - `generate_view_declarations/` emits one `declarations.generated.mbt` per
   `moui/views` package from the declarative manifest
   `checks/viewnode-declarations.json` (ADR 0034 Option B): every
   `ViewNode.declaration` impl in `moui/views` is generated, and the P17
-  coverage gate reads the generated impls like hand-written ones. Drift is
-  checked by `scripts/generate-view-declarations.mjs --check` (pr profile).
+  coverage gate reads the generated impls like hand-written ones. `--check`
+  emits and formats a temporary tree, then byte-compares every committed file;
+  the Node entrypoint `scripts/generate-view-declarations.mjs` is a thin
+  wrapper (pr profile).
+- `generate_icon_set/` validates `resource/icons/lucide.json` and emits
+  `moui/views/icon/lucide.generated.mbt`, normalizing Lucide shape-start
+  relative movetos to absolute `M` commands with explicit relative `l` pairs.
+  It preserves JSON source order, and `--check` fails on drift. The Node
+  entrypoint `scripts/generate-icon-set.mjs` is a thin wrapper.
 - `validate_maintenance_baseline/` audits source-maintenance ratchets for
   oversized implementation/test files, source-level `pub(all)` counts, and root
   facade type-forwarding counts.

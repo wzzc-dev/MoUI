@@ -574,10 +574,10 @@ for environment setup and platform dispatch; Windows MSVC, vcpkg, and zlib
 setup remains PowerShell-owned. Use `.mbtx` for short standalone scripts only,
 then graduate maintained CI behavior to `tools/...`.
 
-`rule`/`dev_build` is not a task runner. Use it only when a package build needs
-a deterministic pre-build input/output generation step. Do not use it to install
-MSVC, vcpkg, zlib, Chrome, CI runners, or other machine dependencies, and do not
-use it for smoke execution, networking, or global environment mutation.
+`scripts/check.mjs` and `scripts/lib/check-runner.mjs` remain Node: as the profile
+execution layer (flags, `dev_hot` scan, bootstrap, ordering/stdio/exit), they must run before MoonBit boots.
+
+`rule`/`dev_build` only performs deterministic pre-build generation, never installs dependencies or runs smoke, networking, or environment mutation.
 
 ## Check Profiles
 
