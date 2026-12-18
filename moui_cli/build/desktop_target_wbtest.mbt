@@ -47,6 +47,167 @@ test "desktop_artifact_path_native_and_web" {
 }
 
 ///|
+test "desktop_artifact_relative_path_namespaced_and_module_relative" {
+  // A multi-module workspace keeps `_build` paths unique by module name.
+  inspect(
+    desktop_artifact_relative_path(
+      "monexus/desktop",
+      "macos_skia",
+      "macos_skia",
+      "native",
+      release=true,
+    ),
+    content="_build/native/release/build/monexus/desktop/macos_skia/macos_skia.exe",
+  )
+  inspect(
+    desktop_artifact_relative_path(
+      "example/sample_app",
+      "web_wasm",
+      "web_wasm",
+      "wasm-gc",
+      release=true,
+    ),
+    content="_build/wasm-gc/release/build/example/sample_app/web_wasm/web_wasm.wasm",
+  )
+  // Standalone modules and single-module workspaces omit the module name and
+  // stay relative to the module root.
+  inspect(
+    desktop_artifact_relative_path("", "macos_skia", "macos_skia", "native"),
+    content="_build/native/debug/build/macos_skia/macos_skia.exe",
+  )
+}
+
+///|
+test "desktop_artifact_path_follows_multi_module_workspace_layout" {
+  let root = "/tmp/moui-cli-artifact-workspace"
+  remove_tree(root)
+  let workspace = join_path(root, "workspace")
+  let app_dir = join_path(workspace, "apps/desktop")
+  for
+    directory in [
+      join_path(app_dir, "macos_skia"),
+      join_path(app_dir, "web_wasm"),
+      join_path(workspace, "apps/other"),
+    ] {
+    match mkdir_p(directory) {
+      Ok(_) => ()
+      Err(message) => fail(message)
+    }
+  }
+  @fs.write_string_to_file(
+    join_path(workspace, "moon.work"),
+    "// MoNexus-style workspace.\nmembers = [\n  \"./apps/desktop\",\n  \"./apps/other\",\n]\n",
+  ) catch {
+    _ => fail("could not write moon.work")
+  }
+  @fs.write_string_to_file(
+    join_path(app_dir, "moon.mod"),
+    "name = \"monexus/desktop\"\nversion = \"0.1.0\"\n",
+  ) catch {
+    _ => fail("could not write moon.mod")
+  }
+  // The entrypoint package path passed by the CLI is workspace-relative; the
+  // predicted artifact resolves the module root and inserts the module name.
+  let native = desktop_artifact_path(
+    workspace,
+    "apps/desktop/macos_skia",
+    "native",
+    release=true,
+  )
+  inspect(
+    native,
+    content=workspace +
+      "/_build/native/release/build/monexus/desktop/macos_skia/macos_skia.exe",
+  )
+  inspect(
+    desktop_artifact_path(
+      workspace,
+      "apps/desktop/web_wasm",
+      "wasm-gc",
+      release=true,
+    ),
+    content=workspace +
+      "/_build/wasm-gc/release/build/monexus/desktop/web_wasm/web_wasm.wasm",
+  )
+  // `resolve_desktop_flow` feeds the same build base and package path.
+  let flow = resolve_desktop_flow(workspace, "apps/desktop", "macos").unwrap()
+  assert_eq(flow.build_base, workspace)
+  assert_eq(flow.package_path, "apps/desktop/macos_skia")
+  assert_eq(
+    desktop_artifact_path(
+      flow.build_base,
+      flow.package_path,
+      "native",
+      release=true,
+    ),
+    native,
+  )
+  remove_tree(root)
+}
+
+///|
+test "desktop_artifact_path_standalone_module_omits_module_name" {
+  let root = "/tmp/moui-cli-artifact-standalone"
+  remove_tree(root)
+  let project = join_path(root, "renamed-project-directory")
+  match mkdir_p(join_path(project, "macos_skia")) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  @fs.write_string_to_file(
+    join_path(project, "moon.mod"),
+    "name = \"probe/different-name\"\nversion = \"0.1.0\"\n",
+  ) catch {
+    _ => fail("could not write moon.mod")
+  }
+  // Standalone `moon build` writes `_build` under the module root and keys
+  // packages by their module-relative path without the module-name prefix.
+  assert_eq(desktop_build_base(project), project)
+  inspect(
+    desktop_artifact_path(project, "macos_skia", "native", release=true),
+    content=project + "/_build/native/release/build/macos_skia/macos_skia.exe",
+  )
+  remove_tree(root)
+}
+
+///|
+test "desktop_artifact_path_single_member_workspace_stays_module_relative" {
+  let root = "/tmp/moui-cli-artifact-single-member"
+  remove_tree(root)
+  let workspace = join_path(root, "workspace")
+  let app_dir = join_path(workspace, "apps/demo")
+  match mkdir_p(join_path(app_dir, "cmd/macos_skia")) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  @fs.write_string_to_file(
+    join_path(workspace, "moon.work"),
+    "members = [\n  \"./apps/demo\",\n]\n",
+  ) catch {
+    _ => fail("could not write moon.work")
+  }
+  @fs.write_string_to_file(
+    join_path(app_dir, "moon.mod"),
+    "name = \"acme/demo\"\nversion = \"0.1.0\"\n",
+  ) catch {
+    _ => fail("could not write moon.mod")
+  }
+  // One workspace module -> no module-name prefix, but the path is still
+  // module-relative (`cmd/macos_skia`), not workspace-relative.
+  inspect(
+    desktop_artifact_path(
+      workspace,
+      "apps/demo/cmd/macos_skia",
+      "native",
+      release=true,
+    ),
+    content=workspace +
+      "/_build/native/release/build/cmd/macos_skia/macos_skia.exe",
+  )
+  remove_tree(root)
+}
+
+///|
 test "resolve_desktop_root_accepts_project_dir_and_entrypoint_dir" {
   let root = "/tmp/moui-cli-desktop-target-test"
   let app_dir = join_path(root, "my_app")

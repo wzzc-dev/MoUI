@@ -63,7 +63,13 @@ pub fn make_executable(String) -> Result[Unit, String]
 
 pub fn mkdir_p(String) -> Result[Unit, String]
 
+pub fn moon_mod_name(String) -> String?
+
 pub fn moon_module_root(String) -> String?
+
+pub fn moon_work_member_count(String) -> Int32
+
+pub fn moon_workspace_namespaces_modules(String) -> Bool
 
 pub fn moon_workspace_root(String) -> String?
 
