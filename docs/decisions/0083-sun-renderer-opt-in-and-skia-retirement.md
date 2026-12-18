@@ -103,7 +103,7 @@ not fixed here.
 **Window A — Sun opt-in (two consecutive release lines).** The Sun selection
 surface is enabled on every target platform as its route lands, but Skia
 remains the default and remains fully supported. The window starts on the
-first release line after Phase 0 (the CLI axis, the vendor/closure flow, and
+first release line after Phase 0 (the CLI axis, the registry/closure flow, and
 the Phase 0 RFC, whose scope is only R1 and the Sun product class) is on
 `main`; that RFC does not change this ADR's migration policy.
 
