@@ -1,9 +1,9 @@
 # 0083: Sun renderer opt-in and Skia retirement
 
 - **Date**: 2026-12-18
-- **Status**: Accepted — the migration policy is decided. Reclassifying R1
-  (Native Skia mainline) and the Sun product class still requires the
-  lightweight RFC named in Phase 0 before the first platform default flips.
+- **Status**: Accepted — the migration policy is decided. Phase 0's RFC only
+  reclassifies R1 (Native Skia mainline) and the Sun product class; it is a
+  pre-first-flip gate and does not change this ADR's migration policy.
 - **Deciders**: wzzc-dev (owner); agent-assisted (Codex)
 - **Related**: ADR 0023, ADR 0026, ADR 0044, ADR 0065, ADR 0080; the
   parallel CLI renderer axis (no PR number pinned); the product requirements
@@ -42,10 +42,11 @@ The current facts that bound the decision:
 
 The owner also fixed four boundaries for v1:
 
-1. Text v1 accepts platform text bridges. CoreText (macOS/iOS), DirectWrite
-   (Windows), and fontconfig+HarfBuzz (Linux) are compliant. A platform whose
-   bridge is not yet named keeps Sun's existing bounded text stack until the
-   owner names one; this ADR does not authorize a new third-party text engine.
+1. Text v1 accepts platform text bridges: CoreText (macOS/iOS), DirectWrite
+   (Windows), fontconfig+HarfBuzz (Linux), the Android system text stack
+   (`android.text`/Minikin) via JNI, and the OHOS/ArkUI text API via NAPI.
+   Sun's existing bounded text stack remains the fallback when a bridge is
+   unavailable; this ADR does not authorize a new third-party text engine.
 2. GPU work uses only OS-provided APIs: Metal, D3D12, Vulkan, and EGL/GLES.
    Skia, wgpu, ANGLE, bgfx, and any other third-party graphics library remain
    excluded, extending ADR 0044's boundary.
@@ -104,7 +105,8 @@ not fixed here.
 surface is enabled on every target platform as its route lands, but Skia
 remains the default and remains fully supported. The window starts on the
 first release line after Phase 0 (the CLI axis, the vendor/closure flow, and
-the RFC) is on `main`.
+the Phase 0 RFC, whose scope is only R1 and the Sun product class) is on
+`main`; that RFC does not change this ADR's migration policy.
 
 Window A closes only when all six platforms satisfy the gates in section 4 for
 two consecutive lines. A platform that is not ready keeps Skia as its default
@@ -132,21 +134,22 @@ published, and explicitly selectable on that platform. Skia is removed from
 that platform's default composition root, capability gate, and release
 artifact only after two clean lines with no rollback.
 
-Window A and Window B are separate clocks: the earliest a platform can remove
+Window A and Window B are separate clocks. Window B is a per-platform
+two-release-line Skia opt-in window — the owner's requested two-cycle
+rollback window — not one global clock: the earliest a platform can remove
 Skia is after Window A plus its own Window B, and the last platform retires
-later. Window A proves Sun before any default changes; Window B is the
-rollback window the owner asked for. If the owner wants a shorter total,
-Window B is the calibration knob; the gates do not shrink.
+later. Window A proves Sun before any default changes. If a shorter total is
+wanted, Window B is the calibration knob; the gates do not shrink.
 
 Per-platform exit conditions:
 
 | Stage | Default after flip | Exit condition for this stage | If the condition fails |
 |---|---|---|---|
 | macOS | Sun (`sun_metal`, `sun_cpu` recovery) | All six gates below on a matching Mac; Metal presentation has no readback; CoreText text evidence | Keep Skia default; extend Window A for macOS |
-| iOS | Sun (Metal if the internal backend is ported, otherwise host CPU present) | All six gates on a matching simulator/device; CoreText; surface detach/recreate and resize evidence | Keep Skia default; extend Window A for iOS |
+| iOS | Sun (`sun_metal`; `sun_cpu` recovery only) | All six gates on a matching simulator/device; Metal presentation has zero readback; CoreText text evidence; surface detach/recreate and resize evidence | Keep Skia default; extend Window A for iOS |
 | Windows | Sun CPU | All six gates on a matching Windows host; DirectWrite; host CPU present; no D3D12 claim unless that backend lands | Keep Skia default; extend Window A for Windows |
-| Android | Sun CPU | All six gates on a matching emulator/device; host CPU present; embedded-runtime lifecycle evidence; text bridge resolved | Keep Skia default; extend Window A for Android |
-| HarmonyOS | Sun CPU | All six gates on a matching device; host CPU present; embedded-runtime lifecycle evidence; text bridge resolved | Keep Skia default; extend Window A for HarmonyOS |
+| Android | Sun CPU | All six gates on a matching emulator/device; host CPU present; embedded-runtime lifecycle evidence; the `android.text`/Minikin bridge via JNI | Keep Skia default; extend Window A for Android |
+| HarmonyOS | Sun CPU | All six gates on a matching device; host CPU present; embedded-runtime lifecycle evidence; the OHOS/ArkUI text API via NAPI | Keep Skia default; extend Window A for HarmonyOS |
 | Linux | Sun CPU | All six gates on a matching desktop; fontconfig+HarfBuzz; Linux `runtimeL3` passes; no Vulkan claim unless that backend lands | Keep Skia default; Linux stays last |
 
 The six gates are:
@@ -207,10 +210,10 @@ is never part of a product closure.
 
 ### 6. Text and GPU boundaries
 
-- Text v1 accepts platform bridges: CoreText, DirectWrite, and
-  fontconfig+HarfBuzz. Sun's existing bounded text stack remains an allowed
-  implementation where no bridge is named. The gates judge measured output,
-  not text-engine purity. No new third-party text engine is authorized.
+- Text v1 accepts platform bridges: CoreText, DirectWrite, fontconfig+HarfBuzz,
+  Android's `android.text`/Minikin via JNI, and OHOS/ArkUI via NAPI. Sun's
+  existing bounded text stack is the fallback when a bridge is unavailable.
+  The gates judge measured output; no new third-party text engine is authorized.
 - GPU v1 and later work uses only system Metal, D3D12, Vulkan, or EGL/GLES.
   No Skia, wgpu, ANGLE, bgfx, or other third-party graphics library may enter
   a Sun production closure or artifact. The system Vulkan loader/driver and
@@ -278,14 +281,14 @@ catalog shape.
   Sun routes, text bridges, and (later) Windows/Linux GPU backends are real
   work; platform status docs must be updated only when evidence lands.
 - **Follow-up work**:
-  - Phase 0 RFC reclassifies R1 and the Sun product class and updates the
-    invariant table; this ADR does not edit `docs/invariants.md`.
+  - Phase 0's RFC only reclassifies R1 and the Sun product class and updates
+    the invariant table; it does not change this ADR's migration policy.
   - The parallel CLI renderer axis supplies the selection plumbing; this ADR
     only fixes the contract and precedence.
   - MoUI-Sun replaces its current registry-only dependency note with the
     vendor-snapshot flow and keeps its release-closure validator green.
-  - iOS, Android, and HarmonyOS Sun routes are added and evidenced; Android
-    and HarmonyOS text bridges are named before their gates.
+  - iOS (`sun_metal` only), Android, and HarmonyOS Sun routes are added and
+    evidenced; the named Android and HarmonyOS text bridges land before gates.
   - Windows D3D12 and Linux Vulkan remain deferred; the gates do not assume
     they land in v1.
   - Release notes and `docs/platform-readiness-declaration.md` change only

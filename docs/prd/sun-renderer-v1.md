@@ -66,7 +66,8 @@ and a rollback path.
   but are deferred and must not be assumed by a platform gate.
 - A new third-party graphics library or text engine. The only authorized GPU
   APIs are system Metal, D3D12, Vulkan, and EGL/GLES; the named text bridges
-  are CoreText, DirectWrite, and fontconfig+HarfBuzz.
+  are CoreText, DirectWrite, fontconfig+HarfBuzz, Android's
+  `android.text`/Minikin via JNI, and the OHOS/ArkUI text API via NAPI.
 - Public API or package-boundary changes beyond the renderer selection
   surface and the Sun vendor flow.
 - Calendar-date promises or platform-status upgrades without evidence.
@@ -80,16 +81,16 @@ shape.
 | Platform | Host route | v1 Sun route (target) | Text path | Current Sun baseline |
 |---|---|---|---|---|
 | macOS | Native desktop | `sun_metal` with `sun_cpu` recovery | CoreText | CPU and Metal implemented; visual parity measured |
-| iOS | Window-hosted | Metal if the internal backend is ported; otherwise host CPU present | CoreText | No Sun route yet |
+| iOS | Window-hosted | `sun_metal` required for v1; `sun_cpu` recovery only | CoreText | No Sun route yet; internal Metal backend must be ported |
 | Windows | Native desktop | `sun_cpu` | DirectWrite | CPU implemented; 60-cell parity measured |
-| Android | Window-hosted | `sun_cpu` through the host CPU presenter | Platform bridge to be named before the gate; Sun text stack until then | No Sun route yet |
-| HarmonyOS | Window-hosted | `sun_cpu` through the host CPU presenter | Platform bridge to be named before the gate; Sun text stack until then | No Sun route yet; v1 cannot drop it |
+| Android | Window-hosted | `sun_cpu` through the host CPU presenter | `android.text`/Minikin via JNI; Sun text stack as fallback | No Sun route yet |
+| HarmonyOS | Window-hosted | `sun_cpu` through the host CPU presenter | OHOS/ArkUI text API via NAPI; Sun text stack as fallback | No Sun route yet; v1 cannot drop it |
 | Linux | Native desktop | `sun_cpu` | fontconfig+HarfBuzz | CPU implemented; `runtimeL3` currently failed |
 
 The v1 route column is a target, not a claim that the route exists today. The
-platform flip PR must declare the actual route and attach its evidence. A
-platform that cannot meet all six gates stays on Skia and extends its opt-in
-clock.
+iOS v1 route is fixed to `sun_metal`; each platform flip PR must implement
+its declared route and attach matching evidence. A platform that cannot meet
+all six gates stays on Skia and extends its opt-in clock.
 
 ## 6. Users And User-Visible Behavior
 
@@ -151,8 +152,8 @@ The v1 capability surface is the 17-row table in
 
 Every row must be `supported` on all six platforms. The current Sun lab is
 strong on the desktop CPU rows but records Text shaping and Emoji text as
-`partial`; those are v1 work, not accepted exceptions. Android, HarmonyOS, and
-iOS also need their missing routes before their gates can pass.
+`partial`; those are v1 work, not accepted exceptions. iOS (`sun_metal`),
+Android, and HarmonyOS also need their routes before their gates can pass.
 
 New `DrawCommand` capabilities added after v1 are not automatically a Sun
 obligation. ADR 0023's capability-freeze rule still applies unless a later
@@ -167,12 +168,12 @@ v1 accepts platform text bridges as a compliant implementation:
 - CoreText on macOS and iOS
 - DirectWrite on Windows
 - fontconfig+HarfBuzz on Linux
+- `android.text`/Minikin on Android, through JNI
+- the OHOS/ArkUI text API on HarmonyOS, through NAPI
 
-Sun's existing bounded text stack remains allowed where no bridge is named.
-The gate judges measured output, not engine purity. A platform that has no
-named bridge yet (currently Android and HarmonyOS) must resolve that choice
-before its platform gate; until then it may use the Sun text stack, but it
-cannot claim the text rows are fully evidenced.
+Sun's existing bounded text stack remains the fallback when a bridge is
+unavailable. The gate judges measured output, not engine purity. Android and
+HarmonyOS use their system text stack for v1, so no bridge decision remains.
 
 No new third-party text engine is authorized by this PRD.
 
@@ -220,14 +221,14 @@ Supporting metrics, reported but not substituted for the gates:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Mobile Sun routes do not exist yet | iOS/Android/HarmonyOS cannot flip | Keep Skia default; add routes before Window A closes; HarmonyOS remains a required gate |
+| Mobile Sun routes do not exist yet | iOS/Android/HarmonyOS cannot flip | Keep Skia default; add routes before Window A closes; iOS is `sun_metal` only; HarmonyOS remains a required gate |
 | Text shaping/emoji remain partial | Capability gate fails | Use accepted platform bridges; treat missing text rows as blocking work, not exceptions |
 | Perceptual quality regresses | Visual gate fails | Keep the 60-cell gate blocking; do not tune Skia to match Sun |
 | Performance regresses on one host | p95 gate fails | Interleaved benchmarks, per-platform budgets, optimize before flip |
 | GPU driver variance or device loss | Instability | CPU fallback inside Sun, soak gate, keep Skia until clean |
 | Vendor pin drifts from MoUI | Unreproducible closure | One vendor tag per MoUI release; closure validator blocks the pin update |
 | Skia removal breaks consumers | Ecosystem breakage | Two-line Skia opt-in window per platform; migration notes; fail-closed message after removal |
-| Governance drift | R1/product-class claims diverge from code | Phase 0 RFC updates the invariant table before the first flip; status docs stay evidence-only |
+| Governance drift | R1/product-class claims diverge from code | Phase 0 RFC only reclassifies R1/product class before the first flip; status docs stay evidence-only |
 
 ## 11. Rollback
 
@@ -254,12 +255,12 @@ does not silently change the selection contract.
 - Land the parallel CLI renderer axis with the selection precedence and
   fail-closed behavior. This PRD does not pin its PR number.
 - Add the vendor-snapshot flow and the Sun release-closure gate.
-- Open the lightweight RFC that reclassifies R1 and the Sun product class;
-  update the invariant table and platform governance only after the RFC is
-  accepted.
+- Open the lightweight RFC that only reclassifies R1 and the Sun product
+  class and updates the invariant table; it is the pre-first-flip gate and
+  does not change this ADR's migration policy.
 
-Exit: selection contract, vendor flow, and RFC are on `main`; no default has
-changed.
+Exit: selection contract, vendor flow, and the R1/product-class RFC are on
+`main`; no default has changed, and the migration policy is unchanged.
 
 ### Phase 1: Sun opt-in window (two release lines)
 
@@ -278,8 +279,8 @@ For each platform in the order macOS, iOS, Windows, Android, HarmonyOS,
 Linux:
 
 - Make Sun the platform default.
-- Keep Skia built, published, and explicitly selectable for two consecutive
-  release lines.
+- Keep Skia built, published, and explicitly selectable for that platform's
+  own two-line clock (a per-platform rollback window, not one global clock).
 - Publish migration notes and the rollback trigger list.
 
 Exit: two clean lines with no rollback. Then remove Skia from that platform's
@@ -297,14 +298,12 @@ step with its own migration note.
 These are explicitly unresolved in this document and must be settled before
 the affected platform gate:
 
-- The Android and HarmonyOS text bridge choice (platform API vs. Sun text
-  stack).
-- Whether iOS v1 uses the internal Metal backend or the host CPU presenter.
 - Whether Windows D3D12 or Linux Vulkan are priced into a later line rather
   than v1.
 - The exact release line on which Window A starts. The document intentionally
   uses relative stages and does not invent a version or date.
-- The final RFC wording for R1 and the Sun product class.
+- The final RFC wording for R1 and the Sun product class, limited to those
+  clarifications; ADR 0083's migration policy is fixed.
 - The Sun repository's replacement of its current registry-only dependency
   note with the `vendor/MoUI` flow.
 
