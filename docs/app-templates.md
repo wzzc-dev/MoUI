@@ -10,6 +10,8 @@ moon install wzzc-dev/moui_cli/cmd/moui
 moui new my_app
 # Optional minimal skeleton:
 # moui new my_app --template hello
+# Optional experimental Sun native renderer:
+# moui new my_app --renderer sun --platform linux
 cd my_app
 moon update
 moon check
@@ -21,11 +23,36 @@ moui run macos .   # or windows / linux / web
 ```text
 app/                 # shared TEA app
 web_wasm/            # browser entrypoint
-macos_skia|windows_skia|linux_skia/   # host desktop
+macos_<renderer>|windows_<renderer>|linux_<renderer>/   # host desktop
 # optional mobile with --platform + --bundle-id
 ```
 
-The generated `moui.project.json` also accepts optional `fileAssociations` and `urlSchemes` arrays; each entry's `handler` defaults to `bundleId`, then `id`. `moui run macos` and `moui package macos` emit the corresponding plist declarations, while Windows and Linux register at runtime.
+`<renderer>` is `skia` by default or `sun` when the project opts in:
+
+```sh
+moui new my_app --renderer sun --platform linux
+```
+
+Skia generates `wzzc-dev/moui_skia_renderer` and `.render_all(...)` startup;
+Sun generates only `wzzc-dev/moui_sun_renderer@0.11.0` and
+`.render(@render_sun.raster())`. A generated project never imports both native
+providers. Sun entrypoints are currently desktop-only, so `--renderer sun` with
+a mobile platform fails during scaffold validation.
+
+The generated `moui.project.json` records
+`"renderer": "skia" | "sun"`. The field defaults to `skia`; projects created
+before it existed remain compatible and resolve as Skia. Renderer precedence is
+`--renderer` > `MOUI_RENDERER` > `moui.project.json.renderer` > `skia` for
+`new`, `screenshot`, and agent capture commands. Desktop `run`, `build`, and
+`package` use the same precedence for manifests, but retain their legacy `auto`
+mode for bare entrypoints without a `moui.project.json`. An explicit Sun
+selection with a missing dependency exits nonzero with an explicit error and
+does not silently fall back to Skia.
+
+The generated `moui.project.json` also accepts optional `fileAssociations` and
+`urlSchemes` arrays; each entry's `handler` defaults to `bundleId`, then `id`.
+`moui run macos` and `moui package macos` emit the corresponding plist
+declarations, while Windows and Linux register at runtime.
 
 See [Getting started](getting-started.md) section B and `moui_cli/README.md`.
 

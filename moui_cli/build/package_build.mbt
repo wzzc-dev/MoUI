@@ -65,7 +65,10 @@ pub fn package_build_usage() -> String {
     #|  --notary-profile NAME
     #|                      Keychain profile for `xcrun notarytool`; required
     #|                      with --notarize.
-    #|  --renderer NAME     Entrypoint override (auto / skia / wgpu diagnostic / sun external/lab).
+    #|  --renderer NAME     Desktop/web renderer: auto / skia / wgpu
+    #|                      diagnostic / sun opt-in. Resolution:
+    #|                      --renderer > MOUI_RENDERER >
+    #|                      moui.project.json.renderer > auto.
     #|  --release           Build a release artifact (default).
     #|  --debug             Build a debug artifact for package inspection.
     #|  --allow-cross       Skip the host/target guard (advanced).
@@ -452,13 +455,16 @@ pub fn run_package_build(args : Array[String], cwd : String) -> CliOutcome {
       package_build_usage(),
     )
   }
-  let flow = match
-    resolve_desktop_flow(
-      cwd,
-      parsed.app,
-      parsed.platform,
-      renderer=options.renderer,
+  let renderer = match
+    @rt.resolve_desktop_command_renderer(
+      resolve_path(cwd, parsed.app),
+      Some(options.renderer),
     ) {
+    Ok(value) => value
+    Err(message) => return failed_outcome(message, json, package_build_usage())
+  }
+  let flow = match
+    resolve_desktop_flow(cwd, parsed.app, parsed.platform, renderer~) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, json, package_build_usage())
   }

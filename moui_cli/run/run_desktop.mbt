@@ -17,13 +17,16 @@ pub fn run_run_desktop(
       run_usage(),
     )
   }
-  let flow = match
-    resolve_desktop_flow(
-      cwd,
-      parsed.app,
-      parsed.platform,
-      renderer=options.renderer.unwrap_or("auto"),
+  let renderer = match
+    @rt.resolve_desktop_command_renderer(
+      resolve_path(cwd, parsed.app),
+      options.renderer,
     ) {
+    Ok(value) => value
+    Err(message) => return failed_outcome(message, parsed.json, run_usage())
+  }
+  let flow = match
+    resolve_desktop_flow(cwd, parsed.app, parsed.platform, renderer~) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, parsed.json, run_usage())
   }

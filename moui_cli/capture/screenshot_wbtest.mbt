@@ -22,6 +22,73 @@ test "screenshot parser takes project defaults and options" {
 }
 
 ///|
+test "screenshot parser resolves the project renderer and flag override" {
+  let cwd = @env.current_dir().unwrap_or(".")
+  let root = resolve_path(
+    cwd,
+    join_path(process_tmp_dir(), "moui-shot-renderer-" + @env.now().to_string()),
+  )
+  remove_tree(root)
+  match mkdir_p(root) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  @env.unset_env_var("MOUI_RENDERER")
+  let manifest =
+    #|{
+    #|  "schemaVersion": 1,
+    #|  "id": "demo",
+    #|  "title": "Demo",
+    #|  "module": "example/demo",
+    #|  "mouiVersion": "0.11.1",
+    #|  "renderer": "sun",
+    #|  "platforms": ["linux"]
+    #|}
+  match
+    write_file_bytes_result(
+      join_path(root, "moui.project.json"),
+      @utf8.encode(manifest[:], bom=false),
+    ) {
+    Ok(_) => ()
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  inspect(@rt.project_manifest_root(root).unwrap_or("none"), content=root)
+  match @rt.project_renderer_at(root) {
+    Ok(Some(value)) => inspect(value, content="sun")
+    Ok(None) => fail("expected the project manifest renderer to resolve")
+    Err(message) => fail(message)
+  }
+  match @rt.resolve_project_renderer(root, None) {
+    Ok(value) => inspect(value, content="sun")
+    Err(message) => fail(message)
+  }
+  let from_manifest = match parse_screenshot_args([root], cwd) {
+    Ok(parsed) => {
+      inspect(parsed.options.project_root, content=root)
+      parsed.options.renderer
+    }
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  inspect(from_manifest, content="sun")
+  let from_flag = match
+    parse_screenshot_args([root, "--renderer", "skia"], cwd) {
+    Ok(parsed) => parsed.options.renderer
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  inspect(from_flag, content="skia")
+  remove_tree(root)
+}
+
+///|
 test "screenshot parser rejects invalid dimensions and schemes" {
   match parse_screenshot_args(["--width", "0"], "/workspace") {
     Err(message) =>
@@ -37,6 +104,48 @@ test "screenshot parser rejects invalid dimensions and schemes" {
       inspect(message, content="--scheme must be light, dark, or system")
     Ok(_) => fail("expected an unknown scheme to be rejected")
   }
+}
+
+///|
+test "screenshot explicit sun fails closed when the dependency is absent" {
+  let cwd = @env.current_dir().unwrap_or(".")
+  let root = resolve_path(
+    cwd,
+    join_path(
+      process_tmp_dir(),
+      "moui-shot-sun-missing-" + @env.now().to_string(),
+    ),
+  )
+  let app_dir = join_path(root, "app")
+  remove_tree(root)
+  match mkdir_p(app_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  let write = fn(path : String, text : String) {
+    match write_file_bytes_result(path, @utf8.encode(text[:], bom=false)) {
+      Ok(_) => ()
+      Err(message) => abort(message)
+    }
+  }
+  write(
+    join_path(root, "moon.mod"),
+    (
+      #|name = "example/demo"
+      #|version = "0.1.0"
+      #|import {
+      #|  "wzzc-dev/moui@0.11.1",
+      #|}
+    ),
+  )
+  write(join_path(app_dir, "moon.pkg"), "import {\n  \"wzzc-dev/moui\",\n}\n")
+  write(join_path(app_dir, "app.mbt"), "pub fn program() -> Unit { () }\n")
+  let outcome = run_screenshot([root, "--renderer", "sun"], cwd)
+  let message = outcome.stderr
+  remove_tree(root)
+  inspect(outcome.exit_code, content="2")
+  assert_true(message.contains("wzzc-dev/moui_sun_renderer"))
+  assert_true(message.contains("Refusing to fall back to skia"))
 }
 
 ///|

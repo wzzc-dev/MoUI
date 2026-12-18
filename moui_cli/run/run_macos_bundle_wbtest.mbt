@@ -54,6 +54,7 @@ test "macOS dev bundle plist carries manifest associations and escapes XML" {
     title: "Demo & <Docs>",
     module_name: "example/demo",
     moui_version: "0.10.7",
+    renderer: "skia",
     platforms: ["macos"],
     bundle_id: Some("dev.example.demo"),
     file_associations: [

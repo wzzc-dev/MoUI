@@ -57,7 +57,9 @@ pub fn agent_drive_usage() -> String {
     #|  --height N          Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR      Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME     light, dark, or system. Defaults to light.
-    #|  --renderer NAME     skia (default) or sun (external/lab).
+    #|  --renderer NAME     skia (default) or sun (opt-in external provider).
+    #|                      Resolution: --renderer > MOUI_RENDERER >
+    #|                      moui.project.json.renderer > skia.
     #|  --keep-temp         Keep the generated drive package and probe output.
     #|  --json              Emit the stable agent JSON envelope.
     #|  -h, --help          Show this help.
@@ -77,7 +79,7 @@ pub fn parse_agent_drive_args(
   let height = Ref(720)
   let scale = Ref(2.0)
   let scheme = Ref("light")
-  let renderer = Ref("skia")
+  let renderer : Ref[String?] = Ref(None)
   let keep_temp = Ref(false)
   let help = Ref(false)
   let json = Ref(false)
@@ -151,9 +153,13 @@ pub fn parse_agent_drive_args(
           "--renderer" => {
             let normalized = value.to_lower()
             if normalized != "skia" && normalized != "sun" {
-              return Err("--renderer must be skia or sun (sun is external/lab)")
+              return Err(
+                "--renderer must be skia or sun, got: " +
+                value +
+                " (refusing to fall back to skia)",
+              )
             }
-            renderer.val = normalized
+            renderer.val = Some(normalized)
           }
           _ => ()
         }
@@ -192,6 +198,14 @@ pub fn parse_agent_drive_args(
     Some(value) => resolve_path(cwd, value)
     None => cwd
   }
+  let renderer = if help.val {
+    "skia"
+  } else {
+    match @rt.resolve_project_renderer(project_root, renderer.val) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+  }
   Ok({
     help: help.val,
     json: json.val,
@@ -204,7 +218,7 @@ pub fn parse_agent_drive_args(
       height: height.val,
       scale: scale.val,
       scheme: scheme.val,
-      renderer: renderer.val,
+      renderer,
       keep_temp: keep_temp.val,
     },
   })
@@ -764,11 +778,7 @@ pub fn run_agent_drive(args : Array[String], cwd : String) -> CliOutcome {
     return agent_failure(
       "agent.drive",
       RendererDependencyMissing,
-      "project module " +
-      target.module_name +
-      " does not depend on " +
-      renderer_module +
-      "; add it to moon.mod (generated desktop projects include it)",
+      @rt.project_missing_renderer_message(target.module_name, options.renderer),
       parsed.json,
       agent_drive_usage(),
     )

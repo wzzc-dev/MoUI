@@ -18,7 +18,7 @@ pub fn agent_screenshot_usage() -> String {
     #|  --height N             Logical height in DIPs. Defaults to 720.
     #|  --scale FACTOR         Device scale factor. Defaults to 2.0.
     #|  --scheme SCHEME        light, dark, or system. Defaults to light.
-    #|  --renderer NAME        skia (default) or sun (external/lab).
+    #|  --renderer NAME        skia (default) or sun (opt-in external provider).
     #|  --baseline PATH        Compare the rendered PNG with this RGBA PNG.
     #|                         Requires --json; mismatch exits 1.
     #|  --max-diff-pixels N    Allow up to N changed pixels (default 0).
@@ -440,6 +440,7 @@ pub fn run_agent_init(args : Array[String], cwd : String) -> CliOutcome {
     title: base_options.title,
     moui_version: base_options.moui_version,
     moui_skia_renderer_version: base_options.moui_skia_renderer_version,
+    renderer: base_options.renderer,
     template: base_options.template,
     platforms: base_options.platforms,
     bundle_id: base_options.bundle_id,

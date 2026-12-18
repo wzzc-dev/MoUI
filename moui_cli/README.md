@@ -104,8 +104,9 @@ environment is respected).
 ## Capture A Screenshot
 
 `moui screenshot` mounts the app package's `program()` in an offscreen runtime,
-paints one frame through Skia (or the external/lab Sun renderer), and writes a PNG. It never opens a
-window, so it works over SSH and in CI on a host that can build the project.
+paints one frame through the selected renderer (Skia by default, or the
+opt-in external Sun renderer), and writes a PNG. It never opens a window, so it
+works over SSH and in CI on a host that can build the project.
 
 ```sh
 moui screenshot . --out gallery.png
@@ -116,15 +117,20 @@ moui screenshot . --scheme dark --renderer sun --json
 The project's app package must expose
 `pub fn program() -> @moui.Program[Model, Msg]` (the `moui new` templates do).
 The renderer dependency must already be in the project module: `moui new`
-desktop projects include `wzzc-dev/moui_skia_renderer`; `--renderer sun` needs
-`wzzc-dev/moui_sun_renderer` from the external
+desktop projects include the selected provider. Skia uses
+`wzzc-dev/moui_skia_renderer`; Sun uses
+`wzzc-dev/moui_sun_renderer@0.11.0` from the external
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) lab.
 
 Options: `--app PACKAGE` (default `app`), `--out PATH` (default
 `moui-screenshot.png`), `--width`/`--height` (logical DIPs, default 1080x720),
 `--scale` (default 2.0), `--scheme light|dark|system` (runtime environment only;
 apps that pin their own theme ignore it), `--renderer skia|sun`, and
-`--keep-temp` for debugging the generated render package.
+`--keep-temp` for debugging the generated render package. Renderer resolution is
+`--renderer` > `MOUI_RENDERER` > `moui.project.json.renderer` > `skia`. A
+manifest without the field is treated as Skia. An explicit Sun selection never
+falls back: if the dependency is missing, the command exits nonzero with an
+explicit error naming `wzzc-dev/moui_sun_renderer`.
 
 The command writes a temporary `moui_screenshot_tmp` package inside the project
 module, runs it with `moon`, and removes it afterwards. The PNG contains MoUI's
@@ -222,6 +228,8 @@ directly (the file remains the fallback when a socket is unavailable).
 ```sh
 moon install wzzc-dev/moui_cli/cmd/moui
 moui new my_app --platform android --bundle-id dev.example.myapp
+# Opt into the experimental Sun provider (desktop targets only):
+moui new my_sun_app --renderer sun --platform linux
 cd my_app
 moon update
 moon check
@@ -235,6 +243,16 @@ The generated `moui.project.json` may declare optional `fileAssociations` and
 `urlSchemes` arrays; `handler` defaults to `bundleId`, then `id`. macOS
 dev/package bundles emit `CFBundleDocumentTypes`/`CFBundleURLTypes`, while the
 desktop backends provide runtime registration.
+
+The manifest also records the native renderer as `"renderer": "skia" | "sun"`.
+It defaults to `skia`, and manifests written before the field existed remain
+backward compatible. `moui new --renderer sun` generates only
+`wzzc-dev/moui_sun_renderer`, uses the `linux_sun`/`macos_sun`/`windows_sun`
+entrypoint names, and initializes with `@render_sun.raster()`. It does not also
+emit the Skia provider. Sun is currently desktop-only; mobile scaffolds must
+stay on Skia. Renderer resolution is `--renderer` > `MOUI_RENDERER` >
+`moui.project.json.renderer` > `skia`; an unavailable Sun dependency is a
+nonzero, fail-closed error rather than a Skia fallback.
 
 ## Build Mobile Targets
 

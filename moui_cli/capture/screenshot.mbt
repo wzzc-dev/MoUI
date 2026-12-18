@@ -58,7 +58,9 @@ pub fn screenshot_usage() -> String {
     #|  --scheme SCHEME     Runtime environment scheme: light, dark, or system.
     #|                      Defaults to light. Apps that pin their own theme
     #|                      ignore this; it only feeds environment-aware views.
-    #|  --renderer NAME     Renderer: skia (default) or sun (external/lab).
+    #|  --renderer NAME     Renderer: skia (default) or sun (opt-in external
+    #|                      provider). Resolution: --renderer > MOUI_RENDERER >
+    #|                      moui.project.json.renderer > skia.
     #|  --keep-temp         Keep the generated render package for debugging.
     #|  --json              Emit machine-readable output.
     #|  -h, --help          Show this help.
@@ -95,7 +97,7 @@ pub fn parse_screenshot_args(
   let height = Ref(720)
   let scale = Ref(2.0)
   let scheme = Ref("light")
-  let renderer = Ref("skia")
+  let renderer : Ref[String?] = Ref(None)
   let keep_temp = Ref(false)
   let help = Ref(false)
   let json = Ref(false)
@@ -160,9 +162,13 @@ pub fn parse_screenshot_args(
           "--renderer" => {
             let normalized = value.to_lower()
             if normalized != "skia" && normalized != "sun" {
-              return Err("--renderer must be skia or sun (sun is external/lab)")
+              return Err(
+                "--renderer must be skia or sun, got: " +
+                value +
+                " (refusing to fall back to skia)",
+              )
             }
-            renderer.val = normalized
+            renderer.val = Some(normalized)
           }
           _ => ()
         }
@@ -197,6 +203,14 @@ pub fn parse_screenshot_args(
     Some(value) => resolve_path(cwd, value)
     None => cwd
   }
+  let renderer = if help.val {
+    "skia"
+  } else {
+    match @rt.resolve_project_renderer(resolved_project, renderer.val) {
+      Ok(value) => value
+      Err(message) => return Err(message)
+    }
+  }
   Ok({
     help: help.val,
     json: json.val,
@@ -208,7 +222,7 @@ pub fn parse_screenshot_args(
       height: height.val,
       scale: scale.val,
       scheme: scheme.val,
-      renderer: renderer.val,
+      renderer,
       keep_temp: keep_temp.val,
     },
   })
@@ -1388,11 +1402,7 @@ pub fn run_screenshot(args : Array[String], cwd : String) -> CliOutcome {
   }
   if !screenshot_has_dependency(moon_mod_text, renderer_module) {
     return failed_outcome(
-      "project module " +
-      target.module_name +
-      " does not depend on " +
-      renderer_module +
-      "; add it to moon.mod (generated desktop projects include it)",
+      @rt.project_missing_renderer_message(target.module_name, options.renderer),
       parsed.json,
       screenshot_usage(),
     )

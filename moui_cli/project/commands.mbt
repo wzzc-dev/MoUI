@@ -41,6 +41,9 @@ pub fn new_usage() -> String {
     #|  --moui-version VERSION  MoUI dependency version written into moon.mod.
     #|                          Defaults to the current release line. Independent
     #|                          from CLI version.
+    #|  --renderer NAME         Native renderer: skia (default) or sun (opt-in
+    #|                          external provider). MOUI_RENDERER is honored when
+    #|                          the flag is absent.
     #|  --platform PLATFORM     Add a target platform; may be repeated.
     #|                          Values: web, macos, windows, linux, android,
     #|                          ios, harmonyos, or all.
@@ -117,6 +120,7 @@ pub fn parse_new_args(
   let module_name : Ref[String?] = Ref(None)
   let title : Ref[String?] = Ref(None)
   let moui_version : Ref[String?] = Ref(None)
+  let renderer : Ref[String?] = Ref(None)
   let template : Ref[String?] = Ref(None)
   let bundle_id : Ref[String?] = Ref(None)
   let platforms : Array[String] = []
@@ -132,6 +136,7 @@ pub fn parse_new_args(
       | "--title"
       | "--template"
       | "--moui-version"
+      | "--renderer"
       | "--platform"
       | "--bundle-id" => {
         let (value, next) = match option_value(args, index, inline, name) {
@@ -144,6 +149,7 @@ pub fn parse_new_args(
           "--title" => title.val = Some(value)
           "--template" => template.val = Some(value)
           "--moui-version" => moui_version.val = Some(value)
+          "--renderer" => renderer.val = Some(value)
           "--platform" => platforms.push(value)
           "--bundle-id" => bundle_id.val = Some(value)
           _ => ()
@@ -204,6 +210,10 @@ pub fn parse_new_args(
   // The addon template generates a library module without platform
   // entrypoints, so the default web/host platform selection does not apply.
   let selected_platforms = if template_name == "addon" { [] } else { selected }
+  let resolved_renderer = match @rt.resolve_new_renderer(renderer.val) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
   let options : @plan.ProjectOptions = {
     target: resolved_target,
     id: project_id,
@@ -213,6 +223,7 @@ pub fn parse_new_args(
       @plan.default_moui_dependency_version,
     ),
     moui_skia_renderer_version: @plan.default_moui_skia_renderer_dependency_version,
+    renderer: resolved_renderer,
     template: template_name,
     platforms: selected_platforms,
     bundle_id: bundle_id.val,

@@ -56,6 +56,8 @@ pub(all) struct ProjectOptions {
   title : String
   moui_version : String
   moui_skia_renderer_version : String
+  /// Native renderer provider: `skia` (default) or `sun` (opt-in).
+  renderer : String
   /// App skeleton id: `counter` (default) or `hello`.
   template : String
   platforms : Array[String]
@@ -69,6 +71,7 @@ pub(all) struct ProjectManifest {
   title : String
   module_name : String
   moui_version : String
+  renderer : String
   platforms : Array[String]
   bundle_id : String?
   file_associations : Array[ManifestFileAssociation]

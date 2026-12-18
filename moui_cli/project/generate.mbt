@@ -18,8 +18,28 @@ pub fn generate_project_with_validator(
 pub fn generate_project(
   options : @plan.ProjectOptions,
 ) -> Result[Array[String], String] {
-  match generate_project_with_validator(options, validate_generated_project) {
+  let files = match @plan.build_project_file_plan(options, cli_version()) {
+    Ok(value) => value
+    Err(message) => return Err(message)
+  }
+  match
+    write_validated_project_file_plan(
+      options.target,
+      files,
+      validate_generated_project,
+    ) {
     Ok(files) => Ok(files)
+    Err(message) if options.renderer == "sun" =>
+      Err(
+        "renderer sun scaffold could not be validated. " +
+        "wzzc-dev/moui_sun_renderer@" +
+        @plan.default_moui_sun_renderer_dependency_version +
+        " must be available on Mooncakes and compatible with " +
+        "wzzc-dev/moui@" +
+        options.moui_version +
+        "; refusing to fall back to skia. The target directory was rolled back.\n" +
+        message,
+      )
     Err(message) if options.platforms.any(@plan.is_mobile_platform) &&
       (
         message.contains("drain_host_update_envelope_json") ||

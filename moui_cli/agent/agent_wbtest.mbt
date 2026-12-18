@@ -47,7 +47,7 @@ test "agent inspect parser rejects bad options" {
     Err(message) =>
       inspect(
         message,
-        content="--renderer must be skia or sun (sun is external/lab)",
+        content="--renderer must be skia or sun, got: metal (refusing to fall back to skia)",
       )
     Ok(_) => fail("expected an unknown renderer to be rejected")
   }
