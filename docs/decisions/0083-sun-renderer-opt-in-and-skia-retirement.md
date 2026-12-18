@@ -52,9 +52,9 @@ The owner also fixed four boundaries for v1:
 3. HarmonyOS is in v1. It cannot be dropped from the six-platform target.
 4. Sun's production closure is permanently Skia-free. The Sun repository
    consumes MoUI as a full `vendor/MoUI` snapshot pinned to a MoUI release;
-   its root `moon.work` lists only `vendor/MoUI/moui` and, when text bridges
-   are needed, `vendor/MoUI/moui_text_providers`. It never lists
-   `moui_skia*` members.
+   among the `vendor/MoUI` entries, its root `moon.work` lists only
+   `vendor/MoUI/moui` and, when text bridges are needed,
+   `vendor/MoUI/moui_text_providers`. It never lists `moui_skia*` members.
 
 ## Decision
 
@@ -183,9 +183,10 @@ The vendor flow is:
 1. MoUI publishes the synchronized release first.
 2. MoUI-Sun updates `vendor/MoUI` to that release tag (a full repository
    snapshot, not a partial copy).
-3. The root `moon.work` names only `vendor/MoUI/moui` and, when the platform
-   text bridge needs it, `vendor/MoUI/moui_text_providers`. It never names
-   `moui_skia` or `moui_skia_renderer`.
+3. Among the `vendor/MoUI` entries, the root `moon.work` names only
+   `vendor/MoUI/moui` and, when the platform text bridge needs it,
+   `vendor/MoUI/moui_text_providers`. It never names `moui_skia` or
+   `moui_skia_renderer`.
 4. The Sun release-closure validator scans the workspace and production
    modules; the platform artifact scan confirms no Skia symbols or libraries.
 5. Only then may the Sun line advance its pin or publish.
