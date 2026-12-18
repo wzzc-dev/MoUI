@@ -144,26 +144,74 @@ pub fn resolve_desktop_root(
 ///|
 /// Predicted `moon build` output path for a desktop/web target. `moon` names
 /// executables `<package-leaf>.exe` on every host platform.
+///
+/// `package_path` is relative to `build_base` (the workspace root, or the
+/// module root for a standalone project). The artifact itself follows the
+/// module layout: `_build/<target>/<stage>/build/` + the package path
+/// relative to its nearest `moon.mod` module root, prefixed with the module
+/// name only when the workspace lists more than one module (that is when
+/// `moon` needs module names to keep `_build` paths unique).
 pub fn desktop_artifact_path(
   build_base : String,
   package_path : String,
   target : String,
   release~ : Bool = false,
 ) -> String {
-  let stage = if release { "release" } else { "debug" }
-  let extension = if target == "wasm-gc" { ".wasm" } else { ".exe" }
+  let package_dir = join_path(build_base, normalized_path(package_path))
+  let module_root = moon_module_root(package_dir)
+  let module_name = match module_root {
+    Some(root) =>
+      match read_file_string_optional(join_path(root, "moon.mod")) {
+        Some(text) => moon_mod_name(text).unwrap_or("")
+        None => ""
+      }
+    None => ""
+  }
+  let module_name = if module_name != "" &&
+    moon_workspace_namespaces_modules(package_dir) {
+    module_name
+  } else {
+    ""
+  }
+  let module_package_path = match module_root {
+    Some(root) => relative_path_under(root, package_dir)
+    None => normalized_path(package_path)
+  }
   join_path(
     build_base,
-    "_build/" +
-    target +
-    "/" +
-    stage +
-    "/build/" +
-    normalized_path(package_path) +
-    "/" +
-    base_name(package_path) +
-    extension,
+    desktop_artifact_relative_path(
+      module_name,
+      module_package_path,
+      base_name(package_path),
+      target,
+      release~,
+    ),
   )
+}
+
+///|
+/// Relative artifact path beneath `_build` for a package at
+/// `module_package_path` inside `module_name`. An empty `module_name` selects
+/// the standalone / single-module workspace layout, which omits the module
+/// prefix; an empty or `.` package path is the module root package itself.
+pub fn desktop_artifact_relative_path(
+  module_name : String,
+  module_package_path : String,
+  package_leaf : String,
+  target : String,
+  release~ : Bool = false,
+) -> String {
+  let stage = if release { "release" } else { "debug" }
+  let extension = if target == "wasm-gc" { ".wasm" } else { ".exe" }
+  let mut path = "_build/" + target + "/" + stage + "/build/"
+  if module_name != "" {
+    path += normalized_path(module_name) + "/"
+  }
+  let module_package_path = normalized_path(module_package_path)
+  if module_package_path != "" && module_package_path != "." {
+    path += module_package_path + "/"
+  }
+  path + package_leaf + extension
 }
 
 ///|

@@ -47,7 +47,16 @@ moui package web .       # static web bundle (gzip/brotli + bundle-size.json)
 ```
 
 `moui package` builds a release artifact by default; pass `--debug` to inspect
-a debug build. Packaging runs on the matching host for macOS/Windows/Linux
+a debug build. Desktop and web builds predict `moon build`'s output from the
+nearest `moon.mod`: the artifact lives under `_build/<target>/<stage>/build/`
+at the package path relative to that module. A `moon.work` workspace with more
+than one member also prefixes the path with the module name (for example
+`_build/native/release/build/<owner>/<module>/<package>/<leaf>.exe`), matching
+moon's layout; standalone projects and single-module workspaces omit that
+prefix. `moui build`, `moui run --no-build`, and `moui package --no-build` /
+`--dry-run` share the same prediction.
+
+Packaging runs on the matching host for macOS/Windows/Linux
 (use `--allow-cross` only when the build output is known to match the target).
 macOS accepts `--icon PATH` to copy an `.icns` into `Contents/Resources` and
 write `CFBundleIconFile` + `PkgInfo`. Windows copies `icudtl.dat` from the Skia

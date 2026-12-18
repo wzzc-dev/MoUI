@@ -57,6 +57,8 @@ pub fn default_build_dir(String, String) -> String
 
 pub fn desktop_artifact_path(String, String, String, release? : Bool) -> String
 
+pub fn desktop_artifact_relative_path(String, String, String, String, release? : Bool) -> String
+
 pub fn desktop_build_base(String) -> String
 
 pub fn desktop_build_once(DesktopFlow, @scaffold_plan.HostPlatform, release? : Bool) -> Result[String, String]

@@ -115,6 +115,103 @@ pub fn moon_module_root(project_root : String) -> String? {
 }
 
 ///|
+/// Module name declared by `moon.mod` text (`name = "user/module"`). Keys
+/// that merely start with `name` (for example `namespace`) are ignored.
+pub fn moon_mod_name(moon_mod_text : String) -> String? {
+  for line_view in moon_mod_text.split("\n") {
+    let line = line_view.trim()
+    if line.has_prefix("name") {
+      let rest = line[4:].trim()
+      if rest.has_prefix("=") {
+        let value = rest[1:].trim()
+        match value.find("\"") {
+          Some(start) =>
+            match value[start + 1:].find("\"") {
+              Some(end) =>
+                return Some(value[start + 1:start + 1 + end].to_owned())
+              None => ()
+            }
+          None => ()
+        }
+      }
+    }
+  }
+  None
+}
+
+///|
+/// Number of modules listed in the `members` array of a `moon.work` manifest.
+pub fn moon_work_member_count(moon_work_text : String) -> Int32 {
+  let mut line_start = 0
+  while line_start < moon_work_text.length() {
+    let mut line_end = line_start
+    while line_end < moon_work_text.length() && moon_work_text[line_end] != '\n' {
+      line_end += 1
+    }
+    let line = moon_work_text[line_start:line_end].trim()
+    if line.has_prefix("members") && !line.has_prefix("//") {
+      let rest = line[7:].trim()
+      if rest.has_prefix("=") {
+        return moon_work_members_from(moon_work_text, line_start)
+      }
+    }
+    line_start = line_end + 1
+  }
+  0
+}
+
+///|
+/// Count the quoted entries of the `members` array starting at or after
+/// `offset`, stopping at the closing `]` and skipping `//` comments.
+fn moon_work_members_from(text : String, offset : Int32) -> Int32 {
+  let open = match text[offset:].find("[") {
+    Some(index) => offset + index + 1
+    None => return 0
+  }
+  let mut count = 0
+  let mut index = open
+  let mut in_string = false
+  let mut in_comment = false
+  while index < text.length() {
+    let ch = text[index]
+    if in_comment {
+      if ch == '\n' {
+        in_comment = false
+      }
+    } else if ch == '/' && index + 1 < text.length() && text[index + 1] == '/' {
+      in_comment = true
+      index += 1
+    } else if ch == '"' {
+      if in_string {
+        in_string = false
+      } else {
+        in_string = true
+        count += 1
+      }
+    } else if ch == ']' && !in_string {
+      return count
+    }
+    index += 1
+  }
+  count
+}
+
+///|
+/// `moon build` keys `_build` artifacts by module name only when the
+/// enclosing workspace lists more than one module. Standalone modules and
+/// single-module workspaces keep the module-relative layout.
+pub fn moon_workspace_namespaces_modules(project_root : String) -> Bool {
+  match moon_workspace_root(project_root) {
+    Some(root) =>
+      match read_file_string_optional(join_path(root, "moon.work")) {
+        Some(text) => moon_work_member_count(text) > 1
+        None => false
+      }
+    None => false
+  }
+}
+
+///|
 pub fn project_search_roots(project_root : String) -> Array[String] {
   let project_root = normalized_path(project_root)
   let roots = [project_root]

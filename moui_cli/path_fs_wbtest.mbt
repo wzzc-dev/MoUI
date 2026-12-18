@@ -94,3 +94,34 @@ test "resolve_path normalises the current directory" {
   )
   inspect(resolve_path("/workspace", "/abs/path"), content="/abs/path")
 }
+
+///|
+test "moon_mod_name_reads_only_the_name_key" {
+  match moon_mod_name("name = \"monexus/desktop\"\nversion = \"0.1.0\"\n") {
+    Some(value) => assert_eq(value, "monexus/desktop")
+    None => fail("expected a module name")
+  }
+  match moon_mod_name("namespace = \"not-a-name\"\nname=\"acme/app\"\n") {
+    Some(value) => assert_eq(value, "acme/app")
+    None => fail("expected a module name")
+  }
+  inspect(moon_mod_name("version = \"0.1.0\"\n") is None, content="true")
+  inspect(moon_mod_name("name = \"unterminated\n") is None, content="true")
+}
+
+///|
+test "moon_work_member_count_counts_members_array_entries" {
+  assert_eq(moon_work_member_count("members = [\n  \".\",\n]\n"), 1)
+  assert_eq(moon_work_member_count("members = [\"./a\", \"./b\"]\n"), 2)
+  assert_eq(
+    moon_work_member_count("// members = [\"./comment\"]\nmembers = []\n"),
+    0,
+  )
+  assert_eq(
+    moon_work_member_count(
+      "members = [\n  \"./a\", // \"./ignored\"\n  \"./b\",\n]\n",
+    ),
+    2,
+  )
+  assert_eq(moon_work_member_count(""), 0)
+}
