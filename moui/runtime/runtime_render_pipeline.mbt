@@ -629,7 +629,10 @@ fn RuntimeState::mark_dirty(self : RuntimeState, id : ElementId) -> Unit {
   self.mark_visual_work()
   self.queue_dirty_element(id)
   self.queue_paint_dirty(id)
-  ignore(self.element_tree.root.mark_paint_dirty_by_id(id))
+  let visits = Ref(0)
+  ignore(self.element_tree.root.mark_paint_dirty_by_id(id, visits))
+  self.stats.dirty_mark_visit_count = self.stats.dirty_mark_visit_count +
+    visits.val
   self.dirty.needs_paint = true
   self.dirty.needs_redraw = true
 }
@@ -640,18 +643,11 @@ fn RuntimeState::mark_semantics_dirty(
   id : ElementId,
 ) -> Unit {
   self.queue_semantics_dirty(id)
-  ignore(self.element_tree.root.mark_semantics_dirty_by_id(id))
+  let visits = Ref(0)
+  ignore(self.element_tree.root.mark_semantics_dirty_by_id(id, visits))
+  self.stats.dirty_mark_visit_count = self.stats.dirty_mark_visit_count +
+    visits.val
   self.dirty.needs_semantics = true
-}
-
-///|
-fn RuntimeState::mark_platform_dirty(
-  self : RuntimeState,
-  id : ElementId,
-) -> Unit {
-  self.queue_platform_dirty(id)
-  ignore(self.element_tree.root.mark_platform_dirty_by_id(id))
-  self.dirty.needs_platform = true
 }
 
 ///|
@@ -665,9 +661,11 @@ fn RuntimeState::mark_current_dirty_elements(
   let paint_ids = DirtyIdSet::new()
   let semantics_ids = DirtyIdSet::new()
   let platform_ids = DirtyIdSet::new()
-  self.element_tree.root.collect_dirty_element_ids_by_kind(
+  let visited = self.element_tree.root.collect_dirty_element_ids_by_kind(
     ids, build_ids, layout_ids, paint_ids, semantics_ids, platform_ids,
   )
+  self.stats.dirty_mark_visit_count = self.stats.dirty_mark_visit_count +
+    visited
   if ids.is_empty() {
     match fallback {
       NoFallback => ()
@@ -693,11 +691,15 @@ fn RuntimeState::mark_current_dirty_elements(
     for id in paint_ids.items {
       self.dirty.dirty_paint_elements.push(id)
     }
+    // The collect pass already put both the node's own flag and every
+    // ancestor's descendant flag in place, so queueing is all that remains.
+    // Re-running `mark_*_dirty_by_id` per id here is what made a frame with N
+    // dirty elements O(N²).
     for id in semantics_ids.items {
-      self.mark_semantics_dirty(id)
+      self.queue_semantics_dirty(id)
     }
     for id in platform_ids.items {
-      self.mark_platform_dirty(id)
+      self.queue_platform_dirty(id)
     }
     if !paint_ids.is_empty() {
       self.mark_visual_work()
@@ -706,6 +708,9 @@ fn RuntimeState::mark_current_dirty_elements(
     }
     if !semantics_ids.is_empty() {
       self.dirty.needs_semantics = true
+    }
+    if !platform_ids.is_empty() {
+      self.dirty.needs_platform = true
     }
   }
 }

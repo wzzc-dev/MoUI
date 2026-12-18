@@ -220,17 +220,23 @@ fn ElementNode::inspector_modified_count(self : ElementNode) -> Int32 {
 }
 
 ///|
+/// Root-to-node search used by single-id callers (focus moves, dev restore,
+/// one-shot scroll marks). `visits` counts every element examined so the
+/// runtime's dirty-marking visit statistics include these searches; bulk
+/// marking must not use this per-id path (it is O(N) per id).
 fn ElementNode::mark_paint_dirty_by_id(
   self : ElementNode,
   id : ElementId,
+  visits : Ref[Int32],
 ) -> Bool {
+  visits.val = visits.val + 1
   if self.id == id {
     self.dirty.mark_paint()
     self.render_cache.clear()
     true
   } else {
     for child in self.children {
-      if child.mark_paint_dirty_by_id(id) {
+      if child.mark_paint_dirty_by_id(id, visits) {
         self.dirty.mark_paint_descendant()
         self.render_cache.invalidate_composition()
         return true
@@ -244,13 +250,15 @@ fn ElementNode::mark_paint_dirty_by_id(
 fn ElementNode::mark_semantics_dirty_by_id(
   self : ElementNode,
   id : ElementId,
+  visits : Ref[Int32],
 ) -> Bool {
+  visits.val = visits.val + 1
   if self.id == id {
     self.dirty.mark_semantics()
     true
   } else {
     for child in self.children {
-      if child.mark_semantics_dirty_by_id(id) {
+      if child.mark_semantics_dirty_by_id(id, visits) {
         self.dirty.mark_semantics_descendant()
         return true
       }
@@ -272,25 +280,22 @@ fn ElementNode::invalidate_uncommitted_semantics(self : ElementNode) -> Unit {
 }
 
 ///|
-fn ElementNode::mark_platform_dirty_by_id(
-  self : ElementNode,
-  id : ElementId,
-) -> Bool {
-  if self.id == id {
-    self.dirty.mark_platform()
-    true
-  } else {
-    for child in self.children {
-      if child.mark_platform_dirty_by_id(id) {
-        self.dirty.mark_platform_descendant()
-        return true
-      }
-    }
-    false
-  }
-}
-
-///|
+/// One post-order pass over the element tree that both collects the elements
+/// whose own dirty flags are set into the per-kind id sets and lifts
+/// semantics/platform dirtiness onto their ancestors.
+///
+/// The ancestor lift is what the per-id root-to-node searches used to do one id
+/// at a time (`mark_semantics_dirty_by_id` still serves single-id callers, and
+/// the platform channel had an equivalent search used only by bulk marking).
+/// Raising the flags from this pass instead keeps a frame's marking step
+/// linear in the tree size: N dirty elements used to cost O(N²) node visits
+/// for semantics and again for platform, because every queued id re-walked the
+/// tree from the root. A node is visited once, and its own-subtree dirtiness
+/// is folded into the parent on the way back up, which is exactly the
+/// ancestor set the per-id searches used to mark.
+///
+/// Returns the number of elements visited so callers can pin the linear shape
+/// in tests without wall-clock timing.
 fn ElementNode::collect_dirty_element_ids_by_kind(
   self : ElementNode,
   all_ids : DirtyIdSet,
@@ -299,7 +304,7 @@ fn ElementNode::collect_dirty_element_ids_by_kind(
   paint_ids : DirtyIdSet,
   semantics_ids : DirtyIdSet,
   platform_ids : DirtyIdSet,
-) -> Unit {
+) -> Int32 {
   if self.dirty.needs_build ||
     self.dirty.needs_layout ||
     self.dirty.needs_paint ||
@@ -322,11 +327,22 @@ fn ElementNode::collect_dirty_element_ids_by_kind(
   if self.dirty.needs_platform {
     platform_ids.push(self.id)
   }
+  let mut visited = 1
   for child in self.children {
-    child.collect_dirty_element_ids_by_kind(
-      all_ids, build_ids, layout_ids, paint_ids, semantics_ids, platform_ids,
-    )
+    visited = visited +
+      child.collect_dirty_element_ids_by_kind(
+        all_ids, build_ids, layout_ids, paint_ids, semantics_ids, platform_ids,
+      )
+    // The child has already folded its own subtree, so its flags describe
+    // every dirty descendant below it; lift that onto this node.
+    if child.dirty.has_semantics() {
+      self.dirty.mark_semantics_descendant()
+    }
+    if child.dirty.has_platform() {
+      self.dirty.mark_platform_descendant()
+    }
   }
+  visited
 }
 
 ///|
