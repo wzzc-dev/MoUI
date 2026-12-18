@@ -11,14 +11,14 @@ test "split_cells strips leading/trailing pipes and whitespace" {
   assert_eq(cells[0], "Rect")
   assert_eq(cells[1], "supported")
   assert_eq(cells[3], "gap")
-  assert_eq(cells.length(), 6)
+  assert_eq(cells.length(), 5)
 }
 
 ///|
 test "split_cells handles rows without leading pipe" {
   let cells = split_cells("Rect | supported | partial | gap")
   assert_eq(cells[0], "Rect")
-  assert_eq(cells.length(), 5)
+  assert_eq(cells.length(), 4)
 }
 
 ///|
