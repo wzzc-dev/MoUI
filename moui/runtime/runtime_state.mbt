@@ -813,6 +813,12 @@ priv struct RenderStats {
   /// tests pin that shape without depending on wall-clock timing.
   mut cursor_resolve_visit_count : Int32
   mut cursor_overlay_scan_count : Int32
+  /// Element nodes visited by dirty marking: the bulk collect-and-lift pass
+  /// plus any single-id root-to-node search. Marking runs on every rebuild and
+  /// on changed input dispatches, so it must stay one pass over the tree no
+  /// matter how many elements are dirty; this counter lets regression tests
+  /// pin that shape without wall-clock timing.
+  mut dirty_mark_visit_count : Int32
 }
 
 ///|
@@ -874,6 +880,7 @@ fn RenderStats::new() -> RenderStats {
     overlay_collect_count: 0,
     cursor_resolve_visit_count: 0,
     cursor_overlay_scan_count: 0,
+    dirty_mark_visit_count: 0,
   }
 }
 
