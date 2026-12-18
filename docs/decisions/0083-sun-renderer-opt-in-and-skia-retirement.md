@@ -100,10 +100,11 @@ A release cycle is one synchronized minor release line under ADR 0065; patch
 releases inside a line do not start or extend a cycle. Dates are deliberately
 not fixed here.
 
-**Window A — Sun opt-in (two consecutive release lines).** Sun is selectable
-on every target platform, but Skia remains the default and remains fully
-supported. The window starts on the first release line after Phase 0 (the CLI
-axis, the vendor/closure flow, and the RFC) is on `main`.
+**Window A — Sun opt-in (two consecutive release lines).** The Sun selection
+surface is enabled on every target platform as its route lands, but Skia
+remains the default and remains fully supported. The window starts on the
+first release line after Phase 0 (the CLI axis, the vendor/closure flow, and
+the RFC) is on `main`.
 
 Window A closes only when all six platforms satisfy the gates in section 4 for
 two consecutive lines. A platform that is not ready keeps Skia as its default
@@ -130,6 +131,12 @@ lines)**. The flip PR makes Sun the platform default and keeps Skia built,
 published, and explicitly selectable on that platform. Skia is removed from
 that platform's default composition root, capability gate, and release
 artifact only after two clean lines with no rollback.
+
+Window A and Window B are separate clocks: the earliest a platform can remove
+Skia is after Window A plus its own Window B, and the last platform retires
+later. Window A proves Sun before any default changes; Window B is the
+rollback window the owner asked for. If the owner wants a shorter total,
+Window B is the calibration knob; the gates do not shrink.
 
 Per-platform exit conditions:
 

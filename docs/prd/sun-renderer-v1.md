@@ -263,7 +263,8 @@ changed.
 
 ### Phase 1: Sun opt-in window (two release lines)
 
-- Sun is selectable on all six platforms; Skia remains the default.
+- Enable the Sun selection surface on all six platforms as their routes land;
+  Skia remains the default.
 - Publish opt-in docs and diagnostics; keep Skia fully supported.
 - Run the six gates per platform and record evidence; fix mobile/text/perf
   gaps without flipping defaults.
