@@ -51,11 +51,10 @@ The owner also fixed four boundaries for v1:
    Skia, wgpu, ANGLE, bgfx, and any other third-party graphics library remain
    excluded, extending ADR 0044's boundary.
 3. HarmonyOS is in v1. It cannot be dropped from the six-platform target.
-4. Sun's production closure is permanently Skia-free. The Sun repository
-   consumes MoUI as a full `vendor/MoUI` snapshot pinned to a MoUI release;
-   among the `vendor/MoUI` entries, its root `moon.work` lists only
-   `vendor/MoUI/moui` and, when text bridges are needed,
-   `vendor/MoUI/moui_text_providers`. It never lists `moui_skia*` members.
+4. Sun's production closure is permanently Skia-free. MoUI-Sun consumes MoUI
+   from Mooncakes at a published release pin and never commits MoUI source.
+   Its root `moon.work` never lists `moui_skia*` members; a git submodule is
+   the last resort for a source pin, recording the commit, not the code.
 
 ## Decision
 
@@ -176,37 +175,38 @@ The six gates are:
 6. **Skia-free artifact and closure.** A Sun-selected build for the platform
    and Sun's production closure contain no Skia symbols, libraries, or module
    imports. After the platform flip, that Sun build is the default artifact.
-   The checks include the Sun release-closure validator, a scan of every
-   production `moon.mod`/`moon.pkg`, and platform artifact inspection
-   (`otool -L`/`nm`, `dumpbin /dependents`, `ldd`/`readelf -d`, or the
-   platform-equivalent). The optional non-default Skia benchmark/reference
-   package is outside the production closure and must not be linked into a
-   product artifact.
+   The checks include the Sun release-closure validator, a scan of the root
+   `moon.work` and every production `moon.mod`/`moon.pkg`, and platform
+   artifact inspection (`otool -L`/`nm`, `dumpbin /dependents`,
+   `ldd`/`readelf -d`, or the platform-equivalent). The optional non-default
+   Skia benchmark/reference package is outside the production closure and must
+   not be linked into a product artifact.
 
-### 5. Skia-free closure and vendor flow
+### 5. Skia-free closure and registry flow
 
 The Sun repository's production closure is permanently Skia-free. This is not
 phase-scoped and is not relaxed after MoUI retires Skia.
 
-The vendor flow is:
+The release flow is:
 
-1. MoUI publishes the synchronized release first.
-2. MoUI-Sun updates `vendor/MoUI` to that release tag (a full repository
-   snapshot, not a partial copy).
-3. Among the `vendor/MoUI` entries, the root `moon.work` names only
-   `vendor/MoUI/moui` and, when the platform text bridge needs it,
-   `vendor/MoUI/moui_text_providers`. It never names `moui_skia` or
-   `moui_skia_renderer`.
+1. MoUI publishes the synchronized release to Mooncakes first.
+2. MoUI-Sun upgrades its Mooncakes dependency pin to that published release;
+   it does not vendor or commit MoUI source.
+3. The root `moon.work` never names `moui_skia` or `moui_skia_renderer`.
 4. The Sun release-closure validator scans the workspace and production
    modules; the platform artifact scan confirms no Skia symbols or libraries.
-5. Only then may the Sun line advance its pin or publish.
+5. Only then may the Sun line publish.
 
-The full snapshot keeps one reproducible MoUI source revision for the
-renderer, examples, and benchmark routes without a sibling checkout. The
-snapshot may contain Skia source; the production workspace must not compile or
-link it. The existing optional benchmark may keep a non-default Skia
-reference, but that package is not a workspace member, is not default CI, and
-is never part of a product closure.
+A source pin is the last resort only when the published artifact cannot express
+a required change. Then MoUI-Sun uses a git submodule, records the pinned MoUI
+commit, and keeps the checkout read-only; no MoUI code is committed to the
+MoUI-Sun repository. The closure validator still applies.
+
+The registry pin keeps Sun's renderer, examples, and benchmark routes
+reproducible without a sibling checkout. A submodule checkout may contain Skia
+source, but the production workspace must not compile or link it. The optional
+benchmark may keep a non-default Skia reference outside the workspace, never in
+default CI or a product closure.
 
 ### 6. Text and GPU boundaries
 
@@ -268,9 +268,9 @@ Skia remains a supported opt-in for two release lines after the flip, so a
 regression can be rolled back without re-adding a module. The order puts macOS
 first because it has the only current Sun GPU backend and the strongest
 desktop evidence, and Linux last because its product route is the widest and
-its current L3 evidence is failed. The vendor snapshot keeps Sun's production
-closure reproducible and Skia-free without depending on MoUI's registry
-catalog shape.
+its current L3 evidence is failed. The Mooncakes pin keeps Sun's production
+closure reproducible and Skia-free without a vendored MoUI source tree; a
+submodule is the recorded last resort.
 
 ## Consequences
 
@@ -285,8 +285,8 @@ catalog shape.
     the invariant table; it does not change this ADR's migration policy.
   - The parallel CLI renderer axis supplies the selection plumbing; this ADR
     only fixes the contract and precedence.
-  - MoUI-Sun replaces its current registry-only dependency note with the
-    vendor-snapshot flow and keeps its release-closure validator green.
+  - MoUI-Sun updates its registry-only dependency note with the release flow,
+    records any submodule pin, and keeps its release-closure validator green.
   - iOS (`sun_metal` only), Android, and HarmonyOS Sun routes are added and
     evidenced; the named Android and HarmonyOS text bridges land before gates.
   - Windows D3D12 and Linux Vulkan remain deferred; the gates do not assume
@@ -307,7 +307,7 @@ catalog shape.
   as the default, keep Skia as an opt-in for two release lines, retire it
   platform by platform, accept platform text bridges, keep GPU to system
   graphics APIs, include HarmonyOS in v1, and keep Sun's production closure
-  permanently Skia-free through a `vendor/MoUI` snapshot.
+  permanently Skia-free through a Mooncakes release pin and no vendored source.
 - **Validation**: decisions are grounded in the current ADR set, the external
   MoUI-Sun compatibility/closure docs, the 17-row renderer capability report,
   and the current platform readiness evidence. Documentation checks are run
@@ -323,5 +323,4 @@ catalog shape.
 - [PRD: Sun renderer v1](../prd/sun-renderer-v1.md)
 - [Renderer capability report](../renderer-capability-report.md)
 - [Platform readiness declaration](../platform-readiness-declaration.md)
-- [Vendor workflow](../vendor-workflow.md)
 - [MoUI-Sun compatibility boundary](https://github.com/moui-mbt/moui_sun/blob/main/docs/compatibility.md)

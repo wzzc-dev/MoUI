@@ -49,8 +49,8 @@ and a rollback path.
 - Keep Skia as the default and a working opt-in during the migration.
 - Flip the default per platform only after matching-host evidence.
 - Retire Skia from each platform after two clean release lines.
-- Keep Sun's production closure permanently Skia-free through a pinned
-  `vendor/MoUI` snapshot.
+- Keep Sun's production closure permanently Skia-free through a published
+  MoUI release consumed from Mooncakes, with no vendored MoUI source.
 - Include HarmonyOS in v1.
 - Accept platform text bridges and system-only GPU APIs.
 
@@ -69,7 +69,7 @@ and a rollback path.
   are CoreText, DirectWrite, fontconfig+HarfBuzz, Android's
   `android.text`/Minikin via JNI, and the OHOS/ArkUI text API via NAPI.
 - Public API or package-boundary changes beyond the renderer selection
-  surface and the Sun vendor flow.
+  surface and the Sun registry pin flow.
 - Calendar-date promises or platform-status upgrades without evidence.
 
 ## 5. Target Platforms
@@ -226,7 +226,7 @@ Supporting metrics, reported but not substituted for the gates:
 | Perceptual quality regresses | Visual gate fails | Keep the 60-cell gate blocking; do not tune Skia to match Sun |
 | Performance regresses on one host | p95 gate fails | Interleaved benchmarks, per-platform budgets, optimize before flip |
 | GPU driver variance or device loss | Instability | CPU fallback inside Sun, soak gate, keep Skia until clean |
-| Vendor pin drifts from MoUI | Unreproducible closure | One vendor tag per MoUI release; closure validator blocks the pin update |
+| Registry pin drifts from MoUI | Unreproducible closure | One Mooncakes release pin per MoUI release; closure validator blocks the pin update |
 | Skia removal breaks consumers | Ecosystem breakage | Two-line Skia opt-in window per platform; migration notes; fail-closed message after removal |
 | Governance drift | R1/product-class claims diverge from code | Phase 0 RFC only reclassifies R1/product class before the first flip; status docs stay evidence-only |
 
@@ -254,12 +254,12 @@ does not silently change the selection contract.
 - Land this PRD, ADR 0083, and the documentation index entries.
 - Land the parallel CLI renderer axis with the selection precedence and
   fail-closed behavior. This PRD does not pin its PR number.
-- Add the vendor-snapshot flow and the Sun release-closure gate.
+- Add the Mooncakes release-pin flow and the Sun release-closure gate.
 - Open the lightweight RFC that only reclassifies R1 and the Sun product
   class and updates the invariant table; it is the pre-first-flip gate and
   does not change this ADR's migration policy.
 
-Exit: selection contract, vendor flow, and the R1/product-class RFC are on
+Exit: selection contract, registry flow, and the R1/product-class RFC are on
 `main`; no default has changed, and the migration policy is unchanged.
 
 ### Phase 1: Sun opt-in window (two release lines)
@@ -304,8 +304,6 @@ the affected platform gate:
   uses relative stages and does not invent a version or date.
 - The final RFC wording for R1 and the Sun product class, limited to those
   clarifications; ADR 0083's migration policy is fixed.
-- The Sun repository's replacement of its current registry-only dependency
-  note with the `vendor/MoUI` flow.
 
 ## 14. Acceptance Checklist
 
@@ -327,5 +325,4 @@ the affected platform gate:
 - [ADR 0080: Sun renderer externalization](../decisions/0080-sun-renderer-externalization.md)
 - [Renderer capability report](../renderer-capability-report.md)
 - [Platform readiness declaration](../platform-readiness-declaration.md)
-- [Vendor workflow](../vendor-workflow.md)
 - [MoUI-Sun repository](https://github.com/moui-mbt/moui_sun)
