@@ -1,6 +1,6 @@
 name = "wzzc-dev/moui"
 
-version = "0.11.1"
+version = "0.11.2"
 
 preferred_target = "native"
 

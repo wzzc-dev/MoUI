@@ -18,17 +18,17 @@ module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.11.1` | base-bindings |
-| `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.11.1` | base-bindings |
-| `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.11.1` | base-bindings |
-| `wzzc-dev/moui_renderer_testkit` | tests | `wzzc-dev/moui@0.11.1` | base-bindings |
+| `wzzc-dev/moui_skia` | product | `wzzc-dev/moui@0.11.2` | base-bindings |
+| `wzzc-dev/moui_terminal` | lab | `wzzc-dev/moui@0.11.2` | base-bindings |
+| `wzzc-dev/moui_text_providers` | product | `wzzc-dev/moui@0.11.2` | base-bindings |
+| `wzzc-dev/moui_renderer_testkit` | tests | `wzzc-dev/moui@0.11.2` | base-bindings |
 
 ## Renderers
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_skia_renderer` | product | `wzzc-dev/moui@0.11.1` | renderers |
-| `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.11.1` | renderers |
+| `wzzc-dev/moui_skia_renderer` | product | `wzzc-dev/moui@0.11.2` | renderers |
+| `wzzc-dev/moui_web_renderer` | product | `wzzc-dev/moui@0.11.2` | renderers |
 
 `wzzc-dev/moui_wgpu_renderer` and `wzzc-dev/moui_3d_wgpu_renderer` are maintained
 in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) and are not in
@@ -49,13 +49,13 @@ release module.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.11.1` | addons |
+| `wzzc-dev/moui_agent` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_devtools` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.11.2` | addons |
 The 3D addon modules (`wzzc-dev/moui_3d`, `wzzc-dev/moui_3d_web_renderer`,
 `wzzc-dev/moui_3d_physics`, `wzzc-dev/moui_3d_physics_rapier`, and
 `wzzc-dev/moui_3d_xr`) are maintained in
@@ -66,7 +66,7 @@ release catalog.
 
 | Module | Intent | Base pin | Stage |
 |---|---|---|---|
-| `wzzc-dev/moui_cli` | product | `wzzc-dev/moui@0.11.1` | entrypoints |
+| `wzzc-dev/moui_cli` | product | `wzzc-dev/moui@0.11.2` | entrypoints |
 
 ## Policy
 
