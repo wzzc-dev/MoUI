@@ -9,12 +9,6 @@ This file is generated from repository manifests and validator reports.
 | Member |
 |---|
 | ./moui |
-| ./moui_3d |
-| ./moui_3d_web_renderer |
-| ./moui_3d_physics |
-| ./moui_3d_physics_rapier |
-| ./moui_3d_xr |
-| ./examples/three_d_viewer |
 | ./moui_skia_renderer |
 | ./moui_web_renderer |
 | ./moui_renderer_testkit |
@@ -97,7 +91,6 @@ This file is generated from repository manifests and validator reports.
 
 | Example | Path | Featured |
 |---|---|---|
-| 3D Viewer | examples/three_d_viewer | no |
 | Agent Counter | examples/agent_counter | no |
 | Chrome Demo | examples/chrome_demo | no |
 | Counter | examples/counter | no |

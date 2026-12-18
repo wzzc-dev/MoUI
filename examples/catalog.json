@@ -134,12 +134,6 @@
       "featured": false
     },
     {
-      "id": "three_d_viewer",
-      "path": "examples/three_d_viewer",
-      "title": "3D Viewer",
-      "featured": false
-    },
-    {
       "id": "terminal",
       "path": "examples/terminal",
       "title": "Terminal",

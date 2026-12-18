@@ -324,7 +324,7 @@ is a facade, every subpackage has to be named explicitly in the test run.
   `web_dispatch_pointer_input` → app forwarder). `browser_runtime.js` ships
   inside the published module and is the only caller of the export, so the 10
   workspace forwarders (`examples/{counter,showcase,multi_window,
-  mo_desktop,design_systems,three_d_viewer}/web_wasm`, `moui_studio/web_wasm`,
+  mo_desktop,design_systems}/web_wasm`, `moui_studio/web_wasm`,
   `website/web_wasm`, `website/playground/web_wasm`; `new_world` graduated to
   `/Volumes/Data/Code/moon/new_world`) were rewritten in lockstep
   instead of keeping a compatibility shim. The router reports `pointerId` only
@@ -563,7 +563,7 @@ capture/re-sample suite, drag-versus-tap, and nested-scroll release behavior.
   and needs its own test baseline before it can be deleted.
 - **The `pr` profile never compiles a Web entrypoint**, so §4 initially shipped
   with four workspace forwarders still calling the 10-parameter export with 8
-  arguments (`multi_window`, `mo_desktop`, `design_systems`, `three_d_viewer`);
+  arguments (`multi_window`, `mo_desktop`, `design_systems`);
   `moon check <pkg> --target wasm-gc` is what catches it and `moon test …
   --target native` cannot. Related and also pre-existing: `moon info`
   canonicalizes on native and prints `Skipping package …: it does not support

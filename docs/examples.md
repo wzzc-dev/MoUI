@@ -66,7 +66,6 @@ entrypoint supplies the program and renderer provider. Run
 | OpenUI Demo | Streaming OpenUI Lang renderer demo | `examples/openui_demo/app/`, `examples/openui_demo/web_wasm/`, `examples/openui_demo/macos_skia/` | Canned OpenUI Lang response fed chunk-by-chunk into `moui_openui`, rendering Stack, Card, Text, Table, Tabs, Buttons, inputs/selects, Metric, and BarChart; buttons and controls update the host state store, with Web wasm-gc and native macOS Skia entrypoints |
 | Hot Reload Probe | Native dev hot-reload evidence app | `examples/hot_reload_probe/app/`, `examples/hot_reload_widgets/` | Click-incremented persisted model, timer-driven ticks and paint clock, image/divider/shadow/rounded-clip/brush vocabulary, and a shared `StatusCard` widget package outside the app module; driven by the Linux and macOS hot-reload smokes |
 | Custom Control | Reference SDK for reusable package-local controls | `examples/custom_control/widgets/`, `examples/custom_control/app/` | Message-independent editable counter with model-owned committed state, typed callbacks and semantic actions, declaration channels, pointer-seeded caret, bounded IME composition, LTR/RTL geometry, and golden layout/paint tests |
-| 3D Viewer | Web-only interactive cube and static glTF/GLB viewer | `examples/three_d_viewer/app/`, `examples/three_d_viewer/web_wasm/` | Independent `moui_3d` scene/snapshot model with orbit camera input and the Web secondary-canvas WebGPU host path; no CPU fallback. The native macOS WGPU viewer and the native 3D physics viewer moved to [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). |
 | Multi Window | Host-managed scene example | `examples/multi_window/app/` | Independent runtimes through the module-root integration facade, with retained macOS and Web routes |
 | HarmonyOS Demo | Standalone HarmonyOS app model | `examples/harmonyos_demo/app/` | Platform-neutral viewport/tap feedback; platform probing belongs to Showcase/tester |
 | Button Freeze Probe | Native Skia button freeze repro | `examples/button_freeze_probe/app/` | Minimal button/filter repro with a retained macOS Skia entrypoint |
@@ -87,9 +86,9 @@ entrypoint supplies the program and renderer provider. Run
 | Mo Desktop | macOS-inspired responsive desktop simulation | `examples/mo_desktop/app/` | Lock/unlock session, image wallpaper, menu bar, live dock, calendar/weather/task widgets, responsive Finder with navigation/search/icon-list modes/selection, Safari start page and search results, searchable Apps/Actions launcher, notifications, Control Center toggles/sliders, global light/dark appearance, Web wasm-gc and macOS Skia entrypoints |
 | Mo Workbench | Native-Skia-first desktop agent dogfood app | `examples/mo_workbench/app/` | Work/Code/Design task shell with a session dashboard, interactive coding-agent chat, product-state/palette preview, responsive searchable task sidebar, settings overlay, backend-aware OpenSeek/ACP controls, injected stub backend, OpenSeek native transport, generic ACP stdio native transport, and a macOS Skia entrypoint |
 
-Native WGPU examples are out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu), which owns
-`three_d_viewer_native` and `three_d_physics_viewer`; MoUI keeps only the Web
-`three_d_viewer` entrypoint and the renderer-neutral `moui_3d` addon.
+3D examples are out of tree: the native WGPU viewers (`three_d_viewer_native`,
+`three_d_physics_viewer`) live in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu),
+and the Web-only `three_d_viewer` moved to [`moui-mbt/moui_3d`](https://github.com/moui-mbt/moui_3d).
 
 Focused Website checks:
 

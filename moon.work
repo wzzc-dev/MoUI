@@ -1,11 +1,5 @@
 members = [
   "./moui",
-  "./moui_3d",
-  "./moui_3d_web_renderer",
-  "./moui_3d_physics",
-  "./moui_3d_physics_rapier",
-  "./moui_3d_xr",
-  "./examples/three_d_viewer",
   "./moui_skia_renderer",
   "./moui_web_renderer",
   "./moui_renderer_testkit",

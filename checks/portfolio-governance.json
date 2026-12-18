@@ -245,46 +245,6 @@
       "retirement": "Remove if no supported backend or app imports it for two reviews."
     },
     {
-      "name": "wzzc-dev/moui_3d",
-      "owner": "addons/3d",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "3D scene/rendering API or release-stage change; at least quarterly.",
-      "evidence": "package tests and 3D diagnostics",
-      "graduation": "Promote only after a stable scene API and matching-host rendering evidence justify product use.",
-      "retirement": "Retire if unused for two reviews or if the experiment has no product path."
-    },
-    {
-      "name": "wzzc-dev/moui_3d_physics",
-      "owner": "addons/3d",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Physics contract, 3D integration, or release-stage change; at least quarterly.",
-      "evidence": "package tests and physics conformance fixtures",
-      "graduation": "Promote only as part of an approved 3D product route.",
-      "retirement": "Retire if the 3D experiment ends or no supported consumer imports it for two reviews."
-    },
-    {
-      "name": "wzzc-dev/moui_3d_physics_rapier",
-      "owner": "addons/3d",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "Rapier dependency, physics contract, or release-stage change; at least quarterly.",
-      "evidence": "package tests, dependency checks, and physics conformance fixtures",
-      "graduation": "Promote only as part of an approved 3D product route with the dependency reviewed.",
-      "retirement": "Retire if the 3D experiment ends or the dependency cannot be maintained."
-    },
-    {
-      "name": "wzzc-dev/moui_3d_xr",
-      "owner": "addons/3d",
-      "intent": "lab",
-      "reviewDate": "2026-11-05",
-      "reviewTrigger": "XR host capability, matching-device evidence, or release-stage change; at least quarterly.",
-      "evidence": "package tests and XR host diagnostics",
-      "graduation": "Promote only after matching-device XR evidence and a product route ADR.",
-      "retirement": "Retire if matching-device evidence remains unavailable after the declared lab window."
-    },
-    {
       "name": "wzzc-dev/moui_cli",
       "owner": "entrypoints/cli",
       "intent": "product",
