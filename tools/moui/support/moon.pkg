@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/json",
+  "wzzc-dev/moui_tools" @tools,
+}
+
+supported_targets = "+native"
