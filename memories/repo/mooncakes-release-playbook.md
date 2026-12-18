@@ -35,8 +35,8 @@ renderers → addons → entrypoints),模块内部依赖关系决定阶段顺序
   旧 `to_json` 写法后，0.2.x 无法再由新编译器构建，探针已切到 0.3.2；
   后续增加最低编译器版本时也要同步重评该常量。
 - 从未上过 mooncakes 的内部模块(moui_tests/moui_tools/
-  moui_product_tools/moui_3d_web_renderer/moui_3d_wgpu_renderer/momark)
-  只 bump 版本号不发布,保持工作区 override 无警告。
+  moui_product_tools/momark)只 bump 版本号不发布,保持工作区 override 无警告;
+  3D 模块(moui_3d_web_renderer 等)已外置到 moui-mbt/moui_3d。
 - 新增的**公开** addon(moui_markdown@0.2.1 之类)原则上进 release catalog,但
   首次发布前只存在于工作区;此时下游独立仓库(如 moui_studio,moon.work 不
   覆盖其 standalone clone)不能 pin 它——独立 `moon build` 会按 registry 解析

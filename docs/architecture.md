@@ -99,10 +99,6 @@ Release line **`0.11.x`** uses **`synchronized-line`** coordination. A base-only
 | `moui_openui` | `addons/openui` | lab | `addons` |
 | `moui_theme` | `addons/theme` | product | `addons` |
 | `moui_webview` | `addons/webview` | product | `addons` |
-| `moui_3d` | `addons/3d` | lab | `addons` |
-| `moui_3d_physics` | `addons/3d` | lab | `addons` |
-| `moui_3d_physics_rapier` | `addons/3d` | lab | `addons` |
-| `moui_3d_xr` | `addons/3d` | lab | `addons` |
 | `moui_cli` | `entrypoints/cli` | product | `entrypoints` |
 
 Only public release modules are listed; `moui_tests` is internal. Source facts: `checks/release-modules.json`; ownership and intent: `checks/portfolio-governance.json`.
@@ -210,8 +206,9 @@ workspace.
   and detach events.
 - Native WGPU route (out-of-tree Tier 3 diagnostic, opt-in only): the native
   WGPU renderer, its text integration, and the native 3D WGPU provider live in
-  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI keeps the
-  renderer-neutral `moui_3d` addon and the browser-facing 3D WebGPU provider.
+  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); the
+  renderer-neutral 3D addon and the browser-facing 3D WebGPU provider live in
+  [`moui-mbt/moui_3d`](https://github.com/moui-mbt/moui_3d).
 
 Platform entrypoints should stay thin: create the program/runtime, add ordered
 renderer providers, add one platform entry, and pass app-owned service

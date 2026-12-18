@@ -28,7 +28,7 @@
   (`raw_id, kind, x, y, delta_x, delta_y, button, modifiers, pointer_id,
   pressure`). `browser_runtime.js` is the only caller of the
   `web_dispatch_pointer_input` wasm export; the workspace forwarders
-  (10 files: `examples/{counter,showcase,multi_window,mo_desktop,design_systems,three_d_viewer}/web_wasm`,
+  (`examples/{counter,showcase,multi_window,mo_desktop,design_systems}/web_wasm`,
   `moui_studio/web_wasm`, `website/web_wasm`, `website/playground/web_wasm`) and
   the playground `compiler-worker.js` inline template all have to move in the
   same change. There is no compatibility shim.
@@ -67,7 +67,7 @@ entrypoint at its own target — one command for all of them is
 `moon check examples/counter/web_wasm /Volumes/Data/Code/moon/new_world/web_wasm
 examples/showcase/web_wasm examples/multi_window/web_wasm
 examples/mo_desktop/web_wasm examples/design_systems/web_wasm
-examples/three_d_viewer/web_wasm moui_studio/web_wasm website/web_wasm
+moui_studio/web_wasm website/web_wasm
 website/playground/web_wasm --target wasm-gc`. Evidence to keep green:
 `moui/runtime/multi_pointer_input_wbtest.mbt`,
 `moui/backend/common/input/window_event_decode_test.mbt`, and

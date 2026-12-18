@@ -56,10 +56,11 @@ release module.
 | `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.11.1` | addons |
 | `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.11.1` | addons |
 | `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_3d` | lab | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_3d_physics` | lab | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_3d_physics_rapier` | lab | `wzzc-dev/moui@0.11.1` | addons |
-| `wzzc-dev/moui_3d_xr` | lab | `wzzc-dev/moui@0.11.1` | addons |
+The 3D addon modules (`wzzc-dev/moui_3d`, `wzzc-dev/moui_3d_web_renderer`,
+`wzzc-dev/moui_3d_physics`, `wzzc-dev/moui_3d_physics_rapier`, and
+`wzzc-dev/moui_3d_xr`) are maintained in
+[`moui-mbt/moui_3d`](https://github.com/moui-mbt/moui_3d) and are not in this
+release catalog.
 
 ## Entrypoints
 
