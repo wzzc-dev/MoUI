@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Documentation line budget for the main repository. Counts Markdown lines under docs/ only; the generated website mirror (website/web_wasm/docs) and memories/repo are outside the roots, so they never inflate the number a contributor has to cut.",
-  "maxLines": 41975,
-  "note": "Raised from 41800 to 41975 for the API freeze ADR, plan, and compatibility docs: the measured total is 41954 lines after the freeze policy lands, so the ceiling moves to the next 25-line quantum.",
+  "maxLines": 42525,
+  "note": "Raised from 41975 to 42525 for the owner-directed Sun renderer opt-in / Skia retirement ADR and v1 PRD: the measured total is 42508 lines after both land, so the ceiling moves to the next 25-line quantum.",
   "roots": [
     "docs"
   ],
