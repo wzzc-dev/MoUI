@@ -461,19 +461,46 @@ try {
     { expectFailure: true },
   );
 
-  // `moui_tests` re-emits the renderer vars for its own harnesses and owns no
-  // link config, so its Skia link flags must equal the renderer's.
+  // `moui_tests` re-emits the renderer vars so its own smoke harnesses link the
+  // same Skia archives. moon rejects a prebuild from this module that targets an
+  // external module, so the only link configs it may own are the two in-module
+  // harnesses, carrying the forwarded renderer flags unchanged.
   const tests = runMbtxPrebuild("moui_tests", releaseEnv);
-  if ((tests.link_configs || []).length !== 0) {
-    throw new Error("moui_tests prebuild must not own link_configs");
-  }
+  const testsLinkFlags = String(tests.vars.MOUI_SKIA_CC_LINK_FLAGS || "");
   if (
-    String(tests.vars.MOUI_SKIA_CC_LINK_FLAGS || "") !==
-    String(skiaRenderer.vars.MOUI_SKIA_CC_LINK_FLAGS || "")
+    testsLinkFlags !== String(skiaRenderer.vars.MOUI_SKIA_CC_LINK_FLAGS || "")
   ) {
     throw new Error(
       "moui_tests prebuild must re-emit the renderer Skia link flags",
     );
+  }
+  const smokeHarnessPackages = new Set([
+    "wzzc-dev/moui_tests/skia_renderer_smoke/native",
+    "wzzc-dev/moui_tests/skia_text_emoji_smoke/native",
+  ]);
+  const testsLinkConfigs = tests.link_configs || [];
+  const testsLinkPackages = linkPackages(tests);
+  const expectedHarnessConfigs =
+    testsLinkFlags === "" ? 0 : smokeHarnessPackages.size;
+  if (
+    testsLinkConfigs.length !== expectedHarnessConfigs ||
+    testsLinkPackages.size !== expectedHarnessConfigs
+  ) {
+    throw new Error(
+      "moui_tests prebuild must own one link config per in-module smoke harness",
+    );
+  }
+  for (const packageName of testsLinkPackages) {
+    if (!smokeHarnessPackages.has(packageName)) {
+      throw new Error(
+        `moui_tests prebuild must not own a link config for ${packageName}`,
+      );
+    }
+    if (flagsFor(tests, packageName) !== testsLinkFlags) {
+      throw new Error(
+        "moui_tests smoke harness link flags must equal the renderer Skia link flags",
+      );
+    }
   }
 
   // `pdf_workbench` disables PDFium for non-native targets and for a bare
