@@ -6,19 +6,20 @@ its index is `RendererProvider.id`, never `RendererBackendKind`. The latter is
 kept solely as diagnostic classification metadata. The historical grouped table
 below remains a readable product summary, not a central selection matrix.
 Showcase receives the composition root's provider list and renderer support
-claims still require this report plus provider tests. The current product order
-is native Skia, WebGPU with Canvas2D fallback, native WGPU diagnostics
-(external), then the external Sun CPU raster lab.
+claims still require this report plus provider tests. Current order is native
+Skia mainline/default, WebGPU with Canvas2D fallback, and external Sun opt-in;
+native WGPU stays an external diagnostic. ADR 0084 keeps Skia unretired and
+permits future explicit provider composition; WGPU is not a current product route.
 
-**Native WGPU diagnostics are external (Phase 2 migration).** The native 2D
+**Native WGPU diagnostics are external (Phase 2 migration) and not a current product route.** The native 2D
 WGPU renderer and native 3D provider live in
-[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI does not build, test, or ship them, and the `Native wgpu diagnostic` column below is informational.
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); MoUI does not build, test, or ship them, and the `Native wgpu diagnostic` column below is informational. ADR 0084 allows WGPU only as a possible future independent provider, not a current claim.
 
-**Sun CPU raster is an external experimental renderer (ADR 0023, ADR 0080).**
+**Sun CPU raster is an external opt-in experimental renderer (ADR 0023, ADR 0080, ADR 0084).**
 Its implementation and tests live in
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun). It is not part of
-the product `auto` selection, is not registered in default composition roots,
-and makes no usability/performance claim. MoUI does not compile or test the
+current `auto` selection or default roots and makes no product claim; Sun can
+mature into an evidence-qualified provider without flipping Skia's default or retiring it. MoUI does not compile or test the
 implementation; this repository retains only the public enum, label,
 CLI-registry, and target-suffix compatibility surface. Capability rows below
 record the external lab's evidence; `sun/...` path shorthand in those rows means
@@ -123,12 +124,14 @@ synchronization, and EGL contexts/surfaces in the other native providers.
 Android and HarmonyOS cross-build those paths; iOS simulator selects the Metal
 GPU route. Product `auto` defaults to `SkiaGpuNative` on every native Skia
 platform when the host GPU surface is available. Windows/Linux and physical
-mobile seven-gate quality manifests may still be incomplete.
+mobile seven-gate quality manifests may still be incomplete. ADR 0084 keeps
+this default/support; Sun opt-in does not alter `auto`.
 
 ## External Native WGPU Diagnostic Notes
 
 Native wgpu remains available as an external diagnostic renderer in
-[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu). It renders rects,
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); ADR 0084 permits
+only a possible future independent provider, not a current claim. It renders rects,
 rounded geometry, linear gradients, soft shadows,
 glyph-atlas text, and images directly. Image commands use a complete pipeline:
 PNG/JPEG/BMP decoding through `mizchi/image`, local file and base64 data URI

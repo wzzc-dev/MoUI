@@ -19,7 +19,7 @@ Tier, L0-L3 evidence, and `product_class`/`ready` are independent. Source: `chec
 
 | Layer | Status | Evidence |
 |---|---|---|
-| Cross-platform material | **ready** | `@views.material` emits the `backdrop-blur` shader effect plus a tint. Skia raster copies the already-painted raster backdrop, blurs it through an image filter inside a rounded clip, then tones it (`renderer_local` pixel test "skia renderer blurs the backdrop inside a material frame"). The external Sun lab separately records its backdrop behavior; Sun is not a product route here and does not affect this readiness row. Web/WGPU/Sun Metal backend/TUI render the tint fallback and report the unknown effect through their normal fallback diagnostics. |
+| Cross-platform material | **ready** | `@views.material` emits the `backdrop-blur` shader effect plus a tint. Skia raster copies the already-painted raster backdrop, blurs it through an image filter inside a rounded clip, then tones it (`renderer_local` pixel test "skia renderer blurs the backdrop inside a material frame"). The external Sun opt-in lab separately records its backdrop behavior; Sun is not a current product route and does not affect this readiness row. Web/WGPU/Sun Metal backend/TUI render the tint fallback and report the unknown effect through their normal fallback diagnostics. |
 | Scroll edge fade | **ready** | `@views.scroll_edge` composes the content with top/bottom gradient overlays over `stage`/`place`; renderer-neutral and covered by `moui/views/scroll_edge_test.mbt` plus the gradient pixel tests. |
 | macOS `NSVisualEffectView` vibrancy | **declared, not implemented** | The native material is the preferred host presentation on macOS (system vibrancy sampling the window, including under web views). It needs an AppKit host service in the `window` submodule and a host-capability event; until that ships, `ready=false` for the host capability and `material` uses the Skia backdrop blur. This row must not be raised without matching-device evidence. |
 
@@ -42,6 +42,11 @@ Intent, owner, and review dates come from `checks/portfolio-governance.json`; pr
 <!-- END GENERATED ROUTE READINESS STATUS -->
 
 ## Product Commitment Matrix (`product_class`)
+
+ADR 0084 keeps these claims as current-release evidence: Skia is
+supported/default/mainline, Sun is external opt-in, and native WGPU is an
+external diagnostic, not a current product route. Future provider composition
+does not upgrade classes or replace matching evidence.
 
 This table is the single public source of truth for whether a platform can serve
 as a product mainline. It differs from the mainline/diagnostic **engineering
@@ -188,7 +193,7 @@ moon run examples/showcase/macos_skia --target native
 | Repository | `https://github.com/wzzc-dev/MoUI` |
 | Main branch | `main` |
 | Declaration scope | Framework core + rendering pipeline + platform backends + text system + example applications |
-| Rendering backends | Skia Raster Native (mainline), WebGPU wasm-gc (Web), external native WGPU (experimental, engineering gate `diagnostic`; `moui-mbt/moui_wgpu`) |
+| Rendering backends | Skia Raster Native (current mainline/default), WebGPU wasm-gc (Web), external Sun (opt-in, no current product claim; `moui-mbt/moui_sun`), external native WGPU (diagnostic, possible future independent provider but not a current product route; `moui-mbt/moui_wgpu`) |
 
 ## II. Target Platforms and Evidence Levels
 

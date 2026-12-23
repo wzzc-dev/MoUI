@@ -29,12 +29,16 @@ platform-neutral application logic. Native host cores own windows, events,
 services, and lifecycle, then receive concrete renderers through platform
 renderer provider packages.
 
-The product mainline is native Skia with the platform GPU route (`skia-hybrid`
-on Metal/D3D12 where available, with explicit raster fallback) plus the Web
-`wasm-gc + window/web + browser WebGPU host imports` path. Native WGPU remains
-an external experimental diagnostic route in
-[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); this repository
-does not build or ship it.
+In the current 0.11.x release, native Skia is the supported mainline/default
+with the platform GPU route (`skia-hybrid` on Metal/D3D12 where available, with
+explicit raster fallback), alongside the Web `wasm-gc + window/web + browser
+WebGPU host imports` path. Sun is an external opt-in in
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun); native WGPU is an
+external diagnostic in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu)
+and not a current product route. This repository builds and ships neither
+implementation. ADR 0084 does not schedule Skia retirement: independent
+renderer providers compose explicitly, and a future WGPU provider remains only
+a possibility, not a supported claim.
 
 ## What MoUI gives you
 
@@ -94,7 +98,8 @@ shared with `moui agent init --here`. `moui.project.json` records
 Renderer precedence is `--renderer` > `MOUI_RENDERER` >
 `moui.project.json.renderer` > `skia`. Explicit Sun selection with a missing
 dependency fails nonzero and never falls back to Skia; Sun is desktop-only for
-now.
+now. Skia remains supported/default while Sun matures as an external opt-in
+(ADR 0084).
 
 Use `--template hello` for a smaller skeleton. Mobile targets are opt-in:
 
@@ -184,9 +189,11 @@ addressing model.
 | HarmonyOS | **committed** | Window-hosted Skia (matching device) |
 | WeChat Mini Program | **experimental** | Skyline Canvas 2D; no product commitment |
 
-Native WGPU (`moui-mbt/moui_wgpu`), the terminal output route, and Sun
-(`moui-mbt/moui_sun`) are external diagnostic surfaces, not in this repository.
-None of them is a product default. Tier, L0–L3 evidence, and `product_class` are separate
+Native WGPU (`moui-mbt/moui_wgpu`) is an external diagnostic; Sun
+(`moui-mbt/moui_sun`) is an external opt-in; the terminal output route is
+external. They are not product defaults. ADR 0084 keeps Skia supported/default
+and allows only possible future independent-provider composition, not a current
+WGPU product claim. Tier, L0–L3 evidence, and `product_class` are separate
 dimensions; the canonical definitions and evidence live in the
 [platform readiness declaration](docs/platform-readiness-declaration.md) and
 [platform notes](docs/platform-notes.md). The Linux platform-evidence gate
@@ -259,13 +266,14 @@ not build or publish them:
 | Repository | Owns |
 |---|---|
 | [`moui-mbt/moui_tui`](https://github.com/moui-mbt/moui_tui) | TUI renderer, host, acceptance apps, and the PTY gate behind the `moui_terminal` and `TerminalAnsiNative` surface kept here (ADR 0081) |
-| [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) | Native WGPU renderer and its native examples — the experimental diagnostic route, not a product default |
-| [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) | Sun CPU raster lab behind the public Sun labels and CLI mapping kept here (ADR 0080) |
+| [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) | Native WGPU renderer and native examples — external diagnostic today, and only a possible future independent provider; never a current product default or claim (ADR 0084) |
+| [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun) | Sun CPU raster lab behind the public Sun labels and CLI mapping kept here (ADR 0080); external opt-in that can mature into an evidence-qualified provider without retiring Skia (ADR 0084) |
 | [`moui-mbt/mo_creative`](https://github.com/moui-mbt/mo_creative) | p5 creative-coding layer and its Toys, renderer-neutral and draw-only (ADR 0082) |
 
 Each keeps its own CI and release catalog. A composition root that needs one
 declares it explicitly; the boundary rules are in
-[Architecture](docs/architecture.md).
+[Architecture](docs/architecture.md). ADR 0084 makes that multi-repository
+composition explicit while preserving Skia's current support and default.
 
 ## For framework contributors
 

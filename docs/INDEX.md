@@ -54,6 +54,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [design-metrics.md](design-metrics.md) | `canonical` | Default type/radius/layout/elevation metrics per preset |
 | [markdown-editor.md](markdown-editor.md) | `shallow` | Markdown editor: external MoMark repository and MoUI-side richtext/markdown pieces |
 | [vendor-workflow.md](vendor-workflow.md) | `canonical` | Local vendor checkout → MoUI PR workflow for MoMark and MoUI Studio |
+| [../moui_openui/README.md](../moui_openui/README.md) | `canonical` | Host-neutral OpenUI Lang 1.1 parser, streaming runtime, evaluator, and MoUI view adapter (`wzzc-dev/moui_openui`, lab addon) |
 | [../examples/mo_desktop/ARCHITECTURE.md](../examples/mo_desktop/ARCHITECTURE.md) | `deep` | Desktop shell example: windows, registry, persistence, session flow |
 
 ## Platforms & readiness
@@ -76,7 +77,8 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [wechat-support.md](wechat-support.md) | `deep` | WeChat Mini Program (微信小程序) Skyline Canvas 2D + wasm-gc host |
 | [window-hosted-moui.md](window-hosted-moui.md) | `canonical` | Embedded-runtime event-loop ownership and route |
 | [renderer-capability-report.md](renderer-capability-report.md) | `canonical` | Renderer capability matrix |
-| [prd/sun-renderer-v1.md](prd/sun-renderer-v1.md) | `canonical` | Sun v1 scope, six-platform gates, migration, and rollback |
+| [decisions/0084-renderer-repositories-compose-explicitly-no-skia-retirement.md](decisions/0084-renderer-repositories-compose-explicitly-no-skia-retirement.md) | `canonical` | Renderer composition policy: Skia stays supported/default; Sun opt-in; explicit providers are never force-migrated |
+| [prd/sun-renderer-v1.md](prd/sun-renderer-v1.md) | `canonical` | Sun v1 scope, six-platform qualification gates, opt-in rollout, and rollback |
 | [3d-capability-report.md](3d-capability-report.md) | `canonical` | 3D addon moved to `moui-mbt/moui_3d`; pointer doc |
 | [gpu-promotion-runbook.md](gpu-promotion-runbook.md) | `deep` | GPU promotion process |
 
@@ -89,7 +91,7 @@ Statuses are editorial signals for agents (not CI evidence grades).
 | [showcases.md](showcases.md) | `canonical` | Showcase routes |
 | [app-templates.md](app-templates.md) | `canonical` | Templates |
 | [release-readiness.md](release-readiness.md) | `canonical` | Release gates |
-| [compatibility-matrix.md](compatibility-matrix.md) | `canonical` | 0.4.x module intents and exact base pins |
+| [compatibility-matrix.md](compatibility-matrix.md) | `canonical` | 0.11.x module intents and exact base pins |
 | [maintenance.md](maintenance.md) | `canonical` | Baselines and ratchets |
 | [feature-status-dashboard.md](feature-status-dashboard.md) | `canonical` | Feature status overview |
 | [feature-proof-matrix.md](feature-proof-matrix.md) | `canonical` | Proof / evidence matrix |

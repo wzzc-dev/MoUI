@@ -54,6 +54,7 @@ release module.
 | `wzzc-dev/moui_i18n` | product | `wzzc-dev/moui@0.11.2` | addons |
 | `wzzc-dev/moui_richtext` | product | `wzzc-dev/moui@0.11.2` | addons |
 | `wzzc-dev/moui_markdown` | product | `wzzc-dev/moui@0.11.2` | addons |
+| `wzzc-dev/moui_openui` | lab | `wzzc-dev/moui@0.11.2` | addons |
 | `wzzc-dev/moui_theme` | product | `wzzc-dev/moui@0.11.2` | addons |
 | `wzzc-dev/moui_webview` | product | `wzzc-dev/moui@0.11.2` | addons |
 The 3D addon modules (`wzzc-dev/moui_3d`, `wzzc-dev/moui_3d_web_renderer`,

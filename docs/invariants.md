@@ -31,6 +31,8 @@ Mechanization batch1 (done): `docs/plans/done/harness-mechanize-invariants-batch
 
 ## Platform and Renderer Status
 
+Under ADR 0084, the rows below state current 0.11.x release constraints, not retirement or default-flip deadlines: Skia remains supported/default, Sun stays external opt-in, and native WGPU stays external diagnostic. Any reclassification still follows each row's exemption/RFC path.
+
 | # | Constraint | Detection | Exemption |
 |---|-----------|-----------|-----------|
 | R1 | Native Skia is the mainline; native WGPU is an external diagnostic in `moui-mbt/moui_wgpu`, not a local module or release-catalog entry | code review + `validate-release-module-closures.mjs` | RFC-required to reclassify |
