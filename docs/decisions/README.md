@@ -94,7 +94,8 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0080 | [Sun renderer externalization](0080-sun-renderer-externalization.md) | 2026-12-11 | Accepted |
 | 0081 | [TUI output stack externalization](0081-tui-output-stack-externalization.md) | 2026-12-12 | Accepted |
 | 0082 | [p5 creative coding moves to mo_creative](0082-p5-creative-coding-moved-to-mo-creative.md) | 2026-12-12 | Accepted |
-| 0083 | [Sun renderer opt-in and Skia retirement](0083-sun-renderer-opt-in-and-skia-retirement.md) | 2026-12-18 | Accepted |
+| 0083 | [Sun renderer opt-in and Skia retirement](0083-sun-renderer-opt-in-and-skia-retirement.md) | 2026-12-18 | Superseded by 0084 |
+| 0084 | [Renderer repositories compose explicitly; Skia is not retired](0084-renderer-repositories-compose-explicitly-no-skia-retirement.md) | 2026-12-23 | Accepted |
 
 <!-- Add new entries here: -->
 <!-- | 0001 | [View generic parameter](0001-view-generic-parameter-default.md) | 2026-06-25 | Accepted | -->

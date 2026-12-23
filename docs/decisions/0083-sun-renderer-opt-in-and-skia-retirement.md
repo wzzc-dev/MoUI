@@ -1,9 +1,7 @@
 # 0083: Sun renderer opt-in and Skia retirement
 
 - **Date**: 2026-12-18
-- **Status**: Accepted — the migration policy is decided. Phase 0's RFC only
-  reclassifies R1 (Native Skia mainline) and the Sun product class; it is a
-  pre-first-flip gate and does not change this ADR's migration policy.
+- **Status**: Superseded by [ADR 0084](0084-renderer-repositories-compose-explicitly-no-skia-retirement.md). Historical record; the migration policy below is no longer active. Previously: Accepted — the migration policy is decided; Phase 0's RFC only reclassifies R1 (Native Skia mainline) and the Sun product class, is a pre-first-flip gate, and does not change this ADR's migration policy.
 - **Deciders**: wzzc-dev (owner); agent-assisted (Codex)
 - **Related**: ADR 0023, ADR 0026, ADR 0044, ADR 0065, ADR 0080; the
   parallel CLI renderer axis (no PR number pinned); the product requirements

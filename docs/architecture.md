@@ -8,18 +8,19 @@ around one rule: app logic stays platform-neutral, while host backends own
 windows, lifecycle, platform services, neutral surface capabilities, and host
 I/O. Application entrypoints compose platform entries with renderer providers.
 
-The current mainline is native Skia raster plus the Web
-`wasm-gc + backend/web + browser WebGPU host imports` path. Native WGPU
-diagnostics are out of tree in
-[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); they are never
-selected by `auto` and are not part of this repository's workspace, release
-catalog, or default composition roots (ADR 0022).
+In current 0.11.x, native Skia raster/GPU is the supported mainline/default,
+alongside the Web `wasm-gc + backend/web + browser WebGPU host imports` path.
+Native WGPU diagnostics are out of tree in
+[`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); never selected by
+`auto`, outside workspace/release catalog/default roots (ADR 0022), and not a
+current product route—only a possible future independent provider (ADR 0084).
 
-The experimental Sun CPU raster renderer is not part of this repository. Its
-implementation and lab live in
+The experimental Sun CPU raster renderer is an external opt-in, not part of
+this repository. Its implementation and lab live in
 [`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun); MoUI keeps only the
 public enum, label, CLI-registry, and target-suffix compatibility surface
-(ADR 0023, ADR 0080).
+(ADR 0023, ADR 0080). ADR 0084 keeps Skia supported/unretired; applications
+compose providers explicitly and fail closed on missing explicit providers.
 
 The runtime pipeline is explicit:
 
@@ -216,14 +217,15 @@ adapters. Binding selection uses `RendererProvider.id`; the optional
 `RendererBackendKind` classification is diagnostic-only. Desktop product lists
 prefer Skia GPU then raster according to the requested route; Web registers
 WebGPU then Canvas2D fallback; native WGPU remains an out-of-tree experimental
-diagnostic. Business
+diagnostic; a future independent WGPU provider would be explicit, outside Sun
+and not a current claim (ADR 0084). Business
 model/update/view logic should remain in the shared app package.
 
 Embedded runtime sessions share `EmbedderHostChannel` for sequenced IME
 updates and generation-checked committed semantics plus asynchronous
 clipboard/accessibility responses. See
 [Window-hosted MoUI](window-hosted-moui.md), ADR 0005, and ADR 0006. Product
-default is now `SkiaGpuNative` for every native Skia platform
+default is `SkiaGpuNative` for every native Skia platform
 when the host GPU surface is available (`NativeGpuPlatform::gpu_promoted` is
 `true` for macOS, Windows, Linux, Android, iOS, and HarmonyOS). Window-surface
 paths are Metal (macOS/iOS), Vulkan with EGL/GLES fallback (Android), EGL/GLES
@@ -240,6 +242,7 @@ Android dynamically loads Vulkan so API 23 can remain loadable and fall back to
 EGL/GLES. Native hosts poll worker completions independently from frame
 submission, count only `Presented`, and keep the current `AppRuntime` when
 terminal GPU recovery switches to raster.
+ADR 0084 keeps this current Skia default/support; Sun opt-in qualification does not alter it.
 
 ## Extension Rules
 
@@ -317,9 +320,10 @@ manual smoke gates described in `docs/testing.md` and `docs/release-readiness.md
   runtime.
 - Spec-first views in `views`, including `text`, `button`, `text_field`, `container`, row/column layout, and spacer primitives.
 - Unified host boundaries in `backend`, with shared window-event mapping and platform hosts normalizing events into `Event`.
-- Native mainline rendering through providers in `moui_skia_renderer`;
-  experimental native WGPU diagnostics are out of tree in
-  `moui-mbt/moui_wgpu`.
+- Native mainline/default rendering through providers in `moui_skia_renderer`;
+  ADR 0084 schedules no Skia retirement. External Sun is opt-in in
+  `moui-mbt/moui_sun`; WGPU diagnostics remain out of tree in
+  `moui-mbt/moui_wgpu`, not a product route or claim.
 - Web rendering through `moui_web_renderer` on `wasm-gc` only, with browser WebGPU host imports for visible drawing. The old JS-target WebGPU path is intentionally removed.
 
 ## Packages

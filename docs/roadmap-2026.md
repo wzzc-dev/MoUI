@@ -41,10 +41,9 @@ The package boundaries follow that pipeline:
 - `backend/macos/`, `backend/windows/`, and `backend/linux/` are native host
   cores that normalize platform events into `Event` and expose neutral
   host surfaces.
-- `moui_skia_renderer` owns the native Skia mainline providers. Native WGPU
-  diagnostics are out of tree in
-  [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu); applications
-  compose the in-tree Skia provider with one platform backend.
+- `moui_skia_renderer` owns current supported native mainline/default providers.
+  External Sun is opt-in in `moui-mbt/moui_sun`; native WGPU diagnostics remain
+  out of tree in `moui-mbt/moui_wgpu`. ADR 0084 keeps Skia supported/default and composes providers explicitly.
 - `backend/linux/` is a Wayland host core with runtime-evidence, IME,
   clipboard, file dialog, directory listing, accessibility, and async image
   loading all wired through matching-host CI providers.
@@ -143,6 +142,10 @@ moon build examples/showcase/web_wasm --target wasm-gc
 ## Workstream 4: Renderer Capability Tracking
 
 Renderer feature status is tracked in code and documentation:
+
+ADR 0084 frames current Skia proof plus independent provider maturity: Skia stays
+supported/default; Sun is external opt-in; native WGPU is external diagnostic,
+only a possible future provider. Gates are evidence gates, not flip/retirement clocks.
 
 - `render/capabilities.mbt`
 - `render/capabilities_test.mbt`

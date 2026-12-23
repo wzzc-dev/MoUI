@@ -6,6 +6,10 @@ This page tracks MoUI feature proof coverage. For implementation status
 feature-to-CI-job mapping, see
 [feature-proof-matrix.md](feature-proof-matrix.md).
 
+For current 0.11.x, this dashboard tracks native Skia proof: ADR 0084 keeps
+Skia supported/default with no retirement schedule; external Sun opt-in and a
+possible future independent WGPU provider need their own evidence, not a default flip.
+
 The `feature-proof-summary.yml` CI workflow generates a proof report after
 every `ci.yml` run. The latest report is available as the
 `feature-proof-summary` artifact on the most recent `MoUI Feature Proof Summary`
@@ -154,6 +158,7 @@ Product `auto` defaults to `SkiaGpuNative` on every native Skia platform when a
 host GPU surface is available (`gpu_promoted` is `true` everywhere). Raster
 remains the explicit/recovery path. Matching-device seven-gate manifests remain
 the quality evidence bar; see ADR 0006 and `window-hosted-moui.md`.
+ADR 0084 preserves this default/support; Sun opt-in maturity does not replace it.
 
 ## Evidence Traceability
 

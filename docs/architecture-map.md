@@ -68,7 +68,7 @@ moui_skia_renderer  moui_web_renderer
    moui_skia            └─ canvas2d: fallback
 ```
 
-Native WGPU diagnostics live out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) and add no workspace edge.
+Native WGPU diagnostics live out of tree in [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) and add no workspace edge. It is an external diagnostic, not a current product route; ADR 0084 permits it only as a possible future independent provider, not a supported product claim.
 
 `moui_terminal` remains the renderer-independent terminal domain consumed by
 `examples/terminal` and the external TUI stack; it is not a renderer branch.
@@ -78,9 +78,11 @@ The former direct-GPU route (ADR 0045) moved to
 `sun_metal` backend behind the one public `sun-raster` provider. It is no longer
 a MoUI module or composition-root provider and adds no edge to this workspace.
 
-The experimental Sun CPU raster implementation is outside this repository in
-[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun), so it adds no edge
-to the MoUI workspace graph. MoUI retains only the public compatibility surface.
+The experimental Sun CPU raster implementation is external opt-in in
+[`moui-mbt/moui_sun`](https://github.com/moui-mbt/moui_sun), adding no workspace
+edge; MoUI retains only the public compatibility surface. ADR 0084 keeps Skia
+supported/default and treats Sun qualification as evidence-gated maturity, not a
+flip or retirement clock.
 
 Composition: an executable entrypoint builds an `AppBuilder` with
 `@apphost.run_app`, supplies ordered `RendererProvider` values with
@@ -90,6 +92,7 @@ window exists; providers bind in registration order and the first
 `Bound(RendererSession)` wins. No
 backend imports or constructs a concrete renderer. Renderer selection is
 **provider negotiation** (`@render_common.resolve_renderer`), never a central switch.
+ADR 0084 fixes explicit precedence with current default Skia and fail-closed providers.
 `RendererBackendKind` is diagnostic metadata only (ADR 0019, invariant P6).
 The terminal output stack is external (ADR 0081): `moui_tui_renderer`,
 `moui_tui_host`, its acceptance apps, and the real-PTY evidence live in
@@ -174,7 +177,7 @@ renderers consume `DrawCommand` only.
 | Web host backend | `moui/backend/web` |
 | Opaque HostSurface/NativeSurface + RendererProvider/RendererSession/image protocols | `moui/render` |
 | Provider selection, fallback, workers, image lifecycle, shared drawing algorithms | `moui/render/common` |
-| Renderer implementations, providers, and platform policies | `moui_skia_renderer` and `moui_web_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); native WGPU is external in `moui-mbt/moui_wgpu`, Sun (including its internal `sun_metal` backend) is external in `moui-mbt/moui_sun`, and TUI is external in `moui-mbt/moui_tui` |
+| Renderer implementations, providers, and platform policies | Current Skia/Web modules live in `moui_skia_renderer` and `moui_web_renderer` (`moui_web_renderer/canvas2d` for Canvas2D); external Sun opt-in (including internal `sun_metal`), current diagnostic WGPU, and TUI live in `moui-mbt/moui_sun`, `moui-mbt/moui_wgpu`, and `moui-mbt/moui_tui`; ADR 0084 keeps provider composition explicit |
 | Renderer-neutral native text providers and their shared payload protocol | `moui_text_providers` (`coretext`, `directwrite`, `fontconfig`, `cosmic_text`, `text_protocol`) |
 | Renderer-independent terminal domain (cell buffer, VT/ANSI parser, damage, selection, CJK double width) | `moui_terminal` |
 | TTY raw mode, SGR mouse modes, input decode, cell→logical geometry, explicit `tui-ansi` composition | external `moui-mbt/moui_tui` (`moui_tui_host`, experimental) |
@@ -191,9 +194,9 @@ renderers consume `DrawCommand` only.
 
 | Track | Status |
 |---|---|
-| Native Skia | **Mainline** |
-| Native WGPU | **External experimental diagnostic** — [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) owns `wzzc-dev/moui_wgpu_renderer` and `wzzc-dev/moui_3d_wgpu_renderer`; runnable and testable, no product commitment, not in this workspace or release catalog |
-| Sun CPU raster (`moui_sun_renderer` + `moui_sun`, external MoUI-Sun lab) | **Experimental** (ADR 0023, ADR 0080) — no product commitment, not on default composition roots, capability freeze by default |
+| Native Skia | **Current supported mainline/default** — ADR 0084 schedules no retirement |
+| Native WGPU | **External experimental diagnostic, not a current product route** — [`moui-mbt/moui_wgpu`](https://github.com/moui-mbt/moui_wgpu) owns `wzzc-dev/moui_wgpu_renderer` and `wzzc-dev/moui_3d_wgpu_renderer`; runnable/testable, no product commitment, not in this workspace or release catalog; possible future independent provider only (ADR 0084) |
+| Sun CPU raster (`moui_sun_renderer` + `moui_sun`, external MoUI-Sun lab) | **External opt-in / experimental** (ADR 0023, ADR 0080, ADR 0084) — no current product claim or default membership, capability freeze by default; six-platform qualification is evidence-gated, not a flip or retirement clock |
 | TUI output stack (`moui_tui_renderer` + `moui_tui_host`, external `moui-mbt/moui_tui`) | **External experimental lab** (ADR 0081) — no pixel claim; `moui_terminal` and `examples/terminal` stay in MoUI; interaction proof lives in the external PTY gate, not a host-window route |
 | Web `wasm-gc` + browser WebGPU imports | Main web path, with Canvas2D provider fallback |
 | Embedded runtime backend routes | Android/iOS/HarmonyOS are `committed` on recorded matching-target R6 evidence (ADR 0066 / ADR 0067 / ADR 0046); iOS records device rotation as an evidence limitation, not an R6 gap |
@@ -211,7 +214,8 @@ renderers consume `DrawCommand` only.
 
 `wzzc-dev/moui` publishes only the neutral framework, runtime, platform
 backends, renderer protocols, and shared renderer algorithms. Concrete
-renderers are independent `wzzc-dev/moui_*_renderer` modules; dedicated
+renderers are independent `wzzc-dev/moui_*_renderer` modules; ADR 0084 keeps
+current Skia modules in-tree and external Sun/WGPU providers explicit; dedicated
 integration tests and renderer smokes live in unpublished
 `moui_tests/`. Composition-root modules declare both the base module
 and their selected renderer module.

@@ -17,10 +17,10 @@ Full table: `docs/invariants.md`. Break only via RFC (`GOVERNANCE.md`).
 - New built-in controls → concrete `@core.ViewNode` implementations in `moui/views`, constructed with `@core.View::from_node` (no new core view enum variants).
 - Cross-runtime protocols → `moui/core`; lifecycle trees → `moui/runtime`; backend protocols/state → `moui/backend` / `moui/backend/common`; render protocols/algorithms → `moui/render` / `moui/render/common`; concrete renderers live in independent `moui_*_renderer` modules.
 - Release closure: `wzzc-dev/moui` must not depend on concrete renderers, renderer bindings, diagnostic renderer stacks, or integration-test libraries. Composition roots declare their selected renderer module explicitly.
-- Sun: the experimental implementation and lab live in `moui-mbt/moui_sun`; MoUI keeps only the public enum/labels/CLI-registry/target-suffix compatibility surface, with no local Sun workspace or implementation dependency (ADR 0080).
+- Sun: the external opt-in implementation and lab live in `moui-mbt/moui_sun`; MoUI keeps only the public enum/labels/CLI-registry/target-suffix compatibility surface, with no local Sun workspace or implementation dependency (ADR 0080, ADR 0084).
 - TUI: the ANSI renderer/host, acceptance apps, and PTY gate live in `moui-mbt/moui_tui`; `moui_terminal`, `examples/terminal`, and the public `TerminalAnsiNative` / `terminal-ansi-native` / `tui` compatibility surface stay here (ADR 0081).
 - App deps: `wzzc-dev/moui` + domain facades + `views` only (no `runtime` / `render/*` / platform backends).
-- Mainline: Native Skia. Diagnostic: Native WGPU. Reclassify only with RFC.
+- Renderer policy: Native Skia remains supported mainline/default; Sun is external opt-in; native WGPU is external diagnostic, not a current product route. Independent provider composition stays explicit and fail-closed (ADR 0084); reclassification still requires RFC.
 - Embedded-runtime product class: **Android** and **iOS** are `committed` (`ready=true`, `runtimeL3=passed`) on matching-emulator/simulator evidence for all R6 capabilities (ADR 0066, ADR 0067; iOS records device rotation as an evidence limitation, not an R6 gap); **HarmonyOS** is `committed` (`ready=true`, `runtimeL3=passed`) on matching-device evidence for all R6 capabilities. `wzzc-dev/window` hosted entrypoints are canonical. Details: `docs/platform-readiness-declaration.md`, ADR 0021, ADR 0046, ADR 0066, ADR 0067.
 - `moon.work`: no local `./window/modules/window*` members by default (use
   `window-dev-mode.sh on/off`), no `./openseek`.
