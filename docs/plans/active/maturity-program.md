@@ -1,7 +1,7 @@
 # Plan: Maturity program — close the external-adopter loop
 
 - **Status**: active
-- **Last reviewed**: 2026-12-07
+- **Last reviewed**: 2026-12-24
 - **Goal**: Turn the maturity gap analysis into a sequenced program: make the
   external developer path (`new → dev → inspect → package → verify`) work
   without repo-local hacks, seed a real addon/app ecosystem, and make platform
@@ -56,10 +56,8 @@ Chosen routes:
   baseline table, timing ratchet, full-surface redraw debt.
 - **W12 Desktop integration**: AppShell/WindowProgram decision, tray/
   notifications/associations, P2b single instance/deep links, P2c native share, P2d native print, P2e window state, P3a bounded system info, P3b desktop window management. P2a macOS L3 `bb22c43d9` (Windows/Linux pending); P2b macOS L3 passed, Windows/Linux pending; P2c macOS L3 `e0e733d1d`, Windows pending, Linux unsupported; P2d macOS L3 `d12790f5f` (observed pre-rebase at `c205da1d2`), Windows/Linux pending; P3a uses one fail-closed `system-info.read` contract and native APIs, macOS L3 `ac3d419cc`; P3b maps minimize/maximize/restore/fullscreen through `WindowControlSource` and mirrors native macOS maximize/fullscreen transitions, with macOS L3 passed and decorations honestly excluded; Windows/Linux remain `degraded` until matching-host evidence.
-- **W13 Security/supply chain**: signing, notarization, SBOM, dependency
-  update policy, WebView bridge review.
-- **W14 Ecosystem scale**: typed service registry, camera/share/print/
-  associations plugins, addon quality badges and compatibility matrix.
+- **W13 Security/supply chain**: signing, notarization, SBOM, dependency update policy, WebView bridge review.
+- **W14 Ecosystem scale**: typed service registry, camera/share/print/associations plugins, addon quality badges and compatibility matrix.
 
 ## Acceptance
 
@@ -78,6 +76,7 @@ Chosen routes:
 | 2026-11-10 | Program accepted; Phase 1 starts with governance truth + packaging correctness + spring wiring |
 | 2026-11-10 | Hot reload narrowed to transient handoff (ADR 0068); web module reload stays an experiment |
 | 2026-11-10 | Ecosystem starts with external pilots, not a registry-first build |
+| 2026-12-24 | Issue #174: keep Linux GlobalShortcuts registration synchronous but classify portal activation timeout, no-owner, and service-activation GErrors as explicit `Unavailable`; preserve `Rejected` for genuine binding rejection and `Conflict` for duplicate chords. |
 
 ## Progress
 
@@ -110,3 +109,4 @@ Chosen routes:
 | 2026-12-07 | P2b single-instance/deep-link intake landed: `SingleInstanceOptions`, shared `DesktopRouteIntake`, macOS Unix-socket/AppKit delegate forwarding, Windows named-mutex/`WM_COPYDATA`, and Linux GDBus/session-name activation publish through the existing `RouteSource`; macOS matching-host L3 passed (initial argv, URL/file activations, forced secondary, reopen, malformed payload), while Windows/Linux L3 remains pending. |
 | 2026-12-07 | P2c native share landed: one fail-closed `share.open` decoder, macOS `NSSharingServicePicker` at `e0e733d1d` with real-popover L3, Windows `DataTransferManager`/`IDataTransferManagerInterop` `ShowShareUIForWindow` (L3 pending), and Linux explicit unsupported because xdg-desktop-portal has no standard share sheet. |
 | 2026-12-07 | P2d native print landed: one fail-closed `print.document` decoder, macOS `NSTextView`/`NSPrintOperation` at `d12790f5f` (L3 observed pre-rebase at `c205da1d2`) with real-sheet L3, Windows `PrintDlgExW`/GDI (L3 pending), and Linux GDBus `org.freedesktop.portal.Print` PDF/WinAnsi path (L3 pending). |
+| 2026-12-24 | Issue #174 in progress: Linux GlobalShortcuts portal activation/IO timeout classification, explicit unavailable reasons, synchronous bounded waits, and matching-host evidence still pending. |

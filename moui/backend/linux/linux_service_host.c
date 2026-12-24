@@ -2866,18 +2866,169 @@ static GDBusConnection *moui_linux_global_shortcut_bus(void) {
   return g_moui_global_shortcut_connection;
 }
 
-static gboolean moui_linux_global_shortcut_unavailable_error(GError *error) {
+enum {
+  MOUI_LINUX_GLOBAL_SHORTCUT_ERROR = 0,
+  MOUI_LINUX_GLOBAL_SHORTCUT_REGISTERED = 1,
+  MOUI_LINUX_GLOBAL_SHORTCUT_CONFLICT = 2,
+  MOUI_LINUX_GLOBAL_SHORTCUT_UNAVAILABLE = -1,
+  MOUI_LINUX_GLOBAL_SHORTCUT_REJECTED = -2,
+  MOUI_LINUX_GLOBAL_SHORTCUT_ACTIVATION_TIMEOUT = -3,
+  MOUI_LINUX_GLOBAL_SHORTCUT_NAME_NO_OWNER = -4,
+  MOUI_LINUX_GLOBAL_SHORTCUT_ACTIVATION_FAILED = -5,
+  MOUI_LINUX_GLOBAL_SHORTCUT_RESPONSE_TIMEOUT = -6,
+};
+
+static gboolean moui_linux_global_shortcut_error_message_contains(
+    GError *error, const gchar *needle) {
+  if (error == NULL || error->message == NULL || needle == NULL ||
+      needle[0] == '\0') {
+    return FALSE;
+  }
+  gchar *message = g_ascii_strdown(error->message, -1);
+  gchar *lowered_needle = g_ascii_strdown(needle, -1);
+  if (message == NULL || lowered_needle == NULL) {
+    g_free(message);
+    g_free(lowered_needle);
+    return FALSE;
+  }
+  gboolean found = strstr(message, lowered_needle) != NULL;
+  g_free(message);
+  g_free(lowered_needle);
+  return found;
+}
+
+static gboolean moui_linux_global_shortcut_timeout_error(GError *error) {
+  if (error == NULL) {
+    return FALSE;
+  }
+  return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_NO_REPLY) ||
+         g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_TIMEOUT) ||
+         g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_TIMED_OUT) ||
+         g_error_matches(error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT) ||
+         moui_linux_global_shortcut_error_message_contains(error,
+                                                           "timed out") ||
+         moui_linux_global_shortcut_error_message_contains(error, "timeout");
+}
+
+static gboolean moui_linux_global_shortcut_name_no_owner_error(GError *error) {
+  if (error == NULL) {
+    return FALSE;
+  }
+  return g_error_matches(error, G_DBUS_ERROR,
+                         G_DBUS_ERROR_NAME_HAS_NO_OWNER) ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "name has no owner") ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "namehasnoowner") ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "could not get owner") ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "has no owner");
+}
+
+static gboolean moui_linux_global_shortcut_service_activation_error(
+    GError *error) {
+  if (error == NULL) {
+    return FALSE;
+  }
+  if (g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_EXEC_FAILED) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_FORK_FAILED) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_CHILD_EXITED) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_CHILD_SIGNALED) ||
+      g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SPAWN_FAILED) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_SETUP_FAILED) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_CONFIG_INVALID) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_SERVICE_INVALID) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_SERVICE_NOT_FOUND) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_PERMISSIONS_INVALID) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_FILE_INVALID) ||
+      g_error_matches(error, G_DBUS_ERROR,
+                      G_DBUS_ERROR_SPAWN_NO_MEMORY)) {
+    return TRUE;
+  }
+  return moui_linux_global_shortcut_error_message_contains(
+             error, "failed to activate service") ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "could not activate service") ||
+         moui_linux_global_shortcut_error_message_contains(
+             error, "service activation failed");
+}
+
+static gboolean moui_linux_global_shortcut_service_unavailable_error(
+    GError *error) {
   if (error == NULL) {
     return FALSE;
   }
   return g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) ||
          g_error_matches(error, G_DBUS_ERROR,
-                         G_DBUS_ERROR_NAME_HAS_NO_OWNER) ||
-         g_error_matches(error, G_DBUS_ERROR,
                          G_DBUS_ERROR_UNKNOWN_INTERFACE) ||
          g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD) ||
          g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_DISCONNECTED) ||
          g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED);
+}
+
+static gboolean moui_linux_global_shortcut_unavailable_error(GError *error) {
+  if (error == NULL) {
+    return FALSE;
+  }
+  return moui_linux_global_shortcut_timeout_error(error) ||
+         moui_linux_global_shortcut_name_no_owner_error(error) ||
+         moui_linux_global_shortcut_service_activation_error(error) ||
+         moui_linux_global_shortcut_service_unavailable_error(error);
+}
+
+static int32_t moui_linux_global_shortcut_unavailable_status(GError *error) {
+  if (!moui_linux_global_shortcut_unavailable_error(error)) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
+  }
+  if (moui_linux_global_shortcut_timeout_error(error)) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ACTIVATION_TIMEOUT;
+  }
+  if (moui_linux_global_shortcut_name_no_owner_error(error)) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_NAME_NO_OWNER;
+  }
+  if (moui_linux_global_shortcut_service_activation_error(error)) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ACTIVATION_FAILED;
+  }
+  if (moui_linux_global_shortcut_service_unavailable_error(error)) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_UNAVAILABLE;
+  }
+  return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
+}
+
+// Test-only white-box entry point: builds a synthetic GLib error and returns
+// the same status the synchronous portal call would produce.
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_test_classify_error(
+    int32_t domain_kind, int32_t error_code, moonbit_bytes_t message) {
+  if (domain_kind != 0 && domain_kind != 1) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
+  }
+  GQuark domain = domain_kind == 0 ? G_DBUS_ERROR : G_IO_ERROR;
+  gchar *text = moui_linux_tray_dup_bytes(message);
+  GError *error = g_error_new_literal(domain, error_code, text);
+  g_free(text);
+  if (error == NULL) {
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
+  }
+  int32_t status = moui_linux_global_shortcut_unavailable_status(error);
+  g_error_free(error);
+  return status;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_test_supported(void) {
+  return 1;
 }
 
 static void moui_linux_global_shortcut_close_session_path(
@@ -2964,7 +3115,7 @@ static int32_t moui_linux_portal_call_and_wait(
     guint32 *out_response, GVariant **out_results) {
   if (connection == NULL || method == NULL || out_response == NULL ||
       out_results == NULL) {
-    return -1;
+    return MOUI_LINUX_GLOBAL_SHORTCUT_UNAVAILABLE;
   }
   *out_response = 2;
   *out_results = NULL;
@@ -2975,8 +3126,7 @@ static int32_t moui_linux_portal_call_and_wait(
       "org.freedesktop.portal.GlobalShortcuts", method, parameters,
       G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, 5000, NULL, &error);
   if (reply == NULL) {
-    int32_t result =
-        moui_linux_global_shortcut_unavailable_error(error) ? -1 : 0;
+    int32_t result = moui_linux_global_shortcut_unavailable_status(error);
     if (error != NULL) {
       g_error_free(error);
     }
@@ -2989,7 +3139,7 @@ static int32_t moui_linux_portal_call_and_wait(
   g_variant_unref(reply);
   if (request_path_copy == NULL || request_path_copy[0] == '\0') {
     g_free(request_path_copy);
-    return 0;
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
   }
   MouiLinuxPortalRequest request = {
       .loop = g_main_loop_new(NULL, FALSE),
@@ -3000,7 +3150,7 @@ static int32_t moui_linux_portal_call_and_wait(
   };
   if (request.loop == NULL) {
     g_free(request_path_copy);
-    return 0;
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
   }
   guint subscription = g_dbus_connection_signal_subscribe(
       connection, "org.freedesktop.portal.Desktop",
@@ -3010,7 +3160,7 @@ static int32_t moui_linux_portal_call_and_wait(
   if (subscription == 0) {
     g_main_loop_unref(request.loop);
     g_free(request_path_copy);
-    return 0;
+    return MOUI_LINUX_GLOBAL_SHORTCUT_ERROR;
   }
   request.timeout_source = g_timeout_add(12000, moui_linux_portal_on_timeout,
                                          &request);
@@ -3023,11 +3173,11 @@ static int32_t moui_linux_portal_call_and_wait(
   g_main_loop_unref(request.loop);
   g_free(request_path_copy);
   if (!request.replied) {
-    return 0;
+    return MOUI_LINUX_GLOBAL_SHORTCUT_RESPONSE_TIMEOUT;
   }
   *out_response = request.response;
   *out_results = request.results;
-  return 1;
+  return MOUI_LINUX_GLOBAL_SHORTCUT_REGISTERED;
 }
 
 static gchar *moui_linux_global_shortcut_new_token(void) {
@@ -3587,6 +3737,20 @@ moonbit_bytes_t moui_linux_tray_test_menu_lifecycle(
   (void)update_blob;
   (void)invalid_blob;
   return moonbit_make_bytes(0, 0);
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_test_classify_error(
+    int32_t domain_kind, int32_t error_code, moonbit_bytes_t message) {
+  (void)domain_kind;
+  (void)error_code;
+  (void)message;
+  return 0;
+}
+
+MOONBIT_FFI_EXPORT
+int32_t moui_linux_global_shortcut_test_supported(void) {
+  return 0;
 }
 
 typedef void (*moui_linux_global_shortcut_event_trampoline_t)(

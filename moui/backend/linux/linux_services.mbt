@@ -226,7 +226,7 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::GlobalShortcuts,
-      reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog and registration is synchronous. On 2026-12-10 the ubunutu2404 GNOME X11 session had no org.freedesktop.portal.GlobalShortcuts and the probe returned explicit code=unavailable, so no authorization dialog or real trigger could be exercised and the row stays degraded.",
+      reason="org.freedesktop.portal.GlobalShortcuts CreateSession/BindShortcuts plus Activated delivery are wired through global-shortcut.register/unregister and GlobalShortcutEventSource. The portal may require a user authorization/selection dialog and registration is synchronous with bounded GDBus call (5s) and Request.Response (12s) waits; activation/IO timeouts, name-has-no-owner, activation failures, and response timeouts map to explicit code=unavailable reasons while genuine binding rejection stays rejected and duplicate chords stay conflict. On 2026-12-10 the ubunutu2404 GNOME X11 session had no org.freedesktop.portal.GlobalShortcuts and the probe returned explicit code=unavailable, so no authorization dialog or real trigger could be exercised and the row stays degraded.",
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Autostart,

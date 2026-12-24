@@ -114,6 +114,41 @@ fn linux_notification_actions_variant(values : Array[@json.Json]) -> String? {
 }
 
 ///|
+fn linux_global_shortcut_registration_response(
+  status : Int32,
+) -> @host.PlatformChannelResponse {
+  match status {
+    1 => Ok("registered")
+    2 => Ok("conflict")
+    -1 =>
+      Unavailable(
+        "Linux global shortcuts require a session D-Bus connection and the org.freedesktop.portal.GlobalShortcuts portal",
+      )
+    -3 =>
+      Unavailable(
+        "Linux GlobalShortcuts portal activation timeout: org.freedesktop.portal.Desktop did not activate within the bounded D-Bus call timeout; start xdg-desktop-portal and retry",
+      )
+    -4 =>
+      Unavailable(
+        "Linux GlobalShortcuts portal org.freedesktop.portal.Desktop name has no owner; ensure xdg-desktop-portal is installed and running or activatable, then retry",
+      )
+    -5 =>
+      Unavailable(
+        "Linux GlobalShortcuts portal activation failed: org.freedesktop.portal.Desktop could not start; check the xdg-desktop-portal service and retry",
+      )
+    -6 =>
+      Unavailable(
+        "Linux GlobalShortcuts portal request response timeout: org.freedesktop.portal.Desktop did not answer within the bounded wait; retry registration",
+      )
+    -2 =>
+      Error(
+        "global shortcut registration rejected: Linux key is unsupported, or the portal rejected or cancelled the binding",
+      )
+    _ => Error("global shortcut registration failed")
+  }
+}
+
+///|
 pub fn dispatch_linux_platform_channel(
   request : @host.PlatformChannelRequest,
   identity~ : @services.AppIdentity? = None,
@@ -313,19 +348,9 @@ pub fn dispatch_linux_platform_channel(
         Ok(shortcut) => shortcut
         Err(message) => return Error(message)
       }
-      match linux_global_shortcut_register(shortcut) {
-        1 => Ok("registered")
-        2 => Ok("conflict")
-        -1 =>
-          Unavailable(
-            "Linux global shortcuts require a session D-Bus connection and the org.freedesktop.portal.GlobalShortcuts portal",
-          )
-        -2 =>
-          Error(
-            "global shortcut registration rejected: Linux key is unsupported, or the portal rejected or cancelled the binding",
-          )
-        _ => Error("global shortcut registration failed")
-      }
+      linux_global_shortcut_registration_response(
+        linux_global_shortcut_register(shortcut),
+      )
     }
     "global-shortcut.unregister" => {
       let id = match
