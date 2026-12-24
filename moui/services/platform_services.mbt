@@ -298,6 +298,19 @@ pub fn TrayEvent::is_valid(self : TrayEvent) -> Bool {
 }
 
 ///|
+/// True only for a valid `Action` whose original action id is the canonical
+/// `"quit"`. Other tray actions keep their raw action-id behavior unchanged.
+pub fn TrayEvent::is_quit_action(self : TrayEvent) -> Bool {
+  if !self.is_valid() {
+    return false
+  }
+  match self.kind {
+    Action => self.action_id == Some("quit")
+    Activated | SecondaryActivated | MenuOpened => false
+  }
+}
+
+///|
 priv struct TrayEventHandler {
   token : Int32
   handle : (TrayEvent) -> Unit
@@ -961,6 +974,9 @@ pub struct PlatformServices {
   /// call window-control intents unconditionally, and an unhosted source simply
   /// reports no capabilities.
   window_controls_value : WindowControlSource
+  /// Non-optional so tray and menu code can request quit unconditionally; a
+  /// source without an installed host handler returns typed `Unavailable`.
+  quit_intent_value : QuitIntentSource
   /// Non-optional for the same reason: app code can always query capability
   /// status, and the default matrix reports every desktop service explicitly.
   desktop_capabilities_value : DesktopCapabilityMatrix
@@ -990,6 +1006,7 @@ pub fn PlatformServices::new(
   global_shortcut_events~ : GlobalShortcutEventSource? = None,
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
+  quit_intent~ : QuitIntentSource = QuitIntentSource::unavailable(),
   desktop_capabilities~ : DesktopCapabilityMatrix = DesktopCapabilityMatrix::unavailable(),
   identity~ : AppIdentity? = None,
 ) -> PlatformServices {
@@ -1013,6 +1030,7 @@ pub fn PlatformServices::new(
     global_shortcut_events_value: global_shortcut_events,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
+    quit_intent_value: quit_intent,
     desktop_capabilities_value: desktop_capabilities,
     identity_value: identity,
   }
@@ -1166,6 +1184,15 @@ pub fn PlatformServices::window_controls(
   self : PlatformServices,
 ) -> WindowControlSource {
   self.window_controls_value
+}
+
+///|
+/// Host-supplied quit intent for tray actions and app-owned menu commands.
+/// Unhosted defaults fail closed instead of fabricating an exit.
+pub fn PlatformServices::quit_intent(
+  self : PlatformServices,
+) -> QuitIntentSource {
+  self.quit_intent_value
 }
 
 ///|

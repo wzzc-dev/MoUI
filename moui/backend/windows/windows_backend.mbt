@@ -94,6 +94,8 @@ pub struct WindowsHostAppOptions {
   /// App-facing window controls. `None` keeps every window-control intent a
   /// no-op, which is what composition roots that do not opt in get.
   priv window_controls : @services.WindowControlSource?
+  /// Shared app-facing quit intent; pass the same source to `app_environment`.
+  priv quit_intent : @services.QuitIntentSource?
   /// Must be the same route source passed to `app_environment(routes=...)`.
   priv routes : @services.RouteSource?
   priv single_instance : @services.SingleInstanceOptions
@@ -120,6 +122,7 @@ struct WindowsNativeHostBackend {
   accessibility_state : WindowsAccessibilityState
   on_frame_presented : (() -> Unit)?
   window_controls : @services.WindowControlSource?
+  quit_intent : @services.QuitIntentSource?
   route_intake : @window_services.DesktopRouteIntake?
 }
 
@@ -147,6 +150,7 @@ pub fn WindowsHostAppOptions::new(
   on_frame_presented~ : (() -> Unit)? = None,
   pump_tick~ : (async () -> Bool)? = None,
   window_controls~ : @services.WindowControlSource? = None,
+  quit_intent~ : @services.QuitIntentSource? = None,
   routes~ : @services.RouteSource? = None,
   single_instance~ : @services.SingleInstanceOptions = @services.SingleInstanceOptions::disabled(),
 ) -> WindowsHostAppOptions {
@@ -158,6 +162,7 @@ pub fn WindowsHostAppOptions::new(
     on_frame_presented,
     pump_tick,
     window_controls,
+    quit_intent,
     routes,
     single_instance,
   }
@@ -376,9 +381,17 @@ fn create_windows_app(
     accessibility_state: WindowsAccessibilityState::new(),
     on_frame_presented: options.on_frame_presented,
     window_controls: options.window_controls,
+    quit_intent: options.quit_intent,
     route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
+  ignore(
+    @window_host.install_quit_intent_handler(
+      options.quit_intent,
+      app.core.lifecycle,
+      exit=() => event_loop.exit(),
+    ),
+  )
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (
     window_ptr,
     id,
@@ -856,6 +869,10 @@ fn WindowsNativeHostBackend::drain_window_requests(
   self : WindowsNativeHostBackend,
   event_loop : @win.ActiveEventLoop,
 ) -> Unit {
+  match self.quit_intent {
+    Some(source) => if source.drain() { return }
+    None => ()
+  }
   self.sync_observed_window_control_state()
   @window_host.sync_window_controls(
     self.window_controls,

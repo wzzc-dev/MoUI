@@ -401,6 +401,7 @@ fn dispatch_macos_settings(
 /// Declarations made through an unwired source are simply never applied.
 pub fn app_environment(
   window_drag~ : @services.WindowDragRegionSource? = None,
+  quit_intent~ : @services.QuitIntentSource? = None,
   routes~ : @services.RouteSource? = None,
   remote_image~ : @services.RemoteImageService = @services.RemoteImageService::unavailable(),
   notification_events~ : @services.NotificationEventSource? = None,
@@ -432,6 +433,7 @@ pub fn app_environment(
     timer=Some(macos_timer_source()),
     clock=Some(macos_perf_now_ms),
     window_drag~,
+    quit_intent~,
     routes~,
     remote_image~,
     notification_events=Some(notification_events),

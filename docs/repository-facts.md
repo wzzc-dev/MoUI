@@ -80,7 +80,7 @@ This file is generated from repository manifests and validator reports.
 | skia renderer (moui_skia_renderer/pkg.generated.mbti) | 331 | 190 | 8 |
 | webgpu adapter (moui_web_renderer/pkg.generated.mbti) | 190 | 92 | 2 |
 | native text protocol (moui_text_providers/text_protocol/pkg.generated.mbti) | 58 | 23 | 0 |
-| backend common (moui/backend/common/pkg.generated.mbti) | 87 | 23 | 2 |
+| backend common (moui/backend/common/pkg.generated.mbti) | 89 | 24 | 2 |
 | backend common lifecycle owner (moui/backend/common/lifecycle/pkg.generated.mbti) | 320 | 183 | 7 |
 | backend common frame owner (moui/backend/common/frame/pkg.generated.mbti) | 59 | 22 | 0 |
 | backend common image owner (moui/backend/common/image/pkg.generated.mbti) | 50 | 22 | 0 |

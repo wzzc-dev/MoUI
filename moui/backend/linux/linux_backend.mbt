@@ -96,6 +96,8 @@ pub struct LinuxHostAppOptions {
   priv frame_clock : (() -> Double)?
   /// App-facing window controls; `None` keeps control intents a no-op.
   priv window_controls : @services.WindowControlSource?
+  /// Shared app-facing quit intent; pass the same source to `app_environment`.
+  priv quit_intent : @services.QuitIntentSource?
   /// Must be the same route source passed to `app_environment(routes=...)`.
   priv routes : @services.RouteSource?
   priv single_instance : @services.SingleInstanceOptions
@@ -154,6 +156,7 @@ struct LinuxNativeHostBackend {
   transparent_titlebar : Bool
   platform_attributes : @window_core.PlatformWindowAttributes
   window_controls : @services.WindowControlSource?
+  quit_intent : @services.QuitIntentSource?
   /// Titlebar button pressed on the CSD band, waiting for its release.
   mut titlebar_press : LinuxTitlebarButton?
   /// Titlebar button under the pointer, for hover feedback.
@@ -186,6 +189,7 @@ pub fn LinuxHostAppOptions::new(
   platform_attributes~ : @window_core.PlatformWindowAttributes = @window_core.PlatformWindowAttributes::default(),
   frame_clock~ : (() -> Double)? = Some(linux_frame_clock()),
   window_controls~ : @services.WindowControlSource? = None,
+  quit_intent~ : @services.QuitIntentSource? = None,
   routes~ : @services.RouteSource? = None,
   single_instance~ : @services.SingleInstanceOptions = @services.SingleInstanceOptions::disabled(),
 ) -> LinuxHostAppOptions {
@@ -198,6 +202,7 @@ pub fn LinuxHostAppOptions::new(
     platform_attributes,
     frame_clock,
     window_controls,
+    quit_intent,
     routes,
     single_instance,
   }

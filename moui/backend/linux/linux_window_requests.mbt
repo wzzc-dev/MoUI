@@ -159,6 +159,10 @@ fn LinuxNativeHostBackend::drain_window_requests(
   self : LinuxNativeHostBackend,
   event_loop : @window_linux.ActiveEventLoop,
 ) -> Unit {
+  match self.quit_intent {
+    Some(source) => if source.drain() { return }
+    None => ()
+  }
   self.sync_observed_window_control_state()
   @window_host.sync_window_controls(
     self.window_controls,

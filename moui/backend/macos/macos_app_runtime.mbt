@@ -400,6 +400,7 @@ fn create_macos_app(
     min_window_size: options.min_window_size,
     window_drag: options.window_drag,
     window_controls: options.window_controls,
+    quit_intent: options.quit_intent,
     window_background: options.window_background,
     window_drag_applied: None,
     window_drag_window: None,
@@ -449,6 +450,13 @@ fn create_macos_app(
     route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
+  ignore(
+    @window_host.install_quit_intent_handler(
+      options.quit_intent,
+      app.core.lifecycle,
+      exit=() => event_loop.exit(),
+    ),
+  )
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (
     window_ptr,
     id,

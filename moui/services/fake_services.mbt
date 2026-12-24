@@ -73,6 +73,8 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let tray_event_source = TrayEventSource::new()
   let global_shortcut_event_source = GlobalShortcutEventSource::new()
   let calls_value : Array[String] = []
+  let quit_intent = QuitIntentSource::new()
+  ignore(quit_intent.install_host_handler(() => calls_value.push("quit:drain")))
   let files = FileServices::new(
     open_file=_options => {
       calls_value.push("file:open")
@@ -460,6 +462,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     notification_events=Some(notification_event_source),
     tray_events=Some(tray_event_source),
     global_shortcut_events=Some(global_shortcut_event_source),
+    quit_intent~,
   )
   {
     services_value: AppServices::new(

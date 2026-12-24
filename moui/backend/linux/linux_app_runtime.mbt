@@ -194,11 +194,19 @@ fn create_linux_app(
     transparent_titlebar: options.transparent_titlebar,
     platform_attributes: options.platform_attributes,
     window_controls: options.window_controls,
+    quit_intent: options.quit_intent,
     titlebar_press: None,
     titlebar_hover: None,
     route_intake,
   }
   app.core.driver.set_redraw_scheduler(() => app.request_redraw())
+  ignore(
+    @window_host.install_quit_intent_handler(
+      options.quit_intent,
+      app.core.lifecycle,
+      exit=() => event_loop.exit(),
+    ),
+  )
   @apphost.install_platform_view_plugins(options.platform_view_plugins, (
     window_ptr,
     id,
