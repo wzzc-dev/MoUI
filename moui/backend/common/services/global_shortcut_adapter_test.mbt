@@ -105,6 +105,40 @@ test "global shortcut adapter maps conflict rejected and unavailable results" {
     }
     _ => fail("expected unavailable registration failure")
   }
+  response.val = Unavailable(
+    "Linux GlobalShortcuts portal activation timeout: org.freedesktop.portal.Desktop did not activate within the bounded D-Bus call timeout",
+  )
+  ignore(
+    services
+    .platform()
+    .global_shortcuts()
+    .register(shortcut)
+    .start(result => outcomes.push(result)),
+  )
+  match outcomes[3] {
+    Failure(error) => {
+      assert_eq(error.code, "unavailable")
+      assert_true(error.message.contains("portal activation timeout"))
+    }
+    _ => fail("expected activation timeout to remain unavailable")
+  }
+  response.val = Unavailable(
+    "Linux GlobalShortcuts portal org.freedesktop.portal.Desktop name has no owner",
+  )
+  ignore(
+    services
+    .platform()
+    .global_shortcuts()
+    .register(shortcut)
+    .start(result => outcomes.push(result)),
+  )
+  match outcomes[4] {
+    Failure(error) => {
+      assert_eq(error.code, "unavailable")
+      assert_true(error.message.contains("name has no owner"))
+    }
+    _ => fail("expected no-owner reason to remain unavailable")
+  }
 }
 
 ///|
