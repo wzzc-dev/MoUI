@@ -6,8 +6,9 @@ set -euo pipefail
 # The fixture uses the app-facing tray service, just like a MoUI app. The shell
 # driver owns an isolated session bus, starts a minimal StatusNotifierWatcher,
 # then uses gdbus introspection/calls to verify the SNI Menu property, the
-# dbusmenu layout ids/labels, Event("clicked") -> TrayEventKind::Action, and
-# removal of both the SNI and menu objects.
+# dbusmenu layout ids/labels, Event("clicked") -> TrayEventKind::Action,
+# EventGroup timestamp/clicked -> TrayEventKind::Action handling, and removal
+# of both the SNI and menu objects.
 #
 # Usage:
 #   scripts/linux-tray-dbusmenu-smoke.sh --run
@@ -244,6 +245,34 @@ printf '%s\n' "$about_to_show" | tee -a "$smoke_log"
 printf '%s\n' "$about_to_show" | grep -Fq "true" ||
   fail "AboutToShow did not reply true"
 wait_for_log "$fixture_log" "kind=menu_opened" "MenuOpened event delivery"
+
+echo "STEP EventGroup(empty)" | tee -a "$smoke_log"
+empty_group_reply="$(run_logged "gdbus EventGroup empty" \
+  gdbus call --session --dest "$sender" --object-path "$menu_path" \
+  --method com.canonical.dbusmenu.EventGroup '[]')"
+printf '%s\n' "$empty_group_reply" | tee -a "$smoke_log"
+printf '%s\n' "$empty_group_reply" | grep -Fq "(uint32 0,)" ||
+  fail "EventGroup([]) did not return timestamp 0"
+echo "DBUSMENU_EVENTGROUP_EMPTY_TIMESTAMP_OK timestamp=0" | tee -a "$smoke_log"
+
+echo "STEP EventGroup(mixed clicked, ignored, duplicate)" | tee -a "$smoke_log"
+event_group_reply="$(run_logged "gdbus EventGroup mixed" \
+  gdbus call --session --dest "$sender" --object-path "$menu_path" \
+  --method com.canonical.dbusmenu.EventGroup \
+  "[(2, 'clicked', <@i 0>, uint32 100), (1, 'hovered', <@i 0>, uint32 250), (99, 'clicked', <@i 0>, uint32 300), (2, 'clicked', <@i 0>, uint32 400)]")"
+printf '%s\n' "$event_group_reply" | tee -a "$smoke_log"
+printf '%s\n' "$event_group_reply" | grep -Fq "(uint32 400,)" ||
+  fail "EventGroup mixed events did not return the largest timestamp 400"
+wait_for_log "$fixture_log" "kind=action action=quit" "EventGroup Action delivery"
+sleep 0.3
+quit_actions="$(grep -Fc "kind=action action=quit" "$fixture_log" || true)"
+total_actions="$(grep -Fc "kind=action action=" "$fixture_log" || true)"
+[[ "$quit_actions" == "1" ]] ||
+  fail "EventGroup expected one Action(quit), observed $quit_actions"
+[[ "$total_actions" == "1" ]] ||
+  fail "EventGroup delivered unexpected actions: observed $total_actions, expected only quit"
+echo "DBUSMENU_EVENTGROUP_ACTION_TIMESTAMP_OK action=quit timestamp=400 dedup=1 ignored=2" |
+  tee -a "$smoke_log"
 
 echo "STEP Event(clicked, node 1)" | tee -a "$smoke_log"
 event_reply="$(run_logged "gdbus Event clicked" \

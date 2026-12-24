@@ -1420,6 +1420,8 @@ int32_t moui_linux_notification_events_install(
 // events. Entries with actions also publish a com.canonical.dbusmenu object;
 // its leaf node ids are derived from action order and Event("clicked") maps
 // back to the original action id through the same idle-path tray event queue.
+// EventGroup handles clicked entries with the same mapping and deduplicates a
+// leaf id repeated within one request.
 
 typedef void (*moui_linux_tray_event_trampoline_t)(
     void *closure, moonbit_bytes_t tray_id, int32_t kind,
@@ -1504,6 +1506,10 @@ static const gchar *g_moui_dbusmenu_xml =
     "<arg name='id' type='i' direction='in'/>"
     "<arg name='eventId' type='s' direction='in'/>"
     "<arg name='data' type='v' direction='in'/>"
+    "<arg name='timestamp' type='u' direction='out'/>"
+    "</method>"
+    "<method name='EventGroup'>"
+    "<arg name='events' type='a(isvu)' direction='in'/>"
     "<arg name='timestamp' type='u' direction='out'/>"
     "</method>"
     "<method name='AboutToShow'>"
@@ -2112,6 +2118,47 @@ static void moui_linux_tray_menu_method_call(
     }
     guint32 timestamp = (guint32)(g_get_monotonic_time() / 1000);
     GVariant *items[1] = { g_variant_new_uint32(timestamp) };
+    g_dbus_method_invocation_return_value(invocation,
+                                          g_variant_new_tuple(items, 1));
+    return;
+  }
+  if (g_strcmp0(method_name, "EventGroup") == 0) {
+    GVariant *events = NULL;
+    g_variant_get(parameters, "(@a(isvu))", &events);
+    guint32 latest_timestamp = 0;
+    GHashTable *seen_nodes =
+        g_hash_table_new(g_direct_hash, g_direct_equal);
+    if (events != NULL) {
+      GVariantIter iterator;
+      g_variant_iter_init(&iterator, events);
+      gint32 node_id = 0;
+      const gchar *event_id = NULL;
+      GVariant *data = NULL;
+      guint32 timestamp = 0;
+      while (g_variant_iter_next(&iterator, "(i&s@vu)", &node_id,
+                                 &event_id, &data, &timestamp)) {
+        if (timestamp > latest_timestamp) {
+          latest_timestamp = timestamp;
+        }
+        if (g_strcmp0(event_id, "clicked") == 0) {
+          MouiLinuxTrayAction *action =
+              moui_linux_tray_action_for_node(&entry->menu, node_id);
+          if (action != NULL &&
+              !g_hash_table_contains(seen_nodes,
+                                     GINT_TO_POINTER(node_id))) {
+            g_hash_table_add(seen_nodes, GINT_TO_POINTER(node_id));
+            moui_linux_tray_queue_event(entry->id, 3, action->action_id);
+          }
+        }
+        if (data != NULL) {
+          g_variant_unref(data);
+          data = NULL;
+        }
+      }
+      g_variant_unref(events);
+    }
+    g_hash_table_destroy(seen_nodes);
+    GVariant *items[1] = { g_variant_new_uint32(latest_timestamp) };
     g_dbus_method_invocation_return_value(invocation,
                                           g_variant_new_tuple(items, 1));
     return;
