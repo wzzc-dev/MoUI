@@ -59,13 +59,13 @@ test "doctor JSON preserves status, required, and ok fields" {
     provenance: {
       invoked: "moui",
       path: Some("/bin/moui"),
-      version: Some("0.11.2"),
-      expected_version: "0.11.2",
+      version: Some("0.11.3"),
+      expected_version: "0.11.3",
       sha256: Some(
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       ),
       path_executable: Some("/bin/moui"),
-      path_version: Some("0.11.2"),
+      path_version: Some("0.11.3"),
       path_sha256: Some(
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       ),
@@ -82,7 +82,7 @@ test "doctor JSON preserves status, required, and ok fields" {
     fail("doctor JSON must contain provenance")
   }
   inspect(
-    provenance.get("version") == Some(Json::string("0.11.2")),
+    provenance.get("version") == Some(Json::string("0.11.3")),
     content="true",
   )
   inspect(
@@ -451,7 +451,7 @@ test "doctor provenance flags a stale PATH moui against a fresh invocation" {
     Ok(_) => ()
     Err(message) => fail(message)
   }
-  @fs.write_string_to_file(fresh, "#!/bin/sh\necho 'moui 0.11.2'\n") catch {
+  @fs.write_string_to_file(fresh, "#!/bin/sh\necho 'moui 0.11.3'\n") catch {
     _ => {
       remove_tree(root)
       fail("could not write fresh moui fixture")
@@ -490,7 +490,7 @@ test "doctor provenance flags a stale PATH moui against a fresh invocation" {
   }
   remove_tree(root)
   match stale_provenance.version {
-    Some(version) => inspect(version, content="0.11.2")
+    Some(version) => inspect(version, content="0.11.3")
     None => fail("fresh moui version was not probed")
   }
   match stale_provenance.path_version {
@@ -507,7 +507,7 @@ test "doctor provenance flags a stale PATH moui against a fresh invocation" {
   inspect(stale_check.remediation.contains("PATH"), content="true")
   inspect(fresh_provenance.stale, content="false")
   match fresh_provenance.version {
-    Some(version) => inspect(version, content="0.11.2")
+    Some(version) => inspect(version, content="0.11.3")
     None => fail("PATH moui version was not probed")
   }
   inspect(fresh_check.status == Pass, content="true")

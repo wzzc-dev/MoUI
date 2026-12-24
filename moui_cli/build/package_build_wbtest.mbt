@@ -344,7 +344,7 @@ test "package identity prefers explicit name, then title, then id" {
     "  \"id\": \"moreader\",\n" +
     "  \"title\": \"MoReader\",\n" +
     "  \"module\": \"example/moreader\",\n" +
-    "  \"mouiVersion\": \"0.11.2\",\n" +
+    "  \"mouiVersion\": \"0.11.3\",\n" +
     "  \"platforms\": [\"linux\", \"web\"]\n" +
     "}\n"
   @fs.write_bytes_to_file(

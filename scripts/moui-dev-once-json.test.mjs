@@ -40,7 +40,7 @@ const withFixture = fn => {
         id: "moreader",
         title: "MoReader",
         module: "fixture/moreader",
-        mouiVersion: "0.11.2",
+        mouiVersion: "0.11.3",
         platforms: ["linux", "web"],
       }, null, 2)}\n`,
     );
