@@ -177,18 +177,14 @@ Host-specific backend packages such as `moui/backend/linux` stay in the
 `platform` profile, where their portal/runtime environment is part of the
 contract.
 
-On Linux, every native Skia link needs the Vulkan loader development symlink
-(`libvulkan-dev` on Debian/Ubuntu); `moui_skia/build.mbtx` appends `-lvulkan`
-even for CPU-only raster tests. Without the development package the link fails
-with `cannot find -lvulkan`. The CI job installs the package and verifies
-`/usr/lib/<arch>-linux-gnu/libvulkan.so` before running the matrix. A no-root
-developer fallback for one shell is a temporary linker directory:
-
-```sh
-tmp=$(mktemp -d)
-ln -s /usr/lib/$(uname -m)-linux-gnu/libvulkan.so.1 "$tmp/libvulkan.so"
-LIBRARY_PATH="$tmp" node scripts/run-skia-test-matrix.mjs
-```
+On Linux, Skia resolves and links the versioned runtime loader soname
+`libvulkan.so.1` (`-l:libvulkan.so.1`) instead of requiring unversioned
+`-lvulkan` or `LIBRARY_PATH`; `libvulkan1` is the only required package
+(`scripts/set_linux_deps.sh` installs it). `moui_skia/build.mbtx` finds it via
+the C compiler, `MOUI_SKIA_VULKAN_LIBRARY` (directory or file), or standard
+runtime directories. `moui doctor` checks the same resolution and reports
+`sudo apt-get install -y libvulkan1`; `node scripts/run-skia-test-matrix.mjs`
+exits before running if the loader is unavailable.
 
 The matrix forces `MOUI_SKIA_STUB_MODE=build` by default so native stub C++
 changes are compiled from the checkout instead of being hidden by a stale
@@ -616,14 +612,16 @@ Three cost rules in `ci.yml` are easy to undo by accident:
 The release onboarding smoke `node scripts/scaffold-smoke.mjs` creates a project
 with `moui new`, checks its `moon.mod` pins against `moui --version`, runs
 `moon check --target native`, `moui agent inspect`, and `moui agent validate`
-(`--checks build,test`; `--full-validate` adds all four), and repeats the pin
-check for `moui agent init --here`. Install the CLI first with
-`moon install ./moui_cli/cmd/moui`; in CI, dispatch `MoUI CI` with
+with `--checks build,test`; desktop/Web acceptance stops at
+inspect/drive/validate/package, while `--full-validate` adds doctor and verify,
+which fails `runtime_evidence_missing` without embedded-runtime evidence. It
+repeats the pin check for `moui agent init --here`. Install the CLI first with
+`moon install ./moui_cli/cmd/moui`; dispatch `MoUI CI` with
 `run_scaffold_smoke=true` after publishing (matrix: Ubuntu, macOS, Windows).
 
 `ci.yml` also runs `sh scripts/check.sh --profile platform` for Linux platform
 contracts, and a separate Linux `linux-test-matrix` job installs
-`libvulkan-dev`, runs `node scripts/run-skia-test-matrix.mjs`, and uploads the
+`libvulkan1`, runs `node scripts/run-skia-test-matrix.mjs`, and uploads the
 counted report/log artifact. The Windows MSVC job keeps its MSVC/build/package
 steps explicit and only verifies the PowerShell wrapper parses the PR profile:
 

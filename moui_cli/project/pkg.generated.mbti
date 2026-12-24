@@ -34,6 +34,8 @@ pub fn cli_config_from_json(@json.Json) -> Result[CliConfig, String]
 
 pub fn cli_config_to_json(CliConfig) -> @json.Json
 
+pub fn cli_version_at_path(String) -> String?
+
 pub fn config_dir(@scaffold_plan.HostPlatform) -> String
 
 pub fn config_get(CliConfig, String) -> Result[String, String]
@@ -70,6 +72,14 @@ pub fn doctor_check_json(DoctorCheck) -> @json.Json
 
 pub fn doctor_platforms(DoctorOptions, @scaffold_plan.HostPlatform) -> Result[Array[String], String]
 
+pub fn doctor_provenance_check(@scaffold_plan.HostPlatform, String) -> DoctorProvenance
+
+pub fn doctor_provenance_detail(DoctorProvenance) -> String
+
+pub fn doctor_provenance_from_evidence(String, String, String?, String?, String?, String?, String?, String?) -> DoctorProvenance
+
+pub fn doctor_provenance_json(DoctorProvenance) -> @json.Json
+
 pub fn doctor_report_outcome(DoctorReport, Bool, fixes? : Array[String]) -> @moui_cli.CliOutcome
 
 pub fn doctor_usage() -> String
@@ -81,6 +91,8 @@ pub fn ensure_workspace_file(String) -> Result[String?, String]
 pub fn env_directory(Array[String]) -> String?
 
 pub fn evidence_status_to_text(Map[String, EvidenceStatus]) -> String
+
+pub fn file_sha256(String, @scaffold_plan.HostPlatform) -> String?
 
 pub fn find_executable(String, @scaffold_plan.HostPlatform) -> String?
 
@@ -260,6 +272,8 @@ pub fn project_validation_stage(Int32) -> String
 
 pub fn property_version(String, String) -> Array[Int32]?
 
+pub fn provenance_doctor_check(DoctorProvenance) -> DoctorCheck
+
 pub fn read_build_provenance(String, String) -> (Bool?, String)
 
 pub fn read_config(@scaffold_plan.HostPlatform) -> Result[CliConfig, String]
@@ -274,15 +288,17 @@ pub fn read_project_manifest(String) -> Result[@scaffold_plan.ProjectManifest, S
 
 pub fn required_string_array(Map[String, @json.Json], String) -> Result[Array[String], String]
 
+pub fn resolve_cli_executable(String, @scaffold_plan.HostPlatform) -> String?
+
 pub fn resolve_verify_device(VerifyOptions, String, @scaffold_plan.HostPlatform) -> Result[Device, String]
 
 pub fn run_add_platform(Array[String], String) -> @moui_cli.CliOutcome
 
 pub fn run_devices(ParsedDevices, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
 
-pub fn run_doctor(DoctorOptions) -> Result[DoctorReport, String]
+pub fn run_doctor(DoctorOptions, executable? : String) -> Result[DoctorReport, String]
 
-pub fn run_doctor_command(Array[String], String) -> @moui_cli.CliOutcome
+pub fn run_doctor_command(Array[String], String, executable? : String) -> @moui_cli.CliOutcome
 
 pub fn run_doctor_probe(String, DoctorProbeKind) -> DoctorProbeResult
 
@@ -293,6 +309,10 @@ pub fn run_new(Array[String], String) -> @moui_cli.CliOutcome
 pub fn run_package_command(Array[String], String) -> @moui_cli.CliOutcome
 
 pub fn run_verify(ParsedVerify, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
+
+pub fn sha256_hex_from_output(String) -> String?
+
+pub fn sha256_token(String) -> String?
 
 pub fn skia_doctor_check(String, Bool) -> DoctorCheck
 
@@ -321,6 +341,14 @@ pub fn verify_status_from_probe(ProbeResult) -> String
 pub fn verify_usage() -> String
 
 pub fn versioned_android_executable(String, String, Array[Int32]) -> (String, String)?
+
+pub fn vulkan_doctor_check(@scaffold_plan.HostPlatform, Bool) -> DoctorCheck
+
+pub fn vulkan_doctor_check_from_evidence(String?, DoctorProbeResult?, String?) -> DoctorCheck
+
+pub fn vulkan_runtime_from_dirs(Array[String]) -> String?
+
+pub fn vulkan_runtime_search_dirs(String) -> Array[String]
 
 pub fn wayland_doctor_check(@scaffold_plan.HostPlatform, Bool) -> DoctorCheck
 
@@ -401,11 +429,25 @@ pub(all) enum DoctorProbeKind {
   SwiftCompilerVersion
   WaylandPackages
   XcodeDeveloperPath
+  VulkanSoname
 }
 
 pub(all) struct DoctorProbeResult {
   status : Int32
   output : String
+}
+
+pub(all) struct DoctorProvenance {
+  invoked : String
+  path : String?
+  version : String?
+  expected_version : String
+  sha256 : String?
+  path_executable : String?
+  path_version : String?
+  path_sha256 : String?
+  stale : Bool
+  reason : String
 }
 
 pub(all) struct DoctorReport {
@@ -416,6 +458,7 @@ pub(all) struct DoctorReport {
   platforms : Array[String]
   checks : Array[DoctorCheck]
   evidence : Map[String, EvidenceStatus]
+  provenance : DoctorProvenance
 }
 pub fn DoctorReport::to_human_text(Self) -> String
 pub fn DoctorReport::to_json_text(Self) -> String

@@ -482,7 +482,11 @@ pub fn run_new(args : Array[String], cwd : String) -> CliOutcome {
 }
 
 ///|
-pub fn run_doctor_command(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_doctor_command(
+  args : Array[String],
+  cwd : String,
+  executable~ : String = "moui",
+) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_doctor_args(args, cwd) {
     Ok(value) => value
@@ -499,7 +503,7 @@ pub fn run_doctor_command(args : Array[String], cwd : String) -> CliOutcome {
   } else {
     []
   }
-  match run_doctor(parsed.options) {
+  match run_doctor(parsed.options, executable~) {
     Ok(report) => doctor_report_outcome(report, parsed.json, fixes~)
     Err(message) => failed_outcome(message, parsed.json, "")
   }

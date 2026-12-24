@@ -96,7 +96,7 @@ test "test_parse_verify_args_rejects_missing_positional" {
 }
 
 ///|
-test "test_parse_verify_args_rejects_unknown_platform" {
+test "test_parse_verify_args_rejects_desktop_and_web_platforms" {
   let parsed = parse_verify_args(
     ["web", "demo"],
     "/tmp",
@@ -104,7 +104,19 @@ test "test_parse_verify_args_rejects_unknown_platform" {
   )
   match parsed {
     Ok(_) => fail("expected parse error for unknown platform")
+    Err(message) => {
+      assert_true(message.contains("desktop/web runtime verification"))
+      assert_true(message.contains("moui agent inspect"))
+      assert_true(message.contains("moui agent validate"))
+    }
+  }
+  match parse_verify_args(["linux", "demo"], "/tmp", detect_host_platform()) {
+    Err(message) => assert_true(message.contains("does not cover desktop/web"))
+    Ok(_) => fail("expected parse error for Linux")
+  }
+  match parse_verify_args(["plan9", "demo"], "/tmp", detect_host_platform()) {
     Err(message) => assert_true(message.contains("unsupported platform"))
+    Ok(_) => fail("expected parse error for unknown platform")
   }
 }
 
@@ -361,6 +373,8 @@ test "test_verify_usage_mentions_platforms" {
   assert_true(text.contains("harmonyos"))
   assert_true(text.contains("--require-passed"))
   assert_true(text.contains("--device"))
+  assert_true(text.contains("desktop/web"))
+  assert_true(text.contains("moui agent inspect"))
 }
 
 ///|

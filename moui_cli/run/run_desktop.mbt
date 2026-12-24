@@ -34,7 +34,7 @@ pub fn run_run_desktop(
     return run_run_desktop_web(parsed, flow)
   }
   if options.prepare_only || options.build_only {
-    let artifact = match desktop_build_once(flow, host) {
+    let artifact = match desktop_build_once(flow, host, quiet=parsed.json) {
       Ok(value) => value
       Err(message) => return failed_outcome(message, parsed.json, run_usage())
     }
@@ -55,7 +55,7 @@ pub fn run_run_desktop(
       flow.target.target,
     )
   } else {
-    match desktop_build_once(flow, host) {
+    match desktop_build_once(flow, host, quiet=parsed.json) {
       Ok(value) => value
       Err(message) => return failed_outcome(message, parsed.json, run_usage())
     }

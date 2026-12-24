@@ -29,6 +29,10 @@ pub fn verify_usage() -> String {
     #|Verify app runtime evidence for the embedded-runtime path.
     #|Build artifacts must exist under artifacts/<platform>/<app>.<ext> and the
     #|device must be connected. The command writes `verify-manifest.json`.
+    #|This command covers embedded-runtime platforms only. Desktop and web
+    #|projects stop at `moui agent inspect`, `moui agent drive`,
+    #|`moui agent validate`, and packaged artifacts; no desktop/web runtime
+    #|verifier is implied here.
     #|iOS simulator UDIDs use `simctl`; physical iPhone/iPad UDIDs use the
     #|machine-readable `devicectl` path. An offline/unavailable physical device
     #|produces a blocked, failed observation set; simulator evidence never
@@ -116,6 +120,13 @@ pub fn parse_verify_args(
   let platform = positional[0]
   match platform {
     "android" | "ios" | "harmonyos" => ()
+    "linux" | "macos" | "windows" | "web" =>
+      return Err(
+        "moui verify does not cover desktop/web runtime verification for '" +
+        platform +
+        "'; desktop/web acceptance stops at `moui agent inspect`, " +
+        "`moui agent drive`, `moui agent validate`, and packaged artifacts",
+      )
     _ => return Err("unsupported platform for moui verify: " + platform)
   }
   Ok({

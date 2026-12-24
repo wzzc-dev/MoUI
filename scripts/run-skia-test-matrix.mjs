@@ -246,33 +246,51 @@ const childEnv = { ...process.env };
 delete childEnv.MOUI_SKIA_DISABLE_PREBUILD_SKIA;
 childEnv.MOUI_SKIA_STUB_MODE = stubMode;
 
-const vulkanDevSymlink = () => {
+const vulkanRuntimeLoader = () => {
   if (process.platform !== "linux") return true;
-  const libraryDirs = (childEnv.LIBRARY_PATH ?? "")
-    .split(delimiter)
-    .filter(Boolean);
-  for (const dir of libraryDirs) {
-    if (existsSync(join(dir, "libvulkan.so"))) return true;
+  const override = (childEnv.MOUI_SKIA_VULKAN_LIBRARY ?? "").trim();
+  if (override !== "") {
+    if (override.endsWith("libvulkan.so.1")) return existsSync(override);
+    return existsSync(join(override, "libvulkan.so.1"));
   }
   const compiler = childEnv.MOUI_SKIA_STUB_CC || "cc";
-  const probe = spawnSync(compiler, ["-print-file-name=libvulkan.so"], {
+  const probe = spawnSync(compiler, ["-print-file-name=libvulkan.so.1"], {
     cwd: repoRoot,
     env: childEnv,
     encoding: "utf8",
   });
   const resolved = probe.status === 0 ? probe.stdout.trim() : "";
-  return resolved !== "" && resolved !== "libvulkan.so" && existsSync(resolved);
+  if (resolved !== "" && resolved !== "libvulkan.so.1" && existsSync(resolved)) {
+    return true;
+  }
+  const libraryDirs = [
+    ...(childEnv.LIBRARY_PATH ?? "")
+    .split(delimiter)
+    .filter(Boolean),
+    "/usr/lib/x86_64-linux-gnu",
+    "/usr/lib/aarch64-linux-gnu",
+    "/usr/lib/arm-linux-gnueabihf",
+    "/usr/lib/riscv64-linux-gnu",
+    "/usr/lib64",
+    "/usr/lib",
+    "/lib/x86_64-linux-gnu",
+    "/lib/aarch64-linux-gnu",
+    "/lib64",
+  ];
+  for (const dir of libraryDirs) {
+    if (existsSync(join(dir, "libvulkan.so.1"))) return true;
+  }
+  return false;
 };
 
-if (runNative && process.platform === "linux" && !vulkanDevSymlink()) {
+if (runNative && process.platform === "linux" && !vulkanRuntimeLoader()) {
   console.error(
     [
-      "Native Skia links with `-lvulkan`, but no `libvulkan.so` development symlink was found.",
-      "Install the distro development package (Debian/Ubuntu: sudo apt-get install -y libvulkan-dev).",
-      "No-root fallback for one shell:",
-      "  tmp=$(mktemp -d)",
-      "  ln -s /usr/lib/$(uname -m)-linux-gnu/libvulkan.so.1 \"$tmp/libvulkan.so\"",
-      "  LIBRARY_PATH=\"$tmp\" node scripts/run-skia-test-matrix.mjs",
+      "Native Skia links against `libvulkan.so.1`, but the Vulkan loader runtime was not found.",
+      "Install the runtime package (Debian/Ubuntu: sudo apt-get install -y libvulkan1).",
+      "If the loader lives in a nonstandard directory, point MOUI_SKIA_VULKAN_LIBRARY at",
+      "the directory containing `libvulkan.so.1` or at the library file itself.",
+      "An unversioned `libvulkan.so` symlink and LIBRARY_PATH are not required.",
       "See docs/testing.md for the reproducible setup.",
     ].join("\n"),
   );

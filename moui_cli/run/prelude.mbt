@@ -22,6 +22,7 @@ using @rt {
   resolve_path,
   stdout_outcome,
   type CliOutcome,
+  type ProcessResult,
 }
 
 ///|

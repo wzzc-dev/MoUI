@@ -24,6 +24,8 @@ pub fn dev_int_option(String, String) -> Result[String, String]
 
 pub fn dev_runner_candidates(String, String?) -> Array[String]
 
+pub fn dev_runner_once(Array[String]) -> Bool
+
 pub fn dev_runner_value(Array[String], String) -> String?
 
 pub fn dev_usage() -> String

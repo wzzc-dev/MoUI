@@ -54,7 +54,8 @@ const writeStatus = (patch = {}) => {
   fs.writeFileSync(statusFile, JSON.stringify({ schemaVersion: 1, ...status }, null, 2));
 };
 const log = (message) => {
-  if (json) process.stdout.write(`${JSON.stringify({ type: "dev", ...status, message })}\n`);
+  if (json && !once) process.stdout.write(`${JSON.stringify({ type: "dev", ...status, message })}\n`);
+  else if (json) process.stderr.write(`[moui dev] ${message}\n`);
   else process.stdout.write(`[moui dev] ${message}\n`);
 };
 const run = (command, commandArgs, options = {}) => new Promise((resolve) => {
@@ -66,7 +67,13 @@ const run = (command, commandArgs, options = {}) => new Promise((resolve) => {
     windowsVerbatimArguments: options.windowsVerbatimArguments ?? false,
   });
   let output = "";
-  child.stdout.on("data", (chunk) => { if (!options.quiet) process.stdout.write(chunk); output += chunk; });
+  child.stdout.on("data", (chunk) => {
+    if (!options.quiet) {
+      if (json) process.stderr.write(chunk);
+      else process.stdout.write(chunk);
+    }
+    output += chunk;
+  });
   child.stderr.on("data", (chunk) => { if (!options.quiet) process.stderr.write(chunk); output += chunk; });
   child.once("error", (error) => resolve({ code: 1, error }));
   child.once("exit", (code, signal) => resolve({ code: code ?? 1, signal, output }));
@@ -209,7 +216,9 @@ const hotAppModule = (() => {
   if (projectIsApp) return relativeProject;
   return workspaceRoot === projectRoot ? "examples/counter" : "";
 })();
-const hotProject = hotAppModule ? path.join(workspaceRoot, hotAppModule) : projectRoot;
+const hotProject = workspaceRoot && hotAppModule
+  ? path.join(workspaceRoot, hotAppModule)
+  : projectRoot;
 // Generated imports use the MoonBit module name plus the package path inside
 // that module, which can differ from the workspace directory layout
 // (moui_tests/web_hot_fixture/app => wzzc-dev/moui_tests/web_hot_fixture/app).
@@ -717,6 +726,23 @@ function serve() {
 const pkg = discoverPackage();
 const buildTarget = discoverTarget(pkg);
 writeStatus({ package: pkg, target: buildTarget });
+const finish = (ok) => {
+  if (once && json) {
+    process.stdout.write(`${JSON.stringify({
+      schemaVersion: 1,
+      ok,
+      command: "dev",
+      mode: "once",
+      package: pkg,
+      target: buildTarget,
+      exitCode: ok ? 0 : 1,
+      generation: status.generation,
+      phase: status.phase,
+      error: status.error || "",
+    }, null, 2)}\n`);
+  }
+  process.exit(ok ? 0 : 1);
+};
 if (has("--help")) {
   process.stdout.write("Usage: moui dev [--package PATH] [--target TARGET] [--once|--build-only] [--web] [--hot] [--inspect] [--port PORT] [--interval-ms MS] [--state PATH]\\n");
   process.stdout.write("Watches MoonBit inputs, rebuilds incrementally, restarts native apps, and serves Web errors with refresh.\\n");
@@ -744,7 +770,7 @@ if (workspaceRoot && !(hot && !web)) {
     const error = `stale native dev hot-reload artifacts at ${devHot.out}`;
     writeStatus({ ok: false, phase: "error", hot, error });
     process.stderr.write(`${formatDevHotDiagnosis(devHot)}\n`);
-    process.exit(1);
+    finish(false);
   }
 }
 
@@ -756,7 +782,7 @@ if (webHot) {
       hot: true,
       error: "--web --hot needs the MoUI workspace dev module moui_devhost and scripts/moui-dev-web-generate.mjs",
     });
-    process.exit(1);
+    finish(false);
   }
   if (!devhostHasAppImport()) {
     writeStatus({
@@ -765,18 +791,18 @@ if (webHot) {
       hot: true,
       error: `--hot cannot import ${hotAppModuleName}; add "${hotAppModuleName}@<version>" to moui_devhost/moon.mod`,
     });
-    process.exit(1);
+    finish(false);
   }
   const prepared = await prepareWebHot();
   if (!prepared) {
     writeStatus({ ok: false, phase: "error", hot: true, error: "web dev module generation failed" });
-    process.exit(1);
+    finish(false);
   }
   // Serve before the first build so an initial compile error is visible in the
   // page instead of an empty port. A failed rebuild keeps the last published wasm.
   if (!once) server = serve();
   const published = await publishWebHot();
-  if (once) process.exit(published ? 0 : 1);
+  if (once) finish(published);
   let lastWebSnapshot = listFiles(hotProject);
   let webBuilding = false;
   log(`watching ${hotProject} every ${intervalMs}ms (web hot, state: browser localStorage)`);
@@ -800,7 +826,7 @@ if (webHot) {
       hot: true,
       error: `--hot supports native macOS, Linux, and Windows hosts; this host is ${process.platform}`,
     });
-    process.exit(1);
+    finish(false);
   }
   if (!hotAvailable()) {
     writeStatus({
@@ -809,15 +835,15 @@ if (webHot) {
       hot: true,
       error: "--hot requires the repository dev module moui_devhost and scripts/moui-dev-hot-generate.mjs",
     });
-    process.exit(1);
+    finish(false);
   }
   const prepared = await prepareHot();
   if (!prepared) {
     writeStatus({ ok: false, phase: "error", hot: true, error: "hot host generation failed" });
-    process.exit(1);
+    finish(false);
   }
   const published = await publishHotPlugin();
-  if (!published || once) process.exit(published ? 0 : 1);
+  if (!published || once) finish(published);
   const initialDylib = fs.readFileSync(hotMarker, "utf8").trim();
   if (!(await startHotHost(initialDylib))) process.exit(1);
   let lastHotSnapshot = hotSourceStamp();
@@ -843,7 +869,7 @@ if (webHot) {
   const initial = await build(pkg, buildTarget);
   if (once) {
     if (server) server.close();
-    process.exit(initial ? 0 : 1);
+    finish(initial);
   }
   if (initial && !web) await startNative(pkg, buildTarget);
   log(`watching ${projectRoot} every ${intervalMs}ms (state: ${stateFile})`);

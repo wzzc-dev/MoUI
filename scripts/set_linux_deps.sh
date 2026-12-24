@@ -10,12 +10,12 @@ The default set covers the MoonBit toolchain prerequisites, the Wayland and
 X11 window cores (backend/linux + wzzc-dev/window), GLib/zlib link libraries,
 headless check tools (Weston compositor, Xvfb), desktop integration (zenity),
 and the Skia renderer stack (fontconfig/FreeType/HarfBuzz, Clang/Ninja, fonts,
-Vulkan loader development symlink via `libvulkan-dev`). Native WebView
-(WebKitGTK) is optional and off by default.
+and the Vulkan loader runtime via `libvulkan1`). Native WebView (WebKitGTK) is
+optional and off by default.
 
 Options:
   --minimal          Install only the core Wayland build/runtime set
-                     (no Skia stack, no fonts, no Vulkan headers).
+                     (no Skia stack, no fonts, no Vulkan loader).
   --wayland          Install only the MoonBit toolchain plus the Wayland
                      prebuild set; no X11, smoke, Skia, or runtime extras.
   --with-webview     Also install WebKitGTK development packages
@@ -75,7 +75,7 @@ skia_packages=(
   fonts-noto-core
   fonts-dejavu-core
   fonts-noto-color-emoji
-  libvulkan-dev
+  libvulkan1
 )
 
 webview_packages=(

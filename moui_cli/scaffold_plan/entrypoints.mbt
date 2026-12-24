@@ -54,8 +54,9 @@ pub fn mobile_entrypoint_main_text(
     #|///|
     #|/// Embedded runtime composition root.
     #|fn main {
+    #|  let environment = @platform_host.app_environment()
     #|  let runtime = @runtime.new_program_with_dimensions(
-    #|    program=@app.program(),
+    #|    program=@app.program_with_environment(environment),
     #|    width=320.0,
     #|    height=640.0,
     #|  )

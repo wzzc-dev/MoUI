@@ -197,7 +197,7 @@ test "agent capabilities exposes commands, features, and error codes" {
     Some(Array(items)) => items
     _ => fail("expected an errorCodes array")
   }
-  inspect(codes.length(), content="15")
+  inspect(codes.length(), content="16")
 }
 
 ///|
@@ -222,6 +222,141 @@ test "agent errors carry documentation links" {
     String(value) => inspect(value, content="moui_cli/README.md")
     _ => fail("expected a docs path")
   }
+}
+
+///|
+test "agent validate does not pass a skipped required verify step" {
+  let parsed = match
+    parse_agent_validate_args(
+      ["--project", ".", "--checks", "verify", "--json"],
+      "/workspace",
+    ) {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  inspect(parsed.json, content="true")
+  let outcome = agent_validate_outcome(
+    parsed,
+    "/workspace",
+    "moreader",
+    Some("app"),
+    [
+      {
+        id: "verify",
+        status: "skipped",
+        required: true,
+        summary: "no runtime evidence manifests under artifacts/",
+        detail: "",
+        remediation: "run the platform verifier on a matching device or host",
+      },
+    ],
+  )
+  inspect(outcome.exit_code, content="1")
+  let envelope = @json.parse(outcome.stderr) catch {
+    _ => fail("expected a failed validate JSON envelope")
+  }
+  inspect(
+    agent_json_field(envelope, "ok") == Some(Json::boolean(false)),
+    content="true",
+  )
+  let error = agent_json_field(envelope, "error").unwrap_or(Json::null())
+  inspect(
+    agent_json_string_field(error, "code").unwrap_or(""),
+    content="runtime_evidence_missing",
+  )
+}
+
+///|
+test "agent validate explains the desktop and web verify boundary" {
+  inspect(
+    agent_verify_missing_summary(["web", "linux"]),
+    content="desktop/web acceptance stops at inspect/drive/validate; no runtime evidence manifests under artifacts/",
+  )
+  inspect(
+    agent_verify_missing_remediation(["web", "linux"]),
+    content="desktop/web acceptance stops at `moui agent inspect`, `moui agent drive`, `moui agent validate`, and packaged artifacts; no desktop/web runtime verifier is implied",
+  )
+  inspect(
+    agent_verify_missing_summary(["android"]),
+    content="no runtime evidence manifests under artifacts/",
+  )
+  inspect(
+    agent_verify_missing_remediation(["android"]),
+    content="run `moui verify <platform> <app>` on a matching device, emulator, or simulator; validate only reads existing evidence",
+  )
+}
+
+///|
+test "agent validate passes only when required checks pass" {
+  let parsed = match
+    parse_agent_validate_args(
+      ["--project", ".", "--checks", "build", "--json"],
+      "/workspace",
+    ) {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  inspect(parsed.json, content="true")
+  let outcome = agent_validate_outcome(
+    parsed,
+    "/workspace",
+    "moreader",
+    Some("app"),
+    [
+      {
+        id: "build",
+        status: "pass",
+        required: true,
+        summary: "moon check --target native",
+        detail: "",
+        remediation: "",
+      },
+    ],
+  )
+  inspect(outcome.exit_code, content="0")
+  let envelope = @json.parse(outcome.stdout) catch {
+    _ => fail("expected a successful validate JSON envelope")
+  }
+  inspect(
+    agent_json_field(envelope, "ok") == Some(Json::boolean(true)),
+    content="true",
+  )
+}
+
+///|
+test "agent validate keeps required doctor warnings non-fatal" {
+  let parsed = match
+    parse_agent_validate_args(
+      ["--project", ".", "--checks", "doctor", "--json"],
+      "/workspace",
+    ) {
+    Ok(value) => value
+    Err(message) => fail(message)
+  }
+  let outcome = agent_validate_outcome(
+    parsed,
+    "/workspace",
+    "moreader",
+    Some("app"),
+    [
+      {
+        id: "doctor/wayland",
+        status: "warn",
+        required: true,
+        summary: "Wayland build tools are available, but no active Wayland display is set",
+        detail: "",
+        remediation: "Set WAYLAND_DISPLAY when running native window smoke tests.",
+      },
+    ],
+  )
+  inspect(outcome.exit_code, content="0")
+  let envelope = @json.parse(outcome.stdout) catch {
+    _ => fail("expected a successful validate JSON envelope")
+  }
+  inspect(
+    agent_json_field(envelope, "ok") == Some(Json::boolean(true)),
+    content="true",
+  )
 }
 
 ///|

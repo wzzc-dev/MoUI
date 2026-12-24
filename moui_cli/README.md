@@ -11,7 +11,7 @@ so the CLI does not create a separate mobile runtime layer.
 |---|---|
 | `moui new <target>` | Create an independent project. |
 | `moui add platform <platform>` | Add a desktop, web, or mobile platform. |
-| `moui doctor` | Check selected platform toolchains. |
+| `moui doctor` | Check selected platform toolchains, CLI provenance, and Linux Vulkan linkability. |
 | `moui package [platform] [app]` | Package a desktop/web app as a distributable (macOS `.app`, Windows portable folder, Linux native bundle or Debian `.deb`, web bundle); without positional arguments, print the release-planning inventory. |
 | `moui dev [package]` | Build, watch, restart, and serve a project during development. |
 | `moui test [package]` | Run a project's MoonBit tests (defaults to the `app` package). |
@@ -21,7 +21,7 @@ so the CLI does not create a separate mobile runtime layer.
 | `moui run <platform> <app>` | Run an app: desktop builds and launches in place, web serves through the dev runner, mobile builds, installs, and launches on a device or emulator. |
 | `moui screenshot [project]` | Render an app to a PNG through an offscreen renderer; no window or display is opened. |
 | `moui devices` | List connected mobile devices, emulators, and the desktop host. |
-| `moui verify <platform> <app>` | Verify generated embedded-runtime evidence. |
+| `moui verify <platform> <app>` | Verify generated embedded-runtime evidence (`android`, `ios`, `harmonyos` only). |
 | `moui config <action>` | Read or update CLI configuration. |
 
 Use `moui --help` or `moui <command> --help` for current options.
@@ -46,6 +46,18 @@ moui package linux . --linux-format=deb
 moui package web .       # static web bundle (gzip/brotli + bundle-size.json)
 ```
 
+Packaging identity is resolved once and shared across platforms: explicit
+`--name`, then `moui.project.json.title`, then `id`, then the product-cased
+project directory. Linux/web output directories, executable and desktop names,
+manifest `appName`, and JSON `app` use that identity. macOS appends `.app` to
+`bundleName`; Debian packages sanitize the package/bundle name for dpkg while
+keeping the app display name. The positional flow (`moui package linux .`,
+`moui package web .`) matches `moui package --help`; bare `moui package` remains
+the legacy release planner and `moui package --help` now routes to the packager.
+`--dry-run --json` emits a schema-1 JSON object (`app`, `bundleName`, `output`,
+`dryRun`, `files`, `validation`) instead of human text. JSON packaging runs emit
+the CLI envelope on stdout and keep build diagnostics on stderr.
+
 `moui package` builds a release artifact by default; pass `--debug` to inspect
 a debug build. Desktop and web builds predict `moon build`'s output from the
 nearest `moon.mod`: the artifact lives under `_build/<target>/<stage>/build/`
@@ -63,6 +75,11 @@ write `CFBundleIconFile` + `PkgInfo`. Windows copies `icudtl.dat` from the Skia
 release cache when it is available. Web writes `moui-package.json` beside the
 bundle metadata; when the repo-local `package-web-app.mjs` is absent (a
 generated project), the CLI falls back to its built-in flat bundle packager.
+Generated manifests are validated in-process against the schema-1 contract;
+external projects do not need a repository-local validator script, and an
+invalid generated manifest removes the produced artifact and fails. A
+wasm-gc-only Web build does not run native stripping and no longer emits
+`native strip skipped`.
 macOS signing is explicit: `--signing-identity ID` first checks the identity
 with `security find-identity -v -p codesigning`, then runs `codesign --force
 --options runtime --timestamp --sign ID`, verifies with `codesign --verify
@@ -166,6 +183,13 @@ returns the committed `InspectorSnapshot` (`runtime`, `view_tree`, `layout`,
 keep the payload small. It never writes project source or a persistent IR.
 `validate` folds doctor checks, `moon check --target native`, project tests, and
 existing `verify-manifest.json` evidence; `--checks` selects the subset to run.
+The default check set is all four (`doctor,build,test,verify`). A required
+`verify` check that is skipped is not success: `agent validate` exits nonzero
+with `error.code = runtime_evidence_missing`. Desktop and web acceptance stops
+at `moui agent inspect`, `moui agent drive`, `moui agent validate`, and
+packaged artifacts; `moui verify` covers embedded-runtime targets only. For a
+desktop/web project that intentionally excludes runtime evidence, pass
+`--checks doctor,build,test`.
 `describe` is a smaller view of the same semantics snapshot: it returns node
 records and suggested drive targets, preferring app-authored `semanticId` values
 and falling back to unique labels. It accepts `--limit` and the same project and
@@ -211,6 +235,12 @@ packages use `--web` (or infer it from `web_wasm`) and serve the project at
 `http://127.0.0.1:3000/`; successful rebuilds refresh the page and failed builds
 appear in the injected error overlay while the watcher keeps running. Use
 `--interval-ms`, `--port`, and `--state PATH` to tune the loop.
+`moui dev --once --json` writes one stable schema-1 envelope to stdout and
+routes Moon/build diagnostics to stderr. The generated runner emits `ok`,
+`command`, `mode`, `package`, `target`, `exitCode`, `generation`, `phase`, and
+`error`; if a legacy runner does not emit that once envelope, the CLI moves its
+output to stderr and emits a schema-1 wrapper with `runner`, `exitCode`, and
+`error`.
 
 The `--state` path is passed to the app as `MOUI_DEV_STATE_FILE` for optional
 file-based model handoff during a restart. V1 restarts processes and does not
@@ -254,6 +284,27 @@ stay on Skia. Renderer resolution is `--renderer` > `MOUI_RENDERER` >
 `moui.project.json.renderer` > `skia`; an unavailable Sun dependency is a
 nonzero, fail-closed error rather than a Skia fallback.
 
+The generated scaffold wires local services by default: `app/moon.pkg` imports
+`wzzc-dev/moui/services`, `app/app.mbt` exposes
+`program_with_environment(environment)` and threads an `AppEnvironment` into
+`update`, and the desktop, Web, and embedded host entrypoints pass the platform
+environment. The Web host imports `services`, shares one `RouteSource` between
+`@web.app_environment(routes~)` and `WebAppOptions`, and exports the browser
+async file completion shims (`web_complete_async_file_open_text`,
+`web_complete_async_text_file_read`, `web_complete_async_text_file_write`).
+
+The generated `README.md` lists optional feature dependencies and imports for
+XML, JSON, rich text/Markdown, and i18n, and documents common app contracts:
+
+- `virtual_list`: keep `offset` in the model and feed changes through
+  `on_scroll`; wrap it in `frame(..., height=viewport_height)` inside a column
+  so it does not expand over a footer; pass `empty=Some(view)`; the fixed
+  stride is `item_height + spacing`, and rows scrolled outside the window are
+  remounted so durable state belongs in the model.
+- `searchbar`: keeps a fixed 240×40 footprint in its published signature; for a
+  wider header, use `text_field` with `style?`, `width~`, `height?`, and `key?`
+  and an app-owned clear action.
+
 ## Build Mobile Targets
 
 `moui.mobile.json` holds the application id, display name, shared app package,
@@ -283,9 +334,18 @@ promote a runtime support claim. The physical-device runbook lives in
 
 ```sh
 moui doctor --platform android
+moui doctor --json
 moui devices --platform android
 moui run android my_app --mobile-config "$PWD/moui.mobile.json"
 ```
+
+`moui doctor --json` reports CLI provenance: the invoked command, resolved
+executable path, version, SHA-256, the `moui` executable resolved through
+`PATH`, and whether that PATH executable is stale relative to the active
+invocation. A version mismatch or stale PATH resolution fails the `cli` check.
+On Linux, the `vulkan` check verifies that `libvulkan.so.1` resolves through
+`MOUI_SKIA_VULKAN_LIBRARY`, the C compiler, or standard runtime directories and
+reports `sudo apt-get install -y libvulkan1` remediation when it is missing.
 
 The platform template owns lifecycle, surface creation, and input. MoUI's
 backend supplies the app runtime and renderer provider through the window event

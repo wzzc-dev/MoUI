@@ -61,7 +61,7 @@ pub fn desktop_artifact_relative_path(String, String, String, String, release? :
 
 pub fn desktop_build_base(String) -> String
 
-pub fn desktop_build_once(DesktopFlow, @scaffold_plan.HostPlatform, release? : Bool) -> Result[String, String]
+pub fn desktop_build_once(DesktopFlow, @scaffold_plan.HostPlatform, release? : Bool, quiet? : Bool) -> Result[String, String]
 
 pub fn desktop_build_result_json(String, String, String) -> @json.Json
 
@@ -106,8 +106,6 @@ pub fn ios_common_compile_flags(String, String, String, String, String, release?
 pub fn ios_find_tool(String, String) -> String
 
 pub fn ios_sdk_path(String) -> String
-
-pub fn locate_manifest_validator(String) -> String?
 
 pub fn locate_vcvarsall() -> Result[String, String]
 
@@ -183,6 +181,8 @@ pub fn resolve_desktop_target(String, String, renderer? : String) -> Result[Desk
 
 pub fn resolve_gradle_command(String) -> Result[(String, Array[String]), String]
 
+pub fn resolve_package_name(PackageBuildOptions, String) -> String
+
 pub fn resolve_skia(String, String, String, String, Bool, Array[(String, String)]) -> Result[SkiaLink, String]
 
 pub fn run_build(ParsedBuild, @scaffold_plan.HostPlatform) -> @moui_cli.CliOutcome
@@ -214,6 +214,8 @@ pub fn strip_trailing_cr(String) -> String
 pub fn update_json5_string_resource(String, String, String) -> Result[Unit, String]
 
 pub fn validate_package_manifest(String, String, String) -> String
+
+pub fn validate_package_manifest_text(String, String) -> Result[(String, String), String]
 
 pub fn version_at_least(String, String) -> Bool
 

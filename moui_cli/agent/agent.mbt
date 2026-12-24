@@ -19,6 +19,7 @@ pub(all) enum AgentErrorCode {
   ScreenshotFailed
   BaselineMismatch
   DriveFailed
+  RuntimeEvidenceMissing
   InternalError
 }
 
@@ -39,6 +40,7 @@ pub fn AgentErrorCode::name(self : AgentErrorCode) -> String {
     ScreenshotFailed => "screenshot_failed"
     BaselineMismatch => "baseline_mismatch"
     DriveFailed => "drive_failed"
+    RuntimeEvidenceMissing => "runtime_evidence_missing"
     InternalError => "internal_error"
   }
 }
@@ -68,6 +70,7 @@ pub fn AgentErrorCode::docs(self : AgentErrorCode) -> Array[String] {
     RendererDependencyMissing => ["docs/renderer-capability-report.md"]
     ToolchainMissing => ["docs/development.md", "docs/testing.md"]
     BuildFailed | TestFailed => ["docs/testing.md"]
+    RuntimeEvidenceMissing => ["docs/testing.md", "moui_cli/README.md"]
     InspectFailed
     | ScreenshotFailed
     | BaselineMismatch
@@ -301,6 +304,7 @@ pub fn agent_error_code_from_name(name : String) -> AgentErrorCode {
     "screenshot_failed" => ScreenshotFailed
     "baseline_mismatch" => BaselineMismatch
     "drive_failed" => DriveFailed
+    "runtime_evidence_missing" => RuntimeEvidenceMissing
     _ => InternalError
   }
 }
@@ -311,7 +315,7 @@ pub fn agent_error_code_names() -> Array[String] {
     "invalid_arguments", "project_not_found", "project_exists", "moon_mod_missing",
     "app_package_missing", "program_missing", "renderer_dependency_missing", "toolchain_missing",
     "build_failed", "test_failed", "inspect_failed", "screenshot_failed", "baseline_mismatch",
-    "drive_failed", "internal_error",
+    "drive_failed", "runtime_evidence_missing", "internal_error",
   ]
 }
 
@@ -392,7 +396,11 @@ pub fn agent_capabilities_outcome() -> CliOutcome {
 }
 
 ///|
-pub fn run_agent_command(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_command(
+  args : Array[String],
+  cwd : String,
+  executable~ : String = "moui",
+) -> CliOutcome {
   if args.is_empty() {
     return stdout_outcome(agent_usage())
   }
@@ -401,7 +409,7 @@ pub fn run_agent_command(args : Array[String], cwd : String) -> CliOutcome {
     "capabilities" => agent_capabilities_outcome()
     "inspect" => run_agent_inspect(args[1:].to_owned(), cwd)
     "describe" => run_agent_describe(args[1:].to_owned(), cwd)
-    "validate" => run_agent_validate(args[1:].to_owned(), cwd)
+    "validate" => run_agent_validate(args[1:].to_owned(), cwd, executable~)
     "test" => run_agent_test(args[1:].to_owned(), cwd)
     "drive" => run_agent_drive(args[1:].to_owned(), cwd)
     "screenshot" => run_agent_screenshot(args[1:].to_owned(), cwd)

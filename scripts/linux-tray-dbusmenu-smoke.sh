@@ -80,7 +80,6 @@ gdbus_log="$evidence_dir/gdbus.log"
 
 watcher_pid=""
 fixture_pid=""
-shim_dir=""
 
 cleanup() {
   if [[ -n "$fixture_pid" ]] && kill -0 "$fixture_pid" 2>/dev/null; then
@@ -94,7 +93,6 @@ cleanup() {
   if [[ -n "$watcher_pid" ]] && kill -0 "$watcher_pid" 2>/dev/null; then
     kill -TERM "$watcher_pid" 2>/dev/null || true
   fi
-  [[ -z "$shim_dir" ]] || rm -rf "$shim_dir"
 }
 trap cleanup EXIT
 
@@ -140,19 +138,7 @@ wait_for_log() {
   fail "timed out waiting for $label (pattern: $pattern)"
 }
 
-shim_dir="$(mktemp -d "${TMPDIR:-/tmp}/moui-tray-vulkan-shim.XXXXXX")"
-vulkan_so="/usr/lib/x86_64-linux-gnu/libvulkan.so.1"
-if [[ -e "$vulkan_so" ]]; then
-  ln -s "$vulkan_so" "$shim_dir/libvulkan.so"
-  echo "vulkan_link_shim=$shim_dir/libvulkan.so -> $vulkan_so" | tee -a "$smoke_log"
-else
-  echo "vulkan_link_shim=unavailable (build may fail if Skia requires -lvulkan)" | tee -a "$smoke_log"
-fi
-
 echo "building native tray fixture" | tee -a "$smoke_log"
-if [[ -n "$(find "$shim_dir" -name libvulkan.so -print -quit)" ]]; then
-  export LIBRARY_PATH="$shim_dir${LIBRARY_PATH:+:$LIBRARY_PATH}"
-fi
 moon build moui_tests/tester/linux_tray_dbusmenu_smoke --target native \
   >>"$smoke_log" 2>&1
 

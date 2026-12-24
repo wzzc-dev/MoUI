@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,4 +62,32 @@ for (const asset of collectAssetFiles(join(assetOutput, "assets"))) {
 }
 assert(existsSync(join(assetOutput, "assets", "readme.txt.gz")), "packaged asset gzip sibling missing");
 assert(existsSync(join(assetOutput, "assets", "readme.txt.br")), "packaged asset brotli sibling missing");
+
+const packageOut = join(tmp, "MoReader");
+const packageResult = spawnSync(
+  process.execPath,
+  [
+    "scripts/package-web-app.mjs",
+    "examples/counter/web_wasm",
+    "--no-build",
+    "--out", packageOut,
+    "--json",
+  ],
+  { encoding: "utf8" },
+);
+assert(
+  packageResult.status === 0,
+  `web package CLI failed: ${packageResult.stderr || packageResult.stdout}`,
+);
+const packageEnvelope = JSON.parse(packageResult.stdout);
+assert(packageEnvelope.schemaVersion === 1, "package JSON schema mismatch");
+assert(packageEnvelope.ok === true, "package JSON should report ok");
+assert(packageEnvelope.command === "package", "package JSON command mismatch");
+assert(packageEnvelope.platform === "web", "package JSON platform mismatch");
+assert(packageEnvelope.app === "MoReader", "package JSON should use output identity");
+assert(packageEnvelope.bundleName === "MoReader", "package JSON bundle identity mismatch");
+assert(packageEnvelope.output === packageOut, "package JSON output path mismatch");
+assert(!packageResult.stdout.includes("Wrote "), "JSON mode should not emit legacy human text");
+assert(existsSync(join(packageOut, "bundle-size.json")), "package output should include bundle size manifest");
+
 console.log("web bundle tool tests: ok");

@@ -108,5 +108,36 @@ pub fn web_abi_shim_mbt() -> String {
     #|) -> Unit {
     #|  @web.web_complete_async_file_dialog(request_id, ok, text_id)
     #|}
+    #|
+    #|///|
+    #|#export_name("web_complete_async_file_open_text")
+    #|pub fn web_complete_async_file_open_text(
+    #|  request_id : Int,
+    #|  ok : Bool,
+    #|  path_id : Int,
+    #|  text_id : Int,
+    #|) -> Unit {
+    #|  @web.web_complete_async_file_open_text(request_id, ok, path_id, text_id)
+    #|}
+    #|
+    #|///|
+    #|#export_name("web_complete_async_text_file_read")
+    #|pub fn web_complete_async_text_file_read(
+    #|  request_id : Int,
+    #|  ok : Bool,
+    #|  text_id : Int,
+    #|) -> Unit {
+    #|  @web.web_complete_async_text_file_read(request_id, ok, text_id)
+    #|}
+    #|
+    #|///|
+    #|#export_name("web_complete_async_text_file_write")
+    #|pub fn web_complete_async_text_file_write(
+    #|  request_id : Int,
+    #|  ok : Bool,
+    #|  text_id : Int,
+    #|) -> Unit {
+    #|  @web.web_complete_async_text_file_write(request_id, ok, text_id)
+    #|}
   shim
 }

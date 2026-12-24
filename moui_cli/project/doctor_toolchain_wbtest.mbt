@@ -223,6 +223,26 @@ test "doctor native probe captures tool output without a shell" {
 }
 
 ///|
+test "doctor native probe resolves the Vulkan runtime soname on Linux" {
+  let host = detect_host_platform()
+  match host {
+    Linux =>
+      match find_executable("cc", host) {
+        Some(path) => {
+          let probe = run_doctor_probe(path, VulkanSoname)
+          inspect(probe.status, content="0")
+          inspect(
+            probe.output.trim().has_suffix("libvulkan.so.1"),
+            content="true",
+          )
+        }
+        None => ()
+      }
+    _ => ()
+  }
+}
+
+///|
 test "doctor resolves the selected Xcode developer directory" {
   let host = detect_host_platform()
   match find_executable("xcode-select", host) {
