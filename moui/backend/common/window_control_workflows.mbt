@@ -32,6 +32,7 @@ pub fn apply_window_control_requests(
       @services.WindowControlRequest::Minimize => queue.push(MinimizeWindow(id))
       @services.WindowControlRequest::Maximize => queue.push(MaximizeWindow(id))
       @services.WindowControlRequest::Restore => queue.push(RestoreWindow(id))
+      @services.WindowControlRequest::Show => queue.push(ShowWindow(id))
       @services.WindowControlRequest::ToggleFullscreen => {
         let fullscreen = match lifecycle.window_registry().lookup(id) {
           Some(record) => !record.fullscreen

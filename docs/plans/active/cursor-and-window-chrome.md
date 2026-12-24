@@ -1,9 +1,9 @@
 # Cursor Style API and Window Chrome Controls
 
-- **Status**: active; P3b desktop window-management path is implemented and macOS matching-host L3 is recorded; Windows/Linux L3 remains pending
-- **Last reviewed**: 2026-12-07
-- **Slices**: `#25` cursor style API (first), `#24` window chrome controls (second)
-- **Issue links**: `wzzc-dev/MoUI#25`, `wzzc-dev/MoUI#24`
+- **Status**: active; #25/#24 slices landed; #171 adds capability-gated show/unminimize, matching-host L3 pending
+- **Last reviewed**: 2026-12-24
+- **Slices**: `#25` cursor style API (first), `#24` window chrome controls (second), `#171` show follow-up (folded into Slice 2)
+- **Issue links**: `wzzc-dev/MoUI#25`, `wzzc-dev/MoUI#24`, `wzzc-dev/MoUI#171`
 - **Owner surface**: `moui/core` (declaration + view protocol), `moui/runtime`
   (hit-chain resolution), `moui/backend` + `moui/backend/common` (host
   contracts and sync workflows), `moui/backend/{macos,windows,linux,web}`
@@ -21,7 +21,7 @@ live?* — so it is decided once here and both slices follow it.
 |---|---|---|
 | Cursor style currently in effect | **runtime** (resolved from the view tree), **concrete host** projects it | The declaration is per-element and per-frame; only the runtime knows the hit chain. A host literally cannot derive it. |
 | "this surface last pushed cursor X" | `backend/common/lifecycle` per window | Exactly-once dispatch is a host workflow concern, not a view concern. |
-| Maximize / restore / fullscreen / decorations *requested* | `WindowRequest` (`moui/backend`) | These are logical window-state transitions, queued like `MinimizeWindow`/`ShowWindow`, and they must survive before a surface exists. |
+| Maximize / restore / fullscreen / show / decorations *requested* | `WindowRequest` (`moui/backend`) | These are logical window-state transitions, queued like `MinimizeWindow`/`ShowWindow`, and they must survive before a surface exists. |
 | Actual native call | `WindowSurfaceActions` closure | Surface projection stays in the platform backend (invariant P10); root/common never names a native API. |
 | Window chrome ownership (native decorations vs. content-under-chrome vs. app-drawn) | **per window, chosen by the composition root**, reported to apps as capabilities | Apps must degrade honestly; only the host knows what it negotiated with the compositor. |
 | "is this window maximized" | `WindowRecord` (observed state), updated by the host | A read that cannot be answered by the declaration alone; the host observes it. |
@@ -148,53 +148,53 @@ same structs in conflicting directions).
 
 ### Requests
 
-`WindowRequest` gains four logical transitions, queued exactly like
-`MinimizeWindow`/`ShowWindow`:
+`WindowRequest` gains four logical transitions, queued exactly like `MinimizeWindow`/`ShowWindow`; `ShowWindow` clears minimized state (`set_minimized(false)`) and makes it visible (`set_visible(true)`), while
+`RestoreWindow` clears maximized/fullscreen only (`set_maximized(false)` + `set_fullscreen(false)`), never minimized state:
 
 ```moonbit
 MaximizeWindow(WindowId)
-RestoreWindow(WindowId)              // clears maximized *and* fullscreen
+RestoreWindow(WindowId)              // maximized/fullscreen only; never minimized
 SetFullscreenWindow(WindowId, Bool)
 SetDecorationsWindow(WindowId, Bool)
 ```
 
-`WindowRequestQueue` and `WindowCommands` gain matching helpers, so hosts and
-in-repo integrations do not hand-assemble variants.
+`WindowRequestQueue` and `WindowCommands` gain matching helpers, so hosts and in-repo integrations do not hand-assemble variants; app-facing
+`WindowControlRequest::Show` maps to existing `ShowWindow` through `apply_window_control_requests`.
 
 ### Observed state
 
 `WindowRecord` gains `maximized` / `fullscreen`. They are separate fields rather
 than more `WindowLifecyclePhase` variants: "focused + maximized" is a real
-combination and does not fit a single enum. The registry applies the transitions
-(`RestoreWindow` clears both; entering fullscreen clears `maximized` because a
-fullscreen window is not a maximized one for chrome purposes) and rejects them
-for closed windows through the existing `apply_platform_window_request` path.
+combination and does not fit a single enum. The registry applies `ShowWindow`
+(minimized cleared via host workflow) and `RestoreWindow` (maximized/fullscreen
+only, never minimized); entering fullscreen clears `maximized` because a fullscreen
+window is not a maximized one for chrome, and closed windows reject transitions via `apply_platform_window_request`.
 
 ### Surface projection
 
-`WindowSurfaceActions` gains `set_maximized`, `set_fullscreen`,
-`set_decorations`. macOS / Windows / Linux map them onto
-`Window::{set_maximized,set_fullscreen,set_decorations}`; Web maps fullscreen to
-the browser Element Fullscreen API and leaves the other two as upstream no-ops.
+`WindowSurfaceActions` gains `set_maximized`, `set_fullscreen`, `set_decorations`; macOS / Windows / Linux map them onto
+`Window::{set_maximized,set_fullscreen,set_decorations}`, while Web maps fullscreen to the browser Element Fullscreen API and leaves the other two as upstream no-ops.
+`Show` reuses existing `ShowWindow` (`set_minimized(false)` + `set_visible(true)`): macOS/Windows/Linux X11 publish `show=true` (AppKit deminiaturize/orderFront,
+Win32 SW_RESTORE/SW_SHOWNORMAL, X11 `set_visible(true)` map/deiconify with pinned `set_minimized(false)` no-op); Linux Wayland and Web publish `show=false` (placeholder buffer/no-op).
 
 ### App-facing controls and honest degradation
 
-`moui/services` gains `WindowControlSource`:
+`moui/services` gains `WindowControlSource`, with `#171` adding capability-gated show/unminimize:
 
-- capabilities (`minimize` / `maximize` / `fullscreen` / `decorations`), set by
-  the host, never probed by the view layer;
+- capabilities (`minimize` / `maximize` / `fullscreen` / `decorations` / `show`), set by the host, never probed by the view layer; `show` is true on macOS, Windows, and Linux X11 and
+  false on Linux Wayland and Web, where `show()` must degrade honestly;
 - observed `maximized` / `fullscreen` plus a revision counter chrome can compare;
-- `maximize()` / `restore()` / `toggle_fullscreen()` / `set_fullscreen()` /
-  `set_decorations()` intents, **dropped at the source when the capability is
-  `false`** — a host that cannot do the operation never accumulates a queue
-  nobody drains;
+- existing `minimize()` / `maximize()` / `restore()` (maximized/fullscreen only, never an unminimize fallback) / `toggle_fullscreen()` / `set_fullscreen()` / `set_decorations()` intents keep existing behavior, **dropped at the source when the capability is
+  `false`** — a host that cannot do the operation never accumulates a queue nobody drains;
+- `can_show()` and `show() -> WindowControlShowOutcome { Queued; Unavailable }` queue `WindowControlRequest.Show` only when hosted with `show=true`;
+  otherwise typed `Unavailable` queues nothing; `Queued` is pending host work, not native success;
 - `drain()` for the host, gated on being hosted at all.
 
-Host side: `backend/common` gains `apply_window_control_requests` /
-`sync_window_controls`, called from each desktop backend's existing
-`drain_window_requests` tick. Backends publish their capability set each tick
-(deduped by the source), so a window that appears after the first tick still gets
-reported. Web reports `fullscreen: true`, `minimize/maximize/decorations: false`.
+Host side: `backend/common` gains `apply_window_control_requests` / `sync_window_controls`, called from each desktop backend's existing `drain_window_requests` tick;
+`WindowControlRequest.Show` maps there to existing `ShowWindow` (`set_minimized(false)` then `set_visible(true)`). Backends publish capabilities each tick
+(deduped by the source), so a window appearing after the first tick still gets reported; Web reports `show: false`, `fullscreen: true`,
+`minimize/maximize/decorations: false`. Tray Open, notification default click and `open` action, and global-shortcut toggle-to-show call
+`window_controls().show()` per activation; on `Unavailable`, use honest app activation/bring-to-front fallback, never `restore()` as unminimize.
 
 Composition roots opt in by passing `window_controls=services.platform().window_controls()`
 into their host options; it defaults to `None`, which keeps every intent a no-op.
@@ -233,8 +233,8 @@ and scroll input silently dropped.
 - `moui/runtime`: hit-chain resolution tests — child overrides ancestor,
   `Inherit` falls back, `Default` stops inheritance, press-origin stickiness,
   reset to `Default` after leave/unmount.
-- `moui/backend/common`: exactly-once push (no repeat while unchanged, one push
-  per change), focus-loss reset, redraw re-sync.
+- `moui/backend/common`: exactly-once push (no repeat while unchanged, one push per change), focus-loss reset, redraw re-sync, and #171 mapping tests
+  (`Show` -> `ShowWindow` clears minimized via `set_minimized(false)` + `set_visible(true)`; `Restore` never clears minimized) plus `WindowControlSource` show capability/outcome tests.
 - Platform backends: compile-level coverage plus the shared workflow tests;
   matching-host pixel/cursor proof stays manual smoke (recorded in the PR, not
   claimed as CI evidence).
@@ -249,9 +249,9 @@ and scroll input silently dropped.
 - Cursor resolution walks the tree on pointer move; it is read-only and O(depth),
   the same order as the existing focus picker. If profiling ever shows it, it can
   be memoized on the last pointer position.
-- Linux CSD input has no matching-host Wayland evidence in this change; the
-  behaviour is unit-tested and the runtime claim stays "implemented, needs
-  matching-host smoke".
+- Linux CSD input and show/unminimize lack matching-host L3 here; behaviour is unit-tested
+  (`linux_titlebar_test.mbt`, capability/workflow tests) and stays "implemented, needs matching-host smoke".
+  There is no physical multi-window host validation locally, and macOS/Windows/Linux X11 show paths need host CI.
 
 ## Runtime evidence (X11/Xvfb, 2026-11-17)
 

@@ -25,6 +25,7 @@ test "window control intents become logical window requests" {
   source.minimize()
   source.maximize()
   source.restore()
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Queued)
   source.toggle_fullscreen()
   source.set_fullscreen(false)
   source.set_decorations(false)
@@ -37,6 +38,7 @@ test "window control intents become logical window requests" {
     @backend_host.WindowRequest::MinimizeWindow(id),
     @backend_host.WindowRequest::MaximizeWindow(id),
     @backend_host.WindowRequest::RestoreWindow(id),
+    @backend_host.WindowRequest::ShowWindow(id),
     @backend_host.WindowRequest::SetFullscreenWindow(id, true),
     @backend_host.WindowRequest::SetFullscreenWindow(id, false),
     @backend_host.WindowRequest::SetDecorationsWindow(id, false),
@@ -53,9 +55,12 @@ test "unsupported decorations are dropped without hiding native operations" {
   source.set_capabilities({
     minimize: true,
     maximize: true,
+    show: false,
     fullscreen: true,
     decorations: false,
   })
+  assert_false(source.can_show())
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Unavailable)
   source.minimize()
   source.maximize()
   source.restore()
@@ -205,6 +210,7 @@ test "each window control request maps to its native surface action" {
     @backend_host.WindowRequest::MinimizeWindow(id),
     @backend_host.WindowRequest::MaximizeWindow(id),
     @backend_host.WindowRequest::RestoreWindow(id),
+    @backend_host.WindowRequest::ShowWindow(id),
     @backend_host.WindowRequest::SetFullscreenWindow(id, true),
     @backend_host.WindowRequest::SetFullscreenWindow(id, false),
     @backend_host.WindowRequest::SetDecorationsWindow(id, false),
@@ -218,9 +224,57 @@ test "each window control request maps to its native surface action" {
     }
   }
   assert_eq(trace, [
-    "minimize:true", "maximize:true", "maximize:false", "fullscreen:false", "fullscreen:true",
-    "fullscreen:false", "maximize:false", "decorations:false", "decorations:true",
+    "minimize:true", "maximize:true", "maximize:false", "fullscreen:false", "minimize:false",
+    "visible:true", "fullscreen:true", "fullscreen:false", "maximize:false", "decorations:false",
+    "decorations:true",
   ])
+}
+
+///|
+test "restore leaves minimized state while show clears it" {
+  let lifecycle = workflow_test_lifecycle()
+  let id = workflow_open_window(lifecycle, "unminimize semantics")
+  let trace : Array[String] = []
+  assert_true(lifecycle.attach_surface(id, window_control_test_actions(trace)))
+  let record = () => lifecycle.window_registry().lookup(id)
+
+  match
+    window_control_apply_request(
+      lifecycle,
+      @backend_host.WindowRequest::MinimizeWindow(id),
+    ) {
+    @backend_host.WindowRequestResult::WindowUpdated(updated) =>
+      assert_true(updated == id)
+    _ => fail("expected minimize to update the window")
+  }
+  assert_true(record().unwrap().phase == WindowMinimized)
+
+  match
+    window_control_apply_request(
+      lifecycle,
+      @backend_host.WindowRequest::RestoreWindow(id),
+    ) {
+    @backend_host.WindowRequestResult::WindowUpdated(updated) =>
+      assert_true(updated == id)
+    _ => fail("expected restore to update the window")
+  }
+  assert_true(record().unwrap().phase == WindowMinimized)
+  assert_false(record().unwrap().maximized)
+  assert_false(record().unwrap().fullscreen)
+  assert_eq(trace, ["minimize:true", "maximize:false", "fullscreen:false"])
+
+  trace.clear()
+  match
+    window_control_apply_request(
+      lifecycle,
+      @backend_host.WindowRequest::ShowWindow(id),
+    ) {
+    @backend_host.WindowRequestResult::WindowUpdated(updated) =>
+      assert_true(updated == id)
+    _ => fail("expected show to update the window")
+  }
+  assert_true(record().unwrap().phase == WindowVisible)
+  assert_eq(trace, ["minimize:false", "visible:true"])
 }
 
 ///|

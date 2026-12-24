@@ -105,7 +105,7 @@ pub(all) enum WindowRequest {
   SetPrimaryWindow(WindowId)
   /// Maximize (zoom) the window.
   MaximizeWindow(WindowId)
-  /// Restore from maximized/fullscreen back to the normal frame.
+  /// Leave maximized/fullscreen state; this does not clear minimized state.
   RestoreWindow(WindowId)
   /// Enter or leave fullscreen.
   SetFullscreenWindow(WindowId, Bool)
