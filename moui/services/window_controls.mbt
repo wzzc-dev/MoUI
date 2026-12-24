@@ -4,11 +4,13 @@
 ///
 /// Reported by the host at window creation (never probed by the view layer);
 /// a host that cannot honor an operation reports `false` and the matching
-/// request is dropped at the source instead of failing silently later.
+/// legacy intent is dropped at the source instead of failing silently later.
+/// The dedicated `show()` intent returns `Unavailable` instead of a fake success.
 #derive(Eq, Debug)
 pub(all) struct WindowControlCapabilities {
   minimize : Bool
   maximize : Bool
+  show : Bool
   fullscreen : Bool
   decorations : Bool
 }
@@ -23,14 +25,40 @@ pub extend WindowControlCapabilities with Eq::{not_equal, equal}
 /// Nothing is supported: the app should draw no window controls at all. This is
 /// what an unhosted source reports.
 pub fn WindowControlCapabilities::none() -> WindowControlCapabilities {
-  { minimize: false, maximize: false, fullscreen: false, decorations: false, }
+  {
+    minimize: false,
+    maximize: false,
+    show: false,
+    fullscreen: false,
+    decorations: false,
+  }
 }
 
 ///|
-/// Every operation is supported (native desktop backends).
+/// Every operation is supported when the host backs each capability.
 pub fn WindowControlCapabilities::all() -> WindowControlCapabilities {
-  { minimize: true, maximize: true, fullscreen: true, decorations: true, }
+  {
+    minimize: true,
+    maximize: true,
+    show: true,
+    fullscreen: true,
+    decorations: true,
+  }
 }
+
+///|
+/// Result of asking the host to clear minimized state and show the window.
+#derive(Eq, Debug)
+pub(all) enum WindowControlShowOutcome {
+  Queued
+  Unavailable
+}
+
+///|
+pub extend WindowControlShowOutcome with Debug::{to_repr}
+
+///|
+pub extend WindowControlShowOutcome with Eq::{not_equal, equal}
 
 ///|
 /// A window-control intent the app asked for.
@@ -42,7 +70,10 @@ pub fn WindowControlCapabilities::all() -> WindowControlCapabilities {
 pub(all) enum WindowControlRequest {
   Minimize
   Maximize
+  /// Clear maximized and fullscreen state; does not clear minimized state.
   Restore
+  /// Clear minimized state and make the window visible.
+  Show
   ToggleFullscreen
   SetFullscreen(Bool)
   SetDecorations(Bool)
@@ -60,8 +91,9 @@ pub extend WindowControlRequest with Eq::{not_equal, equal}
 ///
 /// Ownership follows invariants P5/P10: the app declares intent, the host
 /// projects it. Nothing here names a platform API, so app code stays portable;
-/// hosts that cannot do an operation advertise `false` and the intent is dropped
-/// at the source rather than queued forever.
+/// hosts that cannot do an operation advertise `false`. Legacy intents are
+/// dropped at the source rather than queued forever; `show()` returns a typed
+/// `Unavailable` outcome so activation paths can fall back honestly.
 ///
 /// ```moonbit nocheck
 /// // in an update()
@@ -131,6 +163,12 @@ pub fn WindowControlSource::can_maximize(self : WindowControlSource) -> Bool {
 }
 
 ///|
+/// Whether this hosted source can clear minimized state and show the window.
+pub fn WindowControlSource::can_show(self : WindowControlSource) -> Bool {
+  self.hosted && self.capabilities_value.show
+}
+
+///|
 pub fn WindowControlSource::can_toggle_fullscreen(
   self : WindowControlSource,
 ) -> Bool {
@@ -180,10 +218,28 @@ pub fn WindowControlSource::maximize(self : WindowControlSource) -> Unit {
 }
 
 ///|
-/// Ask the host to restore the window to its normal frame.
+/// Ask the host to leave maximized and fullscreen state. This never clears
+/// minimized state; use `show()` to unminimize or reveal a hidden window.
 pub fn WindowControlSource::restore(self : WindowControlSource) -> Unit {
   if self.capabilities_value.maximize || self.capabilities_value.fullscreen {
     self.requests.push(Restore)
+  }
+}
+
+///|
+/// Ask the host to clear minimized state and make the window visible.
+///
+/// `Queued` means the intent is pending for the host tick. An unhosted source
+/// or a host without the `show` capability returns `Unavailable` and queues
+/// nothing.
+pub fn WindowControlSource::show(
+  self : WindowControlSource,
+) -> WindowControlShowOutcome {
+  if self.can_show() {
+    self.requests.push(Show)
+    Queued
+  } else {
+    Unavailable
   }
 }
 

@@ -167,7 +167,7 @@ fn LinuxNativeHostBackend::drain_window_requests(
   @window_host.sync_window_controls(
     self.window_controls,
     self.core.lifecycle,
-    linux_window_control_capabilities(),
+    linux_window_control_capabilities(event_loop.windowing_backend()),
   )
   self.sync_window_titlebar_insets()
   self.core.lifecycle.drain_window_requests(request => {
@@ -200,11 +200,34 @@ fn LinuxNativeHostBackend::sync_observed_window_control_state(
 }
 
 ///|
-fn linux_window_control_capabilities() -> @services.WindowControlCapabilities {
-  // Minimize (one-way), maximize, and fullscreen map to native xdg-shell/X11
-  // requests. Decorations are not guaranteed: Wayland silently no-ops without
-  // xdg-decoration, and X11 Motif hints can be ignored by the window manager.
-  { minimize: true, maximize: true, fullscreen: true, decorations: false, }
+fn linux_window_control_capabilities(
+  backend : @window_linux.WindowingBackend,
+) -> @services.WindowControlCapabilities {
+  match backend {
+    @window_linux.WindowingBackend::X11 =>
+      linux_window_control_capabilities_for_x11(true)
+    @window_linux.WindowingBackend::Wayland =>
+      linux_window_control_capabilities_for_x11(false)
+  }
+}
+
+///|
+/// Minimize is one-way through native set_minimized(true). The pinned window
+/// crate's set_minimized(false) is a no-op, but ShowWindow also calls
+/// set_visible(true): on X11 that maps the window and clears iconic state,
+/// while Wayland only attaches a placeholder buffer and cannot unminimize.
+/// Decorations are also not guaranteed: Wayland silently no-ops without
+/// xdg-decoration, and X11 Motif hints can be ignored by the window manager.
+fn linux_window_control_capabilities_for_x11(
+  x11 : Bool,
+) -> @services.WindowControlCapabilities {
+  {
+    minimize: true,
+    maximize: true,
+    show: x11,
+    fullscreen: true,
+    decorations: false,
+  }
 }
 
 ///|

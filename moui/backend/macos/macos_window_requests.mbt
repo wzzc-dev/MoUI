@@ -157,7 +157,13 @@ fn macos_window_control_capabilities() -> @services.WindowControlCapabilities {
   // AppKit can change the style mask, but matching-host L3 observed the
   // titlebar and traffic lights remain visible after `set_decorations(false)`.
   // Do not claim a visual guarantee the native surface does not provide.
-  { minimize: true, maximize: true, fullscreen: true, decorations: false, }
+  {
+    minimize: true,
+    maximize: true,
+    show: true,
+    fullscreen: true,
+    decorations: false,
+  }
 }
 
 ///|

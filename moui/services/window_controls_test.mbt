@@ -38,19 +38,47 @@ test "window controls report capabilities honestly for a browser-like host" {
   source.set_capabilities(@services.WindowControlCapabilities::{
     minimize: false,
     maximize: false,
+    show: false,
     fullscreen: true,
     decorations: false,
   })
   assert_false(source.can_minimize())
   assert_false(source.can_maximize())
+  assert_false(source.can_show())
   assert_true(source.can_toggle_fullscreen())
   assert_false(source.can_set_decorations())
   source.maximize()
   source.minimize()
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Unavailable)
   source.set_decorations(true)
   // Only fullscreen survives the capability gate.
   source.toggle_fullscreen()
   assert_eq(source.drain(), [@services.WindowControlRequest::ToggleFullscreen])
+}
+
+///|
+test "show queues only when hosted capability supports it" {
+  let source = @services.WindowControlSource::new()
+  assert_false(source.can_show())
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Unavailable)
+  assert_true(source.drain().is_empty())
+
+  source.set_capabilities({
+    minimize: true,
+    maximize: true,
+    show: false,
+    fullscreen: true,
+    decorations: true,
+  })
+  assert_false(source.can_show())
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Unavailable)
+  assert_true(source.drain().is_empty())
+
+  source.set_capabilities(window_controls_all())
+  assert_true(source.can_show())
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Queued)
+  assert_eq(source.drain(), [@services.WindowControlRequest::Show])
+  assert_true(source.drain().is_empty())
 }
 
 ///|
@@ -59,12 +87,14 @@ test "a desktop host without decoration guarantees drops only decorations" {
   source.set_capabilities({
     minimize: true,
     maximize: true,
+    show: true,
     fullscreen: true,
     decorations: false,
   })
   source.minimize()
   source.maximize()
   source.restore()
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Queued)
   source.toggle_fullscreen()
   source.set_fullscreen(false)
   source.set_decorations(true)
@@ -72,6 +102,7 @@ test "a desktop host without decoration guarantees drops only decorations" {
     @services.WindowControlRequest::Minimize,
     @services.WindowControlRequest::Maximize,
     @services.WindowControlRequest::Restore,
+    @services.WindowControlRequest::Show,
     @services.WindowControlRequest::ToggleFullscreen,
     @services.WindowControlRequest::SetFullscreen(false),
   ])
@@ -100,7 +131,9 @@ test "unavailable source keeps app chrome callable and inert" {
   // Even with capabilities forced through the host setter, an unhosted source
   // must never hand a queue to a host that does not exist.
   source.set_capabilities(window_controls_all())
+  assert_false(source.can_show())
   source.maximize()
+  assert_eq(source.show(), @services.WindowControlShowOutcome::Unavailable)
   assert_true(source.drain().is_empty())
   assert_eq(source.capabilities(), window_controls_all())
 }

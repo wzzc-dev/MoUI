@@ -947,6 +947,7 @@ pub fn UrlServices::open(Self, String) -> ServiceTask[Unit]
 pub(all) struct WindowControlCapabilities {
   minimize : Bool
   maximize : Bool
+  show : Bool
   fullscreen : Bool
   decorations : Bool
 }
@@ -961,6 +962,7 @@ pub(all) enum WindowControlRequest {
   Minimize
   Maximize
   Restore
+  Show
   ToggleFullscreen
   SetFullscreen(Bool)
   SetDecorations(Bool)
@@ -969,12 +971,22 @@ pub fn WindowControlRequest::equal(Self, Self) -> Bool
 pub fn WindowControlRequest::not_equal(Self, Self) -> Bool
 pub fn WindowControlRequest::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) enum WindowControlShowOutcome {
+  Queued
+  Unavailable
+}
+pub fn WindowControlShowOutcome::equal(Self, Self) -> Bool
+pub fn WindowControlShowOutcome::not_equal(Self, Self) -> Bool
+pub fn WindowControlShowOutcome::to_repr(Self) -> @debug.Repr
+
 pub struct WindowControlSource {
   // private fields
 }
 pub fn WindowControlSource::can_maximize(Self) -> Bool
 pub fn WindowControlSource::can_minimize(Self) -> Bool
 pub fn WindowControlSource::can_set_decorations(Self) -> Bool
+pub fn WindowControlSource::can_show(Self) -> Bool
 pub fn WindowControlSource::can_toggle_fullscreen(Self) -> Bool
 pub fn WindowControlSource::capabilities(Self) -> WindowControlCapabilities
 pub fn WindowControlSource::drain(Self) -> Array[WindowControlRequest]
@@ -990,6 +1002,7 @@ pub fn WindowControlSource::set_decorations(Self, Bool) -> Unit
 pub fn WindowControlSource::set_fullscreen(Self, Bool) -> Unit
 pub fn WindowControlSource::set_observed(Self, maximized~ : Bool, fullscreen~ : Bool) -> Unit
 pub fn WindowControlSource::set_titlebar_insets(Self, insets~ : @core.Insets?) -> Unit
+pub fn WindowControlSource::show(Self) -> WindowControlShowOutcome
 pub fn WindowControlSource::titlebar_insets(Self) -> @core.Insets?
 pub fn WindowControlSource::toggle_fullscreen(Self) -> Unit
 pub fn WindowControlSource::unavailable() -> Self
