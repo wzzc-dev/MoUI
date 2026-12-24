@@ -6,6 +6,9 @@ priv struct HostServicesAdapter {
   /// feature keep an unwired default instead of forcing every call site to
   /// construct a source.
   window_drag : @app_services.WindowDragRegionSource?
+  /// Optional clipboard-change source owned by the composition root. The
+  /// adapter falls back to the fail-closed services default when absent.
+  clipboard_events : @app_services.ClipboardChangeEventSource?
 }
 
 ///|
@@ -55,8 +58,9 @@ fn HostServicesAdapter::new(
   bridge~ : @backend_host.HostServiceBridge,
   async_queue~ : ServiceAsyncQueue? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
+  clipboard_events~ : @app_services.ClipboardChangeEventSource? = None,
 ) -> HostServicesAdapter {
-  { bridge, async_queue, window_drag, }
+  { bridge, async_queue, window_drag, clipboard_events, }
 }
 
 ///|

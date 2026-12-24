@@ -39,7 +39,7 @@ opens URLs through `NSWorkspace`, presents open/save/directory dialogs through
 `NSOpenPanel` and `NSSavePanel`, presents command menus at the current pointer
 position through `NSMenu`, reads/writes UTF-8 text files through the shared
 text-file service contract, and reports the effective light/dark system
-appearance through the shared `HostServiceBridge` contract.
+appearance through the shared `HostServiceBridge` contract. `NSPasteboard` exposes `changeCount` only and has no change notification API, so `PlatformServices::clipboard_events()` reports explicit `Unavailable`; apps use the debounced foreground polling fallback documented in `docs/desktop-services.md`.
 `ApplicationMenu::application` items are inserted after About in the standard
 application menu. The backend installs an Objective-C target/action bridge,
 keeps the MoonBit command callback alive while installed, and releases the old

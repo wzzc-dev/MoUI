@@ -966,6 +966,10 @@ pub struct PlatformServices {
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
   global_shortcut_events_value : GlobalShortcutEventSource?
+  /// Non-optional so apps can query typed availability unconditionally:
+  /// unwired hosts fail closed with an explicit reason instead of implying
+  /// clipboard notifications exist.
+  clipboard_events_value : ClipboardChangeEventSource
   /// Non-optional so app code stays unconditional: hosts without native
   /// window dragging keep the unwired default, whose declarations are simply
   /// never applied.
@@ -1004,6 +1008,7 @@ pub fn PlatformServices::new(
   notification_events~ : NotificationEventSource? = None,
   tray_events~ : TrayEventSource? = None,
   global_shortcut_events~ : GlobalShortcutEventSource? = None,
+  clipboard_events~ : ClipboardChangeEventSource = ClipboardChangeEventSource::new(),
   window_drag~ : WindowDragRegionSource = WindowDragRegionSource::new(),
   window_controls~ : WindowControlSource = WindowControlSource::unavailable(),
   quit_intent~ : QuitIntentSource = QuitIntentSource::unavailable(),
@@ -1028,6 +1033,7 @@ pub fn PlatformServices::new(
     notification_events_value: notification_events,
     tray_events_value: tray_events,
     global_shortcut_events_value: global_shortcut_events,
+    clipboard_events_value: clipboard_events,
     window_drag_value: window_drag,
     window_controls_value: window_controls,
     quit_intent_value: quit_intent,
@@ -1174,6 +1180,16 @@ pub fn PlatformServices::global_shortcut_events(
   self : PlatformServices,
 ) -> GlobalShortcutEventSource? {
   self.global_shortcut_events_value
+}
+
+///|
+/// Clipboard-change availability and subscription source. Hosts without a
+/// native change listener keep the fail-closed default whose availability is
+/// typed `Unavailable(reason)` and whose subscription installs no handler.
+pub fn PlatformServices::clipboard_events(
+  self : PlatformServices,
+) -> ClipboardChangeEventSource {
+  self.clipboard_events_value
 }
 
 ///|

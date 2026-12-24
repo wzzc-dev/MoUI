@@ -14,7 +14,7 @@ import {
 }
 
 // Values
-pub fn app_environment(routes? : @services.RouteSource?, quit_intent? : @services.QuitIntentSource?, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(routes? : @services.RouteSource?, quit_intent? : @services.QuitIntentSource?, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, clipboard_events? : @services.ClipboardChangeEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn backend_info() -> LinuxBackendInfo
 

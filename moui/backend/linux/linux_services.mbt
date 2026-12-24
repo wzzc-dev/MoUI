@@ -276,7 +276,7 @@ pub fn linux_desktop_capability_matrix(
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Clipboard,
-      reason="Wayland data-device selection and the X11 CLIPBOARD/UTF8_STRING path are wired through clipboard.read/write, with image read/write delegated to the native host helper. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded.",
+      reason="Wayland data-device selection and the X11 CLIPBOARD/UTF8_STRING path are wired through clipboard.read/write, with image read/write delegated to the native host helper. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded. Clipboard change notifications are unavailable because this backend installs no compositor selection-change listener.",
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileDialog,
@@ -389,12 +389,29 @@ fn dispatch_linux_settings(
 }
 
 ///|
+fn linux_clipboard_change_event_source(
+  source : @services.ClipboardChangeEventSource?,
+) -> @services.ClipboardChangeEventSource {
+  let source = match source {
+    Some(source) => source
+    None => @services.ClipboardChangeEventSource::new()
+  }
+  source.set_availability(
+    Unavailable(
+      "Linux clipboard change notifications are unavailable because this host backend installs no compositor selection-change listener",
+    ),
+  )
+  source
+}
+
+///|
 pub fn app_environment(
   routes~ : @services.RouteSource? = None,
   quit_intent~ : @services.QuitIntentSource? = None,
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
+  clipboard_events~ : @services.ClipboardChangeEventSource? = None,
   autostart~ : @services.AutostartServices? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = linux_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
@@ -414,6 +431,7 @@ pub fn app_environment(
     None => @services.GlobalShortcutEventSource::new()
   }
   ignore(install_linux_global_shortcut_events(global_shortcut_events))
+  let clipboard_events = linux_clipboard_change_event_source(clipboard_events)
   @window_services.app_environment(
     bridge=linux_service_bridge(identity~),
     timer=Some(linux_timer_source()),
@@ -422,6 +440,7 @@ pub fn app_environment(
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),
+    clipboard_events=Some(clipboard_events),
     autostart~,
     desktop_capabilities~,
     identity~,
