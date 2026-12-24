@@ -845,24 +845,24 @@
             "arm64": {
               "name": "MoUISkiaStub-dev-6d73578a36-macos-Release-arm64.zip",
               "url": "https://github.com/wzzc-dev/MoUI/releases/download/skia-stub-dev-6d73578a36/MoUISkiaStub-dev-6d73578a36-macos-Release-arm64.zip",
-              "sha256": "a0527984097b9bcb833e8d98e35908130b8151e31c8f4121baaa06f9b65988f6",
+              "sha256": "4b63cf9048de5374f1f21ccbaf63fe2e4d8c01c3dbf4753167ad78e57887f933",
               "size": 85596,
               "sources_sha256": "83374f12cd9f91b5803320acfd6ab0387bff39fd41d1480226081444cd95ca6d",
               "library_names": [
                 "libmoui_skia_stub.a"
               ],
-              "recipe_sha256": "2f397a50ace365570208c15436aa0e2d0a4bd55126588ea93c694b275451546f"
+              "recipe_sha256": "6973af0472d03c0b754ad6f14fe478bbb71054a3ae9eac9425164bfe1d1f757a"
             },
             "x64": {
               "name": "MoUISkiaStub-dev-6d73578a36-macos-Release-x64.zip",
               "url": "https://github.com/wzzc-dev/MoUI/releases/download/skia-stub-dev-6d73578a36/MoUISkiaStub-dev-6d73578a36-macos-Release-x64.zip",
-              "sha256": "523ed31574a70fab91df7432ff056d3221189123e7d8aa64bd853bd7490ff300",
+              "sha256": "a97040453b20ad8444b536f221d845eb73f8756d97b23248a505c2d6f51b1686",
               "size": 92028,
               "sources_sha256": "83374f12cd9f91b5803320acfd6ab0387bff39fd41d1480226081444cd95ca6d",
               "library_names": [
                 "libmoui_skia_stub.a"
               ],
-              "recipe_sha256": "2f397a50ace365570208c15436aa0e2d0a4bd55126588ea93c694b275451546f"
+              "recipe_sha256": "6973af0472d03c0b754ad6f14fe478bbb71054a3ae9eac9425164bfe1d1f757a"
             }
           }
         },
@@ -871,24 +871,24 @@
             "arm64": {
               "name": "MoUISkiaStub-dev-6d73578a36-linux-Release-arm64.zip",
               "url": "https://github.com/wzzc-dev/MoUI/releases/download/skia-stub-dev-6d73578a36/MoUISkiaStub-dev-6d73578a36-linux-Release-arm64.zip",
-              "sha256": "6b2502e3e78e7c9065798de5068ad633ae2dd0f60ad8a19084fa97ee00699146",
+              "sha256": "d5c0d654ae1f8ba72f8c0ed07c6b564799b98ec5666d446a150d52289bf190b5",
               "size": 108583,
               "sources_sha256": "83374f12cd9f91b5803320acfd6ab0387bff39fd41d1480226081444cd95ca6d",
               "library_names": [
                 "libmoui_skia_stub.a"
               ],
-              "recipe_sha256": "2f397a50ace365570208c15436aa0e2d0a4bd55126588ea93c694b275451546f"
+              "recipe_sha256": "6973af0472d03c0b754ad6f14fe478bbb71054a3ae9eac9425164bfe1d1f757a"
             },
             "x64": {
               "name": "MoUISkiaStub-dev-6d73578a36-linux-Release-x64.zip",
               "url": "https://github.com/wzzc-dev/MoUI/releases/download/skia-stub-dev-6d73578a36/MoUISkiaStub-dev-6d73578a36-linux-Release-x64.zip",
-              "sha256": "a5c80f77ddbdd66b8aa41fa5d4c2d4ddb38c48bb0839f9c46ecdf2f20fbe36eb",
+              "sha256": "fefb6380ceb500af4412a9092012c5eea675729b2757b47339005847d9a70c25",
               "size": 93093,
               "sources_sha256": "83374f12cd9f91b5803320acfd6ab0387bff39fd41d1480226081444cd95ca6d",
               "library_names": [
                 "libmoui_skia_stub.a"
               ],
-              "recipe_sha256": "2f397a50ace365570208c15436aa0e2d0a4bd55126588ea93c694b275451546f"
+              "recipe_sha256": "6973af0472d03c0b754ad6f14fe478bbb71054a3ae9eac9425164bfe1d1f757a"
             }
           }
         },
@@ -897,13 +897,13 @@
             "x64": {
               "name": "MoUISkiaStub-dev-6d73578a36-windows-Release-x64.zip",
               "url": "https://github.com/wzzc-dev/MoUI/releases/download/skia-stub-dev-6d73578a36/MoUISkiaStub-dev-6d73578a36-windows-Release-x64.zip",
-              "sha256": "b2258d2f28591788de2a216c0a35e2a79801184550e0676a789f812c736a9e9f",
+              "sha256": "39e2f7e444eb937baf9c637c801c1ad99154ba69ab1d45f1a9304da1323da369",
               "size": 526390,
               "sources_sha256": "83374f12cd9f91b5803320acfd6ab0387bff39fd41d1480226081444cd95ca6d",
               "library_names": [
                 "moui_skia_stub.lib"
               ],
-              "recipe_sha256": "2f397a50ace365570208c15436aa0e2d0a4bd55126588ea93c694b275451546f"
+              "recipe_sha256": "6973af0472d03c0b754ad6f14fe478bbb71054a3ae9eac9425164bfe1d1f757a"
             }
           }
         }
