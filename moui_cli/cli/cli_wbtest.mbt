@@ -149,6 +149,18 @@ test "doctor required failures use exit code one" {
     platforms: ["android"],
     checks: [],
     evidence: Map([]),
+    provenance: {
+      invoked: "moui",
+      path: Some("/workspace/moui"),
+      version: Some("0.11.2"),
+      expected_version: "0.11.2",
+      sha256: None,
+      path_executable: Some("/workspace/moui"),
+      path_version: Some("0.11.2"),
+      path_sha256: None,
+      stale: false,
+      reason: "PATH moui matches the active executable",
+    },
   }
   let outcome = doctor_report_outcome(report, true)
   inspect(outcome.exit_code, content="1")
@@ -175,6 +187,94 @@ test "help and version routes succeed" {
     Some(Json(@plan.default_moui_dependency_version)),
     content="true",
   )
+}
+
+///|
+test "doctor CLI routes the invoked executable into provenance" {
+  let host = @rt.detect_host_platform()
+  if host == @plan.HostPlatform::Windows || host == @plan.HostPlatform::Unknown {
+    return
+  }
+  let root = @rt.test_temp_path("cli-doctor-provenance")
+  @rt.remove_tree(root)
+  let fresh_dir = @rt.join_path(root, "fresh-bin")
+  let stale_dir = @rt.join_path(root, "stale-bin")
+  let fresh = @rt.join_path(fresh_dir, "moui")
+  let stale = @rt.join_path(stale_dir, "moui")
+  match @rt.mkdir_p(fresh_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  match @rt.mkdir_p(stale_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  match @rt.write_file_bytes_result(fresh, b"#!/bin/sh\necho 'moui 0.11.2'\n") {
+    Ok(_) => ()
+    Err(_) => {
+      @rt.remove_tree(root)
+      fail("could not write fresh moui fixture")
+    }
+  }
+  match @rt.write_file_bytes_result(stale, b"#!/bin/sh\necho 'moui 0.10.7'\n") {
+    Ok(_) => ()
+    Err(_) => {
+      @rt.remove_tree(root)
+      fail("could not write stale moui fixture")
+    }
+  }
+  match @rt.make_executable(fresh) {
+    Ok(_) => ()
+    Err(message) => {
+      @rt.remove_tree(root)
+      fail(message)
+    }
+  }
+  match @rt.make_executable(stale) {
+    Ok(_) => ()
+    Err(message) => {
+      @rt.remove_tree(root)
+      fail(message)
+    }
+  }
+  let original_path = @env.get_env_var("PATH")
+  @env.set_env_var("PATH", stale_dir + ":" + original_path.unwrap_or(""))
+  let stale_outcome = run_cli(
+    ["doctor", "--project-root", root, "--platform", "web", "--json"],
+    ".",
+    executable=fresh,
+  )
+  @env.set_env_var("PATH", fresh_dir + ":" + original_path.unwrap_or(""))
+  let fresh_outcome = run_cli(
+    ["doctor", "--project-root", root, "--platform", "web", "--json"],
+    ".",
+    executable="moui",
+  )
+  match original_path {
+    Some(value) => @env.set_env_var("PATH", value)
+    None => @env.unset_env_var("PATH")
+  }
+  @rt.remove_tree(root)
+  inspect(stale_outcome.exit_code, content="1")
+  guard @json.parse(stale_outcome.stdout) is Object(stale_json) else {
+    fail("stale doctor output must be JSON")
+  }
+  guard stale_json.get("provenance") is Some(Object(stale_provenance)) else {
+    fail("stale doctor JSON must contain provenance")
+  }
+  inspect(stale_provenance.get("stale") == Some(Json(true)), content="true")
+  inspect(
+    stale_provenance.get("pathVersion") == Some(Json("0.10.7")),
+    content="true",
+  )
+  inspect(fresh_outcome.exit_code, content="0")
+  guard @json.parse(fresh_outcome.stdout) is Object(fresh_json) else {
+    fail("fresh doctor output must be JSON")
+  }
+  guard fresh_json.get("provenance") is Some(Object(fresh_provenance)) else {
+    fail("fresh doctor JSON must contain provenance")
+  }
+  inspect(fresh_provenance.get("stale") == Some(Json(false)), content="true")
 }
 
 ///|

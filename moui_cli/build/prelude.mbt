@@ -36,6 +36,7 @@ using @rt {
   window_package_root,
   window_platform_root,
   window_template_root,
+  write_stderr,
   write_file_bytes_result,
   type CliOutcome,
   type ProcessResult,

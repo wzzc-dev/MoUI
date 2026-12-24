@@ -75,7 +75,11 @@ fn version_output(json : Bool) -> CliOutcome {
 }
 
 ///|
-pub fn run_cli(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_cli(
+  args : Array[String],
+  cwd : String,
+  executable~ : String = "moui",
+) -> CliOutcome {
   if args.is_empty() {
     return stdout_outcome(root_usage())
   }
@@ -113,7 +117,7 @@ pub fn run_cli(args : Array[String], cwd : String) -> CliOutcome {
           add_usage(),
         )
       }
-    "doctor" => run_doctor_command(args[1:].to_owned(), cwd)
+    "doctor" => run_doctor_command(args[1:].to_owned(), cwd, executable~)
     "package" => {
       let rest = args[1:].to_owned()
       if package_build_requested(rest) {
@@ -129,7 +133,7 @@ pub fn run_cli(args : Array[String], cwd : String) -> CliOutcome {
           failed_outcome(message, json_requested(args), dev_usage())
       }
     "inspect" => run_inspect(args[1:].to_owned(), cwd)
-    "agent" => run_agent_command(args[1:].to_owned(), cwd)
+    "agent" => run_agent_command(args[1:].to_owned(), cwd, executable~)
     "test" => run_test(args[1:].to_owned(), cwd)
     "screenshot" => run_screenshot(args[1:].to_owned(), cwd)
     "run" =>

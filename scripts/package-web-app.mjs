@@ -32,7 +32,7 @@ try {
     usageAndExit("Missing required --out <dir>.", usage);
   }
   if (!options.noBuild) {
-    buildWebPackage(options.packagePath);
+    buildWebPackage(options.packagePath, options.json);
   }
 
   const sourceRoot = packageRoot(options.packagePath);
@@ -90,7 +90,22 @@ try {
   }
   const manifest = collectBundleSize(options.packagePath);
   writeFileSync(join(outDir, "bundle-size.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`Wrote ${outDir}`);
+  if (options.json) {
+    console.log(
+      JSON.stringify({
+        schemaVersion: 1,
+        ok: true,
+        command: "package",
+        platform: "web",
+        app: basename(outDir),
+        bundleName: basename(outDir),
+        output: outDir,
+        bundleSize: "bundle-size.json",
+      }, null, 2),
+    );
+  } else {
+    console.log(`Wrote ${outDir}`);
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);

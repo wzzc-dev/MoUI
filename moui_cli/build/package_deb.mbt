@@ -474,6 +474,7 @@ fn debian_archive_bytes(
 ///|
 fn debian_deb_outcome(
   display_name : String,
+  bundle_name : String,
   deb_path : String,
   manifest_path : String,
   install_paths : Array[String],
@@ -488,6 +489,7 @@ fn debian_deb_outcome(
     fields["platform"] = Json::string("linux")
     fields["format"] = Json::string("deb")
     fields["app"] = Json::string(display_name)
+    fields["bundleName"] = Json::string(bundle_name)
     fields["output"] = Json::string(deb_path)
     fields["manifest"] = Json::string(manifest_path)
     fields["installFiles"] = Json(install_paths)
@@ -505,6 +507,7 @@ fn debian_deb_outcome(
 ///|
 fn debian_dry_run_outcome(
   display_name : String,
+  bundle_name : String,
   package_name : String,
   version : String,
   architecture : String,
@@ -523,6 +526,7 @@ fn debian_dry_run_outcome(
     fields["format"] = Json::string("deb")
     fields["dryRun"] = Json::boolean(true)
     fields["app"] = Json::string(display_name)
+    fields["bundleName"] = Json::string(bundle_name)
     fields["output"] = Json::string(deb_path)
     fields["manifest"] = Json::string(manifest_path)
     fields["files"] = Json(([deb_path, manifest_path] : Array[String]))
@@ -594,6 +598,7 @@ fn package_linux_deb(
     return debian_dry_run_outcome(
       name,
       package_name,
+      package_name,
       options.version,
       architecture,
       deb_path,
@@ -658,5 +663,12 @@ fn package_linux_deb(
     }
   }
   let note = validate_package_manifest(manifest_path, "linux", flow.build_base)
-  debian_deb_outcome(name, deb_path, manifest_path, install_paths, note, json)
+  if manifest_validation_failed(note) {
+    remove_tree(deb_path)
+    remove_tree(manifest_path)
+    return failed_outcome(note, json, package_build_usage())
+  }
+  debian_deb_outcome(
+    name, package_name, deb_path, manifest_path, install_paths, note, json,
+  )
 }

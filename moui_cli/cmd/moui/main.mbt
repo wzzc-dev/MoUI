@@ -12,7 +12,12 @@ fn write_output(stream : Int32, text : String) -> Unit {
 fn main {
   let raw_args = @env.args()
   let args = if raw_args.is_empty() { [] } else { raw_args[1:].to_owned() }
-  let outcome = @cli.run_cli(args, @env.current_dir().unwrap_or("."))
+  let executable = if raw_args.is_empty() { "moui" } else { raw_args[0] }
+  let outcome = @cli.run_cli(
+    args,
+    @env.current_dir().unwrap_or("."),
+    executable~,
+  )
   if outcome.stdout != "" {
     write_output(0, outcome.stdout)
   }

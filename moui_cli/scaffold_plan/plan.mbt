@@ -154,6 +154,7 @@ fn app_pkg_text() -> String {
     #|import {
     #|  "wzzc-dev/moui/views",
     #|  "wzzc-dev/moui",
+    #|  "wzzc-dev/moui/services",
     #|}
     #|
     #|supported_targets = "+native+wasm-gc"
@@ -181,6 +182,7 @@ fn dev_runner_text() -> String {
     #|const target = value("--target", pkg.endsWith("web_wasm") ? "wasm-gc" : "native");
     #|const once = has("--once") || has("--build-only");
     #|const web = has("--web") || target.startsWith("wasm");
+    #|const json = has("--json");
     #|const inspect = has("--inspect");
     #|const interval = Math.max(150, Number(value("--interval-ms", "500")) || 500);
     #|const port = Math.max(1, Number(value("--port", "3000")) || 3000);
@@ -189,14 +191,15 @@ fn dev_runner_text() -> String {
     #|const transientFile = stateFile.endsWith(".json") ? stateFile.slice(0, -5) + "-transient.json" : stateFile + "-transient";
     #|const status = { schemaVersion: 1, ok: true, phase: "starting", generation: 0, package: pkg, target, error: "" };
     #|const update = (patch) => { Object.assign(status, patch, { updatedAt: Date.now() }); fs.mkdirSync(path.join(root, ".moui"), { recursive: true }); fs.writeFileSync(path.join(root, ".moui", "dev-status.json"), JSON.stringify(status, null, 2)); };
-    #|const log = (message) => console.log("[moui dev] " + message);
-    #|const run = (command, argv, env = {}) => new Promise((resolve) => { const child = spawn(command, argv, { cwd: root, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] }); let output = ""; child.stdout.on("data", (x) => { process.stdout.write(x); output += x; }); child.stderr.on("data", (x) => { process.stderr.write(x); output += x; }); child.on("error", () => resolve({ code: 1, output })); child.on("exit", (code) => resolve({ code: code || 0, output })); });
+    #|const log = (message) => { if (json && !once) console.log(JSON.stringify({ type: "dev", ...status, message })); else if (json) process.stderr.write("[moui dev] " + message + "\n"); else console.log("[moui dev] " + message); };
+    #|const run = (command, argv, env = {}) => new Promise((resolve) => { const child = spawn(command, argv, { cwd: root, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] }); let output = ""; child.stdout.on("data", (x) => { if (json) process.stderr.write(x); else process.stdout.write(x); output += x; }); child.stderr.on("data", (x) => { process.stderr.write(x); output += x; }); child.on("error", () => resolve({ code: 1, output })); child.on("exit", (code) => resolve({ code: code || 0, output })); });
     #|const files = (dir, out = []) => { if (!fs.existsSync(dir)) return out; for (const e of fs.readdirSync(dir, { withFileTypes: true })) { if ([".git", ".moui", "_build", "node_modules"].includes(e.name)) continue; const f = path.join(dir, e.name); if (e.isDirectory()) files(f, out); else if (/\.(mbt|mbti|json|md|html|css|js|mjs)$/.test(e.name)) { const s = fs.statSync(f); out.push(f + ":" + s.mtimeMs + ":" + s.size); } } return out.sort().join("\n"); };
     #|const build = async () => { update({ phase: "building", error: "" }); log("building " + pkg + " (" + target + ")"); const result = await run(process.env.MOON || "moon", ["build", pkg, "--target", target]); if (result.code) { update({ ok: false, phase: "error", error: result.output.trim() || "build failed" }); return false; } update({ ok: true, phase: web ? "ready" : "built", generation: status.generation + 1 }); log("build ready (generation " + status.generation + ")"); return true; };
     #|const client = "(() => { let generation = null; const box = document.createElement('pre'); Object.assign(box.style, {position:'fixed',inset:'12px',zIndex:2147483647,padding:'16px',background:'#2b1111',color:'#ffd6d6',whiteSpace:'pre-wrap',display:'none'}); document.body.appendChild(box); async function poll(){try{const s=await (await fetch('/__moui/status',{cache:'no-store'})).json(); if(generation!==null&&s.ok&&s.generation!==generation) location.reload(); generation=s.generation; box.textContent=s.error||''; box.style.display=s.error?'block':'none';}catch(_){} setTimeout(poll,700)} poll()})();";
     #|const server = web ? http.createServer((req, res) => { const u = new URL(req.url, "http://localhost"); if (u.pathname === "/__moui/status") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(status)); return; } if (u.pathname === "/__moui/devtools.json") { res.setHeader("content-type", "application/json"); res.end(fs.existsSync(devtoolsFile) ? fs.readFileSync(devtoolsFile) : "{}"); return; } if (u.pathname === "/__moui/client.js") { res.setHeader("content-type", "text/javascript"); res.end(client); return; } const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "web_wasm/index.html"; const file = path.resolve(root, rel); if ((file !== root && !file.startsWith(root + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.statusCode = 404; res.end("Not found"); return; } let data = fs.readFileSync(file); if (file.endsWith(".html")) { data = Buffer.from(data.toString().replace(/<head>/i, '<head><script src="/__moui/client.js"></script>')); res.setHeader("content-type", "text/html; charset=utf-8"); } res.end(data); }).listen(port, "127.0.0.1", () => log("web server: http://127.0.0.1:" + port + "/")) : null;
     #|let child = null; let stopping = false; const stop = async () => { if (!child || child.exitCode !== null) return; child.kill("SIGTERM"); await new Promise((resolve) => { const timer = setTimeout(() => { child.kill("SIGKILL"); resolve(); }, 1500); child.once("exit", () => { clearTimeout(timer); resolve(); }); }); child = null; };
-    #|const initial = await build(); if (once) { if (server) server.close(); process.exit(initial ? 0 : 1); } if (initial && !web) { child = spawn(process.env.MOON || "moon", ["run", pkg, "--target", target], { cwd: root, env: { ...process.env, MOUI_DEV_STATE_FILE: stateFile, MOUI_DEV_TRANSIENT_FILE: transientFile, ...(inspect ? { MOUI_DEVTOOLS_FILE: devtoolsFile } : {}), MOUI_DEV_GENERATION: String(status.generation) }, stdio: "inherit" }); }
+    #|const finish = (ok) => { if (once && json) process.stdout.write(JSON.stringify({ schemaVersion: 1, ok, command: "dev", mode: "once", package: pkg, target, exitCode: ok ? 0 : 1, generation: status.generation, phase: status.phase, error: status.error || "" }, null, 2) + "\n"); process.exit(ok ? 0 : 1); };
+    #|const initial = await build(); if (once) { if (server) server.close(); finish(initial); } if (initial && !web) { child = spawn(process.env.MOON || "moon", ["run", pkg, "--target", target], { cwd: root, env: { ...process.env, MOUI_DEV_STATE_FILE: stateFile, MOUI_DEV_TRANSIENT_FILE: transientFile, ...(inspect ? { MOUI_DEVTOOLS_FILE: devtoolsFile } : {}), MOUI_DEV_GENERATION: String(status.generation) }, stdio: "inherit" }); }
     #|let last = files(root); log("watching " + root + " every " + interval + "ms"); const timer = setInterval(async () => { const next = files(root); if (next === last || stopping) return; last = next; await stop(); if (await build() && !web) child = spawn(process.env.MOON || "moon", ["run", pkg, "--target", target], { cwd: root, env: { ...process.env, MOUI_DEV_STATE_FILE: stateFile, MOUI_DEV_TRANSIENT_FILE: transientFile, ...(inspect ? { MOUI_DEVTOOLS_FILE: devtoolsFile } : {}), MOUI_DEV_GENERATION: String(status.generation) }, stdio: "inherit" }); }, interval);
     #|const shutdown = async () => { if (stopping) return; stopping = true; clearInterval(timer); await stop(); if (server) server.close(); process.exit(0); }; process.once("SIGINT", shutdown); process.once("SIGTERM", shutdown);
   )
@@ -226,7 +229,11 @@ fn app_text(title : String, template_id~ : String = "counter") -> String {
       #|}
       #|
       #|///|
-      #|pub fn update(model : Model, msg : Msg) -> Model {
+      #|pub fn update(
+      #|  model : Model,
+      #|  msg : Msg,
+      #|  _environment : @services.AppEnvironment,
+      #|) -> Model {
       #|  match msg {
       #|    Greet => { greeted: true }
       #|  }
@@ -252,8 +259,21 @@ fn app_text(title : String, template_id~ : String = "counter") -> String {
       #|}
       #|
       #|///|
+      #|pub fn program_with_environment(
+      #|  environment : @services.AppEnvironment,
+      #|) -> @moui.Program[Model, Msg] {
+      #|  @moui.Program::new_with_environment(
+      #|    init=fn() { (Model::new(), @moui.Effect::none()) },
+      #|    update=fn(model, msg) {
+      #|      (update(model, msg, environment), @moui.Effect::none())
+      #|    },
+      #|    view=fn(model, _runtime_environment) { view(model) },
+      #|  )
+      #|}
+      #|
+      #|///|
       #|pub fn program() -> @moui.Program[Model, Msg] {
-      #|  @moui.Program::simple(init=Model::new(), update~, view~)
+      #|  program_with_environment(@services.AppEnvironment::new())
       #|}
     return template.replace_all(old="__TITLE__", new=title)
   }
@@ -279,7 +299,11 @@ fn app_text(title : String, template_id~ : String = "counter") -> String {
     #|}
     #|
     #|///|
-    #|pub fn update(model : Model, msg : Msg) -> Model {
+    #|pub fn update(
+    #|  model : Model,
+    #|  msg : Msg,
+    #|  _environment : @services.AppEnvironment,
+    #|) -> Model {
     #|  match msg {
     #|    Increment => { count: model.count + 1 }
     #|    Decrement => { count: model.count - 1 }
@@ -305,8 +329,21 @@ fn app_text(title : String, template_id~ : String = "counter") -> String {
     #|}
     #|
     #|///|
+    #|pub fn program_with_environment(
+    #|  environment : @services.AppEnvironment,
+    #|) -> @moui.Program[Model, Msg] {
+    #|  @moui.Program::new_with_environment(
+    #|    init=fn() { (Model::new(), @moui.Effect::none()) },
+    #|    update=fn(model, msg) {
+    #|      (update(model, msg, environment), @moui.Effect::none())
+    #|    },
+    #|    view=fn(model, _runtime_environment) { view(model) },
+    #|  )
+    #|}
+    #|
+    #|///|
     #|pub fn program() -> @moui.Program[Model, Msg] {
-    #|  @moui.Program::simple(init=Model::new(), update~, view~)
+    #|  program_with_environment(@services.AppEnvironment::new())
     #|}
   template.replace_all(old="__TITLE__", new=title)
 }
@@ -319,7 +356,10 @@ fn app_test_text(template_id~ : String = "counter") -> String {
       #|test "hello greet flips greeted" {
       #|  let model = Model::new()
       #|  inspect(model.greeted, content="false")
-      #|  inspect(update(model, Greet).greeted, content="true")
+      #|  inspect(
+      #|    update(model, Greet, @services.AppEnvironment::new()).greeted,
+      #|    content="true",
+      #|  )
       #|}
     )
   }
@@ -327,9 +367,10 @@ fn app_test_text(template_id~ : String = "counter") -> String {
     #|///|
     #|test "counter update is deterministic" {
     #|  let model = Model::new()
-    #|  inspect(update(model, Increment).count, content="1")
-    #|  inspect(update(model, Decrement).count, content="-1")
-    #|  inspect(update(model, Reset).count, content="0")
+    #|  let environment = @services.AppEnvironment::new()
+    #|  inspect(update(model, Increment, environment).count, content="1")
+    #|  inspect(update(model, Decrement, environment).count, content="-1")
+    #|  inspect(update(model, Reset, environment).count, content="0")
     #|}
   template
 }
@@ -348,6 +389,7 @@ pub fn web_pkg_text(
     #|  "wzzc-dev/moui_web_renderer" @webgpu_adapter,
     #|  "wzzc-dev/moui/runtime",
     #|  "wzzc-dev/moui/apphost",
+    #|  "wzzc-dev/moui/services",
     #|  "__MODULE__/app" @__APP_ALIAS__,
     #|}
     #|
@@ -372,14 +414,17 @@ pub fn web_main_text(title : String) -> String {
     #|///|
     #|#export_name("_start")
     #|pub fn start() -> Unit {
+    #|  let routes = @services.RouteSource::new()
     #|  let runtime = @runtime.new_program_with_dimensions(
-    #|    program=@app.program(),
+    #|    program=@app.program_with_environment(@web.app_environment(routes~)),
     #|    width=720.0,
     #|    height=480.0,
     #|  )
     #|  @apphost.run_app("__TITLE__", runtime)
     #|    .render_all(@webgpu_adapter.from_env())
-    #|    .backend(@web.entry())
+    #|    .backend(
+    #|      @web.entry(options=@web.WebAppOptions::new(route_source=Some(routes))),
+    #|    )
     #|    .run()
     #|}
     #|
@@ -478,8 +523,9 @@ pub fn desktop_main_text(
   let template =
     #|///|
     #|fn main {
+    #|  let environment = @platform_host.app_environment()
     #|  let runtime = @runtime.new_program_with_dimensions(
-    #|    program=@app.program(),
+    #|    program=@app.program_with_environment(environment),
     #|    width=720.0,
     #|    height=480.0,
     #|  )
@@ -549,6 +595,34 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
   builder.write_string(
     "- These versions are independent: upgrading the CLI does not change the project dependency until you edit `moon.mod` / regenerate.\n\n",
   )
+  builder.write_string("## Common feature dependencies\n\n")
+  builder.write_string(
+    "`app/moon.pkg` imports `wzzc-dev/moui/views`, `wzzc-dev/moui`, and `wzzc-dev/moui/services`; the starter imports only what it uses. Add optional packages when the app references their APIs:\n\n",
+  )
+  builder.write_string("| Feature | `moon.mod` dependency | Package import |\n")
+  builder.write_string("| --- | --- | --- |\n")
+  builder.write_string(
+    "| XML | `Milky2018/xml@0.6.0` | `\"Milky2018/xml\"` |\n",
+  )
+  builder.write_string(
+    "| JSON | MoonBit core | `\"moonbitlang/core/json\"` |\n",
+  )
+  builder.write_string(
+    "| Rich text / Markdown | `wzzc-dev/moui_richtext@" +
+    options.moui_version +
+    "` | `\"wzzc-dev/moui_richtext\" @richtext` |\n",
+  )
+  builder.write_string(
+    "| i18n | `wzzc-dev/moui_i18n@" +
+    options.moui_version +
+    "` | `\"wzzc-dev/moui_i18n\" @i18n` |\n",
+  )
+  builder.write_string(
+    "| Local services | provided by `wzzc-dev/moui` | `\"wzzc-dev/moui/services\"` |\n\n",
+  )
+  builder.write_string(
+    "Run `moon update` after editing `moon.mod`. Optional feature packages are not added automatically.\n\n",
+  )
   builder.write_string("## Renderer\n\n")
   builder.write_string(
     "- Selected renderer: `" + options.renderer + "` (default: `skia`).\n",
@@ -597,6 +671,36 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
     )
   }
   builder.write_string("```\n\n")
+  builder.write_string("## Local services and host wiring\n\n")
+  builder.write_string(
+    "`app/app.mbt` exposes `program_with_environment(environment)` and threads `@services.AppEnvironment` into `update`; `program()` stays available for tests with `@services.AppEnvironment::new()`. Desktop, Web, and embedded host entrypoints pass the platform environment:\n\n",
+  )
+  builder.write_string("```moonbit\n")
+  builder.write_string("// desktop_*/main.mbt\n")
+  builder.write_string("let environment = @platform_host.app_environment()\n")
+  builder.write_string("program=@app.program_with_environment(environment)\n\n")
+  builder.write_string("// web_wasm/main.mbt\n")
+  builder.write_string("let routes = @services.RouteSource::new()\n")
+  builder.write_string(
+    "program=@app.program_with_environment(@web.app_environment(routes~))\n",
+  )
+  builder.write_string(
+    ".backend(@web.entry(options=@web.WebAppOptions::new(route_source=Some(routes))))\n",
+  )
+  builder.write_string("```\n\n")
+  builder.write_string(
+    "Embedded mobile entrypoints use the same `@platform_host.app_environment()` and `program_with_environment(environment)` wiring.\n\n",
+  )
+  builder.write_string(
+    "Use `environment.services()` for files, clipboard, URL, settings, timers, and routes. Service requests return `@services.ServiceTask` values whose `.effect(map=...)` results become TEA messages. The Web host package imports `wzzc-dev/moui/services` and forwards `web_complete_async_file_open_text`, `web_complete_async_text_file_read`, and `web_complete_async_text_file_write` to `@web` so browser async file completion reaches the app. Keep the same `routes` source in `@web.app_environment(routes~)` and `WebAppOptions`.\n\n",
+  )
+  builder.write_string("## Lists and controls\n\n")
+  builder.write_string(
+    "- `virtual_list`: the app owns `offset : @core.Point` and feeds new positions back through `on_scroll`; pass `empty=Some(view)` for an explicit empty surface. Rows use the fixed stride `item_height + spacing`, and rows scrolled out of the window are remounted, so keep durable item state in the model. Inside a `column`, wrap it in `frame(..., height=viewport_height)` so the scroll surface keeps its viewport instead of expanding over a footer.\n",
+  )
+  builder.write_string(
+    "- `searchbar`: keeps a fixed 240×40 footprint in its published signature; for a wider header, use `text_field` with `style?`, `width~`, `height?`, and `key?`, plus an app-owned clear action.\n\n",
+  )
   builder.write_string("## Next steps\n\n")
   builder.write_string("```sh\n")
   builder.write_string("moon update\n")
@@ -628,6 +732,15 @@ pub fn readme_text(options : ProjectOptions, cli_version : String) -> String {
     "- Package inventory: `moui package` / `moui package --json`\n",
   )
   builder.write_string("- Safe doctor remediations: `moui doctor --fix`\n")
+  builder.write_string(
+    "- Tool provenance: `moui doctor --json` reports the executable path, version, SHA-256, and stale PATH resolution.\n",
+  )
+  builder.write_string(
+    "- One-shot JSON: `moui dev --once --json` emits one JSON envelope on stdout and keeps build diagnostics on stderr.\n",
+  )
+  builder.write_string(
+    "- Verification boundary: `moui verify` covers embedded mobile targets (`android`, `ios`, `harmonyos`). Desktop/web acceptance stops at packaged artifacts plus `moui agent inspect`, `moui agent drive`, and `moui agent validate`; `agent validate` fails when a required `verify` step is skipped.\n",
+  )
   builder.to_string()
 }
 

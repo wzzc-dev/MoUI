@@ -97,6 +97,13 @@ test "package parser still rejects mobile targets" {
 }
 
 ///|
+test "package help routes to the positional packager" {
+  assert_true(package_build_requested(["--help"]))
+  assert_true(package_build_requested(["--json", "-h"]))
+  assert_true(package_build_requested(["linux", "."]))
+}
+
+///|
 test "package parser records the macOS icon path" {
   let parsed = match
     parse_package_build_args(["macos", "app", "--icon", "icon.icns"], "/tmp") {
@@ -319,6 +326,166 @@ test "package Linux writes the launcher and desktop entry" {
     _ => ""
   }
   assert_true(manifest.contains("\"executable\": \"Demo\""))
+  assert_true(manifest.contains("\"appName\": \"Demo\""))
+  assert_true(manifest.contains("\"bundleName\": \"Demo\""))
+  assert_true(outcome.stdout.contains("manifest validated"))
+}
+
+///|
+test "package identity prefers explicit name, then title, then id" {
+  let root = "/tmp/moui-package-identity-test"
+  remove_tree(root)
+  match mkdir_p(root) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  let manifest = "{\n" +
+    "  \"schemaVersion\": 1,\n" +
+    "  \"id\": \"moreader\",\n" +
+    "  \"title\": \"MoReader\",\n" +
+    "  \"module\": \"example/moreader\",\n" +
+    "  \"mouiVersion\": \"0.11.2\",\n" +
+    "  \"platforms\": [\"linux\", \"web\"]\n" +
+    "}\n"
+  @fs.write_bytes_to_file(
+    join_path(root, "moui.project.json"),
+    @utf8.encode(manifest[:], bom=false),
+  ) catch {
+    _ => fail("could not write the project manifest")
+  }
+  let default_options : PackageBuildOptions = {
+    output_dir: None,
+    name: None,
+    version: "0.1.0",
+    build_number: "1",
+    bundle_id: None,
+    icon: None,
+    signing_identity: None,
+    notary_profile: None,
+    notarize: false,
+    renderer: "auto",
+    release: true,
+    allow_cross: false,
+    no_build: true,
+    dry_run: false,
+    linux_format: "bundle",
+  }
+  assert_eq(resolve_package_name(default_options, root), "MoReader")
+  let renamed : PackageBuildOptions = {
+    output_dir: None,
+    name: Some("Reader"),
+    version: "0.1.0",
+    build_number: "1",
+    bundle_id: None,
+    icon: None,
+    signing_identity: None,
+    notary_profile: None,
+    notarize: false,
+    renderer: "auto",
+    release: true,
+    allow_cross: false,
+    no_build: true,
+    dry_run: false,
+    linux_format: "bundle",
+  }
+  assert_eq(resolve_package_name(renamed, root), "Reader")
+  let whitespace_title = manifest.replace(
+    old="\"title\": \"MoReader\"",
+    new="\"title\": \"   \"",
+  )
+  @fs.write_bytes_to_file(
+    join_path(root, "moui.project.json"),
+    @utf8.encode(whitespace_title[:], bom=false),
+  ) catch {
+    _ => fail("could not write the project manifest")
+  }
+  assert_eq(resolve_package_name(default_options, root), "moreader")
+  remove_tree(root)
+}
+
+///|
+test "linux and web dry-run JSON share identity and emit schema 1" {
+  let root = "/tmp/moui-package-dry-run-json-test"
+  remove_tree(root)
+  let target : DesktopTarget = {
+    platform: "linux",
+    package_path: "demo",
+    target: "native",
+  }
+  let flow : DesktopFlow = {
+    app_root: root,
+    build_base: root,
+    package_path: "demo",
+    target,
+  }
+  let options : PackageBuildOptions = {
+    output_dir: None,
+    name: Some("MoReader"),
+    version: "0.1.0",
+    build_number: "1",
+    bundle_id: None,
+    icon: None,
+    signing_identity: None,
+    notary_profile: None,
+    notarize: false,
+    renderer: "auto",
+    release: true,
+    allow_cross: false,
+    no_build: true,
+    dry_run: true,
+    linux_format: "bundle",
+  }
+  let linux = package_linux_bundle(
+    flow,
+    options,
+    "MoReader",
+    join_path(root, "dist/linux"),
+    "",
+    true,
+  )
+  inspect(linux.exit_code, content="0")
+  let linux_json = @json.parse(linux.stdout)
+  guard linux_json is Object(linux_fields) else {
+    fail("expected Linux dry-run JSON")
+  }
+  assert_true(linux_fields.get("schemaVersion") == Some(Json::number(1.0)))
+  assert_true(linux_fields.get("dryRun") == Some(Json::boolean(true)))
+  assert_true(linux_fields.get("app") == Some(Json::string("MoReader")))
+  assert_true(
+    linux_fields.get("output") ==
+    Some(Json::string(join_path(root, "dist/linux/MoReader"))),
+  )
+  let web_target : DesktopTarget = {
+    platform: "web",
+    package_path: "web_wasm",
+    target: "wasm-gc",
+  }
+  let web_flow : DesktopFlow = {
+    app_root: root,
+    build_base: root,
+    package_path: "web_wasm",
+    target: web_target,
+  }
+  let web = package_web_bundle(
+    web_flow,
+    options,
+    "MoReader",
+    join_path(root, "dist/web"),
+    true,
+    root,
+  )
+  inspect(web.exit_code, content="0")
+  let web_json = @json.parse(web.stdout)
+  guard web_json is Object(web_fields) else {
+    fail("expected web dry-run JSON")
+  }
+  assert_true(web_fields.get("schemaVersion") == Some(Json::number(1.0)))
+  assert_true(web_fields.get("dryRun") == Some(Json::boolean(true)))
+  assert_true(web_fields.get("app") == Some(Json::string("MoReader")))
+  assert_true(
+    web_fields.get("output") ==
+    Some(Json::string(join_path(root, "dist/web/MoReader"))),
+  )
 }
 
 ///|
@@ -412,7 +579,7 @@ test "web fallback packager rewrites module paths into a flat bundle" {
     false,
   )
   inspect(outcome.exit_code, content="0")
-  let bundle = join_path(root, "dist/moui-web-package-test")
+  let bundle = join_path(root, "dist/Demo")
   let bundled_index = @fs.read_file_to_string(join_path(bundle, "index.html")) catch {
     _ => ""
   }
@@ -425,6 +592,95 @@ test "web fallback packager rewrites module paths into a flat bundle" {
   assert_true(path_is_file(join_path(bundle, "web_wasm.wasm")))
   assert_true(path_is_file(join_path(bundle, "browser_runtime.js")))
   assert_true(path_is_file(join_path(bundle, "canvas2d_runtime.js")))
+  let manifest = @fs.read_file_to_string(join_path(bundle, "moui-package.json")) catch {
+    _ => ""
+  }
+  assert_true(manifest.contains("\"appName\": \"Demo\""))
+  assert_true(manifest.contains("\"bundleName\": \"Demo\""))
+  assert_true(outcome.stdout.contains("manifest validated"))
+}
+
+///|
+test "web JSON packaging suppresses the child packager envelope on stderr" {
+  let root = "/tmp/moui-web-script-envelope-test"
+  remove_tree(root)
+  let script_dir = join_path(root, "scripts")
+  match mkdir_p(script_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  let script =
+    #|import { mkdirSync, writeFileSync } from "node:fs";
+    #|const out = process.argv[process.argv.indexOf("--out") + 1];
+    #|mkdirSync(out, { recursive: true });
+    #|writeFileSync(`${out}/index.html`, "<!doctype html>");
+    #|process.stderr.write("packager diagnostic\n");
+    #|console.log(JSON.stringify({
+    #|  schemaVersion: 1,
+    #|  ok: true,
+    #|  command: "package",
+    #|  platform: "web",
+    #|  app: "MoReader",
+    #|  bundleName: "MoReader",
+    #|  output: out,
+    #|}));
+  @fs.write_bytes_to_file(
+    join_path(script_dir, "package-web-app.mjs"),
+    @utf8.encode(script[:], bom=false),
+  ) catch {
+    _ => fail("could not write the fake web packager")
+  }
+  let target : DesktopTarget = {
+    platform: "web",
+    package_path: "web_wasm",
+    target: "wasm-gc",
+  }
+  let flow : DesktopFlow = {
+    app_root: root,
+    build_base: root,
+    package_path: "web_wasm",
+    target,
+  }
+  let options : PackageBuildOptions = {
+    output_dir: None,
+    name: Some("MoReader"),
+    version: "1.0.0",
+    build_number: "7",
+    bundle_id: None,
+    icon: None,
+    signing_identity: None,
+    notary_profile: None,
+    notarize: false,
+    renderer: "auto",
+    release: true,
+    allow_cross: false,
+    no_build: true,
+    dry_run: false,
+    linux_format: "bundle",
+  }
+  let outcome = package_web_bundle(
+    flow,
+    options,
+    "MoReader",
+    join_path(root, "dist"),
+    true,
+    root,
+  )
+  remove_tree(root)
+  inspect(outcome.exit_code, content="0")
+  inspect(outcome.stderr.contains("packager diagnostic"), content="true")
+  inspect(outcome.stderr.contains("\"bundleName\""), content="false")
+  let envelope = @json.parse(outcome.stdout) catch {
+    _ => fail("web package stdout must be the CLI envelope")
+  }
+  guard envelope is Object(fields) else {
+    fail("web package stdout must be an object")
+  }
+  inspect(fields.get("app") == Some(Json::string("MoReader")), content="true")
+  inspect(
+    fields.get("validation") == Some(Json::string("manifest validated")),
+    content="true",
+  )
 }
 
 ///|

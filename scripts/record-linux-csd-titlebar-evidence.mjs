@@ -11,7 +11,6 @@ import {
   readdirSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -201,16 +200,6 @@ const common = {
 
 const buildEnvironment = () => {
   const env = { ...process.env };
-  const shimDir = mkdtempSync(join(tmpdir(), "moui-linux-csd-link-"));
-  const vulkan = "/usr/lib/x86_64-linux-gnu/libvulkan.so.1";
-  if (existsSync(vulkan)) {
-    try {
-      symlinkSync(vulkan, join(shimDir, "libvulkan.so"));
-      env.LIBRARY_PATH = `${shimDir}${env.LIBRARY_PATH ? `:${env.LIBRARY_PATH}` : ""}`;
-    } catch {
-      // The build log reports the link failure if this shim is mandatory.
-    }
-  }
   const cflags = spawnSync(
     "pkg-config",
     ["--cflags", "gio-unix-2.0", "gio-2.0"],

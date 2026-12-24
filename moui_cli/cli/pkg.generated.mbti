@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn run_cli(Array[String], String) -> @moui_cli.CliOutcome
+pub fn run_cli(Array[String], String, executable? : String) -> @moui_cli.CliOutcome
 
 // Errors
 

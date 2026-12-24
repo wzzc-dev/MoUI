@@ -35,7 +35,7 @@ packages=(
   libwayland-dev
   libwayland-bin
   wayland-protocols
-  libvulkan-dev
+  libvulkan1
 )
 
 check_only=0

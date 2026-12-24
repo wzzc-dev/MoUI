@@ -11,6 +11,7 @@ pub fn desktop_build_once(
   flow : DesktopFlow,
   host : @plan.HostPlatform,
   release~ : Bool = false,
+  quiet~ : Bool = false,
 ) -> Result[String, String] {
   let argv = [
     "moon",
@@ -32,9 +33,17 @@ pub fn desktop_build_once(
     []
   }
   let result = match
-    process_exec_argv(argv, cwd=flow.build_base, env~, capture=false) {
+    process_exec_argv(argv, cwd=flow.build_base, env~, capture=quiet) {
     Ok(value) => value
     Err(message) => return Err(message)
+  }
+  if quiet {
+    if result.stdout != "" {
+      write_stderr(result.stdout.trim().to_owned() + "\n")
+    }
+    if result.stderr != "" {
+      write_stderr(result.stderr.trim().to_owned() + "\n")
+    }
   }
   if result.exit_code != 0 {
     return Err(
@@ -47,11 +56,13 @@ pub fn desktop_build_once(
     flow.target.target,
     release~,
   )
-  if release && flow.target.platform != "windows" {
+  if release &&
+    flow.target.platform != "windows" &&
+    flow.target.target == "native" {
     match strip_native_artifact(artifact) {
       Ok(_) => ()
       Err(message) =>
-        println("[build] warning: native strip skipped: " + message)
+        write_stderr("[build] warning: native strip skipped: " + message + "\n")
     }
   }
   Ok(artifact)
@@ -133,7 +144,8 @@ pub fn run_build_desktop(
     Ok(value) => value
     Err(message) => return failed_outcome(message, parsed.json, build_usage())
   }
-  let artifact = match desktop_build_once(flow, host, release=options.release) {
+  let artifact = match
+    desktop_build_once(flow, host, release=options.release, quiet=parsed.json) {
     Ok(value) => value
     Err(message) => return failed_outcome(message, parsed.json, build_usage())
   }

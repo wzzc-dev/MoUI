@@ -5,6 +5,7 @@ pub(all) enum DoctorProbeKind {
   SwiftCompilerVersion
   WaylandPackages
   XcodeDeveloperPath
+  VulkanSoname
 }
 
 ///|
@@ -29,6 +30,7 @@ pub fn run_doctor_probe(
       [
         executable, "--exists", "wayland-client", "wayland-cursor", "wayland-protocols",
       ]
+    VulkanSoname => [executable, "-print-file-name=libvulkan.so.1"]
     XcodeDeveloperPath => [executable, "-p"]
   }
   match process_exec_argv(argv, capture=true, timeout_ms=30000) {

@@ -1036,7 +1036,101 @@ fn macos_library_flags(
 // ===== platform flags =====
 
 ///|
-fn platform_flags(opts : Opts, platform : String, values : SkiaValues) -> Flags {
+fn runtime_directory(path : String) -> String {
+  let mut index = path.length()
+  while index > 0 {
+    let char = path[index - 1]
+    if char == '/' || char == '\\' {
+      let directory = path[:index - 1].to_owned()
+      return if directory == "" { "/" } else { directory }
+    }
+    index = index - 1
+  }
+  "."
+}
+
+///|
+fn vulkan_runtime_dirs() -> Array[String] {
+  let directories : Array[String] = []
+  let library_path = @env.get_env_var("LIBRARY_PATH").unwrap_or("")
+  for part in library_path.split(":") {
+    let directory = part.trim().to_owned()
+    if directory != "" && !has_token(directories, directory) {
+      directories.push(directory)
+    }
+  }
+  for directory in [
+    "/usr/lib/x86_64-linux-gnu",
+    "/usr/lib/aarch64-linux-gnu",
+    "/usr/lib/arm-linux-gnueabihf",
+    "/usr/lib/riscv64-linux-gnu",
+    "/usr/lib64",
+    "/usr/lib",
+    "/lib/x86_64-linux-gnu",
+    "/lib/aarch64-linux-gnu",
+    "/lib64",
+  ] {
+    if !has_token(directories, directory) {
+      directories.push(directory)
+    }
+  }
+  directories
+}
+
+///|
+async fn resolve_linux_vulkan_link_flags(opts : Opts) -> String {
+  let runtime_name = "libvulkan.so.1"
+  match config_value("MOUI_SKIA_VULKAN_LIBRARY") {
+    Some(value) => {
+      let path = host_path(opts.host, value.trim().to_owned())
+      if path_exists(path_join(path, runtime_name)) {
+        return "-L" + path + " -l:" + runtime_name
+      }
+      if path.has_suffix(runtime_name) && path_exists(path) {
+        return "-L" + runtime_directory(path) + " -l:" + runtime_name
+      }
+      bail(
+        "MOUI_SKIA_VULKAN_LIBRARY=" +
+        path +
+        " does not point to a directory containing " +
+        runtime_name +
+        " or to the library itself. Install the Vulkan loader runtime " +
+        "(Debian/Ubuntu: sudo apt-get install -y libvulkan1) or point " +
+        "MOUI_SKIA_VULKAN_LIBRARY at a directory containing " +
+        runtime_name +
+        ".",
+      )
+    }
+    None => ()
+  }
+  let compiler = config_or("MOUI_SKIA_STUB_CC", "cc")
+  let (code, output, _) = capture(
+    compiler,
+    ["-print-file-name=" + runtime_name],
+    opts.module_root,
+  )
+  let resolved = output.trim().to_owned()
+  if code == 0 && resolved != "" && resolved != runtime_name &&
+    path_exists(resolved) {
+    return "-L" + runtime_directory(resolved) + " -l:" + runtime_name
+  }
+  for directory in vulkan_runtime_dirs() {
+    if path_exists(path_join(directory, runtime_name)) {
+      return "-L" + directory + " -l:" + runtime_name
+    }
+  }
+  bail(
+    "Linux Vulkan GPU link could not resolve the Vulkan loader runtime (" +
+    runtime_name +
+    "). Install the runtime loader (Debian/Ubuntu: sudo apt-get install -y libvulkan1) " +
+    "or set MOUI_SKIA_VULKAN_LIBRARY to the directory containing " +
+    runtime_name +
+    ". An unversioned libvulkan.so symlink and LIBRARY_PATH are not required.",
+  )
+}
+
+///|
+async fn platform_flags(opts : Opts, platform : String, values : SkiaValues) -> Flags {
   let include_path = values.include_dir
   let lib_path = values.lib_dir
   if include_path == "" {
@@ -1198,7 +1292,8 @@ fn platform_flags(opts : Opts, platform : String, values : SkiaValues) -> Flags 
         bail("MOUI_SKIA_ENABLE_GPU_VULKAN requested, but \{ganesh} was not found")
       }
       stub_cc = append_flags(stub_cc, "-DMOUI_SKIA_ENABLE_GPU_VULKAN")
-      link = append_missing_flags(ganesh + " " + link, ["-lvulkan", "-ldl"])
+      link = append_missing_flags(ganesh + " " + link, ["-ldl"])
+      link = append_flags(link, resolve_linux_vulkan_link_flags(opts))
     }
     if paragraph {
       stub_cc = append_flags(

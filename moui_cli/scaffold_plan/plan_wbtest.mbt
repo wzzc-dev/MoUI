@@ -69,6 +69,8 @@ test "hello template emits greet app instead of counter" {
       assert_true(app.contains("Say hello"))
       assert_true(app.contains("Greet"))
       assert_true(!app.contains("Increment"))
+      assert_true(app.contains("program_with_environment"))
+      assert_true(app.contains("@services.AppEnvironment"))
       let test_src = test_planned_text(files, "app/app_test.mbt")
       assert_true(test_src.contains("hello greet flips greeted"))
       let root_mod = test_planned_text(files, "moon.mod")
@@ -204,11 +206,26 @@ test "default macOS project file plan is exact" {
   let web_pkg = test_planned_text(files, "web_wasm/moon.pkg")
   assert_true(web_pkg.contains("wzzc-dev/moui_web_renderer"))
   assert_true(web_pkg.contains("@webgpu_adapter"))
+  assert_true(web_pkg.contains("wzzc-dev/moui/services"))
   assert_true(web_pkg.contains("pkgtype(kind: \"foreign_library\")"))
   let web_main = test_planned_text(files, "web_wasm/main.mbt")
   assert_true(web_main.contains("@apphost.run_app"))
   assert_true(web_main.contains(".render_all(@webgpu_adapter.from_env())"))
-  assert_true(web_main.contains(".backend(@web.entry())"))
+  assert_true(web_main.contains("@services.RouteSource::new()"))
+  assert_true(web_main.contains("@app.program_with_environment("))
+  assert_true(web_main.contains("@web.app_environment(routes~)"))
+  assert_true(
+    web_main.contains("@web.WebAppOptions::new(route_source=Some(routes))"),
+  )
+  assert_true(
+    web_main.contains("#export_name(\"web_complete_async_file_open_text\")"),
+  )
+  assert_true(
+    web_main.contains("#export_name(\"web_complete_async_text_file_read\")"),
+  )
+  assert_true(
+    web_main.contains("#export_name(\"web_complete_async_text_file_write\")"),
+  )
   assert_true(web_main.contains("#export_name(\"web_dispatch_pointer_input\")"))
   assert_true(web_main.contains("pub fn web_dispatch_pointer_input"))
   // The generated project's moon.mod pins default_moui_dependency_version and
@@ -239,6 +256,10 @@ test "default macOS project file plan is exact" {
   assert_true(desktop_pkg.contains("wzzc-dev/moui/apphost"))
   assert_false(desktop_pkg.contains("wzzc-dev/moui/backend/macos/"))
   assert_true(desktop_main.contains("fn main {"))
+  assert_true(desktop_main.contains("@platform_host.app_environment()"))
+  assert_true(
+    desktop_main.contains("@app.program_with_environment(environment)"),
+  )
   assert_true(desktop_main.contains("@apphost.run_app"))
   assert_true(
     desktop_main.contains(
@@ -246,6 +267,29 @@ test "default macOS project file plan is exact" {
     ),
   )
   assert_true(desktop_main.contains(".backend(@platform_host.entry())"))
+  let app_pkg = test_planned_text(files, "app/moon.pkg")
+  assert_true(app_pkg.contains("wzzc-dev/moui/services"))
+  let app = test_planned_text(files, "app/app.mbt")
+  assert_true(app.contains("program_with_environment"))
+  assert_true(app.contains("@moui.Program::new_with_environment"))
+  assert_true(app.contains("_environment : @services.AppEnvironment"))
+  let app_test = test_planned_text(files, "app/app_test.mbt")
+  assert_true(app_test.contains("@services.AppEnvironment::new()"))
+  let readme = test_planned_text(files, "README.md")
+  assert_true(readme.contains("Milky2018/xml@0.6.0"))
+  assert_true(readme.contains("moonbitlang/core/json"))
+  assert_true(readme.contains("wzzc-dev/moui_richtext@"))
+  assert_true(readme.contains("wzzc-dev/moui_i18n@"))
+  assert_true(readme.contains("wzzc-dev/moui/services"))
+  assert_true(readme.contains("program_with_environment"))
+  assert_true(readme.contains("Embedded mobile entrypoints"))
+  assert_true(readme.contains("@services.RouteSource::new()"))
+  assert_true(readme.contains("web_complete_async_file_open_text"))
+  assert_true(readme.contains("frame(..., height=viewport_height)"))
+  assert_true(readme.contains("virtual_list"))
+  assert_true(readme.contains("searchbar"))
+  assert_true(readme.contains("moui dev --once --json"))
+  assert_true(readme.contains("moui verify"))
 }
 
 ///|
@@ -363,6 +407,14 @@ test "mobile config contains window-hosted platform defaults" {
       content="false",
     )
     inspect(main_text.contains("@apphost.run_app"), content="true")
+    inspect(
+      main_text.contains("@platform_host.app_environment()"),
+      content="true",
+    )
+    inspect(
+      main_text.contains("@app.program_with_environment(environment)"),
+      content="true",
+    )
     inspect(
       main_text.contains(".render_all(@render_skia.from_env(platform="),
       content="true",

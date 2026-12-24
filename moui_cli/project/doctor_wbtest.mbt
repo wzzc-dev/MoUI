@@ -56,12 +56,45 @@ test "doctor JSON preserves status, required, and ok fields" {
       },
     ],
     evidence: Map([]),
+    provenance: {
+      invoked: "moui",
+      path: Some("/bin/moui"),
+      version: Some("0.11.2"),
+      expected_version: "0.11.2",
+      sha256: Some(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      ),
+      path_executable: Some("/bin/moui"),
+      path_version: Some("0.11.2"),
+      path_sha256: Some(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      ),
+      stale: false,
+      reason: "PATH moui matches the active executable",
+    },
   }
   let text = report.to_json_text()
   let parsed = @json.parse(text) catch { _ => fail("doctor JSON must parse") }
   guard parsed is Object(root) else { fail("doctor JSON must be an object") }
   inspect(root.get("ok") is Some(False), content="true")
   inspect(root.get("host") is Some(String("linux")), content="true")
+  guard root.get("provenance") is Some(Object(provenance)) else {
+    fail("doctor JSON must contain provenance")
+  }
+  inspect(
+    provenance.get("version") == Some(Json::string("0.11.2")),
+    content="true",
+  )
+  inspect(
+    provenance.get("sha256") ==
+    Some(
+      Json::string(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      ),
+    ),
+    content="true",
+  )
+  inspect(provenance.get("stale") == Some(Json::boolean(false)), content="true")
   guard root.get("checks") is Some(Array(checks)) else {
     fail("doctor JSON must contain checks")
   }
@@ -146,6 +179,61 @@ test "missing required Skia package is a failure" {
   remove_tree(root)
   inspect(check.status == Fail, content="true")
   inspect(check.required, content="true")
+}
+
+///|
+test "Vulkan doctor accepts resolved runtime soname and flags missing runtime" {
+  let root = test_temp_path("doctor-vulkan-soname")
+  remove_tree(root)
+  match mkdir_p(root) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  let runtime = join_path(root, "libvulkan.so.1")
+  @fs.write_bytes_to_file(runtime, @utf8.encode("elf", bom=false)) catch {
+    _ => {
+      remove_tree(root)
+      fail("could not write the Vulkan fixture")
+    }
+  }
+  let resolved = vulkan_doctor_check_from_evidence(
+    Some("/usr/bin/cc"),
+    Some({ status: 0, output: runtime, }),
+    None,
+  )
+  inspect(resolved.status == Pass, content="true")
+  inspect(resolved.detail.contains(runtime), content="true")
+  let resolved_by_dir = vulkan_doctor_check_from_evidence(
+    Some("/usr/bin/cc"),
+    Some({ status: 0, output: "libvulkan.so.1", }),
+    Some(runtime),
+  )
+  inspect(resolved_by_dir.status == Pass, content="true")
+  let missing = vulkan_doctor_check_from_evidence(
+    Some("/usr/bin/cc"),
+    Some({ status: 0, output: "libvulkan.so.1", }),
+    None,
+  )
+  inspect(missing.status == Fail, content="true")
+  inspect(missing.remediation.contains("libvulkan1"), content="true")
+  inspect(
+    missing.remediation.contains("MOUI_SKIA_VULKAN_LIBRARY"),
+    content="true",
+  )
+  let no_compiler = vulkan_doctor_check_from_evidence(None, None, Some(runtime))
+  inspect(no_compiler.status == Fail, content="true")
+  inspect(no_compiler.summary.contains("C compiler"), content="true")
+  remove_tree(root)
+}
+
+///|
+test "Vulkan doctor searches LIBRARY_PATH before standard runtime directories" {
+  let dirs = vulkan_runtime_search_dirs("/tmp/custom-vulkan:/usr/lib/custom")
+  inspect(dirs.length() > 2, content="true")
+  inspect(dirs[0], content="/tmp/custom-vulkan")
+  inspect(dirs[1], content="/usr/lib/custom")
+  inspect(dirs.contains("/usr/lib/x86_64-linux-gnu"), content="true")
+  inspect(dirs.contains("/lib64"), content="true")
 }
 
 ///|
@@ -319,4 +407,120 @@ test "invalid manifest is a CLI contract error with valid JSON" {
   inspect(outcome.exit_code, content="2")
   inspect(outcome.stdout, content="")
   inspect(@json.parse(outcome.stderr) is Object(_), content="true")
+}
+
+///|
+test "doctor SHA-256 parser accepts sha256sum, shasum, and certutil output" {
+  let expected = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  match sha256_hex_from_output(expected + "  /tmp/moui") {
+    Some(hash) => inspect(hash, content=expected)
+    None => fail("sha256sum output did not produce a hash")
+  }
+  match sha256_hex_from_output(expected.to_upper() + "  ./moui") {
+    Some(hash) => inspect(hash, content=expected)
+    None => fail("shasum output did not produce a hash")
+  }
+  match
+    sha256_hex_from_output(
+      "SHA256 hash of file moui:\n01 23 45 67 89 ab cd ef 01 23 45 67 89 ab cd ef\n01 23 45 67 89 ab cd ef 01 23 45 67 89 ab cd ef\nCertUtil: -hashfile command completed successfully.",
+    ) {
+    Some(hash) => inspect(hash, content=expected)
+    None => fail("certutil output did not produce a hash")
+  }
+  inspect(sha256_hex_from_output("not a hash") is None, content="true")
+  inspect(sha256_token("0123456789abcdef") is None, content="true")
+}
+
+///|
+test "doctor provenance flags a stale PATH moui against a fresh invocation" {
+  let host = detect_host_platform()
+  if host == @plan.HostPlatform::Windows || host == @plan.HostPlatform::Unknown {
+    return
+  }
+  let root = test_temp_path("doctor-stale-provenance")
+  remove_tree(root)
+  let fresh_dir = join_path(root, "fresh-bin")
+  let stale_dir = join_path(root, "stale-bin")
+  let fresh = join_path(fresh_dir, "moui")
+  let stale = join_path(stale_dir, "moui")
+  match mkdir_p(fresh_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  match mkdir_p(stale_dir) {
+    Ok(_) => ()
+    Err(message) => fail(message)
+  }
+  @fs.write_string_to_file(fresh, "#!/bin/sh\necho 'moui 0.11.2'\n") catch {
+    _ => {
+      remove_tree(root)
+      fail("could not write fresh moui fixture")
+    }
+  }
+  @fs.write_string_to_file(stale, "#!/bin/sh\necho 'moui 0.10.7'\n") catch {
+    _ => {
+      remove_tree(root)
+      fail("could not write stale moui fixture")
+    }
+  }
+  match @rt.make_executable(fresh) {
+    Ok(_) => ()
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  match @rt.make_executable(stale) {
+    Ok(_) => ()
+    Err(message) => {
+      remove_tree(root)
+      fail(message)
+    }
+  }
+  let original_path = @env.get_env_var("PATH")
+  @env.set_env_var("PATH", stale_dir + ":" + original_path.unwrap_or(""))
+  let stale_provenance = doctor_provenance_check(host, fresh)
+  let stale_check = provenance_doctor_check(stale_provenance)
+  @env.set_env_var("PATH", fresh_dir + ":" + original_path.unwrap_or(""))
+  let fresh_provenance = doctor_provenance_check(host, "moui")
+  let fresh_check = provenance_doctor_check(fresh_provenance)
+  match original_path {
+    Some(value) => @env.set_env_var("PATH", value)
+    None => @env.unset_env_var("PATH")
+  }
+  remove_tree(root)
+  match stale_provenance.version {
+    Some(version) => inspect(version, content="0.11.2")
+    None => fail("fresh moui version was not probed")
+  }
+  match stale_provenance.path_version {
+    Some(version) => inspect(version, content="0.10.7")
+    None => fail("stale PATH moui version was not probed")
+  }
+  inspect(stale_provenance.stale, content="true")
+  inspect(stale_provenance.reason.contains("0.10.7"), content="true")
+  inspect(
+    stale_provenance.sha256 is Some(hash) && sha256_token(hash) is Some(_),
+    content="true",
+  )
+  inspect(stale_check.status == Fail, content="true")
+  inspect(stale_check.remediation.contains("PATH"), content="true")
+  inspect(fresh_provenance.stale, content="false")
+  match fresh_provenance.version {
+    Some(version) => inspect(version, content="0.11.2")
+    None => fail("PATH moui version was not probed")
+  }
+  inspect(fresh_check.status == Pass, content="true")
+  inspect(fresh_provenance.sha256 is Some(_), content="true")
+}
+
+///|
+test "doctor provenance evidence reports a missing executable as a warning" {
+  let provenance = doctor_provenance_check(
+    @plan.HostPlatform::Linux,
+    "/definitely/missing/moui",
+  )
+  inspect(provenance.path is None, content="true")
+  inspect(provenance.stale, content="false")
+  inspect(provenance_doctor_check(provenance).status == Warn, content="true")
 }

@@ -36,6 +36,8 @@ pub fn agent_validate_usage() -> String {
     #|Aggregate read-only validation:
     #|  doctor checks, `moon check --target native`, project tests, and existing
     #|  runtime evidence manifests under artifacts/<platform>/<app>/.
+    #|  Desktop and web acceptance stops at inspect, drive, validate, and
+    #|  packaged artifacts; `verify` covers embedded-runtime targets only.
     #|
     #|Options:
     #|  --project PATH      Project or package directory. Defaults to the cwd.
@@ -51,6 +53,34 @@ pub fn agent_validate_usage() -> String {
 ///|
 pub fn agent_validate_check_name(name : String) -> Bool {
   name == "doctor" || name == "build" || name == "test" || name == "verify"
+}
+
+///|
+pub fn agent_verify_platforms_are_embedded_only(
+  platforms : Array[String],
+) -> Bool {
+  !platforms.is_empty() &&
+  platforms.all(platform => {
+    platform == "android" || platform == "ios" || platform == "harmonyos"
+  })
+}
+
+///|
+pub fn agent_verify_missing_summary(platforms : Array[String]) -> String {
+  if agent_verify_platforms_are_embedded_only(platforms) {
+    "no runtime evidence manifests under artifacts/"
+  } else {
+    "desktop/web acceptance stops at inspect/drive/validate; no runtime evidence manifests under artifacts/"
+  }
+}
+
+///|
+pub fn agent_verify_missing_remediation(platforms : Array[String]) -> String {
+  if agent_verify_platforms_are_embedded_only(platforms) {
+    "run `moui verify <platform> <app>` on a matching device, emulator, or simulator; validate only reads existing evidence"
+  } else {
+    "desktop/web acceptance stops at `moui agent inspect`, `moui agent drive`, `moui agent validate`, and packaged artifacts; no desktop/web runtime verifier is implied"
+  }
 }
 
 ///|
@@ -231,11 +261,19 @@ pub fn agent_process_check(
 
 ///|
 pub fn agent_check_failure_code(check : AgentCheck) -> AgentErrorCode {
+  if check.id == "verify" || check.id.has_prefix("verify/") {
+    return RuntimeEvidenceMissing
+  }
   match check.id {
     "build" => BuildFailed
     "test" => TestFailed
     _ => ToolchainMissing
   }
+}
+
+///|
+fn agent_check_blocks_success(check : AgentCheck) -> Bool {
+  check.required && (check.status == "fail" || check.status == "skipped")
 }
 
 ///|
@@ -246,7 +284,7 @@ pub fn agent_validate_outcome(
   app : String?,
   checks : Array[AgentCheck],
 ) -> CliOutcome {
-  let ok = !checks.any(check => check.required && check.status == "fail")
+  let ok = !checks.any(agent_check_blocks_success)
   let project = agent_project_json(module_root, Some(module_name), app)
   if !parsed.json {
     let builder = StringBuilder()
@@ -266,7 +304,7 @@ pub fn agent_validate_outcome(
         check.summary +
         "\n",
       )
-      if check.status == "fail" && check.detail != "" {
+      if check.status != "pass" && check.detail != "" {
         for line in check.detail.split("\n") {
           builder.write_string("  " + line.to_owned() + "\n")
         }
@@ -291,7 +329,7 @@ pub fn agent_validate_outcome(
     }
     let mut first_failed : AgentCheck? = None
     for check in checks {
-      if first_failed is None && check.required && check.status == "fail" {
+      if first_failed is None && agent_check_blocks_success(check) {
         first_failed = Some(check)
       }
     }
@@ -315,7 +353,11 @@ pub fn agent_validate_outcome(
 }
 
 ///|
-pub fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
+pub fn run_agent_validate(
+  args : Array[String],
+  cwd : String,
+  executable~ : String = "moui",
+) -> CliOutcome {
   let json = json_requested(args)
   let parsed = match parse_agent_validate_args(args, cwd) {
     Ok(value) => value
@@ -384,11 +426,10 @@ pub fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
   let need_verify = agent_validate_check_selected("verify", options.checks)
   let doctor : DoctorReport? = if need_doctor || need_verify {
     match
-      run_doctor({
-        project_root: module_root,
-        platforms: options.platforms,
-        all: false,
-      }) {
+      run_doctor(
+        { project_root: module_root, platforms: options.platforms, all: false, },
+        executable~,
+      ) {
       Ok(value) => Some(value)
       Err(message) =>
         return agent_failure(
@@ -465,14 +506,18 @@ pub fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
       Some(report) => report.evidence
       None => Map([])
     }
+    let platforms = match doctor {
+      Some(report) => report.platforms
+      None => options.platforms
+    }
     if evidence.is_empty() {
       checks.push({
         id: "verify",
         status: "skipped",
-        required: false,
-        summary: "no runtime evidence manifests under artifacts/",
+        required: true,
+        summary: agent_verify_missing_summary(platforms),
         detail: "",
-        remediation: "run the platform verifier on a matching device or host; validate only reads existing evidence",
+        remediation: agent_verify_missing_remediation(platforms),
       })
     } else {
       for key, item in evidence {
@@ -483,7 +528,7 @@ pub fn run_agent_validate(args : Array[String], cwd : String) -> CliOutcome {
           } else {
             "fail"
           },
-          required: false,
+          required: true,
           summary: "runtime evidence for " + item.platform + "/" + item.app_id,
           detail: item.manifest_path + "\n" + item.observations_summary,
           remediation: if item.passed {

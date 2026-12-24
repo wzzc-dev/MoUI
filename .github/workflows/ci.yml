@@ -219,10 +219,10 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    # Native Skia links `-lvulkan`; the dev package provides the `libvulkan.so`
-    # linker name, not just the runtime `libvulkan.so.1`. The matrix also
-    # rebuilds the native stub from source so a stale published archive cannot
-    # hide a C++ change in the PR.
+    # Native Skia resolves the versioned `libvulkan.so.1` loader at link time;
+    # the runtime package is enough and no unversioned `libvulkan.so` dev
+    # symlink is required. The matrix also rebuilds the native stub from source
+    # so a stale published archive cannot hide a C++ change in the PR.
     timeout-minutes: 50
     steps:
       - name: Checkout
@@ -231,11 +231,11 @@ jobs:
       - name: Install native Linux dependencies
         run: bash scripts/set_linux_deps.sh
 
-      - name: Install and verify libvulkan development files
+      - name: Install and verify the libvulkan runtime loader
         run: |
-          sudo apt-get install -y libvulkan-dev
-          test -n "$(dpkg -L libvulkan-dev | grep -E '/libvulkan\.so$')"
-          echo "libvulkan dev symlink: $(dpkg -L libvulkan-dev | grep -E '/libvulkan\.so$')"
+          sudo apt-get install -y libvulkan1
+          test -n "$(dpkg -L libvulkan1 | grep -E '/libvulkan\.so\.1$')"
+          echo "libvulkan runtime loader: $(dpkg -L libvulkan1 | grep -E '/libvulkan\.so\.1$')"
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit

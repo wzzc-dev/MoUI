@@ -140,6 +140,12 @@ pub fn agent_validate_outcome(ParsedAgentValidate, String, String, String?, Arra
 
 pub fn agent_validate_usage() -> String
 
+pub fn agent_verify_missing_remediation(Array[String]) -> String
+
+pub fn agent_verify_missing_summary(Array[String]) -> String
+
+pub fn agent_verify_platforms_are_embedded_only(Array[String]) -> Bool
+
 pub fn agent_wrap_failure(String, AgentErrorCode, @moui_cli.CliOutcome, Bool) -> @moui_cli.CliOutcome
 
 pub fn parse_agent_drive_args(Array[String], String) -> Result[ParsedAgentDrive, String]
@@ -150,7 +156,7 @@ pub fn parse_agent_test_args(Array[String], String) -> Result[ParsedAgentTest, S
 
 pub fn parse_agent_validate_args(Array[String], String) -> Result[ParsedAgentValidate, String]
 
-pub fn run_agent_command(Array[String], String) -> @moui_cli.CliOutcome
+pub fn run_agent_command(Array[String], String, executable? : String) -> @moui_cli.CliOutcome
 
 pub fn run_agent_describe(Array[String], String) -> @moui_cli.CliOutcome
 
@@ -164,7 +170,7 @@ pub fn run_agent_screenshot(Array[String], String) -> @moui_cli.CliOutcome
 
 pub fn run_agent_test(Array[String], String) -> @moui_cli.CliOutcome
 
-pub fn run_agent_validate(Array[String], String) -> @moui_cli.CliOutcome
+pub fn run_agent_validate(Array[String], String, executable? : String) -> @moui_cli.CliOutcome
 
 // Errors
 
@@ -206,6 +212,7 @@ pub(all) enum AgentErrorCode {
   ScreenshotFailed
   BaselineMismatch
   DriveFailed
+  RuntimeEvidenceMissing
   InternalError
 }
 pub fn AgentErrorCode::docs(Self) -> Array[String]

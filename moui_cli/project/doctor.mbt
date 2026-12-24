@@ -36,6 +36,7 @@ pub(all) struct DoctorReport {
   platforms : Array[String]
   checks : Array[DoctorCheck]
   evidence : Map[String, EvidenceStatus]
+  provenance : DoctorProvenance
 }
 
 ///|
@@ -386,6 +387,189 @@ pub fn wayland_doctor_check(
 }
 
 ///|
+pub fn vulkan_runtime_search_dirs(library_path : String) -> Array[String] {
+  let directories : Array[String] = []
+  for part in library_path.split(":") {
+    let directory = part.trim().to_owned()
+    if directory != "" && !directories.contains(directory) {
+      directories.push(directory)
+    }
+  }
+  for
+    directory in [
+      "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/lib/arm-linux-gnueabihf",
+      "/usr/lib/riscv64-linux-gnu", "/usr/lib64", "/usr/lib", "/lib/x86_64-linux-gnu",
+      "/lib/aarch64-linux-gnu", "/lib64",
+    ] {
+    if !directories.contains(directory) {
+      directories.push(directory)
+    }
+  }
+  directories
+}
+
+///|
+pub fn vulkan_runtime_from_dirs(directories : Array[String]) -> String? {
+  for directory in directories {
+    let candidate = join_path(directory, "libvulkan.so.1")
+    if path_is_file(candidate) {
+      return Some(candidate)
+    }
+  }
+  None
+}
+
+///|
+fn vulkan_compiler_for_skia(host : @plan.HostPlatform) -> String? {
+  match @env.get_env_var("MOUI_SKIA_STUB_CC") {
+    Some(value) if value.trim().to_owned() != "" => {
+      let configured = value.trim().to_owned()
+      if path_is_executable(configured) {
+        Some(configured)
+      } else {
+        find_executable(configured, host)
+      }
+    }
+    _ =>
+      match find_executable("cc", host) {
+        Some(path) => Some(path)
+        None => find_executable("clang", host)
+      }
+  }
+}
+
+///|
+pub fn vulkan_doctor_check_from_evidence(
+  compiler : String?,
+  probe : DoctorProbeResult?,
+  runtime_path : String?,
+) -> DoctorCheck {
+  let compiler_path = match compiler {
+    Some(path) => path
+    None =>
+      return doctor_check(
+        "vulkan",
+        Fail,
+        true,
+        "No C compiler was found for native Skia builds",
+        remediation="Install a C compiler (Debian/Ubuntu: sudo apt-get install -y build-essential), or set MOUI_SKIA_STUB_CC to an executable compiler.",
+      )
+  }
+  let resolved = match probe {
+    Some(result) if result.status == 0 => {
+      let output = result.output.trim().to_owned()
+      if output != "" && output != "libvulkan.so.1" && path_is_file(output) {
+        Some(output)
+      } else {
+        None
+      }
+    }
+    _ => None
+  }
+  match resolved {
+    Some(path) =>
+      doctor_check(
+        "vulkan",
+        Pass,
+        true,
+        "Linux Vulkan loader runtime is linkable",
+        detail=compiler_path + " | resolved=" + path,
+      )
+    None =>
+      match runtime_path {
+        Some(path) =>
+          doctor_check(
+            "vulkan",
+            Pass,
+            true,
+            "Linux Vulkan loader runtime is linkable",
+            detail=compiler_path + " | runtime=" + path,
+          )
+        None =>
+          doctor_check(
+            "vulkan",
+            Fail,
+            true,
+            "Linux Vulkan loader runtime (libvulkan.so.1) is not linkable",
+            detail=compiler_path + " | " + probe_detail(probe),
+            remediation="Install the Vulkan loader runtime (Debian/Ubuntu: sudo apt-get install -y libvulkan1) or set MOUI_SKIA_VULKAN_LIBRARY to the directory containing libvulkan.so.1. A libvulkan-dev symlink and LIBRARY_PATH are not required.",
+          )
+      }
+  }
+}
+
+///|
+fn probe_detail(probe : DoctorProbeResult?) -> String {
+  match probe {
+    Some(result) =>
+      "probeStatus=" +
+      result.status.to_string() +
+      (if result.output == "" { "" } else { " probe=" + result.output })
+    None => "probeStatus=unavailable"
+  }
+}
+
+///|
+pub fn vulkan_doctor_check(
+  host : @plan.HostPlatform,
+  required : Bool,
+) -> DoctorCheck {
+  if !required {
+    return skipped_check(
+      "vulkan", "Linux Vulkan linkability is checked only when Linux is selected",
+    )
+  }
+  if host != Linux {
+    return skipped_check(
+      "vulkan", "Linux Vulkan linkability is checked on Linux hosts",
+    )
+  }
+  match @env.get_env_var("MOUI_SKIA_VULKAN_LIBRARY") {
+    Some(value) if value.trim().to_owned() != "" => {
+      let override_path = value.trim().to_owned()
+      let runtime = if path_is_file(join_path(override_path, "libvulkan.so.1")) {
+        Some(join_path(override_path, "libvulkan.so.1"))
+      } else if override_path.has_suffix("libvulkan.so.1") &&
+        path_is_file(override_path) {
+        Some(override_path)
+      } else {
+        None
+      }
+      match runtime {
+        Some(path) =>
+          return doctor_check(
+            "vulkan",
+            Pass,
+            true,
+            "Linux Vulkan loader runtime is linkable",
+            detail=path + " | source=MOUI_SKIA_VULKAN_LIBRARY",
+          )
+        None =>
+          return doctor_check(
+            "vulkan",
+            Fail,
+            true,
+            "MOUI_SKIA_VULKAN_LIBRARY does not resolve libvulkan.so.1",
+            detail=override_path,
+            remediation="Point MOUI_SKIA_VULKAN_LIBRARY at the directory containing libvulkan.so.1 or at the library file itself, or unset it to use compiler/system resolution.",
+          )
+      }
+    }
+    _ => ()
+  }
+  let compiler = vulkan_compiler_for_skia(host)
+  let probe = match compiler {
+    Some(path) => Some(run_doctor_probe(path, VulkanSoname))
+    None => None
+  }
+  let library_path = @env.get_env_var("LIBRARY_PATH").unwrap_or("")
+  let runtime = vulkan_runtime_from_dirs(
+    vulkan_runtime_search_dirs(library_path),
+  )
+  vulkan_doctor_check_from_evidence(compiler, probe, runtime)
+}
+
+///|
 pub fn project_entrypoint_checks(
   project_root : String,
   platforms : Array[String],
@@ -465,7 +649,10 @@ pub fn project_entrypoint_checks(
 }
 
 ///|
-pub fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
+pub fn run_doctor(
+  options : DoctorOptions,
+  executable~ : String = "moui",
+) -> Result[DoctorReport, String] {
   let host_platform = detect_host_platform()
   let project_manifest_path = join_path(
     options.project_root,
@@ -482,7 +669,9 @@ pub fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
     Err(message) => return Err(message)
   }
   let native_selected = platforms.any(platform => platform != "web")
+  let provenance = doctor_provenance_check(host_platform, executable)
   let checks = [
+    provenance_doctor_check(provenance),
     moonbit_doctor_check(host_platform),
     skia_doctor_check(options.project_root, native_selected),
     msvc_doctor_check(
@@ -492,6 +681,7 @@ pub fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
     ),
     web_doctor_check(platforms.contains("web")),
     wayland_doctor_check(host_platform, platforms.contains("linux")),
+    vulkan_doctor_check(host_platform, platforms.contains("linux")),
     android_doctor_check(
       options.project_root,
       host_platform,
@@ -527,6 +717,7 @@ pub fn run_doctor(options : DoctorOptions) -> Result[DoctorReport, String] {
     platforms,
     checks,
     evidence,
+    provenance,
   })
 }
 
@@ -564,6 +755,7 @@ pub fn DoctorReport::to_json_text(self : DoctorReport) -> String {
     "host": self.host,
     "projectRoot": self.project_root,
     "platforms": self.platforms,
+    "provenance": doctor_provenance_json(self.provenance),
     "checks": checks,
     "evidence": Json::array(evidence_entries),
   }
@@ -573,7 +765,19 @@ pub fn DoctorReport::to_json_text(self : DoctorReport) -> String {
 ///|
 pub fn DoctorReport::to_human_text(self : DoctorReport) -> String {
   let builder = StringBuilder()
-  builder.write_string("MoUI doctor host=" + self.host + "\n")
+  builder.write_string(
+    "MoUI doctor host=" +
+    self.host +
+    " | cli=" +
+    self.provenance.invoked +
+    " | path=" +
+    provenance_text_value(self.provenance.path, "unresolved") +
+    " | version=" +
+    provenance_text_value(self.provenance.version, "unavailable") +
+    " | sha256=" +
+    provenance_text_value(self.provenance.sha256, "unavailable") +
+    "\n",
+  )
   for check in self.checks {
     builder.write_string(
       "[" + check.status.name() + "] " + check.id + ": " + check.summary + "\n",

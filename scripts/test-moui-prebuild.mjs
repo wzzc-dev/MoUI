@@ -155,12 +155,16 @@ const fakeSkia = join(temporaryRoot, "fake-skia");
 const fakeInclude = join(fakeSkia, "include");
 const fakeLib = join(fakeSkia, "lib");
 const fakeStub = join(fakeSkia, "libmoui_skia_stub.a");
+const fakeVulkanRuntime = join(temporaryRoot, "fake-vulkan-runtime");
+const fakeVulkanLibrary = join(fakeVulkanRuntime, "libvulkan.so.1");
 mkdirSync(fakeInclude, { recursive: true });
 mkdirSync(fakeLib, { recursive: true });
+mkdirSync(fakeVulkanRuntime, { recursive: true });
 writeFileSync(fakeStub, "");
 writeFileSync(join(fakeLib, "libskia.a"), "");
 writeFileSync(join(fakeLib, "libskia_ganesh_ext.a"), "");
 writeFileSync(join(fakeLib, "skia.lib"), "");
+writeFileSync(fakeVulkanLibrary, "");
 
 const stubKind = "libmoui_skia_stub.a";
 
@@ -260,6 +264,67 @@ try {
   }
   if (tokenCount(skiaBindingLinkFlags, "-lobjc") !== 0) {
     throw new Error("Apple frameworks must provide the Skia Objective-C runtime");
+  }
+
+  // Linux Vulkan links resolve `libvulkan.so.1` directly instead of requiring
+  // the unversioned `libvulkan-dev` symlink or `LIBRARY_PATH`.
+  const linuxReleaseEnv = {
+    ...releaseEnv,
+    MOUI_SKIA_PLATFORM: "linux",
+    MOUI_SKIA_ENABLE_GPU_METAL: "",
+    MOUI_SKIA_ENABLE_GPU_VULKAN: "1",
+    MOUI_SKIA_VULKAN_LIBRARY: fakeVulkanRuntime,
+  };
+  const linuxBinding = runMbtxPrebuild("moui_skia", linuxReleaseEnv);
+  const linuxFlags = String(linuxBinding.vars.MOUI_SKIA_CC_LINK_FLAGS || "");
+  if (tokenCount(linuxFlags, "-l:libvulkan.so.1") !== 1) {
+    throw new Error(
+      "Linux Skia link flags must resolve the versioned libvulkan.so.1 soname",
+    );
+  }
+  if (tokenCount(linuxFlags, "-lvulkan") !== 0) {
+    throw new Error(
+      "Linux Skia link flags must not depend on the unversioned libvulkan.so",
+    );
+  }
+  if (tokenCount(linuxFlags, `-L${asSlash(fakeVulkanRuntime)}`) !== 1) {
+    throw new Error(
+      "Linux Vulkan link flags must point at the resolved runtime directory",
+    );
+  }
+  if (tokenCount(linuxFlags, "-ldl") !== 1) {
+    throw new Error("Linux Vulkan link flags must keep the dl dependency");
+  }
+  const linuxDirectFile = runMbtxPrebuild("moui_skia", {
+    ...linuxReleaseEnv,
+    MOUI_SKIA_VULKAN_LIBRARY: fakeVulkanLibrary,
+  });
+  if (
+    tokenCount(
+      String(linuxDirectFile.vars.MOUI_SKIA_CC_LINK_FLAGS || ""),
+      "-l:libvulkan.so.1",
+    ) !== 1
+  ) {
+    throw new Error(
+      "a MOUI_SKIA_VULKAN_LIBRARY file path must resolve its parent directory",
+    );
+  }
+  const emptyVulkanRuntime = join(temporaryRoot, "empty-vulkan-runtime");
+  mkdirSync(emptyVulkanRuntime, { recursive: true });
+  const missingVulkan = runMbtxPrebuild(
+    "moui_skia",
+    { ...linuxReleaseEnv, MOUI_SKIA_VULKAN_LIBRARY: emptyVulkanRuntime },
+    { expectFailure: true },
+  );
+  const missingVulkanOutput =
+    String(missingVulkan.stdout || "") + String(missingVulkan.stderr || "");
+  if (
+    !missingVulkanOutput.includes("MOUI_SKIA_VULKAN_LIBRARY") ||
+    !missingVulkanOutput.includes("libvulkan1")
+  ) {
+    throw new Error(
+      "missing Linux Vulkan runtime must fail closed with install/override remediation",
+    );
   }
   for (const framework of [
     "Metal",

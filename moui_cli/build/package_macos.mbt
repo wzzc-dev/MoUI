@@ -34,26 +34,29 @@ pub fn package_macos_bundle(
   }
   let manifest_path = join_path(resources_dir, "moui-package.json")
   if options.dry_run {
-    let mut text = "[package] macos app=" + name + " (dry-run)\n"
-    text += "  output: " + bundle_dir + "\n"
-    text += "  files: Contents/MacOS/" +
-      executable +
-      ", Contents/Resources/moui-package.json\n"
-    match options.signing_identity {
+    let signing = match options.signing_identity {
       Some(identity) =>
-        text += "  signing: identity=" +
-          identity +
-          ", codesign --options runtime --timestamp, verify --deep --strict, display\n"
-      None => text += "  signing: unsigned\n"
+        "identity=" +
+        identity +
+        ", codesign --options runtime --timestamp, verify --deep --strict, display"
+      None => "unsigned"
     }
-    if options.notarize {
-      text += "  notarization: profile=" +
-        options.notary_profile.unwrap_or("") +
-        ", xcrun notarytool submit --wait, stapler staple + validate\n"
+    let notarization = if options.notarize {
+      "profile=" +
+      options.notary_profile.unwrap_or("") +
+      ", xcrun notarytool submit --wait, stapler staple + validate"
     } else {
-      text += "  notarization: not-requested\n"
+      "not-requested"
     }
-    return stdout_outcome(text)
+    return package_dry_run_outcome(
+      "macos",
+      name,
+      bundle_dir,
+      ["Contents/MacOS/" + executable, "Contents/Resources/moui-package.json"],
+      json,
+      signing~,
+      notarization~,
+    )
   }
   if !path_is_file(artifact) {
     return failed_outcome(
@@ -195,11 +198,10 @@ pub fn package_macos_bundle(
       )
   }
   let note = validate_package_manifest(manifest_path, "macos", flow.build_base)
-  let hardened = options.signing_identity is Some(_) || options.notarize
-  if hardened && note.has_prefix("manifest validation failed") {
+  if manifest_validation_failed(note) {
     remove_tree(bundle_dir)
     return failed_outcome(
-      "signed/notarized macOS package manifest was invalid: " + note,
+      "macOS package manifest was invalid: " + note,
       json,
       package_build_usage(),
     )

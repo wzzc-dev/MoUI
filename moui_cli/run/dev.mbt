@@ -32,7 +32,9 @@ pub fn dev_usage() -> String {
     #|  --runner PATH            Node runner path. Defaults to .moui/dev.mjs or scripts/moui-dev.mjs.
     #|  --web                    Serve Web output and inject the dev client.
     #|  --once, --build-only     Build once and exit.
-    #|  --json                   Emit machine-readable status lines.
+    #|  --json                   Watch mode emits status lines; --once emits one
+    #|                           final JSON envelope on stdout. Diagnostics go
+    #|                           to stderr in JSON mode.
     #|  -h, --help               Show this help.
   )
 }
@@ -78,6 +80,11 @@ pub fn dev_hot_conflicts_with_web(args : Array[String]) -> Bool {
 }
 
 ///|
+pub fn dev_runner_once(args : Array[String]) -> Bool {
+  args.any(argument => argument == "--once" || argument == "--build-only")
+}
+
+///|
 /// `--hot` is supported on native Linux, macOS, and Windows hosts only.
 pub fn dev_hot_host_supported(platform : @plan.HostPlatform) -> Bool {
   match platform {
@@ -85,6 +92,79 @@ pub fn dev_hot_host_supported(platform : @plan.HostPlatform) -> Bool {
     | @plan.HostPlatform::Linux
     | @plan.HostPlatform::Windows => true
     _ => false
+  }
+}
+
+///|
+fn dev_json_output_text(stdout : String) -> String? {
+  if stdout.trim() == "" {
+    return None
+  }
+  let parsed = @json.parse(stdout) catch { _ => return None }
+  match parsed {
+    Object(fields) => {
+      let stable = fields.get("schemaVersion") == Some(Json::number(1.0)) &&
+        fields.get("command") == Some(Json::string("dev")) &&
+        fields.get("mode") == Some(Json::string("once"))
+      if stable {
+        Some(stdout.trim().to_owned())
+      } else {
+        None
+      }
+    }
+    _ => None
+  }
+}
+
+///|
+/// A JSON one-shot run must leave exactly one parseable envelope on stdout.
+/// A runner that emits the envelope directly is passed through; legacy or
+/// malformed output is kept as diagnostics on stderr and replaced with a
+/// stable CLI envelope.
+fn dev_json_result_outcome(
+  result : ProcessResult,
+  runner : String,
+) -> CliOutcome {
+  match dev_json_output_text(result.stdout) {
+    Some(text) =>
+      {
+        exit_code: result.exit_code,
+        stdout: text + "\n",
+        stderr: result.stderr,
+      }
+    None => {
+      let diagnostics = if result.stdout.trim() == "" {
+        result.stderr
+      } else if result.stderr.trim() == "" {
+        result.stdout
+      } else {
+        result.stdout + "\n" + result.stderr
+      }
+      let ok = result.exit_code == 0
+      let error_message = if ok {
+        ""
+      } else if diagnostics.trim() != "" {
+        diagnostics.trim().to_owned()
+      } else {
+        "moui dev runner exited without a JSON envelope (code=" +
+        result.exit_code.to_string() +
+        ")"
+      }
+      let value : Json = {
+        "schemaVersion": 1,
+        "ok": ok,
+        "command": "dev",
+        "mode": "once",
+        "runner": runner,
+        "exitCode": result.exit_code,
+        "error": error_message,
+      }
+      {
+        exit_code: result.exit_code,
+        stdout: value.stringify(indent=2) + "\n",
+        stderr: diagnostics,
+      }
+    }
   }
 }
 
@@ -237,24 +317,30 @@ pub fn run_dev(parsed : ParsedDev) -> CliOutcome {
   for argument in parsed.runner_args {
     argv.push(argument)
   }
-  match process_exec_argv(argv, cwd=parsed.project_root, capture=false) {
+  let json_once = parsed.json && dev_runner_once(parsed.runner_args)
+  match process_exec_argv(argv, cwd=parsed.project_root, capture=json_once) {
     Ok(result) =>
       if parsed.json {
-        let value : Json = {
-          "schemaVersion": 1,
-          "ok": result.exit_code == 0,
-          "command": "dev",
-          "runner": runner,
-          "exitCode": result.exit_code,
-        }
-        if result.exit_code == 0 {
-          stdout_outcome(value.stringify(indent=2) + "\n")
+        if json_once {
+          dev_json_result_outcome(result, runner)
         } else {
-          failed_outcome(
-            "moui dev runner exited with code " + result.exit_code.to_string(),
-            true,
-            "",
-          )
+          let value : Json = {
+            "schemaVersion": 1,
+            "ok": result.exit_code == 0,
+            "command": "dev",
+            "runner": runner,
+            "exitCode": result.exit_code,
+          }
+          if result.exit_code == 0 {
+            stdout_outcome(value.stringify(indent=2) + "\n")
+          } else {
+            {
+              exit_code: result.exit_code,
+              stdout: value.stringify(indent=2) + "\n",
+              stderr: "moui dev runner exited with code " +
+              result.exit_code.to_string(),
+            }
+          }
         }
       } else if result.exit_code == 0 {
         stdout_outcome("")

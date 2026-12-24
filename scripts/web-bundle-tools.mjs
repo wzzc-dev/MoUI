@@ -70,7 +70,7 @@ export function normalizePackagePath(packagePath) {
   return packagePath.replace(/^\.\/+/, "").replace(/\/+$/, "");
 }
 
-export function buildWebPackage(packagePath) {
+export function buildWebPackage(packagePath, quiet = false) {
   runCommand("moon", [
     "build",
     packagePath,
@@ -79,6 +79,8 @@ export function buildWebPackage(packagePath) {
     "--release",
     "--strip",
   ], {
+    failureStdoutToStderr: quiet,
+    suppressSuccessStdout: quiet,
     env: {
       ...process.env,
       MOUI_SKIA_DISABLE_PREBUILD_SKIA:

@@ -11,7 +11,6 @@ import {
   readdirSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -205,16 +204,6 @@ const common = {
 
 const buildEnvironment = () => {
   const env = { ...process.env };
-  const shimDir = mkdtempSync(join(tmpdir(), "moui-linux-a11y-link-"));
-  const vulkan = "/usr/lib/x86_64-linux-gnu/libvulkan.so.1";
-  if (existsSync(vulkan)) {
-    try {
-      symlinkSync(vulkan, join(shimDir, "libvulkan.so"));
-      env.LIBRARY_PATH = `${shimDir}${env.LIBRARY_PATH ? `:${env.LIBRARY_PATH}` : ""}`;
-    } catch {
-      // The build still reports the link failure below if this is required.
-    }
-  }
   const cflags = spawnSync("pkg-config", ["--cflags", "gio-2.0"], { encoding: "utf8" });
   const libs = spawnSync("pkg-config", ["--libs", "gio-2.0"], { encoding: "utf8" });
   if (cflags.status === 0 && cflags.stdout.trim()) {

@@ -22,6 +22,7 @@ using @rt {
   option_parts,
   option_value,
   parent_dir,
+  path_is_executable,
   path_is_dir,
   path_is_file,
   path_is_nonempty_file,
