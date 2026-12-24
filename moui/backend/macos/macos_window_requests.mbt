@@ -113,6 +113,10 @@ fn MacosNativeHostBackend::drain_window_requests(
   self : MacosNativeHostBackend,
   event_loop : @window_macos.ActiveEventLoop,
 ) -> Unit {
+  match self.quit_intent {
+    Some(source) => if source.drain() { return }
+    None => ()
+  }
   self.sync_observed_window_control_state()
   // App-declared window-control intents become logical requests before the
   // queue is drained, so one tick both enqueues and applies them.

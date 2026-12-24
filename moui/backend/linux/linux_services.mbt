@@ -391,6 +391,7 @@ fn dispatch_linux_settings(
 ///|
 pub fn app_environment(
   routes~ : @services.RouteSource? = None,
+  quit_intent~ : @services.QuitIntentSource? = None,
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
@@ -417,6 +418,7 @@ pub fn app_environment(
     bridge=linux_service_bridge(identity~),
     timer=Some(linux_timer_source()),
     routes~,
+    quit_intent~,
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),

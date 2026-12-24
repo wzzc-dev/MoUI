@@ -213,3 +213,46 @@ test "app environment accepts a host lifecycle source" {
   )
   assert_true(environment.services().platform().lifecycle() is Some(_))
 }
+
+///|
+test "app services adapter propagates the shared quit intent source" {
+  let source = @app_services.QuitIntentSource::new()
+  let environment = @services.app_environment(
+    bridge=@backend_host.HostServiceBridge::unavailable(),
+    quit_intent=Some(source),
+  )
+  let app = @services.app_services(
+    bridge=@backend_host.HostServiceBridge::unavailable(),
+    quit_intent=Some(source),
+  )
+  assert_false(
+    environment.services().platform().quit_intent().handler_installed(),
+  )
+  assert_false(app.platform().quit_intent().handler_installed())
+  let exits = Ref(0)
+  assert_true(source.install_host_handler(() => exits.val = exits.val + 1))
+  assert_true(
+    environment.services().platform().quit_intent().handler_installed(),
+  )
+  assert_true(app.platform().quit_intent().handler_installed())
+  match environment.services().platform().quit_intent().request() {
+    Queued => ()
+    Unavailable(_) => fail("adapter quit intent must share the injected source")
+  }
+  assert_eq(exits.val, 0)
+  assert_true(app.platform().quit_intent().drain())
+  assert_eq(exits.val, 1)
+}
+
+///|
+test "app services adapter default quit intent fails closed" {
+  let app = @services.app_services(
+    bridge=@backend_host.HostServiceBridge::unavailable(),
+  )
+  match app.platform().quit_intent().request() {
+    Queued => fail("default quit intent must fail closed")
+    Unavailable(reason) =>
+      assert_eq(reason, "quit intent is unavailable on this host")
+  }
+  assert_false(app.platform().quit_intent().drain())
+}

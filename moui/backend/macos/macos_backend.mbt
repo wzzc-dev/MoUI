@@ -59,6 +59,8 @@ pub struct MacosHostAppOptions {
   /// conventional title bar.
   priv window_drag : @services.WindowDragRegionSource?
   priv window_controls : @services.WindowControlSource?
+  /// Shared app-facing quit intent; pass the same source to `app_environment`.
+  priv quit_intent : @services.QuitIntentSource?
   /// Native window background applied before the window is shown, so the
   /// first frame never flashes AppKit's default white.
   priv window_background : @core.Color?
@@ -121,6 +123,8 @@ struct MacosNativeHostBackend {
   window_drag : @services.WindowDragRegionSource?
   /// App-facing window controls; `None` keeps control intents a no-op.
   window_controls : @services.WindowControlSource?
+  /// App-facing quit intent drained on host ticks; `None` fails closed.
+  quit_intent : @services.QuitIntentSource?
   window_background : @core.Color?
   mut window_drag_applied : Int32?
   /// Surface the revision was pushed to. A drag band is per-surface state, so
@@ -207,6 +211,7 @@ pub fn MacosHostAppOptions::new(
   frame_clock~ : (() -> Double)? = None,
   window_drag~ : @services.WindowDragRegionSource? = None,
   window_controls~ : @services.WindowControlSource? = None,
+  quit_intent~ : @services.QuitIntentSource? = None,
   window_background~ : @core.Color? = None,
   dock_icon_path~ : String? = None,
   routes~ : @services.RouteSource? = None,
@@ -225,6 +230,7 @@ pub fn MacosHostAppOptions::new(
     frame_clock,
     window_drag,
     window_controls,
+    quit_intent,
     window_background,
     dock_icon_path,
     routes,

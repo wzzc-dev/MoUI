@@ -27,6 +27,8 @@ pub fn dispatch_host_event(@lifecycle.WindowLifecycle, @input.WindowInputState, 
 
 pub fn dispose_window(@lifecycle.WindowLifecycle, @frame.WindowFrameStates, @image.WindowImageTaskStates, @wzzc-dev/moui/backend/common/services.WindowServiceState, @backend.WindowId, input~ : @input.WindowInputState) -> Unit
 
+pub fn install_quit_intent_handler(@wzzc-dev/moui/services.QuitIntentSource?, @lifecycle.WindowLifecycle, exit~ : () -> Unit) -> Bool
+
 pub fn platform_view_plugins_next_deadline(Array[@backend.PlatformViewPlugin]) -> Int64?
 
 pub fn request_platform_redraw(@lifecycle.WindowLifecycle, @backend.WindowId) -> Unit

@@ -118,3 +118,151 @@ test "tray event source publishes without handlers" {
     0,
   )
 }
+
+///|
+test "tray quit selector preserves raw action ids for other actions" {
+  let quit = @services.TrayEvent::new(
+    id="tray",
+    kind=Action,
+    action_id=Some("quit"),
+  )
+  assert_true(quit.is_quit_action())
+  assert_eq(quit.action_id, Some("quit"))
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("open")).is_quit_action(),
+  )
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("Quit")).is_quit_action(),
+  )
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=Activated).is_quit_action(),
+  )
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=SecondaryActivated).is_quit_action(),
+  )
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=MenuOpened).is_quit_action(),
+  )
+  assert_false(
+    @services.TrayEvent::new(id="tray", kind=Action, action_id=Some(" ")).is_quit_action(),
+  )
+}
+
+///|
+test "tray quit action queues quit intent only through app request and drain" {
+  let tray_events = @services.TrayEventSource::new()
+  let quit_intent = @services.QuitIntentSource::new()
+  let exits = Ref(0)
+  assert_true(quit_intent.install_host_handler(() => exits.val = exits.val + 1))
+  let services = @services.PlatformServices::new(
+    tray_events=Some(tray_events),
+    quit_intent~,
+  )
+  let outcomes : Array[@services.QuitIntentOutcome] = []
+  let subscription : @core.Subscription[@services.TrayEvent] = match
+    services.tray_events() {
+    Some(source) => source.subscription(map=event => event)
+    None => fail("expected tray event source")
+  }
+  ignore(
+    subscription.runtime_sources()[0].start(event => {
+      if event.is_quit_action() {
+        outcomes.push(services.quit_intent().request())
+      }
+    }),
+  )
+  assert_eq(
+    tray_events.publish(
+      @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("open")),
+    ),
+    1,
+  )
+  assert_true(outcomes.is_empty())
+  assert_eq(
+    tray_events.publish(
+      @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("quit")),
+    ),
+    1,
+  )
+  assert_eq(outcomes.length(), 1)
+  match outcomes[0] {
+    Queued => ()
+    Unavailable(_) => fail("tray quit must queue with an installed handler")
+  }
+  assert_eq(exits.val, 0)
+  assert_true(services.quit_intent().drain())
+  assert_eq(exits.val, 1)
+  assert_false(services.quit_intent().drain())
+}
+
+///|
+test "tray quit action fails closed without a handler" {
+  let tray_events = @services.TrayEventSource::new()
+  let quit_intent = @services.QuitIntentSource::new()
+  let services = @services.PlatformServices::new(
+    tray_events=Some(tray_events),
+    quit_intent~,
+  )
+  let outcome : Ref[@services.QuitIntentOutcome?] = Ref(None)
+  let subscription : @core.Subscription[@services.TrayEvent] = match
+    services.tray_events() {
+    Some(source) => source.subscription(map=event => event)
+    None => fail("expected tray event source")
+  }
+  ignore(
+    subscription.runtime_sources()[0].start(event => {
+      if event.is_quit_action() {
+        outcome.val = Some(services.quit_intent().request())
+      }
+    }),
+  )
+  assert_eq(
+    tray_events.publish(
+      @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("quit")),
+    ),
+    1,
+  )
+  match outcome.val {
+    Some(Queued) => fail("tray quit must not queue before handler installation")
+    Some(Unavailable(reason)) =>
+      assert_eq(reason, "quit handler is not installed")
+    None => fail("expected a quit intent outcome")
+  }
+  assert_false(services.quit_intent().drain())
+}
+
+///|
+test "tray quit action distinguishes an unhosted quit intent" {
+  let tray_events = @services.TrayEventSource::new()
+  let quit_intent = @services.QuitIntentSource::unavailable()
+  let services = @services.PlatformServices::new(
+    tray_events=Some(tray_events),
+    quit_intent~,
+  )
+  let outcome : Ref[@services.QuitIntentOutcome?] = Ref(None)
+  let subscription : @core.Subscription[@services.TrayEvent] = match
+    services.tray_events() {
+    Some(source) => source.subscription(map=event => event)
+    None => fail("expected tray event source")
+  }
+  ignore(
+    subscription.runtime_sources()[0].start(event => {
+      if event.is_quit_action() {
+        outcome.val = Some(services.quit_intent().request())
+      }
+    }),
+  )
+  assert_eq(
+    tray_events.publish(
+      @services.TrayEvent::new(id="tray", kind=Action, action_id=Some("quit")),
+    ),
+    1,
+  )
+  match outcome.val {
+    Some(Queued) => fail("unhosted tray quit must not queue")
+    Some(Unavailable(reason)) =>
+      assert_eq(reason, "quit intent is unavailable on this host")
+    None => fail("expected a quit intent outcome")
+  }
+  assert_false(services.quit_intent().drain())
+}

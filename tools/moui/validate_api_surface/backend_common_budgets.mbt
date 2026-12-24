@@ -13,8 +13,10 @@ fn backend_common_package_budgets() -> Array[PackageBudget] {
       // the two cursor sync workflows (+3): 79 -> 84 / 18 -> 21.
       // Window chrome controls (issue #24): apply_window_control_requests +
       // sync_window_controls (+2 declarations, +3 lines): 84 -> 87 / 21 -> 23.
-      max_lines: 87,
-      max_pub_lines: 23,
+      // Issue #173 quit intent adds install_quit_intent_handler (+1 declaration
+      // and +2 lines): 87 -> 89 / 23 -> 24.
+      max_lines: 89,
+      max_pub_lines: 24,
       max_pub_all_lines: 2,
       required_tokens: [
         "\"wzzc-dev/moui/apphost\"", "pub fn attach_window_surface", "pub fn dispatch_host_event",

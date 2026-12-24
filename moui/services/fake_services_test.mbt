@@ -158,6 +158,21 @@ test "FakeAppServices covers platform services and lifecycle" {
 }
 
 ///|
+test "FakeAppServices dispatches quit intent through host drain" {
+  let fake = @services.FakeAppServices::new()
+  let quit = fake.services().platform().quit_intent()
+  assert_true(quit.handler_installed())
+  match quit.request() {
+    Queued => ()
+    Unavailable(_) => fail("fake quit intent must queue")
+  }
+  assert_eq(fake.calls(), [])
+  assert_true(quit.drain())
+  assert_false(quit.drain())
+  assert_eq(fake.calls(), ["quit:drain"])
+}
+
+///|
 test "FakeAppServices autostart toggles idempotently and records calls" {
   let fake = @services.FakeAppServices::new()
   let autostart = fake.services().platform().autostart()

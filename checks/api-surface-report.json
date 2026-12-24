@@ -130,8 +130,8 @@
     {
       "label": "backend common",
       "path": "moui/backend/common/pkg.generated.mbti",
-      "lines": 87,
-      "public_declarations": 23,
+      "lines": 89,
+      "public_declarations": 24,
       "pub_all_declarations": 2
     },
     {
