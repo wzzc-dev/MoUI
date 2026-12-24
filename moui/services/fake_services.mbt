@@ -27,6 +27,7 @@ pub struct FakeAppServices {
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
   global_shortcut_event_source : GlobalShortcutEventSource
+  clipboard_event_source : ClipboardChangeEventSource
   calls_value : Array[String]
 }
 
@@ -72,6 +73,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
   let notification_event_source = NotificationEventSource::new()
   let tray_event_source = TrayEventSource::new()
   let global_shortcut_event_source = GlobalShortcutEventSource::new()
+  let clipboard_event_source = ClipboardChangeEventSource::available()
   let calls_value : Array[String] = []
   let quit_intent = QuitIntentSource::new()
   ignore(quit_intent.install_host_handler(() => calls_value.push("quit:drain")))
@@ -462,6 +464,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     notification_events=Some(notification_event_source),
     tray_events=Some(tray_event_source),
     global_shortcut_events=Some(global_shortcut_event_source),
+    clipboard_events=clipboard_event_source,
     quit_intent~,
   )
   {
@@ -499,6 +502,7 @@ pub fn FakeAppServices::new() -> FakeAppServices {
     notification_event_source,
     tray_event_source,
     global_shortcut_event_source,
+    clipboard_event_source,
     calls_value,
   }
 }
@@ -546,6 +550,15 @@ pub fn FakeAppServices::publish_global_shortcut_event(
 ) -> Int32 {
   self.calls_value.push("global-shortcut-event:publish")
   self.global_shortcut_event_source.publish(event)
+}
+
+///|
+pub fn FakeAppServices::publish_clipboard_change_event(
+  self : FakeAppServices,
+  event : ClipboardChangeEvent,
+) -> Int32 {
+  self.calls_value.push("clipboard-change-event:publish")
+  self.clipboard_event_source.publish(event)
 }
 
 ///|

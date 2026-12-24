@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, quit_intent? : @services.QuitIntentSource?, routes? : @services.RouteSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
+pub fn app_environment(window_drag? : @services.WindowDragRegionSource?, quit_intent? : @services.QuitIntentSource?, routes? : @services.RouteSource?, remote_image? : @services.RemoteImageService, notification_events? : @services.NotificationEventSource?, tray_events? : @services.TrayEventSource?, global_shortcut_events? : @services.GlobalShortcutEventSource?, clipboard_events? : @services.ClipboardChangeEventSource?, autostart? : @services.AutostartServices?, desktop_capabilities? : @services.DesktopCapabilityMatrix, identity? : @services.AppIdentity?) -> @services.AppEnvironment
 
 pub fn application_menu_on_ready(Array[@services.ApplicationMenu], @runtime.AppRuntime) -> () -> Unit
 

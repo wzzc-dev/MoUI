@@ -77,7 +77,7 @@ no checked item and fails when a Release Checklist has an unchecked one.
 ## Active-plan WIP cap
 
 `active/` is in-flight working memory, not a backlog. It is capped at the count
-the last review left it with — currently **46** active plans against 95 archived
+the last review left it with — currently **46** active plans against 96 archived
 rows in [done/INDEX.md](done/INDEX.md) and 5 debt notes. The number lives in
 `scripts/validate-active-plan-bookkeeping.mjs` (`ACTIVE_PLAN_CAP`).
 
@@ -130,7 +130,7 @@ nobody is looking.
 | [moui-studio-scaffold-convergence](active/moui-studio-scaffold-convergence.md) | MoUI Studio 新建项目脚手架收敛：依赖版本一处事实、模块名归一、骨架补平台入口包，最终与 `moui new` 共用 `moui_cli/scaffold_plan` 声明式文件计划并事务化落盘；内核由 vendoring 转为发布依赖 |
 | [window-cross-platform-parity](active/window-cross-platform-parity.md) | Align window (Windows/Linux/Web) with macOS reference in MoUI-ready semantics |
 | [view-node-trait-refactor](active/view-node-trait-refactor.md) | Complete the public ViewNode trait migration |
-| [3d-moui-viewer](active/3d-moui-viewer.md) | Independent static glTF/GLB viewer addon with explicit GPU capability status |
+| [clipboard-change-events](active/clipboard-change-events.md) | Platform-neutral clipboard-change subscriptions with fail-closed availability, host wiring, and documented debounced foreground polling fallback |
 | [richtext-markdown-domain-relocation](active/richtext-markdown-domain-relocation.md) | Move the Markdown editing domain model out of `moui_richtext` into `moui_markdown` to converge its public surface toward ~30 pub lines |
 | [dev-hot-reload-phase2c](active/dev-hot-reload-phase2c.md) | Reset source-keyed host renderer caches (images, fonts/shaping, retained layers) after each successful plugin swap |
 | [no-third-party-gpu-route](done/no-third-party-gpu-route.md) | Apple-first Metal renderer that links no external graphics library (ADR 0044, supersedes 0043's conclusion). **Moved to Sun on 2026-12-14**: the source became the internal `sun_metal` backend behind `sun-raster` in `moui-mbt/moui_sun`; the file is retained as historical design evidence. |

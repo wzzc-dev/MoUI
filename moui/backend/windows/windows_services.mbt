@@ -107,7 +107,7 @@ pub fn windows_desktop_capability_matrix(
     ),
     @services.DesktopCapability::degraded(
       @services.DesktopCapabilityKind::Clipboard,
-      reason="Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented.",
+      reason="Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented. An AddClipboardFormatListener event path is wired, but matching-host clipboard-change event observation remains pending.",
     ),
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::FileDialog,
@@ -147,6 +147,7 @@ pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
+  clipboard_events~ : @services.ClipboardChangeEventSource? = None,
   autostart~ : @services.AutostartServices? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = windows_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
@@ -161,6 +162,8 @@ pub fn app_environment(
     None => @services.GlobalShortcutEventSource::new()
   }
   ignore(install_windows_global_shortcut_events(global_shortcut_events))
+  let clipboard_events = windows_clipboard_change_event_source(clipboard_events)
+  ignore(install_windows_clipboard_events(clipboard_events))
   @window_services.app_environment(
     bridge=windows_service_bridge(identity~),
     timer=Some(windows_timer_source()),
@@ -169,6 +172,7 @@ pub fn app_environment(
     notification_events~,
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),
+    clipboard_events=Some(clipboard_events),
     autostart~,
     desktop_capabilities~,
     identity~,

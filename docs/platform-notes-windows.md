@@ -137,7 +137,7 @@ and raw-byte `HostImageSource`; concrete Skia construction stays in
 `moui_skia_renderer`, while the native WGPU renderer is out of tree in
 `moui-mbt/moui_wgpu`. Text
 clipboard text requests use the Win32 `CF_UNICODETEXT` API and normalize to UTF-8;
-P5 L3 passed text write/read but image read/write returned unavailable, so clipboard stays degraded.
+P5 L3 passed text write/read but image read/write returned unavailable, so clipboard stays degraded. A hidden-window `AddClipboardFormatListener` path now publishes `WM_CLIPBOARDUPDATE` clipboard-change events with advisory text/MIME snapshots, but matching-host change-event observation remains pending; hosts without a successful listener report explicit `Unavailable`, and apps use the debounced foreground polling fallback documented in `docs/desktop-services.md`.
 File dialogs use GetOpenFileNameW/GetSaveFileNameW and SHBrowseForFolder; P5 L3
 observed Open/Save/PickDirectory with UIA and returned selected paths; URLs use
 ShellExecuteW, text files use the shared UTF-8 contract, and command menus use

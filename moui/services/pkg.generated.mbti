@@ -143,6 +143,51 @@ pub(all) enum AutostartStatus {
 pub fn AutostartStatus::key(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ClipboardChangeAvailability {
+  Available
+  Unavailable(String)
+}
+pub fn ClipboardChangeAvailability::equal(Self, Self) -> Bool
+pub fn ClipboardChangeAvailability::not_equal(Self, Self) -> Bool
+pub fn ClipboardChangeAvailability::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ClipboardChangeEvent {
+  kind : ClipboardChangeKind
+  text : String?
+  mime_type : String?
+}
+pub fn ClipboardChangeEvent::equal(Self, Self) -> Bool
+pub fn ClipboardChangeEvent::is_valid(Self) -> Bool
+pub fn ClipboardChangeEvent::new(kind~ : ClipboardChangeKind, text? : String?, mime_type? : String?) -> Self
+pub fn ClipboardChangeEvent::not_equal(Self, Self) -> Bool
+pub fn ClipboardChangeEvent::to_json(Self) -> @json.Json
+pub fn ClipboardChangeEvent::to_repr(Self) -> @debug.Repr
+
+pub struct ClipboardChangeEventSource {
+  // private fields
+}
+pub fn ClipboardChangeEventSource::active_handler_count(Self) -> Int32
+pub fn ClipboardChangeEventSource::availability(Self) -> ClipboardChangeAvailability
+pub fn ClipboardChangeEventSource::available() -> Self
+pub fn ClipboardChangeEventSource::new() -> Self
+pub fn ClipboardChangeEventSource::publish(Self, ClipboardChangeEvent) -> Int32
+pub fn ClipboardChangeEventSource::set_availability(Self, ClipboardChangeAvailability) -> Unit
+pub fn[Msg] ClipboardChangeEventSource::subscription(Self, map~ : (ClipboardChangeEvent) -> Msg, key? : String, label? : String) -> @core.Subscription[Msg]
+pub fn ClipboardChangeEventSource::unavailable(reason? : String) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum ClipboardChangeKind {
+  Text
+  Image
+  Other
+}
+pub fn ClipboardChangeKind::equal(Self, Self) -> Bool
+pub fn ClipboardChangeKind::not_equal(Self, Self) -> Bool
+pub fn ClipboardChangeKind::to_json(Self) -> @json.Json
+pub fn ClipboardChangeKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ClipboardImage {
   mime_type : String
   bytes : Bytes
@@ -324,6 +369,7 @@ pub struct FakeAppServices {
   notification_event_source : NotificationEventSource
   tray_event_source : TrayEventSource
   global_shortcut_event_source : GlobalShortcutEventSource
+  clipboard_event_source : ClipboardChangeEventSource
   calls_value : Array[String]
 }
 pub fn FakeAppServices::autostart_enabled(Self) -> Bool
@@ -337,6 +383,7 @@ pub fn FakeAppServices::notification(Self, String) -> NotificationRequest?
 pub fn FakeAppServices::power_status(Self) -> PowerStatus
 pub fn FakeAppServices::print_requests(Self) -> Array[PrintRequest]
 pub fn FakeAppServices::protocol_association(Self, String) -> ProtocolRegistration?
+pub fn FakeAppServices::publish_clipboard_change_event(Self, ClipboardChangeEvent) -> Int32
 pub fn FakeAppServices::publish_global_shortcut_event(Self, GlobalShortcutEvent) -> Int32
 pub fn FakeAppServices::publish_lifecycle(Self, AppLifecycleEvent) -> Int32
 pub fn FakeAppServices::publish_notification_event(Self, NotificationEvent) -> Int32
@@ -561,6 +608,7 @@ pub struct PlatformServices {
   notification_events_value : NotificationEventSource?
   tray_events_value : TrayEventSource?
   global_shortcut_events_value : GlobalShortcutEventSource?
+  clipboard_events_value : ClipboardChangeEventSource
   window_drag_value : WindowDragRegionSource
   window_controls_value : WindowControlSource
   quit_intent_value : QuitIntentSource
@@ -569,13 +617,14 @@ pub struct PlatformServices {
 }
 pub fn PlatformServices::associations(Self) -> AssociationServices
 pub fn PlatformServices::autostart(Self) -> AutostartServices
+pub fn PlatformServices::clipboard_events(Self) -> ClipboardChangeEventSource
 pub fn PlatformServices::desktop_capabilities(Self) -> DesktopCapabilityMatrix
 pub fn PlatformServices::display_info(Self) -> DisplayInfoServices
 pub fn PlatformServices::global_shortcut_events(Self) -> GlobalShortcutEventSource?
 pub fn PlatformServices::global_shortcuts(Self) -> GlobalShortcutServices
 pub fn PlatformServices::identity(Self) -> AppIdentity?
 pub fn PlatformServices::lifecycle(Self) -> AppLifecycleSource?
-pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, autostart? : AutostartServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, system_info? : SystemInfoServices, system_volume? : SystemVolumeServices, display_info? : DisplayInfoServices, power? : PowerServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, quit_intent? : QuitIntentSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
+pub fn PlatformServices::new(notifications? : NotificationServices, tray? : TrayServices, global_shortcuts? : GlobalShortcutServices, autostart? : AutostartServices, permissions? : PermissionServices, sharing? : ShareServices, printing? : PrintServices, associations? : AssociationServices, window_state? : WindowStateServices, system_info? : SystemInfoServices, system_volume? : SystemVolumeServices, display_info? : DisplayInfoServices, power? : PowerServices, lifecycle? : AppLifecycleSource?, notification_events? : NotificationEventSource?, tray_events? : TrayEventSource?, global_shortcut_events? : GlobalShortcutEventSource?, clipboard_events? : ClipboardChangeEventSource, window_drag? : WindowDragRegionSource, window_controls? : WindowControlSource, quit_intent? : QuitIntentSource, desktop_capabilities? : DesktopCapabilityMatrix, identity? : AppIdentity?) -> Self
 pub fn PlatformServices::notification_events(Self) -> NotificationEventSource?
 pub fn PlatformServices::notifications(Self) -> NotificationServices
 pub fn PlatformServices::permissions(Self) -> PermissionServices

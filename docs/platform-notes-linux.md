@@ -50,7 +50,7 @@ raster frames through MIT-SHM (double-buffered) with an `XPutImage` fallback.
 
 X11 slice limitations (matching `docs/plans/active/linux-x11-backend.md`): no
 GPU surface route, no IME, no XDND drag-and-drop, and clipboard is limited to
-the `CLIPBOARD` selection with `UTF8_STRING` targets.
+the `CLIPBOARD` selection with `UTF8_STRING` targets. Clipboard change notifications are unavailable because this backend installs no compositor selection-change listener; apps must query `clipboard_events().availability()` and use the documented debounced foreground polling fallback in `docs/desktop-services.md` when it reports `Unavailable`.
 
 On Wayland sessions without server-side decorations (GNOME mutter), the
 backend adds client-side window management: edge/corner zones start an

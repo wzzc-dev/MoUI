@@ -41,6 +41,7 @@ options(
     "windows_notifications.cpp",
     "windows_tray.cpp",
     "windows_global_shortcuts.cpp",
+    "windows_clipboard_events.cpp",
     "windows_autostart.cpp",
     "windows_associations.cpp",
     "windows_share.cpp",

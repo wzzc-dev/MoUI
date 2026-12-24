@@ -264,7 +264,7 @@ pub fn macos_desktop_capability_matrix(
     @services.DesktopCapability::available(
       @services.DesktopCapabilityKind::Clipboard,
       reason=Some(
-        "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real native window probe wrote and read back text, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110; matching-host logs PR #112, docs/evidence/macos-2026-12-12/p5/clipboard.txt.",
+        "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real native window probe wrote and read back text, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110; matching-host logs PR #112, docs/evidence/macos-2026-12-12/p5/clipboard.txt. NSPasteboard exposes changeCount but no change notification API, so clipboard change events are unavailable on this host.",
       ),
     ),
     @services.DesktopCapability::available(
@@ -394,6 +394,22 @@ fn dispatch_macos_settings(
 }
 
 ///|
+fn macos_clipboard_change_event_source(
+  source : @services.ClipboardChangeEventSource?,
+) -> @services.ClipboardChangeEventSource {
+  let source = match source {
+    Some(source) => source
+    None => @services.ClipboardChangeEventSource::new()
+  }
+  source.set_availability(
+    Unavailable(
+      "macOS NSPasteboard exposes changeCount but no change notification API; clipboard change events are unavailable on this host",
+    ),
+  )
+  source
+}
+
+///|
 /// Build the app-facing environment for the macOS host.
 ///
 /// Pass the same `window_drag` source to `MacosHostAppOptions::new` so the
@@ -407,6 +423,7 @@ pub fn app_environment(
   notification_events~ : @services.NotificationEventSource? = None,
   tray_events~ : @services.TrayEventSource? = None,
   global_shortcut_events~ : @services.GlobalShortcutEventSource? = None,
+  clipboard_events~ : @services.ClipboardChangeEventSource? = None,
   autostart~ : @services.AutostartServices? = None,
   desktop_capabilities~ : @services.DesktopCapabilityMatrix = macos_desktop_capability_matrix(),
   identity~ : @services.AppIdentity? = None,
@@ -426,6 +443,7 @@ pub fn app_environment(
     None => @services.GlobalShortcutEventSource::new()
   }
   ignore(install_macos_global_shortcut_events(global_shortcut_events))
+  let clipboard_events = macos_clipboard_change_event_source(clipboard_events)
   @window_services.app_environment(
     bridge=macos_service_bridge(platform_channel=request => {
       dispatch_macos_platform_channel(request, identity~)
@@ -439,6 +457,7 @@ pub fn app_environment(
     notification_events=Some(notification_events),
     tray_events=Some(tray_events),
     global_shortcut_events=Some(global_shortcut_events),
+    clipboard_events=Some(clipboard_events),
     autostart~,
     desktop_capabilities~,
     identity~,

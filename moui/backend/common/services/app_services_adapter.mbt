@@ -528,6 +528,9 @@ fn HostServicesAdapter::app_platform_services(
     notification_events~,
     tray_events~,
     global_shortcut_events~,
+    clipboard_events=self.clipboard_events.unwrap_or(
+      @app_services.ClipboardChangeEventSource::new(),
+    ),
     window_drag=self.window_drag.unwrap_or(
       @app_services.WindowDragRegionSource::new(),
     ),
@@ -968,6 +971,7 @@ pub fn app_services(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  clipboard_events~ : @app_services.ClipboardChangeEventSource? = None,
   autostart~ : @app_services.AutostartServices? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
   quit_intent~ : @app_services.QuitIntentSource? = None,
@@ -975,7 +979,12 @@ pub fn app_services(
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
 ) -> @app_services.AppServices {
-  HostServicesAdapter::new(bridge~, async_queue~, window_drag~).as_app_services(
+  HostServicesAdapter::new(
+    bridge~,
+    async_queue~,
+    window_drag~,
+    clipboard_events~,
+  ).as_app_services(
     lifecycle~,
     notification_events~,
     tray_events~,
@@ -999,6 +1008,7 @@ pub fn app_environment(
   notification_events~ : @app_services.NotificationEventSource? = None,
   tray_events~ : @app_services.TrayEventSource? = None,
   global_shortcut_events~ : @app_services.GlobalShortcutEventSource? = None,
+  clipboard_events~ : @app_services.ClipboardChangeEventSource? = None,
   autostart~ : @app_services.AutostartServices? = None,
   clock~ : (() -> Double)? = None,
   window_drag~ : @app_services.WindowDragRegionSource? = None,
@@ -1007,7 +1017,12 @@ pub fn app_environment(
   desktop_capabilities~ : @app_services.DesktopCapabilityMatrix = @app_services.DesktopCapabilityMatrix::unavailable(),
   identity~ : @app_services.AppIdentity? = None,
 ) -> @app_services.AppEnvironment {
-  HostServicesAdapter::new(bridge~, async_queue~, window_drag~).app_environment(
+  HostServicesAdapter::new(
+    bridge~,
+    async_queue~,
+    window_drag~,
+    clipboard_events~,
+  ).app_environment(
     timer~,
     routes~,
     lifecycle~,

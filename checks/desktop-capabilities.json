@@ -261,21 +261,21 @@
       "capability": "clipboard",
       "status": "available",
       "phase": "P5",
-      "note": "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real Skia-window probe wrote and read back text MOUI_P5_CLIPBOARD_1797088107543, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110 (https://github.com/wzzc-dev/MoUI/pull/110); matching-host logs PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/clipboard.txt."
+      "note": "macOS NSPasteboard-backed clipboard text and image read/write are wired through the existing host clipboard bridge. Matching-host L3 passed 2026-12-12 on zcdeMac-mini.local (macOS 26.3 build 25D125 arm64, Mac16,10, Apple M4): a real Skia-window probe wrote and read back text MOUI_P5_CLIPBOARD_1797088107543, wrote a 69-byte 1x1 PNG, read the image back after write (69 bytes, application/octet-stream), and restored the text token; external pbpaste confirmed the token. Evidence: native probe PR #110 (https://github.com/wzzc-dev/MoUI/pull/110); matching-host logs PR #112 (https://github.com/wzzc-dev/MoUI/pull/112), docs/evidence/macos-2026-12-12/p5/clipboard.txt. NSPasteboard exposes changeCount but no change notification API; clipboard change events report explicit Unavailable."
     },
     {
       "platform": "windows",
       "capability": "clipboard",
       "status": "degraded",
       "phase": "P5",
-      "note": "Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented."
+      "note": "Win32 clipboard text read/write is implemented through the existing host clipboard path. Matching-host L3 on 2026-12-08 on Windows 11 Pro build 10.0.26300.9974 x64 session 1 wrote and read back the same token, but image read and write both returned code=unavailable with 'clipboard image ... is unavailable'; independent Get-Clipboard returned the same text. The row remains degraded because the image clipboard is not implemented. An AddClipboardFormatListener hidden-window event path is wired on the host message-pump thread and reports explicit Unavailable on listener/thread failure, but matching-host clipboard-change event observation remains pending."
     },
     {
       "platform": "linux",
       "capability": "clipboard",
       "status": "degraded",
       "phase": "P5",
-      "note": "clipboard.read/write uses Wayland data-device selection or the X11 CLIPBOARD/UTF8_STRING path, with native image read/write delegated to linux_service_host.c. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded."
+      "note": "clipboard.read/write uses Wayland data-device selection or the X11 CLIPBOARD/UTF8_STRING path, with native image read/write delegated to linux_service_host.c. On 2026-12-10 the ubunutu2404 GNOME X11 session passed text write/read and external xclip saw the token, but image write and read both returned code=unavailable, so the row stays degraded. Clipboard change notifications report explicit Unavailable because the backend installs no compositor selection-change listener."
     },
     {
       "platform": "macos",
