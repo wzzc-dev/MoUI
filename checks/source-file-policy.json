@@ -216,6 +216,11 @@
       "path": "examples/gallery/app/modern_preview.mbt",
       "maxLines": 2200,
       "reason": "Existing opt-in Modern theme catalog preview. Registered at 2200 2026-12-10 (measured 2181) because the Astryx-style catalog keeps every live specimen, caption, and token reference explicit in one auditable source file; splitting into per-category files remains follow-up."
+    },
+    {
+      "path": "moui_skia_renderer/skia_renderer_frame_cache_wbtest.mbt",
+      "maxLines": 1300,
+      "reason": "Existing Skia frame-cache integration test. Registered at 1300 2026-12-25 (measured 1298) for the ADR 0088 sample-transform raster and picture cache cases: three cache-reuse tests (raster move, combined opacity+transform hit, picture hit) added beside the existing opacity-sample cases in the same suite."
     }
   ],
   "data": [

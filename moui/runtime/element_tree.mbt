@@ -260,8 +260,11 @@ priv struct RenderNode {
   content_revision : Int32
   /// Per-frame opacity sample carried on the retained-layer declaration
   /// instead of baked into the payload (1.0 = no delta). See
-  /// `extract_boundary_sample_opacity`.
+  /// `extract_boundary_samples`.
   sample_opacity : Double
+  /// Per-frame transform sample carried on the retained-layer declaration
+  /// instead of baked into the payload (identity = no delta).
+  sample_transform : Transform2D
   is_repaint_boundary : Bool
   layer_cache_key : String?
   paint_commands : Array[DrawCommand]
@@ -356,6 +359,7 @@ fn RenderNode::empty() -> RenderNode {
     render_opacity: None,
     content_revision: 0,
     sample_opacity: 1.0,
+    sample_transform: Transform2D::identity(),
     is_repaint_boundary: false,
     layer_cache_key: None,
     paint_commands: [],

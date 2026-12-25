@@ -1107,3 +1107,192 @@ test "skia picture producer reuses cached picture across sample opacity" {
   assert_true(second_entry.hit_count >= 1)
   renderer.dispose()
 }
+
+///|
+test "skia render_frame reuses cached raster across sample transform changes" {
+  guard skia_available() else { return () }
+  let target = SkiaPresentTarget::new(description="test", present=_ => true)
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    target,
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  // Layer at (2,2) 8x8; the sample transform moves the cached raster by
+  // (+4, +2) at draw time without re-rasterizing it.
+  let frame = @core.Rect::new(x=2.0, y=2.0, width=8.0, height=8.0)
+  let full_spec = @core.RetainedLayerSpec::new(
+    key="sample-transform-layer",
+    frame~,
+    content_revision=1,
+  )
+  let first = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(full_spec),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(full_spec.key),
+    ]),
+  )
+  inspect(first.cache_update_count, content="1")
+  inspect(first.cache_hit_count, content="0")
+  guard renderer.last_frame() is Some(first_frame) else {
+    fail("expected first sample-transform frame")
+  }
+  assert_true(skia_test_region_has_dark_pixel(first_frame, frame))
+  let moved = @core.RetainedLayerSpec::new(
+    key="sample-transform-layer",
+    frame~,
+    content_revision=1,
+    sample_transform=@core.Transform2D::translation(dx=4.0, dy=2.0),
+  )
+  let second = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(moved),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(moved.key),
+    ]),
+  )
+  inspect(second.cache_hit_count, content="1")
+  inspect(second.cache_update_count, content="0")
+  inspect(second.cache_miss_count, content="0")
+  guard renderer.last_frame() is Some(second_frame) else {
+    fail("expected second sample-transform frame")
+  }
+  let moved_frame = @core.Rect::new(x=6.0, y=4.0, width=8.0, height=8.0)
+  assert_true(skia_test_region_has_dark_pixel(second_frame, moved_frame))
+  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  renderer.dispose()
+}
+
+///|
+test "skia render_frame applies sample opacity and transform together on a hit" {
+  guard skia_available() else { return () }
+  let target = SkiaPresentTarget::new(description="test", present=_ => true)
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    target,
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  let frame = @core.Rect::new(x=2.0, y=2.0, width=8.0, height=8.0)
+  let full_spec = @core.RetainedLayerSpec::new(
+    key="sample-both-layer",
+    frame~,
+    content_revision=1,
+  )
+  let first = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(full_spec),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(full_spec.key),
+    ]),
+  )
+  inspect(first.cache_update_count, content="1")
+  let sampled = @core.RetainedLayerSpec::new(
+    key="sample-both-layer",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.25,
+    sample_transform=@core.Transform2D::translation(dx=4.0, dy=2.0),
+  )
+  let second = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(sampled),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(sampled.key),
+    ]),
+  )
+  inspect(second.cache_hit_count, content="1")
+  inspect(second.cache_update_count, content="0")
+  guard renderer.last_frame() is Some(second_frame) else {
+    fail("expected sampled frame")
+  }
+  let moved_frame = @core.Rect::new(x=6.0, y=4.0, width=8.0, height=8.0)
+  // Moved AND faded: light gray at the new position, nothing at the old.
+  assert_false(skia_test_region_has_dark_pixel(second_frame, moved_frame))
+  assert_true(
+    skia_test_region_has_matching_pixel(second_frame, moved_frame, (
+      r,
+      _g,
+      _b,
+      a,
+    ) => a > 0 && r > 150 && r < 240),
+  )
+  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  renderer.dispose()
+}
+
+///|
+test "skia picture producer reuses cached picture across sample transform" {
+  guard skia_available() else { return () }
+  let target = SkiaPresentTarget::new(description="test", present=_ => true)
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    target,
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  let frame = @core.Rect::new(x=2.0, y=2.0, width=8.0, height=8.0)
+  let full_spec = @core.RetainedLayerSpec::new(
+    key="sample-transform-picture",
+    frame~,
+    content_revision=1,
+  )
+  let first = renderer.record_frame_picture(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(full_spec),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(full_spec.key),
+    ]),
+  )
+  assert_true(first is Some(_))
+  inspect(renderer.picture_layer_cache.length(), content="1")
+  guard renderer.picture_layer_cache.get(
+      renderer.skia_layer_cache_key(
+        full_spec,
+        skia_cached_layer_physical_size(frame, renderer.metrics.scale_factor),
+      ),
+    )
+    is Some(first_entry) else {
+    fail("expected first picture cache entry")
+  }
+  assert_eq(first_entry.hit_count, 0)
+  let moved = @core.RetainedLayerSpec::new(
+    key="sample-transform-picture",
+    frame~,
+    content_revision=1,
+    sample_transform=@core.Transform2D::translation(dx=4.0, dy=2.0),
+  )
+  let second = renderer.record_frame_picture(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(moved),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(moved.key),
+    ]),
+  )
+  assert_true(second is Some(_))
+  inspect(renderer.picture_layer_cache.length(), content="1")
+  guard renderer.picture_layer_cache.get(
+      renderer.skia_layer_cache_key(
+        moved,
+        skia_cached_layer_physical_size(frame, renderer.metrics.scale_factor),
+      ),
+    )
+    is Some(second_entry) else {
+    fail("expected picture cache entry after transform sample change")
+  }
+  assert_true(second_entry.hit_count >= 1)
+  renderer.dispose()
+}

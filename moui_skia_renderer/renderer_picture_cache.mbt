@@ -208,11 +208,12 @@ fn SkiaRasterRenderer::update_picture_cached_layer(
                   stats.cache_evict_count += self.evict_picture_cached_layers_if_needed()
                 }
               }
-              self.draw_picture_at_frame_with_sample(
+              self.draw_picture_at_frame_with_samples(
                 canvas,
                 picture,
                 spec.frame,
                 spec.sample_opacity,
+                spec.sample_transform,
               )
               true
             }
@@ -276,11 +277,12 @@ fn SkiaRasterRenderer::draw_picture_cached_layer(
       let admission = self.layer_cache_admission_record(entry.identity)
       admission.hit_count = admission.hit_count + 1
       stats.cache_hit_count = stats.cache_hit_count + 1
-      self.draw_picture_at_frame_with_sample(
+      self.draw_picture_at_frame_with_samples(
         canvas,
         entry.picture,
         spec.frame,
         spec.sample_opacity,
+        spec.sample_transform,
       )
       true
     }
@@ -288,25 +290,39 @@ fn SkiaRasterRenderer::draw_picture_cached_layer(
 }
 
 ///|
-/// Draw a picture, applying the retained declaration's per-frame opacity
-/// sample around the blit. As with the raster path, the sample stays out of
-/// the cached picture: the cache key covers only the structural revision.
-fn SkiaRasterRenderer::draw_picture_at_frame_with_sample(
+/// Draw a picture, applying the retained declaration's per-frame samples
+/// around the blit. As with the raster path, the samples stay out of the
+/// cached picture: the cache key covers only the structural revision. The
+/// transform is applied first, in the layer's local coordinates, and the
+/// opacity layer is scoped to the transformed destination bounds.
+fn SkiaRasterRenderer::draw_picture_at_frame_with_samples(
   self : SkiaRasterRenderer,
   canvas : @skia_native.Canvas,
   picture : @skia_native.Picture,
   frame : @core.Rect,
   sample_opacity : Double,
+  sample_transform : @core.Transform2D,
 ) -> Unit {
-  if sample_opacity >= 1.0 {
+  let has_transform = !skia_transform_is_identity(sample_transform)
+  let has_opacity = sample_opacity < 1.0
+  if !has_transform && !has_opacity {
     self.draw_picture_at_frame(canvas, picture, frame)
     return ()
   }
-  let saved = canvas.save_layer(
-    bounds=Some(skia_rect(frame)),
-    paint=self.skia_opacity_paint(sample_opacity),
-  )
-  self.draw_picture_at_frame(canvas, picture, frame)
+  let saved = canvas.save()
+  if has_transform {
+    canvas.concat(skia_matrix(sample_transform))
+  }
+  if has_opacity {
+    let layer = canvas.save_layer(
+      bounds=Some(skia_rect(skia_transform_rect(sample_transform, frame))),
+      paint=self.skia_opacity_paint(sample_opacity),
+    )
+    self.draw_picture_at_frame(canvas, picture, frame)
+    canvas.restore_to_count(layer)
+  } else {
+    self.draw_picture_at_frame(canvas, picture, frame)
+  }
   canvas.restore_to_count(saved)
 }
 

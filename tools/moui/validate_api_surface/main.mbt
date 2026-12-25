@@ -587,7 +587,9 @@ fn package_budgets() -> Array[PackageBudget] {
       // ADR 0087: RetainedLayerSpec.sample_opacity (+1 line, +0 pub: the
       // field and the defaulted constructor parameter widen existing
       // lines, so no new pub declaration). Measured 3299 / 1374 / 180.
-      max_lines: 3299,
+      // ADR 0088: RetainedLayerSpec.sample_transform (+1 line, +0 pub, same
+      // additive widening). Measured 3300 / 1374 / 180.
+      max_lines: 3300,
       max_pub_lines: 1374,
       max_pub_all_lines: 180,
       required_tokens: [
