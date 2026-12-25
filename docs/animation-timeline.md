@@ -57,8 +57,4 @@ receives a `FrameTick` and returns `TimelineTick`:
 - `Completed` paints the terminal sample once and releases the latch before
   that paint, so no follow-up frame is scheduled.
 
-`clear_timeline_driver()` drops the latch. Damage is localized from the
-previous render tree (ADR 0085): a tick marks only elements whose paint
-reported `animating`, falling back to full-root damage with reason
-`"timeline driver has no animating elements"` when none did. Per-element
-track bindings and compositor handoff remain follow-up work.
+`clear_timeline_driver()` drops the latch. Damage localizes from the previous render tree (ADR 0085; ADR 0086 binds keyed elements for consumers without `animating`), falling back to full-root damage with reason `"timeline driver has no animating elements"` when none did.

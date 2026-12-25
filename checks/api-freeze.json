@@ -2693,6 +2693,7 @@
         "pub fn AppRuntime::advance_time(Self, Double) -> Unit",
         "pub fn AppRuntime::anchor_frame(Self, String) -> @core.Rect?",
         "pub fn AppRuntime::anchor_keys(Self) -> Array[String]",
+        "pub fn AppRuntime::bind_animation_element(Self, consumer_key~ : String, element_key~ : String) -> Unit",
         "pub fn AppRuntime::capture_dev_transient(Self) -> String",
         "pub fn AppRuntime::clear_timeline_driver(Self) -> Unit",
         "pub fn AppRuntime::destroy(Self) -> Unit",
@@ -2749,6 +2750,7 @@
         "pub fn AppRuntime::set_timeline_driver(Self, (@core.Frame) -> TimelineTick) -> Unit",
         "pub fn AppRuntime::size(Self) -> @core.Size",
         "pub fn AppRuntime::text_system(Self) -> @core.TextSystem",
+        "pub fn AppRuntime::unbind_animation_element(Self, consumer_key~ : String) -> Unit",
         "pub fn EffectPlanKind::equal(Self, Self) -> Bool",
         "pub fn EffectPlanKind::not_equal(Self, Self) -> Bool",
         "pub fn EffectPlanKind::to_json(Self) -> @json.Json",
@@ -6766,6 +6768,23 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3202
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/decisions/0086-animation-element-bindings.md",
+      "exception": "",
+      "packages": [
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/runtime!fn:AppRuntime::bind_animation_element",
+        "moui/runtime!fn:AppRuntime::unbind_animation_element"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3204
     }
   ]
 }
