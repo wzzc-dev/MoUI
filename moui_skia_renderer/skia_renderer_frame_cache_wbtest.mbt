@@ -975,3 +975,135 @@ test "skia render_frame keeps hot cached layer admitted across revisions" {
   }
   inspect(hot_hit_count, content="1")
 }
+
+///|
+test "skia render_frame reuses cached raster across sample opacity changes" {
+  guard skia_available() else { return () }
+  let target = SkiaPresentTarget::new(description="test", present=_ => true)
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    target,
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  // Same structural revision, different per-frame sample opacity: the raster
+  // must be reused (hit, no update) and the sample applied at draw time.
+  let frame = @core.Rect::new(x=2.0, y=2.0, width=8.0, height=8.0)
+  let full_spec = @core.RetainedLayerSpec::new(
+    key="sample-opacity-layer",
+    frame~,
+    content_revision=1,
+  )
+  let first = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(full_spec),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(full_spec.key),
+    ]),
+  )
+  inspect(first.cache_update_count, content="1")
+  inspect(first.cache_hit_count, content="0")
+  guard renderer.last_frame() is Some(first_frame) else {
+    fail("expected first sample-opacity frame")
+  }
+  assert_true(skia_test_region_has_dark_pixel(first_frame, frame))
+  let faded = @core.RetainedLayerSpec::new(
+    key="sample-opacity-layer",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.25,
+  )
+  let second = renderer.render_frame(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(faded),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(faded.key),
+    ]),
+  )
+  inspect(second.cache_hit_count, content="1")
+  inspect(second.cache_update_count, content="0")
+  inspect(second.cache_miss_count, content="0")
+  guard renderer.last_frame() is Some(second_frame) else {
+    fail("expected second sample-opacity frame")
+  }
+  // The same cached raster at 0.25 opacity over white reads as light gray,
+  // not black: the sample was applied at draw time, not baked in.
+  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  assert_true(
+    skia_test_region_has_matching_pixel(second_frame, frame, (r, _g, _b, a) => {
+      a > 0 && r > 150 && r < 240
+    }),
+  )
+  renderer.dispose()
+}
+
+///|
+test "skia picture producer reuses cached picture across sample opacity" {
+  guard skia_available() else { return () }
+  let target = SkiaPresentTarget::new(description="test", present=_ => true)
+  let renderer = create_with_present_target(
+    @core.SurfaceMetrics::from_logical(
+      size=@core.Size::new(width=16.0, height=16.0),
+    ),
+    target,
+  ) catch {
+    err => fail("expected Skia renderer creation: \{err.message()}")
+  }
+  let frame = @core.Rect::new(x=2.0, y=2.0, width=8.0, height=8.0)
+  let full_spec = @core.RetainedLayerSpec::new(
+    key="sample-opacity-picture",
+    frame~,
+    content_revision=1,
+  )
+  let first = renderer.record_frame_picture(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(full_spec),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(full_spec.key),
+    ]),
+  )
+  assert_true(first is Some(_))
+  inspect(renderer.picture_layer_cache.length(), content="1")
+  guard renderer.picture_layer_cache.get(
+      renderer.skia_layer_cache_key(
+        full_spec,
+        skia_cached_layer_physical_size(frame, renderer.metrics.scale_factor),
+      ),
+    )
+    is Some(first_entry) else {
+    fail("expected first picture cache entry")
+  }
+  assert_eq(first_entry.hit_count, 0)
+  let faded = @core.RetainedLayerSpec::new(
+    key="sample-opacity-picture",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.25,
+  )
+  let second = renderer.record_frame_picture(
+    skia_test_draw_frame([
+      Clear(@core.Color::white()),
+      BeginRetainedLayer(faded),
+      FillRect(frame, @core.Color::black()),
+      EndRetainedLayer(faded.key),
+    ]),
+  )
+  assert_true(second is Some(_))
+  inspect(renderer.picture_layer_cache.length(), content="1")
+  guard renderer.picture_layer_cache.get(
+      renderer.skia_layer_cache_key(
+        faded,
+        skia_cached_layer_physical_size(frame, renderer.metrics.scale_factor),
+      ),
+    )
+    is Some(second_entry) else {
+    fail("expected picture cache entry after sample change")
+  }
+  assert_true(second_entry.hit_count >= 1)
+  renderer.dispose()
+}

@@ -366,11 +366,12 @@ fn SkiaRasterRenderer::update_cached_layer(
                     stats.cache_evict_count += self.evict_cached_layers_if_needed()
                   }
               }
-              self.draw_cached_layer_image(
+              self.draw_cached_layer_image_with_sample(
                 canvas,
                 image,
                 spec.frame,
                 physical_size,
+                spec.sample_opacity,
               )
               true
             }
@@ -484,11 +485,12 @@ fn SkiaRasterRenderer::draw_cached_layer(
       let admission = self.layer_cache_admission_record(entry.identity)
       admission.hit_count = admission.hit_count + 1
       stats.cache_hit_count = stats.cache_hit_count + 1
-      self.draw_cached_layer_image(
+      self.draw_cached_layer_image_with_sample(
         canvas,
         entry.image,
         spec.frame,
         entry.physical_size,
+        spec.sample_opacity,
       )
       true
     }
@@ -496,6 +498,31 @@ fn SkiaRasterRenderer::draw_cached_layer(
     // Keep those entries usable when the same renderer falls back to raster.
     None => self.draw_picture_cached_layer(canvas, spec, stats)
   }
+}
+
+///|
+/// Draw a cached raster, applying the retained declaration's per-frame
+/// opacity sample around the blit. The sample is deliberately *not* baked
+/// into the raster: the cache key covers only the structural revision, so a
+/// hit under a different sample opacity reuses the same pixels.
+fn SkiaRasterRenderer::draw_cached_layer_image_with_sample(
+  self : SkiaRasterRenderer,
+  canvas : @skia_native.Canvas,
+  image : @skia_native.Image,
+  frame : @core.Rect,
+  physical_size : @moui_skia.ISize,
+  sample_opacity : Double,
+) -> Unit {
+  if sample_opacity >= 1.0 {
+    self.draw_cached_layer_image(canvas, image, frame, physical_size)
+    return ()
+  }
+  let saved = canvas.save_layer(
+    bounds=Some(skia_rect(frame)),
+    paint=self.skia_opacity_paint(sample_opacity),
+  )
+  self.draw_cached_layer_image(canvas, image, frame, physical_size)
+  canvas.restore_to_count(saved)
 }
 
 ///|
