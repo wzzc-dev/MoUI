@@ -233,8 +233,17 @@ pub(all) struct LayerSpec {
 pub(all) struct RetainedLayerSpec {
   key : String
   frame : Rect
+  /// Structural revision of the retained payload: bumped only when the
+  /// flattened command payload changes. Renderer caches key on this alone,
+  /// so paint-only samples keep hitting.
   content_revision : Int32
   scale_factor : Double
+  /// Per-frame opacity sample applied at draw time, outside the cached
+  /// raster/picture. `1.0` (the default) means no sample delta. The runtime
+  /// strips the boundary node's own `PushOpacity` from the retained payload
+  /// and carries the value here instead, so an opacity animation reuses the
+  /// cached raster instead of re-rasterizing every frame.
+  sample_opacity : Double
 }
 
 ///|
@@ -772,8 +781,9 @@ pub fn RetainedLayerSpec::new(
   frame~ : Rect,
   content_revision~ : Int32,
   scale_factor~ : Double = 1.0,
+  sample_opacity~ : Double = 1.0,
 ) -> RetainedLayerSpec {
-  { key, frame, content_revision, scale_factor, }
+  { key, frame, content_revision, scale_factor, sample_opacity, }
 }
 
 ///|

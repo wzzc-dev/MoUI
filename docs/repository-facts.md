@@ -70,7 +70,7 @@ This file is generated from repository manifests and validator reports.
 | state sugar (moui/state/pkg.generated.mbti) | 23 | 4 | 0 |
 | runtime facade (moui/runtime/pkg.generated.mbti) | 840 | 548 | 22 |
 | apphost facade (moui/apphost/pkg.generated.mbti) | 229 | 111 | 8 |
-| core (moui/core/pkg.generated.mbti) | 3298 | 1374 | 180 |
+| core (moui/core/pkg.generated.mbti) | 3299 | 1374 | 180 |
 | views facade (moui/views/pkg.generated.mbti) | 775 | 371 | 1 |
 | backend protocols (moui/backend/pkg.generated.mbti) | 713 | 269 | 44 |
 | render protocols (moui/render/pkg.generated.mbti) | 683 | 300 | 34 |

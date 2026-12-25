@@ -137,7 +137,18 @@ priv struct ElementRenderCache {
   mut cached_key : RenderCacheKey?
   mut cached_plan : ViewPaintPlan?
   mut cached_render : RenderNode?
+  /// Structural revision of the retained payload: bumped only when the
+  /// flattened payload a repaint boundary caches actually changes, so
+  /// paint-only samples (e.g. opacity) keep the same value and renderer
+  /// caches keyed on it keep hitting.
   mut content_revision : Int32
+  /// Per-frame sample revision: bumped on every paint pass regardless of
+  /// whether the structural payload changed. Diagnostics only; renderers
+  /// never key on it.
+  mut sample_revision : Int32
+  /// Last flattened retained payload (commands, overlay commands) produced
+  /// for this node, used to decide whether `content_revision` advances.
+  mut cached_payload : (Array[DrawCommand], Array[DrawCommand])?
   mut hit_count : Int32
   mut miss_count : Int32
 }
@@ -244,7 +255,13 @@ priv struct RenderNode {
   /// Enter-fade opacity for hoisted overlay subtrees. `None` or 1.0 renders
   /// normally; values below 1.0 wrap the subtree in a fading opacity layer.
   render_opacity : Double?
+  /// Structural revision of the retained payload; renderers key caches on
+  /// this. See `ElementRenderCache::content_revision`.
   content_revision : Int32
+  /// Per-frame opacity sample carried on the retained-layer declaration
+  /// instead of baked into the payload (1.0 = no delta). See
+  /// `extract_boundary_sample_opacity`.
+  sample_opacity : Double
   is_repaint_boundary : Bool
   layer_cache_key : String?
   paint_commands : Array[DrawCommand]
@@ -338,6 +355,7 @@ fn RenderNode::empty() -> RenderNode {
     paint_bounds: Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
     render_opacity: None,
     content_revision: 0,
+    sample_opacity: 1.0,
     is_repaint_boundary: false,
     layer_cache_key: None,
     paint_commands: [],
@@ -474,6 +492,8 @@ fn ElementRenderCache::empty() -> ElementRenderCache {
     cached_plan: None,
     cached_render: None,
     content_revision: 0,
+    sample_revision: 0,
+    cached_payload: None,
     hit_count: 0,
     miss_count: 0,
   }

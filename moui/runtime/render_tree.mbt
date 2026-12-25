@@ -574,6 +574,37 @@ fn RenderNode::append_overlay_commands(
 /// Flatten the layer once, at paint time, using the same traversal the frame
 /// builder would run. The result is the payload `append_retained_frame_commands`
 /// replays, so a cache hit costs a copy rather than a subtree walk.
+/// The boundary node's own `PushOpacity`/`PopOpacity` pair, when the node's
+/// own paint wrapped its content in one. The pair is a per-frame sample
+/// (opacity animations), not structure: stripping it from the flattened
+/// payload keeps the payload stable across samples so the structural
+/// revision does not advance, and the value rides on the retained-layer
+/// declaration (`sample_opacity`) where renderers apply it at draw time.
+/// Only the outermost pair — the node's own — is stripped; nested scopes
+/// stay baked into the payload, where they are part of the structure.
+fn extract_boundary_sample_opacity(
+  commands : Array[DrawCommand],
+) -> (Array[DrawCommand], Double) {
+  if commands.length() >= 2 {
+    match (commands[0], commands[commands.length() - 1]) {
+      (PushOpacity(opacity), PopOpacity) => {
+        // Rebuild without the first and last entries.
+        let stripped : Array[DrawCommand] = []
+        let mut index = 1
+        while index < commands.length() - 1 {
+          stripped.push(commands[index])
+          index = index + 1
+        }
+        (stripped, opacity)
+      }
+      _ => (commands, 1.0)
+    }
+  } else {
+    (commands, 1.0)
+  }
+}
+
+///|
 fn RenderNode::with_repaint_boundary_cache(self : RenderNode) -> RenderNode {
   let commands : Array[DrawCommand] = []
   let overlays : Array[DrawCommand] = []
@@ -588,12 +619,14 @@ fn RenderNode::with_repaint_boundary_cache(self : RenderNode) -> RenderNode {
     deferred,
   )
   RenderNode::drain_deferred_frame(deferred, commands, overlays)
+  let (payload, sample_opacity) = extract_boundary_sample_opacity(commands)
   {
     ..self,
     is_repaint_boundary: true,
     layer_cache_key: Some(self.repaint_boundary_cache_key()),
-    cached_draw_commands: Some(commands),
+    cached_draw_commands: Some(payload),
     cached_overlay_draw_commands: Some(overlays),
+    sample_opacity,
   }
 }
 
@@ -614,6 +647,7 @@ fn RenderNode::cached_layer_spec(self : RenderNode) -> RetainedLayerSpec? {
           key~,
           frame=self.paint_bounds,
           content_revision=self.content_revision,
+          sample_opacity=self.sample_opacity,
         ),
       )
     None => None
