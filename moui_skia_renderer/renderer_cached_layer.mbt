@@ -366,12 +366,13 @@ fn SkiaRasterRenderer::update_cached_layer(
                     stats.cache_evict_count += self.evict_cached_layers_if_needed()
                   }
               }
-              self.draw_cached_layer_image_with_sample(
+              self.draw_cached_layer_image_with_samples(
                 canvas,
                 image,
                 spec.frame,
                 physical_size,
                 spec.sample_opacity,
+                spec.sample_transform,
               )
               true
             }
@@ -485,12 +486,13 @@ fn SkiaRasterRenderer::draw_cached_layer(
       let admission = self.layer_cache_admission_record(entry.identity)
       admission.hit_count = admission.hit_count + 1
       stats.cache_hit_count = stats.cache_hit_count + 1
-      self.draw_cached_layer_image_with_sample(
+      self.draw_cached_layer_image_with_samples(
         canvas,
         entry.image,
         spec.frame,
         entry.physical_size,
         spec.sample_opacity,
+        spec.sample_transform,
       )
       true
     }
@@ -502,27 +504,77 @@ fn SkiaRasterRenderer::draw_cached_layer(
 
 ///|
 /// Draw a cached raster, applying the retained declaration's per-frame
-/// opacity sample around the blit. The sample is deliberately *not* baked
-/// into the raster: the cache key covers only the structural revision, so a
-/// hit under a different sample opacity reuses the same pixels.
-fn SkiaRasterRenderer::draw_cached_layer_image_with_sample(
+/// samples around the blit. The samples are deliberately *not* baked into
+/// the raster: the cache key covers only the structural revision, so a hit
+/// under a different sample opacity or transform reuses the same pixels.
+/// The transform is applied first, in the layer's local coordinates, and
+/// the opacity layer is scoped to the transformed destination bounds.
+fn SkiaRasterRenderer::draw_cached_layer_image_with_samples(
   self : SkiaRasterRenderer,
   canvas : @skia_native.Canvas,
   image : @skia_native.Image,
   frame : @core.Rect,
   physical_size : @moui_skia.ISize,
   sample_opacity : Double,
+  sample_transform : @core.Transform2D,
 ) -> Unit {
-  if sample_opacity >= 1.0 {
+  let has_transform = !skia_transform_is_identity(sample_transform)
+  let has_opacity = sample_opacity < 1.0
+  if !has_transform && !has_opacity {
     self.draw_cached_layer_image(canvas, image, frame, physical_size)
     return ()
   }
-  let saved = canvas.save_layer(
-    bounds=Some(skia_rect(frame)),
-    paint=self.skia_opacity_paint(sample_opacity),
-  )
-  self.draw_cached_layer_image(canvas, image, frame, physical_size)
+  let saved = canvas.save()
+  if has_transform {
+    canvas.concat(skia_matrix(sample_transform))
+  }
+  if has_opacity {
+    let layer = canvas.save_layer(
+      bounds=Some(skia_rect(skia_transform_rect(sample_transform, frame))),
+      paint=self.skia_opacity_paint(sample_opacity),
+    )
+    self.draw_cached_layer_image(canvas, image, frame, physical_size)
+    canvas.restore_to_count(layer)
+  } else {
+    self.draw_cached_layer_image(canvas, image, frame, physical_size)
+  }
   canvas.restore_to_count(saved)
+}
+
+///|
+fn skia_transform_is_identity(transform : @core.Transform2D) -> Bool {
+  transform.a == 1.0 &&
+  transform.b == 0.0 &&
+  transform.c == 0.0 &&
+  transform.d == 1.0 &&
+  transform.tx == 0.0 &&
+  transform.ty == 0.0
+}
+
+///|
+/// Axis-aligned bounds of a transformed rectangle (conservative for
+/// rotation/skew: may cover more pixels than the exact shape, never fewer).
+fn skia_transform_rect(
+  transform : @core.Transform2D,
+  rect : @core.Rect,
+) -> @core.Rect {
+  let right = rect.origin.x + rect.size.width
+  let bottom = rect.origin.y + rect.size.height
+  let point = (x : Double, y : Double) => {
+    (
+      transform.a * x + transform.c * y + transform.tx,
+      transform.b * x + transform.d * y + transform.ty,
+    )
+  }
+  let (x1, y1) = point(rect.origin.x, rect.origin.y)
+  let (x2, y2) = point(right, rect.origin.y)
+  let (x3, y3) = point(rect.origin.x, bottom)
+  let (x4, y4) = point(right, bottom)
+  let min_x = x1.min(x2).min(x3).min(x4)
+  let max_x = x1.max(x2).max(x3).max(x4)
+  let min_y = y1.min(y2).min(y3).min(y4)
+  let max_y = y1.max(y2).max(y3).max(y4)
+  @core.Rect::new(x=min_x, y=min_y, width=max_x - min_x, height=max_y - min_y)
 }
 
 ///|

@@ -99,6 +99,7 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0085 | [Timeline frames damage only the elements that consume the clock](0085-element-granular-animation-damage.md) | 2026-12-25 | Accepted |
 | 0086 | [Clock consumers can bind an animation to an element by key](0086-animation-element-bindings.md) | 2026-12-25 | Accepted |
 | 0087 | [Structural vs sample revisions for retained layers](0087-structural-vs-sample-revisions.md) | 2026-12-25 | Accepted |
+| 0088 | [Transform samples and nested-boundary sample propagation](0088-transform-samples-and-nested-boundary-propagation.md) | 2026-12-25 | Accepted |
 
 <!-- Add new entries here: -->
 <!-- | 0001 | [View generic parameter](0001-view-generic-parameter-default.md) | 2026-06-25 | Accepted | -->
