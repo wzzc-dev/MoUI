@@ -1035,15 +1035,13 @@ fn retained_layer_spec_from_json(value : Json?) -> @core.RetainedLayerSpec? {
   }
   let scale_factor = wire_number(fields.get("scale_factor")).unwrap_or(1.0)
   let sample_opacity = wire_number(fields.get("sample_opacity")).unwrap_or(1.0)
-  Some(
-    @core.RetainedLayerSpec::{
-      key,
-      frame,
-      content_revision,
-      scale_factor,
-      sample_opacity,
-    },
-  )
+  Some(@core.RetainedLayerSpec::{
+    key,
+    frame,
+    content_revision,
+    scale_factor,
+    sample_opacity,
+  })
 }
 
 ///|

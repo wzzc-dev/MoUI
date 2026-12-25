@@ -174,22 +174,21 @@ fn ElementNode::render_with_environment(
       // the declaration delta, or a color-only change a view reports as
       // `animating`) leaves the payload byte-identical, so the revision —
       // and every renderer cache keyed on it — stays put.
-      let payload_changed = match (
-        self.render_cache.cached_payload,
-        cached.cached_draw_commands,
-        cached.cached_overlay_draw_commands,
-      ) {
+      let payload_changed = match
+        (
+          self.render_cache.cached_payload,
+          cached.cached_draw_commands,
+          cached.cached_overlay_draw_commands,
+        ) {
         (Some(previous), Some(current), Some(current_overlay)) =>
           previous.0 != current || previous.1 != current_overlay
         _ => true
       }
       if payload_changed {
-        self.render_cache.content_revision =
-          self.render_cache.content_revision + 1
-        self.render_cache.cached_payload = match (
-          cached.cached_draw_commands,
-          cached.cached_overlay_draw_commands,
-        ) {
+        self.render_cache.content_revision = self.render_cache.content_revision +
+          1
+        self.render_cache.cached_payload = match
+          (cached.cached_draw_commands, cached.cached_overlay_draw_commands) {
           (Some(current), Some(current_overlay)) =>
             Some((current.copy(), current_overlay.copy()))
           _ => None
