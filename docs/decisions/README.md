@@ -96,6 +96,7 @@ in-file section anchor (e.g. `## 0017: Theme layering ...` inside
 | 0082 | [p5 creative coding moves to mo_creative](0082-p5-creative-coding-moved-to-mo-creative.md) | 2026-12-12 | Accepted |
 | 0083 | [Sun renderer opt-in and Skia retirement](0083-sun-renderer-opt-in-and-skia-retirement.md) | 2026-12-18 | Superseded by 0084 |
 | 0084 | [Renderer repositories compose explicitly; Skia is not retired](0084-renderer-repositories-compose-explicitly-no-skia-retirement.md) | 2026-12-23 | Accepted |
+| 0085 | [Timeline frames damage only the elements that consume the clock](0085-element-granular-animation-damage.md) | 2026-12-25 | Accepted |
 
 <!-- Add new entries here: -->
 <!-- | 0001 | [View generic parameter](0001-view-generic-parameter-default.md) | 2026-06-25 | Accepted | -->

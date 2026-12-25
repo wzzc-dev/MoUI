@@ -108,6 +108,7 @@ fn runtime_inspector_snapshot_from_state(
     reasons: dirty_reasons.copy(),
     damage_kind: state.stats.last_damage_region.kind(),
     damage_rect_count: state.stats.last_damage_region.rect_count(),
+    damage_area: state.stats.last_damage_region.area(),
     damage_full_reason: state.stats.last_damage_region.full_reason(),
   }
   let draw_commands = state.cached_draw_commands()

@@ -252,6 +252,7 @@
         "pub fn CursorStyle::not_equal(Self, Self) -> Bool",
         "pub fn CursorStyle::to_repr(Self) -> @debug.Repr",
         "pub fn CustomPlacementContext::mirror_x(Self, x~ : Double, width~ : Double) -> Double",
+        "pub fn DamageRegion::area(Self) -> Double",
         "pub fn DamageRegion::empty() -> Self",
         "pub fn DamageRegion::equal(Self, Self) -> Bool",
         "pub fn DamageRegion::from_rects(Array[Rect], Rect) -> Self",
@@ -2937,6 +2938,7 @@
         "pub fn RendererRecoveryState::not_equal(Self, Self) -> Bool",
         "pub fn RendererRecoveryState::to_json(Self) -> @json.Json",
         "pub fn RendererRecoveryState::to_repr(Self) -> @debug.Repr",
+        "pub fn RuntimeDirtyStateSummary::damage_area(Self) -> Double",
         "pub fn RuntimeDirtyStateSummary::damage_full_reason(Self) -> String",
         "pub fn RuntimeDirtyStateSummary::damage_kind(Self) -> String",
         "pub fn RuntimeDirtyStateSummary::damage_rect_count(Self) -> Int32",
@@ -6746,6 +6748,24 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3200
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/decisions/0085-element-granular-animation-damage.md",
+      "exception": "",
+      "packages": [
+        "moui/core",
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/core!fn:DamageRegion::area",
+        "moui/runtime!fn:RuntimeDirtyStateSummary::damage_area"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3202
     }
   ]
 }

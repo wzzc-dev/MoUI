@@ -549,6 +549,7 @@ pub(all) enum DamageRegion {
   FullSurface(String)
   Rects(Array[Rect])
 }
+pub fn DamageRegion::area(Self) -> Double
 pub fn DamageRegion::empty() -> Self
 pub fn DamageRegion::equal(Self, Self) -> Bool
 pub fn DamageRegion::from_rects(Array[Rect], Rect) -> Self

@@ -99,6 +99,10 @@ pub struct RuntimeDirtyStateSummary {
   priv reasons : Array[String]
   priv damage_kind : String
   priv damage_rect_count : Int32
+  /// Summed rect area for sub-rect damage; zero for empty and full damage,
+  /// which carry no per-rect geometry. Lets DevTools show how much surface
+  /// a localized frame actually touched.
+  priv damage_area : Double
   priv damage_full_reason : String
 }
 

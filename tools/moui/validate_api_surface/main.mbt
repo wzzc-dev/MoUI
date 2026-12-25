@@ -338,8 +338,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // release the redraw latch; TimelineTick's enum and derived trait lines
       // account for the pub(all) growth. Measured 837 / 545 / 22 after also
       // merging the render error boundary.
-      max_lines: 837,
-      max_pub_lines: 545,
+      // ADR 0085: RuntimeDirtyStateSummary::damage_area (+1 line, +1 pub)
+      // exposes the summed rect area of the last damage region beside the
+      // existing damage_kind/damage_rect_count accessors. Measured 838 / 546 / 22.
+      max_lines: 838,
+      max_pub_lines: 546,
       max_pub_all_lines: 22,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",
@@ -576,8 +579,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // app-facing control vocabulary.
       // Event propagation adds EventPhase plus the explicit result controls:
       // measured 3297 / 1373 / 180.
-      max_lines: 3297,
-      max_pub_lines: 1373,
+      // ADR 0085: DamageRegion::area (+1 line, +1 pub) reports the summed
+      // sub-rect area of a damage region. Measured 3298 / 1374 / 180.
+      max_lines: 3298,
+      max_pub_lines: 1374,
       max_pub_all_lines: 180,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
