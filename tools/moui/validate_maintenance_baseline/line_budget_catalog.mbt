@@ -447,7 +447,9 @@ fn file_budgets() -> Array[FileBudget] {
     // 586 -> 612 (2026-12-13, animation timeline): the caller-owned driver
     // install/clear pair and its tri-state frame-budget contract live beside
     // the redraw callback and advance_time hooks they cooperate with.
-    { path: "moui/runtime/runtime.mbt", max_lines: 612, },
+    // 612 -> 644 (2026-12-25, ADR 0086): bind/unbind_animation_element sit
+    // beside the timeline driver hooks they localize.
+    { path: "moui/runtime/runtime.mbt", max_lines: 644, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the

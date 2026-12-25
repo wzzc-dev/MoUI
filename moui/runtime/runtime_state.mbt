@@ -769,6 +769,14 @@ priv struct AnimFocusState {
   /// `active_animations`, which describes the painted view tree and drives
   /// `FrameTick` delivery into animating subtrees.
   mut timeline_active : Bool
+  /// Caller-declared animation bindings: element key -> element key.
+  /// A consumer that reads a timeline sample during layout or state
+  /// updates without reporting `ViewPaintPlan.animating` registers the
+  /// key of the element whose pixels it moves, so timeline ticks can
+  /// damage that element instead of falling back to the full root.
+  /// Keys are view identity keys (`ViewIdentity.key`); a key that
+  /// resolves to no element is ignored and never fails the tick.
+  animation_bindings : Map[String, String]
   mut focused_element : ElementId?
   mut semantic_focused : SemanticsNodeId?
   /// Pointer capture, keyed by `PointerEvent.id`. One slot per stream: a second
@@ -901,6 +909,7 @@ fn AnimFocusState::new() -> AnimFocusState {
     active_animations: false,
     timeline_driver: None,
     timeline_active: false,
+    animation_bindings: Map([]),
     focused_element: None,
     semantic_focused: None,
     pointer_captures: Map([]),
