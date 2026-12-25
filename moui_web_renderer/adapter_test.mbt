@@ -970,3 +970,74 @@ test "wgpu web adapter keeps font tracking on the text host call" {
   }
   inspect(value, content="4")
 }
+
+test "wgpu web retained layer hit applies sample opacity around the replay" {
+  let last_calls : Array[@moui_web_renderer.WebGpuHostCall] = []
+  let renderer = @moui_web_renderer.create_renderer(
+    canvas_id="moui-web-sample-opacity",
+    logical_size=@core.Size::new(width=320.0, height=200.0),
+    port=test_port(created=Ref(0), on_submit=calls => {
+      last_calls.clear()
+      for call in calls {
+        last_calls.push(call)
+      }
+    }),
+  )
+  let frame = @core.Rect::new(x=8.0, y=20.0, width=200.0, height=20.0)
+  let capture_spec = @core.RetainedLayerSpec::new(
+    key="sample-opacity-web",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.25,
+  )
+  // Warm the command cache with a sampled frame: the stored payload must
+  // not include the delta.
+  ignore(
+    renderer.render_frame(
+      @core.DrawFrame::new(
+        commands=[
+          BeginRetainedLayer(capture_spec),
+          @core.FillRect(frame, @core.Color::black()),
+          EndRetainedLayer(capture_spec.key),
+        ],
+        damage=@core.DamageRegion::full("capture"),
+        clear_color=@core.Color::white(),
+      ),
+    ),
+  )
+  let replay_spec = @core.RetainedLayerSpec::new(
+    key="sample-opacity-web",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.5,
+  )
+  let replay = renderer.render_frame(
+    @core.DrawFrame::new(
+      commands=[
+        BeginRetainedLayer(replay_spec),
+        @core.FillRect(frame, @core.Color::black()),
+        EndRetainedLayer(replay_spec.key),
+      ],
+      damage=@core.DamageRegion::full("replay"),
+      clear_color=@core.Color::white(),
+    ),
+  )
+  inspect(replay.cache_hit_count, content="1")
+  // The replayed payload is wrapped in the *current* sample, exactly once.
+  let mut pushes = 0
+  let mut pops = 0
+  let mut push_opacity : Double? = None
+  for call in last_calls {
+    match call {
+      PushOpacity(opacity) => {
+        pushes = pushes + 1
+        push_opacity = Some(opacity)
+      }
+      PopOpacity => pops = pops + 1
+      _ => ()
+    }
+  }
+  inspect(pushes, content="1")
+  inspect(pops, content="1")
+  assert_eq(push_opacity, Some(0.5))
+}

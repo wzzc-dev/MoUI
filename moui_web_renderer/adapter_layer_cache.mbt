@@ -24,6 +24,15 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
             match self.lookup(spec) {
               Some(cached) => {
                 hits = hits + 1
+                // A sample opacity delta wraps the replayed payload so the
+                // cached commands stay sample-free; the structural match
+                // above already ignored `sample_opacity`.
+                let sampled = spec.sample_opacity < 1.0
+                if sampled {
+                  // Output only: the delta must not enter an enclosing
+                  // capture, whose stored payload stays sample-free.
+                  output.push(PushOpacity(spec.sample_opacity))
+                }
                 let origin = spec.frame.origin
                 for cached_command in cached {
                   append_webgpu_layer_cache_command(
@@ -36,6 +45,9 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
                     ),
                   )
                 }
+                if sampled {
+                  output.push(PopOpacity)
+                }
                 index = layer_end + 1
               }
               None => {
@@ -47,6 +59,12 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
                   ),
                 )
                 append_webgpu_layer_cache_command(output, captures, layer)
+                // The sample delta wraps the capture in the output stream
+                // only; the capture itself (created below) stays sample-free
+                // so the stored payload stays reusable across samples.
+                if spec.sample_opacity < 1.0 {
+                  output.push(PushOpacity(spec.sample_opacity))
+                }
                 captures.push({ spec, commands: [layer], })
                 index = index + 1
               }
@@ -61,6 +79,14 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
           }
         }
       EndRetainedLayer(key) => {
+        // Close a sample delta opened at capture time (output only).
+        match captures.last() {
+          Some(capture) =>
+            if capture.spec.key == key && capture.spec.sample_opacity < 1.0 {
+              output.push(PopOpacity)
+            }
+          None => ()
+        }
         append_webgpu_layer_cache_command(output, captures, PopLayer)
         match captures.pop() {
           Some(capture) =>

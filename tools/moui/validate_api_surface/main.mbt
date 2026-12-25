@@ -584,7 +584,10 @@ fn package_budgets() -> Array[PackageBudget] {
       // measured 3297 / 1373 / 180.
       // ADR 0085: DamageRegion::area (+1 line, +1 pub) reports the summed
       // sub-rect area of a damage region. Measured 3298 / 1374 / 180.
-      max_lines: 3298,
+      // ADR 0087: RetainedLayerSpec.sample_opacity (+1 line, +0 pub: the
+      // field and the defaulted constructor parameter widen existing
+      // lines, so no new pub declaration). Measured 3299 / 1374 / 180.
+      max_lines: 3299,
       max_pub_lines: 1374,
       max_pub_all_lines: 180,
       required_tokens: [
