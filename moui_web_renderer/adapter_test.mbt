@@ -971,6 +971,7 @@ test "wgpu web adapter keeps font tracking on the text host call" {
   inspect(value, content="4")
 }
 
+///|
 test "wgpu web retained layer hit applies sample opacity around the replay" {
   let last_calls : Array[@moui_web_renderer.WebGpuHostCall] = []
   let renderer = @moui_web_renderer.create_renderer(

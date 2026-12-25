@@ -1009,9 +1009,7 @@ test "skia render_frame reuses cached raster across sample opacity changes" {
   guard renderer.last_frame() is Some(first_frame) else {
     fail("expected first sample-opacity frame")
   }
-  assert_true(
-    skia_test_region_has_dark_pixel(first_frame, frame),
-  )
+  assert_true(skia_test_region_has_dark_pixel(first_frame, frame))
   let faded = @core.RetainedLayerSpec::new(
     key="sample-opacity-layer",
     frame~,
@@ -1034,15 +1032,11 @@ test "skia render_frame reuses cached raster across sample opacity changes" {
   }
   // The same cached raster at 0.25 opacity over white reads as light gray,
   // not black: the sample was applied at draw time, not baked in.
-  assert_false(
-    skia_test_region_has_dark_pixel(second_frame, frame),
-  )
+  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
   assert_true(
-    skia_test_region_has_matching_pixel(
-      second_frame,
-      frame,
-      (r, _g, _b, a) => a > 0 && r > 150 && r < 240,
-    ),
+    skia_test_region_has_matching_pixel(second_frame, frame, (r, _g, _b, a) => {
+      a > 0 && r > 150 && r < 240
+    }),
   )
   renderer.dispose()
 }

@@ -68,9 +68,7 @@ fn structural_revision_stage(
     )
   }
   runtime_wb_fixture_view(
-    identity=() => {
-      @core.ViewIdentity::new(kind="StructuralRevisionStage")
-    },
+    identity=() => @core.ViewIdentity::new(kind="StructuralRevisionStage"),
     declaration=() => @core.ViewDeclaration::constant(),
     children=() => children.copy(),
     child_constraints=_constraints => {
@@ -88,9 +86,7 @@ fn structural_revision_stage(
 }
 
 ///|
-fn structural_revision_runtime(
-  build : () -> @core.View[Unit],
-) -> RuntimeState {
+fn structural_revision_runtime(build : () -> @core.View[Unit]) -> RuntimeState {
   let runtime = RuntimeState::new_view(
     root=build(),
     size=@core.Size::new(width=400.0, height=40.0),
@@ -117,7 +113,12 @@ fn structural_revision_boundary_node(runtime : RuntimeState) -> RenderNode {
 test "opacity samples keep the structural revision and localize damage" {
   let runtime = structural_revision_runtime(() => {
     structural_revision_stage([
-      structural_revision_boundary("fading", 0.0, settle_ms=1000.0, fill=@core.Color::black()),
+      structural_revision_boundary(
+        "fading",
+        0.0,
+        settle_ms=1000.0,
+        fill=@core.Color::black(),
+      ),
       damage_classification_paint_cell("static", false),
     ])
   })
@@ -132,9 +133,10 @@ test "opacity samples keep the structural revision and localize damage" {
   // baked into the payload.
   assert_eq(first_spec.sample_opacity, 0.25)
   match node.cached_draw_commands {
-    Some(payload) => {
-      assert_true(payload.iter().all(command => command is @core.FillRect(_, _)))
-    }
+    Some(payload) =>
+      assert_true(
+        payload.iter().all(command => command is @core.FillRect(_, _)),
+      )
     None => fail("repaint boundary must flatten a payload")
   }
   let rects_before = runtime.stats.element_damage_frames
@@ -203,7 +205,10 @@ test "content change inside a repaint boundary bumps the structural revision" {
     structural_revision_stage([
       runtime_wb_fixture_view(
         identity=() => {
-          @core.ViewIdentity::new(kind="StructuralRevisionBoundaryFill", key=Some("boundary-fill"))
+          @core.ViewIdentity::new(
+            kind="StructuralRevisionBoundaryFill",
+            key=Some("boundary-fill"),
+          )
         },
         declaration=() => @core.ViewDeclaration::constant(),
         children=() => [boundary],
@@ -221,7 +226,8 @@ test "content change inside a repaint boundary bumps the structural revision" {
           )
         },
         paint=_ctx => {
-          { ..@core.ViewPaintPlan::empty(), repaint_boundary: true, }
+          ..@core.ViewPaintPlan::empty(),
+          repaint_boundary: true,
         },
       ),
       damage_classification_paint_cell("static", false),
