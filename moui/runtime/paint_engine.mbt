@@ -121,13 +121,20 @@ fn ElementNode::render_with_environment(
   // changes. `with_repaint_boundary_cache` recomputes the flattened payload
   // below and records the comparison; here the sample counter always moves.
   self.render_cache.sample_revision = self.render_cache.sample_revision + 1
-  let paint_bounds = render_node_paint_bounds(
+  // Extract this node's own scope pairs before folding bounds: a sample
+  // transform moves the node's own paint, so the paint bounds must fold
+  // it or damage would under-cover the moved content.
+  let (sample_opacity, sample_transform, _, _) = extract_boundary_samples(
+    commands, post_commands,
+  )
+  let paint_bounds = render_node_paint_bounds_with_sample(
     Rect::new(x=0.0, y=0.0, width=bounds.size.width, height=bounds.size.height),
     placed.child_transform,
     commands,
     children,
     post_commands,
     overlay_commands,
+    sample_transform,
   )
   // A subtree is animating if this node's own paint reported a mid-animation
   // sample or any rendered child did. Folded up so the runtime only needs to
@@ -150,7 +157,8 @@ fn ElementNode::render_with_environment(
       overlay_fade_duration_ms(environment),
     ),
     content_revision: self.render_cache.content_revision,
-    sample_opacity: 1.0,
+    sample_opacity,
+    sample_transform,
     is_repaint_boundary: false,
     layer_cache_key: None,
     paint_commands: commands,
@@ -281,6 +289,7 @@ fn view_paint_layer_render_node(
     render_opacity: None,
     content_revision: layer.content_revision,
     sample_opacity: 1.0,
+    sample_transform: Transform2D::identity(),
     is_repaint_boundary: true,
     // An empty cache key opts the layer out of the retained-layer cache: its
     // commands are painted fresh every frame (e.g. a viewport-culled block
@@ -311,6 +320,31 @@ fn render_node_paint_bounds(
   post_commands : Array[DrawCommand],
   overlay_commands : Array[DrawCommand],
 ) -> Rect {
+  render_node_paint_bounds_with_sample(
+    frame,
+    child_transform,
+    commands,
+    children,
+    post_commands,
+    overlay_commands,
+    Transform2D::identity(),
+  )
+}
+
+///|
+/// Paint bounds folded through the node's own sample transform (identity
+/// for static nodes). The transform applies in the node's local
+/// coordinates around the local origin, matching how `PushTransform`
+/// composes with the node's own commands at draw time.
+fn render_node_paint_bounds_with_sample(
+  frame : Rect,
+  child_transform : Transform2D,
+  commands : Array[DrawCommand],
+  children : Array[RenderNode],
+  post_commands : Array[DrawCommand],
+  overlay_commands : Array[DrawCommand],
+  sample_transform : Transform2D,
+) -> Rect {
   let mut bounds : Rect? = Some(frame)
   for command in commands {
     bounds = optional_rect_union(bounds, command.bounds())
@@ -337,6 +371,16 @@ fn render_node_paint_bounds(
   }
   for command in overlay_commands {
     bounds = optional_rect_union(bounds, command.bounds())
+  }
+  // The sample transform wraps this node's own paint (commands, children,
+  // post commands) in local coordinates, so the union must be folded
+  // through it — replacing the untransformed union, which would re-admit
+  // the pre-transform edges and under-cover the moved content.
+  if !runtime_transform_is_identity(sample_transform) {
+    bounds = match bounds {
+      Some(rect) => Some(runtime_transform_rect(sample_transform, rect))
+      None => None
+    }
   }
   match bounds {
     Some(rect) => rect

@@ -244,6 +244,12 @@ pub(all) struct RetainedLayerSpec {
   /// and carries the value here instead, so an opacity animation reuses the
   /// cached raster instead of re-rasterizing every frame.
   sample_opacity : Double
+  /// Per-frame transform sample applied at draw time, in the layer's own
+  /// local coordinates (identity = no sample delta). Like `sample_opacity`
+  /// it is stripped from the flattened payload by the runtime and applied
+  /// by renderers around the cached blit, so a transform-only animation
+  /// keeps the structural revision stable and hits the cache.
+  sample_transform : Transform2D
 }
 
 ///|
@@ -782,8 +788,16 @@ pub fn RetainedLayerSpec::new(
   content_revision~ : Int32,
   scale_factor~ : Double = 1.0,
   sample_opacity~ : Double = 1.0,
+  sample_transform~ : Transform2D = Transform2D::identity(),
 ) -> RetainedLayerSpec {
-  { key, frame, content_revision, scale_factor, sample_opacity, }
+  {
+    key,
+    frame,
+    content_revision,
+    scale_factor,
+    sample_opacity,
+    sample_transform,
+  }
 }
 
 ///|

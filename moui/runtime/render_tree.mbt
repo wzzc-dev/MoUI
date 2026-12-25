@@ -459,7 +459,12 @@ fn RenderNode::append_retained_frame_commands(
 ) -> Unit {
   match self.cached_draw_commands {
     Some(payload) => {
-      commands.append(payload)
+      // Nested retained layers were stored sample-normalized so an inner
+      // sample-only change does not bump this layer's structural revision;
+      // restore each nested layer's live sample from the current tree.
+      let live : Map[String, RetainedLayerSpec] = Map([])
+      self.collect_live_retained_specs(live)
+      commands.append(rewrite_live_retained_specs(payload, live))
       match self.cached_overlay_draw_commands {
         Some(cached_overlays) =>
           RenderNode::append_overlay_commands(
@@ -574,33 +579,139 @@ fn RenderNode::append_overlay_commands(
 /// Flatten the layer once, at paint time, using the same traversal the frame
 /// builder would run. The result is the payload `append_retained_frame_commands`
 /// replays, so a cache hit costs a copy rather than a subtree walk.
-/// The boundary node's own `PushOpacity`/`PopOpacity` pair, when the node's
-/// own paint wrapped its content in one. The pair is a per-frame sample
-/// (opacity animations), not structure: stripping it from the flattened
-/// payload keeps the payload stable across samples so the structural
-/// revision does not advance, and the value rides on the retained-layer
-/// declaration (`sample_opacity`) where renderers apply it at draw time.
-/// Only the outermost pair — the node's own — is stripped; nested scopes
-/// stay baked into the payload, where they are part of the structure.
-fn extract_boundary_sample_opacity(
-  commands : Array[DrawCommand],
-) -> (Array[DrawCommand], Double) {
-  if commands.length() >= 2 {
-    match (commands[0], commands[commands.length() - 1]) {
-      (PushOpacity(opacity), PopOpacity) => {
-        // Rebuild without the first and last entries.
-        let stripped : Array[DrawCommand] = []
-        let mut index = 1
-        while index < commands.length() - 1 {
-          stripped.push(commands[index])
-          index = index + 1
-        }
-        (stripped, opacity)
+/// The boundary node's own scope pairs, when its own paint wrapped its
+/// content in `PushOpacity` and/or `PushTransform`. A pair is a per-frame
+/// sample (opacity/transform animations), not structure: stripping it from
+/// the flattened payload keeps the payload stable across samples so the
+/// structural revision does not advance, and the values ride on the
+/// retained-layer declaration (`sample_opacity`, `sample_transform`) where
+/// renderers apply them at draw time. Only the node's own pairs are
+/// stripped — identified by matching the front of `paint_commands` with
+/// the back of `post_paint_commands`, in nesting order — so a child's
+/// scope pair can never be mistaken for the boundary's own.
+fn extract_boundary_samples(
+  paint_commands : Array[DrawCommand],
+  post_commands : Array[DrawCommand],
+) -> (Double, Transform2D, Int32, Int32) {
+  let mut opacity = 1.0
+  let mut transform = Transform2D::identity()
+  let mut front = 0
+  let mut back = post_commands.length() - 1
+  while front < paint_commands.length() && back >= 0 {
+    match (paint_commands[front], post_commands[back]) {
+      (PushOpacity(value), PopOpacity) => {
+        opacity = value
+        front = front + 1
+        back = back - 1
       }
-      _ => (commands, 1.0)
+      (PushTransform(value), PopTransform) => {
+        transform = value
+        front = front + 1
+        back = back - 1
+      }
+      _ => return (opacity, transform, front, post_commands.length() - 1 - back)
     }
-  } else {
-    (commands, 1.0)
+  }
+  (opacity, transform, front, post_commands.length() - 1 - back)
+}
+
+///|
+/// Drop the `prefix` leading and `suffix` trailing entries of a flattened
+/// payload — the boundary node's own scope pairs, which
+/// `extract_boundary_samples` identified. The flattened order is paint
+/// commands, then children, then post commands, so the counts map
+/// directly onto the flattened array.
+fn strip_boundary_sample_wrappers(
+  commands : Array[DrawCommand],
+  prefix : Int32,
+  suffix : Int32,
+) -> Array[DrawCommand] {
+  let stripped : Array[DrawCommand] = []
+  let mut index = prefix
+  while index < commands.length() - suffix {
+    stripped.push(commands[index])
+    index = index + 1
+  }
+  stripped
+}
+
+///|
+/// Rewrite a flattened payload so nested retained layers carry no sample
+/// delta: their `BeginRetainedLayer` specs are normalized to
+/// `sample_opacity=1.0` and an identity `sample_transform`, and their
+/// `content_revision` is left as the nested node's structural revision
+/// (which the outer payload's structural comparison already sees). The
+/// live sample is re-applied when the frame is assembled by
+/// `rewrite_live_retained_specs`; storing it in the outer payload would
+/// make an inner sample-only change look like an outer structural change.
+fn normalize_nested_retained_specs(
+  commands : Array[DrawCommand],
+) -> Array[DrawCommand] {
+  let normalized : Array[DrawCommand] = []
+  for command in commands {
+    match command {
+      BeginRetainedLayer(spec) =>
+        normalized.push(
+          BeginRetainedLayer({
+            ..spec,
+            sample_opacity: 1.0,
+            sample_transform: Transform2D::identity(),
+          }),
+        )
+      _ => normalized.push(command)
+    }
+  }
+  normalized
+}
+
+///|
+/// Restore live sample deltas on nested retained layers in a replayed
+/// payload. `live` maps layer cache key to the nested node's current
+/// `cached_layer_spec` (the same spec the live traversal would emit).
+/// Structural `content_revision` is not rewritten: a structural change
+/// repaints and re-flattens the outer payload instead.
+fn rewrite_live_retained_specs(
+  commands : Array[DrawCommand],
+  live : Map[String, RetainedLayerSpec],
+) -> Array[DrawCommand] {
+  let rewritten : Array[DrawCommand] = []
+  for command in commands {
+    match command {
+      BeginRetainedLayer(spec) =>
+        match live.get(spec.key) {
+          Some(current) =>
+            rewritten.push(
+              BeginRetainedLayer({
+                ..spec,
+                sample_opacity: current.sample_opacity,
+                sample_transform: current.sample_transform,
+              }),
+            )
+          None => rewritten.push(command)
+        }
+      _ => rewritten.push(command)
+    }
+  }
+  rewritten
+}
+
+///|
+/// Collect the live retained-layer specs for every retained boundary in
+/// this subtree, keyed by layer cache key. Used by
+/// `append_retained_frame_commands` to restore nested samples when
+/// replaying a flattened outer payload.
+fn RenderNode::collect_live_retained_specs(
+  self : RenderNode,
+  live : Map[String, RetainedLayerSpec],
+) -> Unit {
+  if self.is_repaint_boundary {
+    match self.cached_layer_spec() {
+      Some(spec) => live[spec.key] = spec
+      None => ()
+    }
+  }
+  for child in self.children {
+    child.collect_live_retained_specs(live)
   }
 }
 
@@ -619,7 +730,13 @@ fn RenderNode::with_repaint_boundary_cache(self : RenderNode) -> RenderNode {
     deferred,
   )
   RenderNode::drain_deferred_frame(deferred, commands, overlays)
-  let (payload, sample_opacity) = extract_boundary_sample_opacity(commands)
+  let (sample_opacity, sample_transform, prefix, suffix) = extract_boundary_samples(
+    self.paint_commands,
+    self.post_paint_commands,
+  )
+  let payload = normalize_nested_retained_specs(
+    strip_boundary_sample_wrappers(commands, prefix, suffix),
+  )
   {
     ..self,
     is_repaint_boundary: true,
@@ -627,6 +744,7 @@ fn RenderNode::with_repaint_boundary_cache(self : RenderNode) -> RenderNode {
     cached_draw_commands: Some(payload),
     cached_overlay_draw_commands: Some(overlays),
     sample_opacity,
+    sample_transform,
   }
 }
 
@@ -648,6 +766,7 @@ fn RenderNode::cached_layer_spec(self : RenderNode) -> RetainedLayerSpec? {
           frame=self.paint_bounds,
           content_revision=self.content_revision,
           sample_opacity=self.sample_opacity,
+          sample_transform=self.sample_transform,
         ),
       )
     None => None
