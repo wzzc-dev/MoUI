@@ -152,11 +152,11 @@ test "doctor required failures use exit code one" {
     provenance: {
       invoked: "moui",
       path: Some("/workspace/moui"),
-      version: Some("0.11.2"),
-      expected_version: "0.11.2",
+      version: Some("0.11.3"),
+      expected_version: "0.11.3",
       sha256: None,
       path_executable: Some("/workspace/moui"),
-      path_version: Some("0.11.2"),
+      path_version: Some("0.11.3"),
       path_sha256: None,
       stale: false,
       reason: "PATH moui matches the active executable",
@@ -209,7 +209,7 @@ test "doctor CLI routes the invoked executable into provenance" {
     Ok(_) => ()
     Err(message) => fail(message)
   }
-  match @rt.write_file_bytes_result(fresh, b"#!/bin/sh\necho 'moui 0.11.2'\n") {
+  match @rt.write_file_bytes_result(fresh, b"#!/bin/sh\necho 'moui 0.11.3'\n") {
     Ok(_) => ()
     Err(_) => {
       @rt.remove_tree(root)

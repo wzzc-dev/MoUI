@@ -1,6 +1,6 @@
 name = "wzzc-dev/moui_skia"
 
-version = "0.11.2"
+version = "0.11.3"
 
 import {
   "wzzc-dev/windowing@0.1.2",
