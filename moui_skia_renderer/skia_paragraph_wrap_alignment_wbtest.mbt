@@ -39,7 +39,7 @@ fn skia_wrap_corpus_probe_native(system : @core.TextSystem) -> Bool {
 
 ///|
 test "core fallback algorithm and skia native paragraph break alike" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let skia = skia_text_system(resolution=SystemFontMgr)
   guard skia_wrap_corpus_probe_native(skia) else { return () }
   let fallback_algorithm = @core.TextSystem::new(
@@ -78,7 +78,7 @@ test "core fallback algorithm and skia native paragraph break alike" {
 /// the fallback algorithm compares caret spans. Pinned as a bounded
 /// divergence so a *growing* gap still fails.
 test "mid-word hard breaks stay within one cluster across implementations" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let skia = skia_text_system(resolution=SystemFontMgr)
   guard skia_wrap_corpus_probe_native(skia) else { return () }
   let fallback_algorithm = @core.TextSystem::new(
@@ -98,7 +98,7 @@ test "mid-word hard breaks stay within one cluster across implementations" {
 
 ///|
 test "skia native paragraph covers the corpus contiguously" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let skia = skia_text_system(resolution=SystemFontMgr)
   let font = @core.FontSpec::new(size=16.0, weight=400)
   for

@@ -1,6 +1,6 @@
 ///|
 test "skia renderer resize updates presented frame metrics" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -32,7 +32,7 @@ test "skia renderer resize updates presented frame metrics" {
 
 ///|
 test "skia renderer reports presenter failure without counting present" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="failing-presenter", present=_ => {
     false
   })
@@ -64,7 +64,7 @@ test "skia renderer reports presenter failure without counting present" {
 
 ///|
 test "skia unmatched scope pops are ignored and counted" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -106,7 +106,7 @@ test "skia unmatched scope pops are ignored and counted" {
 
 ///|
 test "skia mismatched scope pop preserves the active scope" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -153,7 +153,7 @@ test "skia mismatched scope pop preserves the active scope" {
 
 ///|
 test "skia unclosed scopes are counted and restored at frame boundary" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -221,7 +221,7 @@ test "skia unclosed scopes are counted and restored at frame boundary" {
 
 ///|
 test "skia unsupported command diagnostics reset per frame" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -288,7 +288,7 @@ test "skia color matrix normalizes short and long payloads" {
 
 ///|
 test "skia renderer composites masked opacity layer pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -338,7 +338,7 @@ test "skia renderer composites masked opacity layer pixels" {
 
 ///|
 test "skia render_frame updates and reuses renderer-local cached layers" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -407,7 +407,7 @@ test "skia render_frame updates and reuses renderer-local cached layers" {
 
 ///|
 test "skia render_frame reuses cached layer when only origin changes" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -474,7 +474,7 @@ test "skia render_frame reuses cached layer when only origin changes" {
 
 ///|
 test "skia render_frame snapshots nested cached layers into parent cache" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -549,7 +549,7 @@ test "skia render_frame snapshots nested cached layers into parent cache" {
 
 ///|
 test "skia picture producer caches nested layers as pictures without surfaces" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -613,7 +613,7 @@ test "skia picture producer caches nested layers as pictures without surfaces" {
 
 ///|
 test "skia raster fallback replays cached layers recorded by GPU producer" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -669,7 +669,7 @@ test "skia raster fallback replays cached layers recorded by GPU producer" {
 
 ///|
 test "skia render_frame cache miss rebuilds from the current frame" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -714,7 +714,7 @@ test "skia render_frame cache miss rebuilds from the current frame" {
 
 ///|
 test "skia render_frame resize clears renderer-local cached layers" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=12.0, height=12.0),
   )
@@ -763,7 +763,7 @@ test "skia render_frame resize clears renderer-local cached layers" {
 
 ///|
 test "skia render_frame treats empty cached layer draws as no-op" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -792,7 +792,7 @@ test "skia render_frame treats empty cached layer draws as no-op" {
 
 ///|
 test "skia render_frame evicts cached layers by surface budget" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -826,7 +826,7 @@ test "skia render_frame evicts cached layers by surface budget" {
 
 ///|
 test "skia cached layer admission records stay bounded" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -850,7 +850,7 @@ test "skia cached layer admission records stay bounded" {
 
 ///|
 test "skia render_frame skips churny cached layer admission" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -896,7 +896,7 @@ test "skia render_frame skips churny cached layer admission" {
 
 ///|
 test "skia empty layer cache has no eviction candidate" {
-  guard skia_available() else { return }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=16.0, height=16.0),
@@ -912,7 +912,7 @@ test "skia empty layer cache has no eviction candidate" {
 
 ///|
 test "skia render_frame keeps hot cached layer admitted across revisions" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(

@@ -22,7 +22,7 @@ fn skia_test_gpu_surface(
 
 ///|
 test "GPU resize acquisition failure remains retryable" {
-  guard skia_available() else { return () }
+  require_skia_available()
   guard @skia_native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }
@@ -99,7 +99,7 @@ test "GPU resize acquisition failure remains retryable" {
 
 ///|
 test "Metal host GPU backing rotates drawables without CPU readback" {
-  guard skia_available() else { return () }
+  require_skia_available()
   guard @skia_native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }

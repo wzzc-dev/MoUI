@@ -92,7 +92,7 @@ fn skia_test_partial_has_diagnostic(
 
 ///|
 test "skia subrect moving layer matches full-frame reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -152,7 +152,7 @@ test "skia subrect moving layer matches full-frame reference" {
 
 ///|
 test "skia subrect transparent background and deletion match full reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -210,7 +210,7 @@ test "skia subrect transparent background and deletion match full reference" {
 
 ///|
 test "skia subrect hidpi move matches full-frame reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=32.0, height=16.0),
     scale_factor=2.0,
@@ -250,7 +250,7 @@ test "skia subrect hidpi move matches full-frame reference" {
 
 ///|
 test "skia subrect scope commands record a full-damage fallback" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -298,7 +298,7 @@ test "skia subrect scope commands record a full-damage fallback" {
 
 ///|
 test "skia subrect resize forces full reinitialization" {
-  guard skia_available() else { return }
+  require_skia_available()
   let initial_metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -347,7 +347,7 @@ test "skia subrect resize forces full reinitialization" {
 
 ///|
 test "skia subrect incomplete frame forces full reinitialization" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -405,7 +405,7 @@ test "skia subrect incomplete frame forces full reinitialization" {
 
 ///|
 test "raster provider stays full-surface without a partial presenter" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -579,7 +579,7 @@ test "partial present maps and clips logical damage to physical pixels" {
 
 ///|
 test "raster partial presenter receives packed damage and matches reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -674,7 +674,7 @@ test "raster partial presenter receives packed damage and matches reference" {
 
 ///|
 test "raster falls back to a full frame when partial present fails" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=16.0, height=16.0),
   )
@@ -799,7 +799,7 @@ test "skia GPU routes do not turn backing redraw into partial present" {
 
 ///|
 test "skia partial repaint report separates backing from drawable" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=8.0, height=8.0),
   )
@@ -855,7 +855,7 @@ test "skia partial present reasons distinguish redraw retention from present" {
 
 ///|
 test "raster full-surface renderer does not claim a partial-capable presenter" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=8.0, height=8.0),
   )
@@ -943,7 +943,7 @@ fn skia_test_gpu_partial_renderer(
 
 ///|
 test "Metal persistent backing partial update matches full reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   guard @skia_native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }
@@ -1036,7 +1036,7 @@ test "Metal persistent backing partial update matches full reference" {
 
 ///|
 test "Metal backing resize forces full initialization" {
-  guard skia_available() else { return }
+  require_skia_available()
   guard @skia_native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }

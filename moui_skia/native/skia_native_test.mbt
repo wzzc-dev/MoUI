@@ -466,7 +466,11 @@ test "canvas skips invalid shaped glyph runs" {
 
 ///|
 test "canvas draws direct and shaped glyph pixels" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   let paint = @skia.Paint::new(color=@skia.Color::black())
   match @native.Font::default(size=24.0) {
     None => ()
@@ -547,7 +551,11 @@ test "canvas draws direct and shaped glyph pixels" {
 
 ///|
 test "canvas replays shaped glyph runs as pixels" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   match @native.Font::default(size=24.0) {
     None => ()
     Some(font) => {
@@ -1017,7 +1025,11 @@ test "image api typechecks" {
 
 ///|
 test "surface read_pixels bounds match a full-frame crop" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   let size = @skia.ISize::new(16, 16)
   match @native.Surface::raster_n32_premul(size) {
     None => fail("expected a raster surface")
@@ -2272,7 +2284,11 @@ test "canvas skips non-finite direct geometry" {
 
 ///|
 test "surface copy_from replaces destination pixels" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   let size = @skia.ISize::new(4, 4)
   match @native.Surface::raster_n32_premul(size) {
     None => fail("expected source surface")
@@ -2321,8 +2337,13 @@ test "surface copy_from replaces destination pixels" {
 }
 
 ///|
+#cfg(platform="darwin")
 test "Metal GPU surface copy preserves pixels after flush" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   guard @native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }

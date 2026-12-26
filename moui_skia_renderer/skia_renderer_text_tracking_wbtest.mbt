@@ -46,7 +46,7 @@ test "skia letter spacing leaves a single-glyph run alone" {
 
 ///|
 test "skia text system adds tracking to the measured width" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let text = "Slim"
   let plain = @core.FontSpec::new(size=18.0, weight=400)
   let tracked = @core.FontSpec::new(size=18.0, weight=400, letter_spacing=2.0)
