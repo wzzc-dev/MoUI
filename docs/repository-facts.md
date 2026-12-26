@@ -68,7 +68,7 @@ This file is generated from repository manifests and validator reports.
 | animation sugar (moui/animation/pkg.generated.mbti) | 25 | 5 | 0 |
 | text sugar (moui/text/pkg.generated.mbti) | 27 | 6 | 0 |
 | state sugar (moui/state/pkg.generated.mbti) | 23 | 4 | 0 |
-| runtime facade (moui/runtime/pkg.generated.mbti) | 838 | 546 | 22 |
+| runtime facade (moui/runtime/pkg.generated.mbti) | 840 | 548 | 22 |
 | apphost facade (moui/apphost/pkg.generated.mbti) | 229 | 111 | 8 |
 | core (moui/core/pkg.generated.mbti) | 3298 | 1374 | 180 |
 | views facade (moui/views/pkg.generated.mbti) | 775 | 371 | 1 |

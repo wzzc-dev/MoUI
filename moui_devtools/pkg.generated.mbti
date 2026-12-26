@@ -71,6 +71,7 @@ pub(all) struct DevtoolsFrameTrace {
   total_ms : Double
   damage_kind : String
   damage_rect_count : Int32
+  damage_area : Double
 }
 pub fn DevtoolsFrameTrace::equal(Self, Self) -> Bool
 pub fn DevtoolsFrameTrace::not_equal(Self, Self) -> Bool

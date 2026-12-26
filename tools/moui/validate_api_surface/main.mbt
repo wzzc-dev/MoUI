@@ -341,8 +341,11 @@ fn package_budgets() -> Array[PackageBudget] {
       // ADR 0085: RuntimeDirtyStateSummary::damage_area (+1 line, +1 pub)
       // exposes the summed rect area of the last damage region beside the
       // existing damage_kind/damage_rect_count accessors. Measured 838 / 546 / 22.
-      max_lines: 838,
-      max_pub_lines: 546,
+      // ADR 0086: AppRuntime::bind_animation_element / unbind_animation_element
+      // (+2 lines, +2 pub) declare keyed clock-consumer -> element bindings
+      // for consumers that never report `animating`. Measured 840 / 548 / 22.
+      max_lines: 840,
+      max_pub_lines: 548,
       max_pub_all_lines: 22,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",

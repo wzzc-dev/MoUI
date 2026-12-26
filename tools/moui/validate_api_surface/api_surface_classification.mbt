@@ -205,7 +205,11 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // ADR 0085: RuntimeDirtyStateSummary::damage_area (+1) exposes the
       // summed rect area of the last damage region to DevTools, alongside
       // the existing damage_kind/damage_rect_count accessors. Measured 546.
-      max_count: 546,
+      // ADR 0086: AppRuntime::bind_animation_element /
+      // unbind_animation_element (+2) declare keyed clock-consumer ->
+      // element bindings for consumers that never report `animating`.
+      // Measured 548.
+      max_count: 548,
     },
     {
       path: "moui/runtime/pkg.generated.mbti",

@@ -158,14 +158,19 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
       self.animfocus.timeline_active = timeline_active
       if timeline_dirty {
         // Timeline samples are read by painted nodes, but the runtime does
-        // not own the track-to-element mapping. The previous render tree's
-        // `paint_animating` owners are the only concrete evidence of which
-        // elements actually consume the clock, so mark just those: their
-        // previous and current bounds become the frame's damage. When no
-        // element reported a sample (a first tick, or a consumer that never
-        // sets `ViewPaintPlan.animating`), fall back to the full root, which
-        // keeps every existing timeline working exactly as before.
-        let timeline_ids = self.render_tree.animating_element_ids()
+        // not own the track-to-element mapping. Prefer the previous render
+        // tree's `paint_animating` owners: their previous and current
+        // bounds become the frame's damage. Consumers that sample the
+        // clock without reporting `animating` can declare an
+        // `AppRuntime::bind_animation_element` mapping; resolved binding
+        // targets damage the same way. When neither source names an
+        // element (a first tick, or a consumer that never reports or
+        // binds), fall back to the full root, which keeps every existing
+        // timeline working exactly as before.
+        let mut timeline_ids = self.render_tree.animating_element_ids()
+        if timeline_ids.is_empty() {
+          timeline_ids = self.animation_binding_targets()
+        }
         if timeline_ids.is_empty() {
           self.ensure_full_surface_damage(
             Absolute("timeline driver has no animating elements"),
