@@ -620,6 +620,7 @@ test "diagnostic native fontconfig matrix composes cosmic fallback" {
 }
 
 ///|
+#cfg(not(any(platform="windows", platform="darwin", platform="macos")))
 test "diagnostic native fontconfig shaped layout is safe with Skia FreeType linked" {
   // This package links `moui_skia_renderer`/`moui_skia/native`, so the process
   // contains Skia's bundled FreeType. The fontconfig provider must shape with
