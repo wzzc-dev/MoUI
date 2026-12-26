@@ -83,6 +83,23 @@ const groups = [
   },
 ];
 
+// The fontconfig FreeType regression only exists on Linux: the provider
+// builds its real C path only there (non-Linux hosts compile a no-op stub
+// whose `layout_run` returns None) and the test needs fonts-dejavu-core.
+// MoonBit's `platform` cfg dimension does not match any OS name on native
+// targets (probed: `platform="linux"`, `platform="darwin"`, and negation
+// combinations are all false/true regardless of host), so the package is
+// host-gated here instead of by `#cfg`. Declaring the group only on Linux
+// keeps the declared-vs-executed accounting honest: non-Linux runs do not
+// claim a test they never ran, and Linux runs fail closed without DejaVu.
+if (process.platform === "linux") {
+  groups.push({
+    name: "text-conformance-fontconfig",
+    description: "Linux fontconfig FreeType regression (fonts-dejavu-core)",
+    packages: ["moui_tests/text_conformance/linux_fontconfig"],
+  });
+}
+
 const childEnv = { ...process.env };
 // Never inherit the generic stub override: these assertions only count when
 // the locked Skia provider is linked.

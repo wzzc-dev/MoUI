@@ -292,6 +292,10 @@ async fn run_sweep(options : CliOptions) -> Int32 {
   // groups in that script.
   let real_skia_packages = [
     "moui_skia_renderer", "moui_skia/native", "moui_tests/text_conformance/native",
+    // Linux-only (fontconfig provider + fonts-dejavu-core); the host-tag
+    // selection keeps it out of non-Linux sweeps, and the runner only
+    // declares its group on Linux.
+     "moui_tests/text_conformance/linux_fontconfig",
   ]
   let run_real_skia_separately = selection.selected.any(package_path => {
     real_skia_packages.contains(package_path)
