@@ -59,6 +59,7 @@ pub fn AppRuntime::action_commands(Self) -> Array[@core.ActionCommand]
 pub fn AppRuntime::advance_time(Self, Double) -> Unit
 pub fn AppRuntime::anchor_frame(Self, String) -> @core.Rect?
 pub fn AppRuntime::anchor_keys(Self) -> Array[String]
+pub fn AppRuntime::bind_animation_element(Self, consumer_key~ : String, element_key~ : String) -> Unit
 pub fn AppRuntime::capture_dev_transient(Self) -> String
 pub fn AppRuntime::clear_timeline_driver(Self) -> Unit
 pub fn AppRuntime::destroy(Self) -> Unit
@@ -115,6 +116,7 @@ pub fn AppRuntime::set_text_system(Self, @core.TextSystem) -> Unit
 pub fn AppRuntime::set_timeline_driver(Self, (@core.Frame) -> TimelineTick) -> Unit
 pub fn AppRuntime::size(Self) -> @core.Size
 pub fn AppRuntime::text_system(Self) -> @core.TextSystem
+pub fn AppRuntime::unbind_animation_element(Self, consumer_key~ : String) -> Unit
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum EffectPlanKind {
