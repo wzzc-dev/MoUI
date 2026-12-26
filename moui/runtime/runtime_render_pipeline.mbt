@@ -436,6 +436,17 @@ fn RuntimeState::render_current_tree(self : RuntimeState) -> Unit {
     force_full_reason~,
   )
   self.stats.last_damage_region = damage
+  // One count per paint pass, not per frame: a pass that localizes to rects
+  // proves the dirty ids carried concrete bounds; a full pass is the
+  // fail-closed fallback. Empty passes carry no pixels and count neither.
+  match damage {
+    Rects(_) =>
+      self.stats.element_damage_frames = self.stats.element_damage_frames + 1
+    FullSurface(_) =>
+      self.stats.element_damage_full_frames = self.stats.element_damage_full_frames +
+        1
+    Empty => ()
+  }
   // Accumulate across paint passes: events can force a paint
   // (`ensure_render_tree`) long before the host builds the next frame, and
   // each pass's damage describes only what that pass re-painted. The frame

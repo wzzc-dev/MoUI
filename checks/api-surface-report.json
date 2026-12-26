@@ -46,8 +46,8 @@
     {
       "label": "runtime facade",
       "path": "moui/runtime/pkg.generated.mbti",
-      "lines": 837,
-      "public_declarations": 545,
+      "lines": 838,
+      "public_declarations": 546,
       "pub_all_declarations": 22
     },
     {
@@ -60,8 +60,8 @@
     {
       "label": "core",
       "path": "moui/core/pkg.generated.mbti",
-      "lines": 3297,
-      "public_declarations": 1373,
+      "lines": 3298,
+      "public_declarations": 1374,
       "pub_all_declarations": 180
     },
     {

@@ -62,6 +62,7 @@ bounds of each dirty element and respect repaint boundaries.
 The animation clock is not a damage classification input. An active animation
 must keep its affected region dirty through the existing animation contract;
 until its motion is tracked precisely, its frame remains full-surface.
+(Amended by ADR 0085: timeline frames damage only elements that reported an animating sample; full-surface is the fallback when none did.)
 
 Damage accumulates across every paint pass between presented frames. Any full
 surface in that union dominates rects, and rects are coalesced/clipped by the

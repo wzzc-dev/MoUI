@@ -110,7 +110,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // animated_value/point/color. EventPhase and its derived methods (+13)
       // add capture/target/bubble dispatch phase protocol; no control
       // vocabulary. Measured 1385 after also merging event propagation.
-      max_count: 1385,
+      // ADR 0085: DamageRegion::area (+1) reports the summed sub-rect area
+      // of a damage region; renderer-neutral damage protocol, the same
+      // family as the DamageRegion accessors above. Measured 1386.
+      max_count: 1386,
     },
     {
       path: "moui/core/pkg.generated.mbti",
@@ -199,7 +202,10 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // TimelineTick tri-state latch: it lets the runtime stop requesting
       // frames without owning or globally registering players. Measured 545
       // after also merging the render error boundary.
-      max_count: 545,
+      // ADR 0085: RuntimeDirtyStateSummary::damage_area (+1) exposes the
+      // summed rect area of the last damage region to DevTools, alongside
+      // the existing damage_kind/damage_rect_count accessors. Measured 546.
+      max_count: 546,
     },
     {
       path: "moui/runtime/pkg.generated.mbti",

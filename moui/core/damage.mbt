@@ -197,6 +197,24 @@ pub fn DamageRegion::full_reason(self : DamageRegion) -> String {
 }
 
 ///|
+/// Total area of the rects, summed without coalescing. `FullSurface` reports
+/// zero: its area depends on the surface, which the region does not carry.
+/// Diagnostics use this to show how much of the surface a sub-rect frame
+/// actually touched without forcing every caller to re-sum the rects.
+pub fn DamageRegion::area(self : DamageRegion) -> Double {
+  match self {
+    Rects(rects) => {
+      let mut total = 0.0
+      for rect in rects {
+        total = total + rect.area()
+      }
+      total
+    }
+    _ => 0.0
+  }
+}
+
+///|
 pub fn DrawFrame::new(
   commands~ : Array[DrawCommand],
   platform_views~ : Array[PlatformViewPlacement] = [],

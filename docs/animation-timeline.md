@@ -53,11 +53,12 @@ receives a `FrameTick` and returns `TimelineTick`:
 
 - `Idle` advances nothing and requests no frame. Paused, cancelled, completed,
   and never-started players stay here.
-- `Active` advances the player, marks the root dirty, and keeps the redraw
-  latch; `needs_presentation()` stays true.
+- `Active` advances the player and keeps the redraw latch (`needs_presentation()` stays true).
 - `Completed` paints the terminal sample once and releases the latch before
   that paint, so no follow-up frame is scheduled.
 
-`clear_timeline_driver()` drops the latch. The runtime does not own
-track-to-element mapping, so `Active` uses full-root damage; per-element
-bindings and compositor handoff remain follow-up work.
+`clear_timeline_driver()` drops the latch. Damage is localized from the
+previous render tree (ADR 0085): a tick marks only elements whose paint
+reported `animating`, falling back to full-root damage with reason
+`"timeline driver has no animating elements"` when none did. Per-element
+track bindings and compositor handoff remain follow-up work.

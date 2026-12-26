@@ -256,6 +256,12 @@ priv struct RenderNode {
   /// sample (`ViewPaintPlan.animating`). Folded up the tree so the runtime
   /// can keep ticking redraws while any animation is in flight.
   animating : Bool
+  /// True only when this node's own paint (or enter fade) reported a
+  /// mid-animation sample. The damage collector uses this to mark every
+  /// animating owner, not just the deepest one: a parent whose own paint
+  /// animates while a child animates too still owns pixels the child's
+  /// bounds do not cover.
+  paint_animating : Bool
   /// True when any descendant is a hoisted overlay child. Folded up while
   /// rendering so hit testing can skip overlay prepasses over subtrees that
   /// cannot contribute an overlay hit.
@@ -270,10 +276,12 @@ priv struct RenderTree {
 }
 
 ///|
-/// The deepest nodes that reported an animation sample. A parent folds its
-/// descendants' `animating` flag, so collecting every flagged node would always
-/// include the root and force a full-window damage; the leaf-most flagged node
-/// is the subtree that actually needs repainting.
+/// Every element whose own paint reported an animation sample. A parent
+/// folds its descendants' `animating` flag, so collecting every flagged node
+/// would always include the root and force a full-window damage; but a
+/// parent whose own paint also animates owns pixels outside its children's
+/// bounds, so it must be included too. Nodes built without `paint_animating`
+/// (hand-built fixtures) fall back to the deepest-animating-node rule.
 fn RenderTree::animating_element_ids(self : RenderTree) -> Array[ElementId] {
   let ids : Array[ElementId] = []
   let _ = self.root.collect_animating_element_ids(ids)
@@ -291,7 +299,10 @@ fn RenderNode::collect_animating_element_ids(
       descendant_animating = true
     }
   }
-  if self.animating && !descendant_animating {
+  if self.paint_animating {
+    out.push(self.element_id)
+    true
+  } else if self.animating && !descendant_animating {
     out.push(self.element_id)
     true
   } else {
@@ -335,6 +346,7 @@ fn RenderNode::empty() -> RenderNode {
     cached_draw_commands: None,
     cached_overlay_draw_commands: None,
     animating: false,
+    paint_animating: false,
     has_overlay_descendant: false,
   }
 }

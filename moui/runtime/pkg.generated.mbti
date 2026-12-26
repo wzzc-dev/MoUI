@@ -448,6 +448,7 @@ pub fn RendererRecoveryState::to_repr(Self) -> @debug.Repr
 pub struct RuntimeDirtyStateSummary {
   // private fields
 }
+pub fn RuntimeDirtyStateSummary::damage_area(Self) -> Double
 pub fn RuntimeDirtyStateSummary::damage_full_reason(Self) -> String
 pub fn RuntimeDirtyStateSummary::damage_kind(Self) -> String
 pub fn RuntimeDirtyStateSummary::damage_rect_count(Self) -> Int32

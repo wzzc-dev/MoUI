@@ -154,6 +154,7 @@ fn ElementNode::render_with_environment(
     cached_draw_commands: None,
     cached_overlay_draw_commands: None,
     animating,
+    paint_animating: plan.animating || enter_fading,
     has_overlay_descendant: children
     .iter()
     .any(child => child.is_overlay_child || child.has_overlay_descendant),
@@ -264,6 +265,7 @@ fn view_paint_layer_render_node(
     cached_draw_commands: Some(layer.commands),
     cached_overlay_draw_commands: Some(layer.overlay_commands),
     animating: false,
+    paint_animating: false,
     has_overlay_descendant: false,
   }
 }
