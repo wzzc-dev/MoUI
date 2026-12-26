@@ -6,7 +6,7 @@
 // backend) so registration cannot drive measurement; skip with the rest of the
 // capability-gated tests instead of asserting on fallback metrics.
 test "embedded font registration drives measurement with variations" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let font_path = "/System/Library/Fonts/SFNS.ttf"
   if !@fs.path_exists(font_path) {
     return

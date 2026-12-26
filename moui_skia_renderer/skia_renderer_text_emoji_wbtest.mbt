@@ -7,7 +7,7 @@
 /// This lives in a white-box test file because gating on the host capability
 /// needs `skia_emoji_typeface_has_color_glyphs`, which is package-private.
 test "skia emoji font fallback diagnostic records glyph metadata and reports color emoji readiness" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let color_emoji_ready = skia_emoji_typeface_has_color_glyphs()
   let glyph_format = if color_emoji_ready { "rgba" } else { "alpha" }
   match skia_emoji_font_fallback_diagnostic() {

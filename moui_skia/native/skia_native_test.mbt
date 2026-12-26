@@ -1,4 +1,18 @@
 ///|
+/// Fail closed when the real Skia provider is not linked. The generic check
+/// profiles link the no-Skia stub, where `skia_available()` is false; tests
+/// asserting against a linked provider must call this instead of returning
+/// early, so a stub run fails loudly and the assertions only count in a
+/// real-Skia run (`scripts/run-real-skia-tests.mjs`).
+fn require_native_skia_available() -> Unit raise {
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
+}
+
+///|
 fn native_test_assert_red_dominant_pixel(pixmap : @skia.Pixmap) -> Unit raise {
   assert_true(pixmap.pixels[0] > pixmap.pixels[1])
   assert_true(pixmap.pixels[0] > pixmap.pixels[2])
@@ -466,7 +480,7 @@ test "canvas skips invalid shaped glyph runs" {
 
 ///|
 test "canvas draws direct and shaped glyph pixels" {
-  guard @native.skia_available() else { return () }
+  require_native_skia_available()
   let paint = @skia.Paint::new(color=@skia.Color::black())
   match @native.Font::default(size=24.0) {
     None => ()
@@ -547,7 +561,7 @@ test "canvas draws direct and shaped glyph pixels" {
 
 ///|
 test "canvas replays shaped glyph runs as pixels" {
-  guard @native.skia_available() else { return () }
+  require_native_skia_available()
   match @native.Font::default(size=24.0) {
     None => ()
     Some(font) => {
@@ -1017,7 +1031,7 @@ test "image api typechecks" {
 
 ///|
 test "surface read_pixels bounds match a full-frame crop" {
-  guard @native.skia_available() else { return () }
+  require_native_skia_available()
   let size = @skia.ISize::new(16, 16)
   match @native.Surface::raster_n32_premul(size) {
     None => fail("expected a raster surface")
@@ -2272,7 +2286,7 @@ test "canvas skips non-finite direct geometry" {
 
 ///|
 test "surface copy_from replaces destination pixels" {
-  guard @native.skia_available() else { return () }
+  require_native_skia_available()
   let size = @skia.ISize::new(4, 4)
   match @native.Surface::raster_n32_premul(size) {
     None => fail("expected source surface")
@@ -2321,8 +2335,9 @@ test "surface copy_from replaces destination pixels" {
 }
 
 ///|
+#cfg(platform="darwin")
 test "Metal GPU surface copy preserves pixels after flush" {
-  guard @native.skia_available() else { return () }
+  require_native_skia_available()
   guard @native.Surface::metal_gpu_context_runtime_available() else {
     return ()
   }

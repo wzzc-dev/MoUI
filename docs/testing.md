@@ -32,6 +32,22 @@ native Skia mainline package tests, internal `moui_tests/tester` harness tests,
 `moui_devtools` snapshot/debug tests, Showcase app tests,
 and Web builds.
 
+### Real-Skia assertions are fail-closed
+
+Generic check profiles force `MOUI_SKIA_DISABLE_PREBUILD_SKIA=1`, so
+`skia_available()` is false on the stub. Tests in `moui_skia_renderer`,
+`moui_skia/native`, and `moui_tests/text_conformance/native` therefore call
+`require_*` helpers that `fail()` instead of returning early — a stub run
+reports the missing provider as failures, not a green pass that asserted
+nothing. Only a real-Skia run counts: `node scripts/run-real-skia-tests.mjs`
+(`daily` step 17 and the `linux-test-matrix` CI job) drops the stub override,
+pins `MOUI_SKIA_STUB_MODE=build`, and requires the `--outline` declared count
+to match `Total tests: N` for those three packages. The PR `pr-native`
+profile runs the Web `wasm-gc` text conformance package (no Skia link), and
+the `moui_skia` root package stays a stub-safe `daily` step; its `native`
+subpackage is covered only by the real-Skia runner, since `moon test
+<module root>` does not descend into subpackages.
+
 The source-file policy scan covers the main repo's own roots only:
 `moui_studio` is a subrepo with its own size gates (parallel CI), so its
 files and ratchets are deliberately absent from

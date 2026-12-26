@@ -115,7 +115,7 @@ fn skia_reset_region_checksum(
 
 ///|
 test "skia reset_host_caches refreshes a same-path image" {
-  guard skia_available() else { return }
+  require_skia_available()
   let source = skia_test_temp_path("moui-skia-reset-image.png")
   defer (@fs.remove_file(source) catch { _ => () })
   if !skia_reset_write_png(source, skia_reset_red_png_data_uri()) {
@@ -155,7 +155,7 @@ test "skia reset_host_caches refreshes a same-path image" {
 
 ///|
 test "skia reset_host_caches refreshes a retained layer at the same revision" {
-  guard skia_available() else { return }
+  require_skia_available()
   let source = skia_test_temp_path("moui-skia-reset-layer.png")
   defer (@fs.remove_file(source) catch { _ => () })
   if !skia_reset_write_png(source, skia_reset_red_png_data_uri()) {
@@ -217,7 +217,7 @@ test "skia reset_host_caches refreshes a retained layer at the same revision" {
 
 ///|
 test "skia reset_host_caches reloads changed font data at the same path" {
-  guard skia_available() else { return }
+  require_skia_available()
   let font_a = match
     skia_reset_fixture_font_path(
       ".mooncakes/Milky2018/moon_swash/docs/assets/NotoSans-Latin-wght.ttf",

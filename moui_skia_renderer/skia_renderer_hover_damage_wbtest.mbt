@@ -148,7 +148,7 @@ impl @core.ViewNode for SkiaHoverDamageStageNode with fn paint(_self, ctx) {
 
 ///|
 test "skia hover damage redraws cached sibling layers under rect damage" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=24.0, height=8.0),

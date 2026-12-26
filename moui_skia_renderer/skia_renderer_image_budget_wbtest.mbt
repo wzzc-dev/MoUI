@@ -45,7 +45,7 @@ fn skia_budget_renderer_with_budget(
 
 ///|
 test "skia image cache evicts least recently used images within its byte budget" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let entry_bytes = 16L * 16L * 4L + skia_image_cache_entry_overhead_bytes
   let budget = entry_bytes * 3L
   let renderer = skia_budget_renderer_with_budget(16.0, 16.0, budget) catch {
@@ -88,7 +88,7 @@ test "skia image cache evicts least recently used images within its byte budget"
 
 ///|
 test "skia failed-image cache stays capped and retries an evicted source" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let retry_path = skia_test_temp_path("moui-skia-failed-cache-retry.png")
   @fs.remove_file(retry_path) catch {
     _ => ()
@@ -141,7 +141,7 @@ test "skia failed-image cache stays capped and retries an evicted source" {
 
 ///|
 test "skia reset and dispose clear image and failed-image caches" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let renderer = skia_budget_renderer(4.0, 4.0) catch {
     err => fail("expected Skia renderer creation: \{err.message()}")
   }
