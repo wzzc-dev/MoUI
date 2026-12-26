@@ -1042,3 +1042,141 @@ test "wgpu web retained layer hit applies sample opacity around the replay" {
   inspect(pops, content="1")
   assert_eq(push_opacity, Some(0.5))
 }
+
+///|
+test "wgpu web retained layer hit applies sample transform around the replay" {
+  let last_calls : Array[@moui_web_renderer.WebGpuHostCall] = []
+  let renderer = @moui_web_renderer.create_renderer(
+    canvas_id="moui-web-sample-transform",
+    logical_size=@core.Size::new(width=320.0, height=200.0),
+    port=test_port(created=Ref(0), on_submit=calls => {
+      last_calls.clear()
+      for call in calls {
+        last_calls.push(call)
+      }
+    }),
+  )
+  let frame = @core.Rect::new(x=8.0, y=20.0, width=200.0, height=20.0)
+  let capture_spec = @core.RetainedLayerSpec::new(
+    key="sample-transform-web",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.25,
+    sample_transform=@core.Transform2D::translation(dx=4.0, dy=2.0),
+  )
+  ignore(
+    renderer.render_frame(
+      @core.DrawFrame::new(
+        commands=[
+          BeginRetainedLayer(capture_spec),
+          @core.FillRect(frame, @core.Color::black()),
+          EndRetainedLayer(capture_spec.key),
+        ],
+        damage=@core.DamageRegion::full("capture"),
+        clear_color=@core.Color::white(),
+      ),
+    ),
+  )
+  let replay_spec = @core.RetainedLayerSpec::new(
+    key="sample-transform-web",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.5,
+    sample_transform=@core.Transform2D::translation(dx=12.0, dy=6.0),
+  )
+  let replay = renderer.render_frame(
+    @core.DrawFrame::new(
+      commands=[
+        BeginRetainedLayer(replay_spec),
+        @core.FillRect(frame, @core.Color::black()),
+        EndRetainedLayer(replay_spec.key),
+      ],
+      damage=@core.DamageRegion::full("replay"),
+      clear_color=@core.Color::white(),
+    ),
+  )
+  inspect(replay.cache_hit_count, content="1")
+  // Transform is outermost, then opacity, both exactly once, in order.
+  let kinds : Array[String] = []
+  let mut push_transform : @core.Transform2D? = None
+  let mut push_opacity : Double? = None
+  for call in last_calls {
+    match call {
+      PushTransform(transform) => {
+        kinds.push("push_transform")
+        push_transform = Some(transform)
+      }
+      PopTransform => kinds.push("pop_transform")
+      PushOpacity(opacity) => {
+        kinds.push("push_opacity")
+        push_opacity = Some(opacity)
+      }
+      PopOpacity => kinds.push("pop_opacity")
+      _ => ()
+    }
+  }
+  assert_eq(
+    kinds.join(","),
+    "push_transform,push_opacity,pop_opacity,pop_transform",
+  )
+  guard push_transform is Some(transform) else {
+    fail("expected PushTransform carrying the current sample")
+  }
+  assert_eq(transform.tx, 12.0)
+  assert_eq(transform.ty, 6.0)
+  assert_eq(push_opacity, Some(0.5))
+}
+
+///|
+test "wgpu web retained layer capture wraps sample deltas only in the output" {
+  let last_calls : Array[@moui_web_renderer.WebGpuHostCall] = []
+  let renderer = @moui_web_renderer.create_renderer(
+    canvas_id="moui-web-sample-capture",
+    logical_size=@core.Size::new(width=320.0, height=200.0),
+    port=test_port(created=Ref(0), on_submit=calls => {
+      last_calls.clear()
+      for call in calls {
+        last_calls.push(call)
+      }
+    }),
+  )
+  let frame = @core.Rect::new(x=8.0, y=20.0, width=200.0, height=20.0)
+  let spec = @core.RetainedLayerSpec::new(
+    key="sample-capture-web",
+    frame~,
+    content_revision=1,
+    sample_opacity=0.5,
+    sample_transform=@core.Transform2D::translation(dx=12.0, dy=6.0),
+  )
+  ignore(
+    renderer.render_frame(
+      @core.DrawFrame::new(
+        commands=[
+          BeginRetainedLayer(spec),
+          @core.FillRect(frame, @core.Color::black()),
+          EndRetainedLayer(spec.key),
+        ],
+        damage=@core.DamageRegion::full("capture"),
+        clear_color=@core.Color::white(),
+      ),
+    ),
+  )
+  let kinds : Array[String] = []
+  for call in last_calls {
+    match call {
+      PushLayer(_) => kinds.push("push_layer")
+      PushTransform(_) => kinds.push("push_transform")
+      PopTransform => kinds.push("pop_transform")
+      PushOpacity(_) => kinds.push("push_opacity")
+      PopOpacity => kinds.push("pop_opacity")
+      PopLayer => kinds.push("pop_layer")
+      _ => ()
+    }
+  }
+  // Capture opens the layer first, then the sample deltas (transform
+  // outermost), and closes them in reverse before PopLayer.
+  assert_eq(
+    kinds.join(","),
+    "push_layer,push_transform,push_opacity,pop_opacity,pop_transform,pop_layer",
+  )
+}

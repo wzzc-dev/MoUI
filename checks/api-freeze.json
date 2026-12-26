@@ -687,7 +687,7 @@
         "pub fn RedrawReason::to_json(Self) -> @json.Json",
         "pub fn RedrawReason::to_repr(Self) -> @debug.Repr",
         "pub fn RetainedLayerSpec::equal(Self, Self) -> Bool",
-        "pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double, sample_opacity? : Double) -> Self",
+        "pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double, sample_opacity? : Double, sample_transform? : Transform2D) -> Self",
         "pub fn RetainedLayerSpec::not_equal(Self, Self) -> Bool",
         "pub fn RetainedLayerSpec::to_json(Self) -> @json.Json",
         "pub fn RetainedLayerSpec::to_repr(Self) -> @debug.Repr",
@@ -1499,7 +1499,7 @@
         "pub(all) struct RadialGradientSpec { center : Point radius : Double center_color : Color edge_color : Color }",
         "pub(all) struct RadiusScale { sm : Double md : Double lg : Double pill : Double }",
         "pub(all) struct Rect { origin : Point size : Size }",
-        "pub(all) struct RetainedLayerSpec { key : String frame : Rect content_revision : Int32 scale_factor : Double sample_opacity : Double }",
+        "pub(all) struct RetainedLayerSpec { key : String frame : Rect content_revision : Int32 scale_factor : Double sample_opacity : Double sample_transform : Transform2D }",
         "pub(all) struct RgbaBuffer { width : Int32 height : Int32 pixels : FixedArray[Byte] }",
         "pub(all) struct RoundedRect { rect : Rect radius : Double }",
         "pub(all) struct ScalarTrack { key : String keyframes : Array[Keyframe[Double]] }",
@@ -6791,6 +6791,23 @@
       "lineAtApproval": "0.11.x",
       "release": "0.12.0",
       "releaseNote": "docs/decisions/0087-structural-vs-sample-revisions.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [],
+      "changed": [
+        "moui/core!struct:RetainedLayerSpec",
+        "moui/core!fn:RetainedLayerSpec::new"
+      ],
+      "removed": [],
+      "declarationCount": 3204
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.11.x",
+      "release": "0.12.0",
+      "releaseNote": "docs/decisions/0088-transform-samples-and-nested-boundary-propagation.md",
       "exception": "",
       "packages": [
         "moui/core"
