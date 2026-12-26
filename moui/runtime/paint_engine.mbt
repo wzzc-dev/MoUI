@@ -116,7 +116,11 @@ fn ElementNode::render_with_environment(
   }
   self.dirty.needs_paint = false
   self.refresh_descendant_dirty_flags()
-  self.render_cache.content_revision = self.render_cache.content_revision + 1
+  // Every paint pass is a new sample; the structural revision advances only
+  // when the retained payload a repaint boundary would cache actually
+  // changes. `with_repaint_boundary_cache` recomputes the flattened payload
+  // below and records the comparison; here the sample counter always moves.
+  self.render_cache.sample_revision = self.render_cache.sample_revision + 1
   let paint_bounds = render_node_paint_bounds(
     Rect::new(x=0.0, y=0.0, width=bounds.size.width, height=bounds.size.height),
     placed.child_transform,
@@ -146,6 +150,7 @@ fn ElementNode::render_with_environment(
       overlay_fade_duration_ms(environment),
     ),
     content_revision: self.render_cache.content_revision,
+    sample_opacity: 1.0,
     is_repaint_boundary: false,
     layer_cache_key: None,
     paint_commands: commands,
@@ -163,7 +168,33 @@ fn ElementNode::render_with_environment(
     if render.contains_overlay_subtree() {
       { ..render, is_repaint_boundary: true, }
     } else {
-      render.with_repaint_boundary_cache()
+      let cached = render.with_repaint_boundary_cache()
+      // Structural revision: advance only when the flattened payload the
+      // boundary caches actually changed. A paint-only sample (opacity via
+      // the declaration delta, or a color-only change a view reports as
+      // `animating`) leaves the payload byte-identical, so the revision —
+      // and every renderer cache keyed on it — stays put.
+      let payload_changed = match
+        (
+          self.render_cache.cached_payload,
+          cached.cached_draw_commands,
+          cached.cached_overlay_draw_commands,
+        ) {
+        (Some(previous), Some(current), Some(current_overlay)) =>
+          previous.0 != current || previous.1 != current_overlay
+        _ => true
+      }
+      if payload_changed {
+        self.render_cache.content_revision = self.render_cache.content_revision +
+          1
+        self.render_cache.cached_payload = match
+          (cached.cached_draw_commands, cached.cached_overlay_draw_commands) {
+          (Some(current), Some(current_overlay)) =>
+            Some((current.copy(), current_overlay.copy()))
+          _ => None
+        }
+      }
+      { ..cached, content_revision: self.render_cache.content_revision, }
     }
   } else {
     render
@@ -249,6 +280,7 @@ fn view_paint_layer_render_node(
     paint_bounds,
     render_opacity: None,
     content_revision: layer.content_revision,
+    sample_opacity: 1.0,
     is_repaint_boundary: true,
     // An empty cache key opts the layer out of the retained-layer cache: its
     // commands are painted fresh every frame (e.g. a viewport-culled block

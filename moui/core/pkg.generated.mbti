@@ -1598,9 +1598,10 @@ pub(all) struct RetainedLayerSpec {
   frame : Rect
   content_revision : Int32
   scale_factor : Double
+  sample_opacity : Double
 }
 pub fn RetainedLayerSpec::equal(Self, Self) -> Bool
-pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double) -> Self
+pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double, sample_opacity? : Double) -> Self
 pub fn RetainedLayerSpec::not_equal(Self, Self) -> Bool
 pub fn RetainedLayerSpec::to_json(Self) -> @json.Json
 pub fn RetainedLayerSpec::to_repr(Self) -> @debug.Repr

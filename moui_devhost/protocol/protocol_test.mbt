@@ -206,6 +206,7 @@ fn every_draw_command() -> Array[@core.DrawCommand] {
       frame: test_rect(),
       content_revision: 7,
       scale_factor: 2.0,
+      sample_opacity: 1.0,
     }),
     @core.DrawCommand::EndRetainedLayer("sidebar"),
     @core.DrawCommand::PushFilter(@core.FilterEffect::Blur(4.0)),
