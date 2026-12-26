@@ -1030,9 +1030,10 @@ test "skia render_frame reuses cached raster across sample opacity changes" {
   guard renderer.last_frame() is Some(second_frame) else {
     fail("expected second sample-opacity frame")
   }
-  // The same cached raster at 0.25 opacity over white reads as light gray,
-  // not black: the sample was applied at draw time, not baked in.
-  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  // The same cached raster at 0.25 opacity over white reads as light gray
+  // (~191), not black: the sample was applied at draw time, not baked in.
+  // `skia_test_region_has_dark_pixel` uses a <210 threshold, so it would
+  // still match 191 gray; pin the explicit light-gray range instead.
   assert_true(
     skia_test_region_has_matching_pixel(second_frame, frame, (r, _g, _b, a) => {
       a > 0 && r > 150 && r < 240
