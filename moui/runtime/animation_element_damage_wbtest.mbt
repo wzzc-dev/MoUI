@@ -359,3 +359,147 @@ test "element damage counters and DevTools summary expose localized frames" {
   assert_true(dirty.damage_area() < 16000.0)
   assert_eq(dirty.damage_full_reason(), "")
 }
+
+///|
+/// A static 100x40 leaf for the large-tree dirty-marking fixtures: paint is
+/// clock-independent and never reports `animating`.
+fn dirty_mark_grid_leaf(key : String) -> @core.View[Unit] {
+  runtime_wb_fixture_view(
+    identity=() => {
+      @core.ViewIdentity::new(kind="DirtyMarkGridLeaf", key=Some(key))
+    },
+    declaration=() => @core.ViewDeclaration::constant(),
+    layout=ctx => {
+      @core.ViewLayoutResult::new(
+        size=ctx.constraints.constrain(
+          @core.Size::new(width=100.0, height=40.0),
+        ),
+      )
+    },
+    paint=ctx => {
+      @core.ViewPaintPlan::commands([FillRect(ctx.frame, @core.Color::white())])
+    },
+  )
+}
+
+///|
+/// A 40-column grid of 100x40 cells inside a 4000x1000 surface, so a leaf at
+/// any index (including deep ones) sits inside the surface and its damage
+/// localizes instead of clamping away.
+fn dirty_mark_grid(children : Array[@core.View[Unit]]) -> @core.View[Unit] {
+  let frames : Array[@core.Rect] = []
+  for index, _child in children {
+    frames.push(
+      @core.Rect::new(
+        x=100.0 * (index % 40).to_double(),
+        y=40.0 * (index / 40).to_double(),
+        width=100.0,
+        height=40.0,
+      ),
+    )
+  }
+  runtime_wb_fixture_view(
+    identity=() => @core.ViewIdentity::new(kind="DirtyMarkGrid"),
+    declaration=() => @core.ViewDeclaration::constant(),
+    children=() => children.copy(),
+    child_constraints=_constraints => {
+      @core.Constraints::tight(@core.Size::new(width=100.0, height=40.0))
+    },
+    layout=ctx => {
+      @core.ViewLayoutResult::new(
+        size=ctx.constraints.constrain(
+          @core.Size::new(width=4000.0, height=1000.0),
+        ),
+        child_frames=frames,
+      )
+    },
+  )
+}
+
+///|
+/// 1000 leaves with the single animating leaf at `anim_index`, inside a
+/// 4000x1000 runtime (1001 elements total).
+fn dirty_mark_grid_build(anim_index : Int32) -> () -> @core.View[Unit] {
+  fn() {
+    let children : Array[@core.View[Unit]] = []
+    for index in 0..<1000 {
+      if index == anim_index {
+        children.push(
+          animation_damage_animating_cell("grid-leaf", 0.0, settle_ms=100000.0),
+        )
+      } else {
+        children.push(dirty_mark_grid_leaf("grid-" + index.to_string()))
+      }
+    }
+    dirty_mark_grid(children)
+  }
+}
+
+///|
+/// Same settle priming as `animation_damage_tick_runtime`, but on the
+/// 4000x1000 surface the grid fixture needs.
+fn dirty_mark_grid_tick_runtime(build : () -> @core.View[Unit]) -> RuntimeState {
+  let runtime = RuntimeState::new_view(
+    root=build(),
+    size=@core.Size::new(width=4000.0, height=1000.0),
+  )
+  runtime.set_root_builder(() => adapt_view_for_runtime(build(), _m => ()))
+  ignore(runtime.layout())
+  runtime.dispatch_event(Redraw(Explicit))
+  ignore(runtime.build_draw_frame())
+  runtime.advance_time(0.0)
+  ignore(runtime.build_draw_frame())
+  runtime.dispatch_event(Redraw(Explicit))
+  runtime
+}
+
+///|
+/// One animation tick must pay exactly one root-to-node search for the
+/// animating leaf, not one per damage source. A `FrameTick` can be damaged
+/// by both the timeline driver and the active-animation latch, and both
+/// name the same previous-tree owners; marking them separately visited the
+/// tree twice per tick (1004 visits at index 500, 4 at index 0). The
+/// single-walk cost is `anim_index + 2`: the root, one visit per preceding
+/// sibling, and the leaf itself. The frame must still localize to the
+/// leaf's rects, so the dedupe must not drop the damage.
+fn dirty_mark_grid_assert_single_walk(anim_index : Int32) -> Unit raise {
+  let runtime = dirty_mark_grid_tick_runtime(dirty_mark_grid_build(anim_index))
+  assert_eq(runtime.element_tree.root.dirty_mark_element_count(), 1001)
+  let visits_before = runtime.stats.dirty_mark_visit_count
+  let rects_before = runtime.stats.element_damage_frames
+  let full_before = runtime.stats.element_damage_full_frames
+  let ticks = Ref(0)
+  runtime.animfocus.timeline_driver = Some(
+    animation_damage_driver(ticks, remaining=1),
+  )
+  runtime.advance_time(16.0)
+  assert_eq(
+    runtime.stats.dirty_mark_visit_count - visits_before,
+    anim_index + 2,
+  )
+  let frame = runtime.build_draw_frame()
+  assert_true(frame.damage is Rects(_))
+  match frame.damage {
+    Rects(rects) => {
+      assert_eq(rects.length(), 1)
+      let leaf = @core.Point::new(
+        x=100.0 * (anim_index % 40).to_double() + 50.0,
+        y=40.0 * (anim_index / 40).to_double() + 20.0,
+      )
+      assert_true(rects.any(rect => rect.inflate(1.0).contains(leaf)))
+    }
+    _ => ()
+  }
+  assert_eq(runtime.stats.element_damage_frames, rects_before + 1)
+  assert_eq(runtime.stats.element_damage_full_frames, full_before)
+}
+
+///|
+test "animation tick marks the leaf once at a deep index" {
+  dirty_mark_grid_assert_single_walk(500)
+}
+
+///|
+test "animation tick marks the leaf once at index zero" {
+  dirty_mark_grid_assert_single_walk(0)
+}

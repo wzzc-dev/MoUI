@@ -156,6 +156,17 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
         None => (false, false)
       }
       self.animfocus.timeline_active = timeline_active
+      // Collect every element this tick must damage into one deduplicated
+      // set, then mark each once. The timeline path and the active-animation
+      // path below both name the previous render tree's `paint_animating`
+      // owners, so marking each path separately ran the root-to-node search
+      // twice per animating element per tick; the second mark was a pure
+      // re-walk because `mark_dirty` is idempotent (the queues deduplicate
+      // and the node flags are already set). Unioning first keeps both
+      // damage sources: a timeline may name binding targets the animation
+      // path does not know, and an active animation may exist with no
+      // timeline at all.
+      let damage_targets = DirtyIdSet::new()
       if timeline_dirty {
         // Timeline samples are read by painted nodes, but the runtime does
         // not own the track-to-element mapping. Prefer the previous render
@@ -175,10 +186,10 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
           self.ensure_full_surface_damage(
             Absolute("timeline driver has no animating elements"),
           )
-          self.mark_dirty(self.element_tree.id())
+          damage_targets.push(self.element_tree.id())
         } else {
           for id in timeline_ids {
-            self.mark_dirty(id)
+            damage_targets.push(id)
           }
         }
       }
@@ -187,12 +198,17 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
         self.dirty.needs_redraw = true
         let animating_ids = self.render_tree.animating_element_ids()
         if animating_ids.length() == 0 {
-          self.mark_dirty(self.element_tree.id())
+          damage_targets.push(self.element_tree.id())
         } else {
           for id in animating_ids {
-            self.mark_dirty(id)
+            damage_targets.push(id)
           }
         }
+      }
+      for id in damage_targets.items {
+        self.mark_dirty(id)
+      }
+      if self.animfocus.active_animations {
         // A hold produces no pointer sample of its own, so a recognizer that
         // completes on elapsed time would have nothing to re-evaluate. Re-emit
         // the pressed position as a `Move` while the frame latch is held and a
