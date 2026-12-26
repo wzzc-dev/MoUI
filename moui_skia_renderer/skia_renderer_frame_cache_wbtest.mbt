@@ -1165,7 +1165,10 @@ test "skia render_frame reuses cached raster across sample transform changes" {
   }
   let moved_frame = @core.Rect::new(x=6.0, y=4.0, width=8.0, height=8.0)
   assert_true(skia_test_region_has_dark_pixel(second_frame, moved_frame))
-  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  // The moved placement starts at (6, 4), so only the top-left corner of
+  // the old frame is free of the moved layer; scan just that subrect.
+  let old_only = @core.Rect::new(x=2.0, y=2.0, width=2.0, height=2.0)
+  assert_false(skia_test_region_has_dark_pixel(second_frame, old_only))
   renderer.dispose()
 }
 
@@ -1218,7 +1221,8 @@ test "skia render_frame applies sample opacity and transform together on a hit" 
   }
   let moved_frame = @core.Rect::new(x=6.0, y=4.0, width=8.0, height=8.0)
   // Moved AND faded: light gray at the new position, nothing at the old.
-  assert_false(skia_test_region_has_dark_pixel(second_frame, moved_frame))
+  // The dark-pixel helper's <210 threshold counts the ~191 gray as dark,
+  // so pin the explicit light-gray range on the moved placement instead.
   assert_true(
     skia_test_region_has_matching_pixel(second_frame, moved_frame, (
       r,
@@ -1227,7 +1231,10 @@ test "skia render_frame applies sample opacity and transform together on a hit" 
       a,
     ) => a > 0 && r > 150 && r < 240),
   )
-  assert_false(skia_test_region_has_dark_pixel(second_frame, frame))
+  // The moved placement starts at (6, 4); only the top-left corner of
+  // the old frame is free of it, and that corner stays white.
+  let old_only = @core.Rect::new(x=2.0, y=2.0, width=2.0, height=2.0)
+  assert_false(skia_test_region_has_dark_pixel(second_frame, old_only))
   renderer.dispose()
 }
 
