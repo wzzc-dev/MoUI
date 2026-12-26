@@ -112,8 +112,12 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // vocabulary. Measured 1385 after also merging event propagation.
       // ADR 0085: DamageRegion::area (+1) reports the summed sub-rect area
       // of a damage region; renderer-neutral damage protocol, the same
-      // family as the DamageRegion accessors above. Measured 1386.
-      max_count: 1386,
+      // family as the DamageRegion accessors above.
+      // Overlay motion opt-out adds View::overlay_child_fades and
+      // View::with_overlay_child_fades (+2) as neutral protocol accessors, so
+      // declared transitions can opt out of the runtime enter/exit fade.
+      // Measured 1388.
+      max_count: 1388,
     },
     {
       path: "moui/core/pkg.generated.mbti",

@@ -41,3 +41,108 @@ test "overlay enter opacity completes immediately at zero duration" {
   // Untracked surfaces render normally.
   assert_eq(overlay_enter_opacity(enter, ElementId::new(9), 190.0, 180.0), None)
 }
+
+///|
+fn overlay_has_command_text(
+  commands : Array[@core.DrawCommand],
+  text : String,
+) -> Bool {
+  commands.any(command => {
+    match command {
+      @core.DrawText(run) => run.text == text
+      _ => false
+    }
+  })
+}
+
+///|
+test "presentation transition none skips runtime overlay fade" {
+  let runtime = AppRuntime::new_view(
+    root=@views.popup_host(
+      @views.frame(
+        @views.button("Open", on_click="open"),
+        width=80.0,
+        height=32.0,
+      ),
+      [
+        @views.PresentationSpec::new(
+          id="instant-menu",
+          kind=Popover,
+          anchor=HostBase,
+          content=@views.frame(
+            @views.text("Instant item"),
+            width=120.0,
+            height=24.0,
+          ),
+          transition=@views.PresentationTransition::None,
+        ),
+      ],
+    ),
+    size=@core.Size::new(width=200.0, height=100.0),
+  )
+  ignore(runtime.draw_frame())
+  let has_opacity_push = runtime
+    .draw_commands()
+    .any(command => {
+      match command {
+        @core.PushOpacity(_) => true
+        _ => false
+      }
+    })
+  assert_false(has_opacity_push)
+  assert_false(runtime.state.animfocus.active_animations)
+  assert_true(runtime.state.overlay_enter_times.is_empty())
+}
+
+///|
+test "presentation transition none closes without an exit ghost" {
+  let runtime = AppRuntime::new_program(
+    program=@core.Program::simple(
+      init=true,
+      update=fn(open, message) {
+        match message {
+          "close" => false
+          _ => open
+        }
+      },
+      view=fn(open) {
+        @views.popup_host(
+          @views.frame(
+            @views.button("Anchor", on_click="noop"),
+            width=80.0,
+            height=32.0,
+          ),
+          [
+            @views.PresentationSpec::new(
+              id="instant-menu",
+              kind=Popover,
+              anchor=HostBase,
+              content=@views.frame(
+                @views.text("Instant item"),
+                width=120.0,
+                height=24.0,
+              ),
+              transition=@views.PresentationTransition::None,
+              presented=open,
+              dismiss=@views.PresentationDismissPolicy::new(
+                outside_tap=true,
+                escape=true,
+                message=Some("close"),
+              ),
+            ),
+          ],
+        )
+      },
+    ),
+    size=@core.Size::new(width=200.0, height=100.0),
+  )
+  ignore(runtime.draw_frame())
+  assert_true(overlay_has_command_text(runtime.draw_commands(), "Instant item"))
+  assert_true(runtime.state.overlay_enter_times.is_empty())
+  ignore(runtime.dispatch_presentation_escape())
+  ignore(runtime.draw_frame())
+  assert_false(
+    overlay_has_command_text(runtime.draw_commands(), "Instant item"),
+  )
+  assert_true(runtime.state.exiting_overlays.is_empty())
+}

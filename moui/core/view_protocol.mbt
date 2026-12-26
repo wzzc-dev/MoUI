@@ -840,6 +840,30 @@ pub fn[Msg] View::place_overlays(
 }
 
 ///|
+/// Attach the runtime overlay-fade policy for overlay-positioned children.
+/// `fades` receives a child index and returns whether that child takes part in
+/// the runtime enter/exit fade. Views built with `View::from_node` fade every
+/// overlay-positioned child; presentation hosts whose declarations opt out of
+/// motion install a predicate that returns `false` for those surfaces.
+pub fn[Msg] View::with_overlay_child_fades(
+  self : View[Msg],
+  fades~ : (Int32) -> Bool,
+) -> View[Msg] {
+  { adapter: self.adapter.with_overlay_child_fades(fades), }
+}
+
+///|
+/// Whether the overlay-positioned child at `child_index` participates in the
+/// runtime enter/exit fade. Defaults to `true` unless the view installed a
+/// policy with `View::with_overlay_child_fades`.
+pub fn[Msg] View::overlay_child_fades(
+  self : View[Msg],
+  child_index : Int32,
+) -> Bool {
+  self.adapter.overlay_child_fades(child_index)
+}
+
+///|
 pub fn[Msg] View::paint(
   self : View[Msg],
   context : ViewPaintContext,

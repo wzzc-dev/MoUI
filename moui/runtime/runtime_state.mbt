@@ -53,9 +53,10 @@ priv struct RuntimeState {
   /// Exiting overlay subtrees (ADR 0033): removed presentations/popups are
   /// replayed as fading command snapshots until their transition completes.
   exiting_overlays : Array[ExitingOverlay]
-  /// Element ids of overlay-positioned surfaces active in the last placement
-  /// pass; drives exit-retention detection.
-  mut active_surface_ids : Array[ElementId]
+  /// Overlay-positioned surfaces active in the last placement pass with
+  /// whether their declaration enables the runtime fade; drives exit-retention
+  /// detection and filters enter fade bookkeeping.
+  mut active_surfaces : Array[(ElementId, Bool)]
   /// First-seen frame-clock time per active overlay surface id; drives enter
   /// fades.
   overlay_enter_times : Array[(ElementId, Double)]
@@ -167,7 +168,7 @@ fn RuntimeState::new_runtime_view_node(
     overlay_overrides: [],
     layer_stack: [],
     exiting_overlays: [],
-    active_surface_ids: [],
+    active_surfaces: [],
     overlay_enter_times: [],
     overlay_input_generation: 0,
     overlay_collected_at_generation: -1,

@@ -588,6 +588,39 @@ fn[Msg] presentation_needs_barrier(
 }
 
 ///|
+/// Map an overlay host child position back to its presentation so a
+/// `PresentationTransition::None` declaration also opts out of the runtime
+/// enter/exit fade. Barriers share the presentation's policy. The mapping
+/// mirrors `overlay_host_with_sizing` child order, `OverlayHostNode::layout`,
+/// and `place_overlays`: base at 0, then for each presented spec its optional
+/// barrier and content.
+fn[Msg] overlay_host_child_fades(
+  presentations : Array[PresentationSpec[Msg]],
+  child_index : Int32,
+) -> Bool {
+  let mut index = 1
+  for presentation in presentations {
+    if presentation.presented {
+      let fades = match presentation.transition {
+        None => false
+        _ => true
+      }
+      if presentation_needs_barrier(presentation) {
+        if index == child_index {
+          return fades
+        }
+        index = index + 1
+      }
+      if index == child_index {
+        return fades
+      }
+      index = index + 1
+    }
+  }
+  true
+}
+
+///|
 fn[Msg] overlay_host_with_sizing(
   base : @core.View[Msg],
   presentations : Array[PresentationSpec[Msg]],
@@ -613,11 +646,15 @@ fn[Msg] overlay_host_with_sizing(
       )
     }
   }
-  @core.View::from_node(
-    OverlayHostNode::{ presentations: presentations.copy(), sizing, },
+  let host_presentations = presentations.copy()
+  let host = @core.View::from_node(
+    OverlayHostNode::{ presentations: host_presentations, sizing, },
     children=_node => children,
     event=(node, context) => node.event_result(context),
   )
+  host.with_overlay_child_fades(fades=child_index => {
+    overlay_host_child_fades(host_presentations, child_index)
+  })
 }
 
 ///|

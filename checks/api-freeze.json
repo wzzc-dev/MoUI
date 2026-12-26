@@ -6819,6 +6819,23 @@
       ],
       "removed": [],
       "declarationCount": 3204
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.3.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [
+        "moui/core!fn:View::overlay_child_fades",
+        "moui/core!fn:View::with_overlay_child_fades"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3206
     }
   ]
 }

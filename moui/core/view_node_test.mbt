@@ -245,6 +245,22 @@ test "View::from_node snapshots producer-owned child and action arrays" {
 }
 
 ///|
+test "View overlay fade policy defaults true and survives mapping" {
+  let base : @core.View[String] = @core.View::from_node(DownstreamViewNode::{
+    kind: "fade-policy",
+    message: "fade",
+    size: @core.Size::new(width=8.0, height=8.0),
+  })
+  inspect(base.overlay_child_fades(0), content="true")
+  let policy = base.with_overlay_child_fades(fades=index => index != 2)
+  inspect(policy.overlay_child_fades(1), content="true")
+  inspect(policy.overlay_child_fades(2), content="false")
+  let mapped = policy.map(message => message.length())
+  inspect(mapped.overlay_child_fades(1), content="true")
+  inspect(mapped.overlay_child_fades(2), content="false")
+}
+
+///|
 test "semantic modifiers do not invalidate layout paint or platform" {
   let base : @core.View[Unit] = @core.View::from_node(DownstreamViewNode::{
     kind: "semantic-declaration",

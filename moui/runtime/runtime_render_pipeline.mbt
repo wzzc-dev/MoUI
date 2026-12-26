@@ -249,7 +249,7 @@ fn RuntimeState::apply_overlay_placements(self : RuntimeState) -> Unit {
   let overrides : Array[(Int32, Array[(Int32, Rect)])] = []
   let spines : Array[ElementId] = []
   let layers : Array[ElementId] = []
-  let active_surfaces : Array[ElementId] = []
+  let active_surfaces : Array[(ElementId, Bool)] = []
   self.stats.overlay_collect_count = self.stats.overlay_collect_count + 1
   collect_overlay_overrides(
     self.element_tree.root,
@@ -319,7 +319,7 @@ fn collect_overlay_overrides(
   out : Array[(Int32, Array[(Int32, Rect)])],
   spines : Array[ElementId],
   layers : Array[ElementId],
-  active_surfaces : Array[ElementId],
+  active_surfaces : Array[(ElementId, Bool)],
 ) -> Unit {
   path.push(element.id)
   match
@@ -351,7 +351,12 @@ fn collect_overlay_overrides(
       }
       for pair in pairs {
         if pair.0 < element.children.length() {
-          active_surfaces.push(element.children[pair.0].id)
+          active_surfaces.push(
+            (
+              element.children[pair.0].id,
+              element.view_node.overlay_child_fades(pair.0),
+            ),
+          )
         }
       }
     }
@@ -773,23 +778,28 @@ fn RuntimeState::refresh_dirty_element_queue(self : RuntimeState) -> Unit {
 /// render pass (see `RenderNode.render_opacity`).
 fn RuntimeState::track_overlay_surface_lifecycle(
   self : RuntimeState,
-  active_surfaces : Array[ElementId],
+  active_surfaces : Array[(ElementId, Bool)],
 ) -> Unit {
   let now_ms = self.animfocus.now_ms
-  // Exit retention: capture removed surfaces from the previous render tree.
-  for id in self.active_surface_ids {
-    let still_active = active_surfaces.any(active => active == id)
+  // Exit retention: capture removed fade-enabled surfaces from the previous
+  // render tree as fading snapshots. A surface that opted out still requests
+  // damage so its old pixels are cleared immediately.
+  for previous in self.active_surfaces {
+    let id = previous.0
+    let still_active = active_surfaces.any(active => active.0 == id)
     if !still_active {
       match self.render_tree.root.find_render_node(id) {
         Some(node) => {
           let commands : Array[DrawCommand] = []
           node.collect_legacy_draw_commands_at(node.frame.origin, commands)
           if commands.length() > 0 {
-            self.exiting_overlays.push({
-              commands,
-              started_ms: now_ms,
-              duration_ms: self.overlay_transition_duration_ms(),
-            })
+            if previous.1 {
+              self.exiting_overlays.push({
+                commands,
+                started_ms: now_ms,
+                duration_ms: self.overlay_transition_duration_ms(),
+              })
+            }
             self.ensure_full_surface_damage(Absolute("overlay exited"))
           }
         }
@@ -797,25 +807,30 @@ fn RuntimeState::track_overlay_surface_lifecycle(
       }
     }
   }
-  self.active_surface_ids = active_surfaces.copy()
-  // Enter fade bookkeeping: record first-seen time. Completed entries stay
+  self.active_surfaces = active_surfaces.copy()
+  // Enter fade bookkeeping: record first-seen time only for active surfaces
+  // whose declaration enables runtime fading. Completed entries stay
   // registered so an active surface is never re-recorded (which would restart
   // its fade every placement pass and make it flicker); entries are dropped
-  // only when their surface disappears.
+  // when the surface disappears or opts out of fading.
   let mut index = 0
   while index < self.overlay_enter_times.length() {
     let entry = self.overlay_enter_times[index]
-    let still_active = active_surfaces.any(active => active == entry.0)
-    if !still_active {
+    let still_fading = active_surfaces.any(active => {
+      active.0 == entry.0 && active.1
+    })
+    if !still_fading {
       ignore(self.overlay_enter_times.remove(index))
     } else {
       index = index + 1
     }
   }
-  for id in active_surfaces {
-    let known = self.overlay_enter_times.any(entry => entry.0 == id)
-    if !known {
-      self.overlay_enter_times.push((id, now_ms))
+  for active in active_surfaces {
+    if active.1 {
+      let known = self.overlay_enter_times.any(entry => entry.0 == active.0)
+      if !known {
+        self.overlay_enter_times.push((active.0, now_ms))
+      }
     }
   }
   let any_fading = self.overlay_enter_times.any(entry => {

@@ -220,6 +220,10 @@ priv struct ViewAdapter[Msg] {
   text_command_fn : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ]
+  /// Runtime overlay-fade policy for this view's overlay-positioned children.
+  /// Defaults to fading every overlay child; presentation hosts whose
+  /// declarations opt out of motion pass a child-index predicate instead.
+  overlay_child_fades_fn : (Int32) -> Bool
 }
 
 ///|
@@ -239,6 +243,7 @@ fn[Msg] ViewAdapter::new(
   text_command~ : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ],
+  overlay_child_fades~ : (Int32) -> Bool = _child_index => true,
 ) -> ViewAdapter[Msg] {
   {
     node,
@@ -258,12 +263,44 @@ fn[Msg] ViewAdapter::new(
     capture_event_fn: capture_event,
     drag_fn: drag,
     text_command_fn: text_command,
+    overlay_child_fades_fn: overlay_child_fades,
   }
 }
 
 ///|
 fn[Msg] ViewAdapter::children(self : ViewAdapter[Msg]) -> Array[View[Msg]] {
   self.children_snapshot.copy()
+}
+
+///|
+fn[Msg] ViewAdapter::overlay_child_fades(
+  self : ViewAdapter[Msg],
+  child_index : Int32,
+) -> Bool {
+  (self.overlay_child_fades_fn)(child_index)
+}
+
+///|
+fn[Msg] ViewAdapter::with_overlay_child_fades(
+  self : ViewAdapter[Msg],
+  fades : (Int32) -> Bool,
+) -> ViewAdapter[Msg] {
+  ViewAdapter::new(
+    node=self.node,
+    identity=self.identity_snapshot,
+    declaration=self.declaration_snapshot,
+    semantics=self.semantics_snapshot,
+    drag_declaration=self.drag_declaration_snapshot,
+    focusable=self.focusable_snapshot,
+    focus_trap=self.focus_trap_snapshot,
+    semantics_action_handlers=self.semantics_action_handlers,
+    children=self.children_snapshot,
+    event=self.event_fn,
+    capture_event=self.capture_event_fn,
+    drag=self.drag_fn,
+    text_command=self.text_command_fn,
+    overlay_child_fades=fades,
+  )
 }
 
 ///|
@@ -363,6 +400,7 @@ fn[Msg, NextMsg] ViewAdapter::map(
         messages: result.messages.map(message => map(message)),
       }
     },
+    overlay_child_fades=self.overlay_child_fades_fn,
     text_command=(context, intent, paste_text) => {
       let result = self.text_command_result(context, intent, paste_text~)
       {
