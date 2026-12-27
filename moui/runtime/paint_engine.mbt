@@ -175,7 +175,7 @@ fn ElementNode::render_with_environment(
     cached_draw_commands: None,
     cached_overlay_draw_commands: None,
     animating,
-    paint_animating: plan.animating || enter_fading,
+    paint_animating: plan.animating || enter_animating,
     has_overlay_descendant: children
     .iter()
     .any(child => child.is_overlay_child || child.has_overlay_descendant),
