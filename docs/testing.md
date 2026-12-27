@@ -262,10 +262,10 @@ node --test scripts/test-mobile-screen-reader-evidence.mjs
 
 ### Linux RISC-V64 Experimental Route
 
-The RISC-V64 route is a non-blocking scheduled/manual architecture variant of
-`linux/skia`; it does not change the generated 14-route canonical matrix. Its
-locked Ubuntu sysroot and Zig toolchain are described in
-`checks/toolchains/linux-riscv64.json`.
+The RISC-V64 route is a non-blocking architecture variant of `linux/skia`
+(produced on push to `main` excluding docs-only paths, weekly, and manually),
+not part of the generated 14-route canonical matrix. Its locked Ubuntu sysroot
+and Zig toolchain are described in `checks/toolchains/linux-riscv64.json`.
 
 ```sh
 bash scripts/prepare-linux-riscv64-sysroot.sh \
@@ -290,9 +290,10 @@ bash scripts/test-linux-riscv64-cross-build.sh
 ```
 
 `.github/workflows/moui-linux-riscv64-cross-build.yml` is the non-blocking
-scheduled/manual producer. It uploads the sysroot package/checksum manifests,
-Release build log, ELF reports and checksums, renderer smoke log, and
-SkParagraph text/emoji smoke log. L3 remains a separate matching-device gate.
+producer (push to `main` excluding docs-only paths, weekly schedule, manual
+dispatch; never on pull requests). It uploads the sysroot package/checksum
+manifests, Release build log, ELF reports and checksums, renderer smoke log,
+and SkParagraph text/emoji smoke log. L3 remains a separate matching-device gate.
 
 The `external-consumer.yml` workflow copies the selected base, Skia, or Web
 fixture outside the checkout. Registry mode validates the stable

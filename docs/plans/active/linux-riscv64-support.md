@@ -1,11 +1,9 @@
 # Plan: Linux RISC-V64 support
 
 - **Status**: active
-- **Last reviewed**: 2026-12-10 — re-read 2026-12-10; still active, no movement since 2026-08-10
-- **Goal**: Add an experimental `riscv64-linux-gnu` build and real-Skia L0-L2
-  evidence path by reusing the canonical Linux Skia route.
-- **Non-goals**: No new platform backend or Showcase route, no Vulkan/WGPU
-  support, and no matching-device Linux Wayland L3 claim.
+- **Last reviewed**: 2026-12-27 — re-read 2026-12-27; CI trigger change below
+- **Goal**: Add an experimental `riscv64-linux-gnu` build and real-Skia L0-L2 evidence path by reusing the canonical Linux Skia route.
+- **Non-goals**: No new platform backend or Showcase route, no Vulkan/WGPU support, and no matching-device Linux Wayland L3 claim.
 
 ## Acceptance
 
@@ -28,3 +26,4 @@
 |------|------|
 | 2026-08-10 | Plan approved; implementation in progress. |
 | 2026-08-10 | Metadata/schema tests, locked sysroot preparation, Release cross-build helper, scheduled/manual CI, and bilingual guidance implemented. Local validators and helper negative tests pass; real Linux RISC-V64 L0/L2 evidence remains pending the scheduled/manual Linux workflow. |
+| 2026-12-27 | CI trigger moved off pull requests: push to `main` (docs-only paths ignored), weekly schedule, and manual dispatch only; concurrency never cancels in-progress evidence runs. |
