@@ -395,8 +395,12 @@ fn package_budgets() -> Array[PackageBudget] {
       // AppHostError / AppHostFailure, the checked session resolver, and the
       // checked/non-zero launch entries make composition failures observable
       // at CLI and platform host boundaries.
-      max_lines: 229,
-      max_pub_lines: 111,
+      // External async loop opt-in (+2 lines, +1 pub): the optional
+      // PlatformEntry constructor hook installs a platform loop as the async
+      // runtime's external loop before launch; existing entries keep the
+      // cooperative pump.
+      max_lines: 231,
+      max_pub_lines: 112,
       max_pub_all_lines: 8,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "\"wzzc-dev/moui/runtime\"", "\"wzzc-dev/moui/backend\"",
