@@ -96,6 +96,19 @@ async fn macos_async_loop_wait_for_exit() -> Unit {
 }
 
 ///|
+/// Whether `poll` should run the AppKit pump for this timeout. `Some(0)` means
+/// the runtime has immediately-ready work and the trait forbids entering a
+/// wait; AppKit's run-loop iteration only returns on the next display tick, so
+/// the pump is skipped and the runtime runs its tasks now. AppKit input and
+/// redraw dispatch resume on the next timed or indefinite poll.
+fn macos_async_loop_should_pump(timeout : Int32?) -> Bool {
+  match timeout {
+    Some(0) => false
+    _ => true
+  }
+}
+
+///|
 /// Runs when the window task ends. A normal exit was already observed by
 /// `poll`; if the task ends some other way (cancellation), shut AppKit down
 /// and stop the clock so no display link outlives the task.
@@ -132,9 +145,11 @@ impl @external_loop_integration.ExternalEventLoop for MacosAsyncLoop with fn pol
       if macos_async_frame_tick_take() != 0 {
         app.redraw_frame_tick_windows()
       }
-      match event_loop.pump_app_events(timeout, app) {
-        Exit(_) => self.observe_exit()
-        Continue => ()
+      if macos_async_loop_should_pump(timeout) {
+        match event_loop.pump_app_events(timeout, app) {
+          Exit(_) => self.observe_exit()
+          Continue => ()
+        }
       }
     }
     // No AppKit handler yet, or the loop already exited: the bridge's own

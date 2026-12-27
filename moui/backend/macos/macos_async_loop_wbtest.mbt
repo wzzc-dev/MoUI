@@ -52,6 +52,13 @@ test "display tick wakes at most once per owed frame" {
 }
 
 ///|
+test "poll skips the AppKit pump when the runtime has immediately ready work" {
+  assert_false(macos_async_loop_should_pump(Some(0)))
+  assert_true(macos_async_loop_should_pump(Some(1)))
+  assert_true(macos_async_loop_should_pump(None))
+}
+
+///|
 test "async loop bridge without an app falls back to its own wait" {
   macos_async_loop_test_reset()
   let bridge : MacosAsyncLoop = {
