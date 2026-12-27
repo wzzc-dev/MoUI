@@ -81,11 +81,13 @@ jobs:
                 return;
               }
               // API errors (e.g. unknown run_id) propagate and fail the step.
-              ciRun = await github.rest.actions.getWorkflowRun({
+              // Unwrap .data so ciRun has the same shape as the run objects
+              // from listWorkflowRuns (used for html_url/event below).
+              ciRun = (await github.rest.actions.getWorkflowRun({
                 owner, repo, run_id: Number(rawId),
-              });
-              runId = ciRun.data.id;
-              headSha = ciRun.data.head_sha;
+              })).data;
+              runId = ciRun.id;
+              headSha = ciRun.head_sha;
             } else if (context.payload.workflow_run) {
               headSha = context.payload.workflow_run.head_sha;
               // Look the ci.yml run up by head SHA (server-side filter, not
