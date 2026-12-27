@@ -24,17 +24,17 @@ packages; integration subpackages remain governed by their host contracts and th
 
 ## 0.11.x Line
 
-The current synchronized line is `0.11.x`. `0.11.3` is a patch release that adds capability-gated window `show`, host-supplied
-tray quit intent, and clipboard change subscriptions; fixes Linux tray and portal service behavior; and closes seven
-MoReader external-consumer gaps in packaging, validation, Linux Vulkan linking, `dev --once --json`, scaffolding, and doctor
-provenance, as detailed in `docs/releases/0.11.3.md`. `0.11.2` replaced quadratic dirty-element marking with one linear
-pass and added CLI renderer selection (`skia` default, `sun` opt-in). `0.11.1` normalized flattened Lucide shape paths.
-`0.11.0` ("Visual craft fixes and design-system trim") advanced every public module together with responsive grid, spring
-property animation, event-propagation controls, idle-frame presentation, a runtime render-failure boundary, and table
-virtualization; it is breaking for `ThemePreset`/`DesignPreset` consumers and direct `ViewEventContext`/`ViewEventResult`
-struct literals (migration examples in `docs/releases/0.11.0.md`). Patch details are in `docs/releases/0.11.1.md`,
-`docs/releases/0.11.2.md`, and `docs/releases/0.11.3.md`. `checks/compatibility-policy.json` `currentReleaseLine` is the
-machine-readable source of truth; the docs, module manifests, and `docs/compatibility-matrix.md` must agree with it.
+The current synchronized line is `0.11.x`. `0.11.4` is a patch release that adds element-granular animation timeline damage
+and keyed bindings, structural/sample retained-layer revisions with transform samples, TransitionSpec-driven overlay
+transitions, immediate button press feedback, and the macOS AppKit external event loop with prompt input wake, as detailed
+in `docs/releases/0.11.4.md`. `0.11.3` added capability-gated window `show`, host-supplied tray quit intent, and clipboard
+change subscriptions, fixed Linux tray/portal service behavior, and closed seven MoReader external-consumer gaps. `0.11.2`
+replaced quadratic dirty-element marking with one linear pass and added CLI renderer selection (`skia` default, `sun`
+opt-in). `0.11.1` normalized flattened Lucide shape paths. `0.11.0` ("Visual craft fixes and design-system trim") advanced
+every public module together with responsive grid, spring property animation, event-propagation controls, idle-frame
+presentation, a runtime render-failure boundary, and table virtualization; it is breaking for `ThemePreset`/`DesignPreset`
+consumers and direct `ViewEventContext`/`ViewEventResult` struct literals (migration examples in `docs/releases/0.11.0.md`).
+Patch details are in `docs/releases/0.11.1.md`, `docs/releases/0.11.2.md`, `docs/releases/0.11.3.md`, and `docs/releases/0.11.4.md`; `checks/compatibility-policy.json` `currentReleaseLine` is the machine-readable source of truth; the docs, module manifests, and `docs/compatibility-matrix.md` must agree with it.
 
 ## 0.10.x Line
 

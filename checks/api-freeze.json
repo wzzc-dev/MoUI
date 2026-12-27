@@ -6830,7 +6830,7 @@
       "kind": "additive",
       "lineAtApproval": "0.11.x",
       "release": "",
-      "releaseNote": "docs/releases/0.11.3.md",
+      "releaseNote": "docs/releases/0.11.4.md",
       "exception": "",
       "packages": [
         "moui/core"
@@ -6847,7 +6847,7 @@
       "kind": "additive",
       "lineAtApproval": "0.11.x",
       "release": "",
-      "releaseNote": "docs/releases/0.11.3.md",
+      "releaseNote": "docs/releases/0.11.4.md",
       "exception": "",
       "packages": [
         "moui/core"
@@ -6865,7 +6865,7 @@
       "kind": "additive",
       "lineAtApproval": "0.11.x",
       "release": "",
-      "releaseNote": "docs/releases/0.11.3.md",
+      "releaseNote": "docs/releases/0.11.4.md",
       "exception": "",
       "packages": [
         "moui/core"
