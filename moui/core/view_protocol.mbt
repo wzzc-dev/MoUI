@@ -840,27 +840,57 @@ pub fn[Msg] View::place_overlays(
 }
 
 ///|
-/// Attach the runtime overlay-fade policy for overlay-positioned children.
-/// `fades` receives a child index and returns whether that child takes part in
-/// the runtime enter/exit fade. Views built with `View::from_node` fade every
-/// overlay-positioned child; presentation hosts whose declarations opt out of
-/// motion install a predicate that returns `false` for those surfaces.
+/// Attach the runtime overlay-transition policy for overlay-positioned
+/// children. `transitions` receives a child index and returns the transition
+/// for that surface, or `None` to keep the framework's default fade. A
+/// zero-duration `TransitionSpec` opts out of motion without falling back to
+/// the default fade.
+pub fn[Msg] View::with_overlay_child_transitions(
+  self : View[Msg],
+  transitions~ : (Int32) -> TransitionSpec?,
+) -> View[Msg] {
+  { adapter: self.adapter.with_overlay_child_transitions(transitions), }
+}
+
+///|
+/// The runtime overlay transition for the overlay-positioned child at
+/// `child_index`. `None` means the framework default fade; an explicit
+/// zero-duration spec means no motion.
+pub fn[Msg] View::overlay_child_transition(
+  self : View[Msg],
+  child_index : Int32,
+) -> TransitionSpec? {
+  self.adapter.overlay_child_transition(child_index)
+}
+
+///|
+/// Compatibility alias for `with_overlay_child_transitions`: `true` keeps the
+/// framework default fade, `false` installs an explicit zero-duration
+/// transition.
 pub fn[Msg] View::with_overlay_child_fades(
   self : View[Msg],
   fades~ : (Int32) -> Bool,
 ) -> View[Msg] {
-  { adapter: self.adapter.with_overlay_child_fades(fades), }
+  self.with_overlay_child_transitions(transitions=child_index => {
+    if fades(child_index) {
+      None
+    } else {
+      Some(TransitionSpec::new(duration_ms=0.0))
+    }
+  })
 }
 
 ///|
-/// Whether the overlay-positioned child at `child_index` participates in the
-/// runtime enter/exit fade. Defaults to `true` unless the view installed a
-/// policy with `View::with_overlay_child_fades`.
+/// Compatibility alias for `overlay_child_transition`: true when the child
+/// keeps the default fade or has a non-zero transition.
 pub fn[Msg] View::overlay_child_fades(
   self : View[Msg],
   child_index : Int32,
 ) -> Bool {
-  self.adapter.overlay_child_fades(child_index)
+  match self.overlay_child_transition(child_index) {
+    None => true
+    Some(spec) => spec.duration_ms > 0.0
+  }
 }
 
 ///|

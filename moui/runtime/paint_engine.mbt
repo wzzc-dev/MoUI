@@ -7,19 +7,20 @@ fn ElementNode::render_with_environment(
   placed : PlacedNode,
   focused : ElementId?,
   environment : RenderEnvironment,
-  overlay_enter~ : Array[(ElementId, Double)] = [],
+  overlay_enter~ : Array[OverlayEnterTransition] = [],
 ) -> RenderNode {
   let bounds = placed.frame
-  // An in-flight enter fade changes the subtree's opacity every frame; the
-  // render cache is keyed on frame/focused only, so a fading node must bypass
-  // it (read and write) or the first faded frame is served forever.
-  let enter_fading = overlay_enter_opacity(
-      overlay_enter,
-      self.id,
-      environment.now_ms,
-      overlay_fade_duration_ms(environment),
-    )
-    is Some(_)
+  // An in-flight enter transition changes the subtree's opacity and transform
+  // every frame; the render cache is keyed on frame/focused only, so a
+  // transitioning node must bypass it (read and write) or the first sampled
+  // frame is served forever.
+  let enter_transition = overlay_enter_transition_sample(
+    overlay_enter,
+    self.id,
+    environment.now_ms,
+    reduced_motion=environment.reduced_motion,
+  )
+  let enter_animating = enter_transition is Some(_)
   let focused_here = focused == Some(self.id)
   let cache_key : RenderCacheKey = {
     frame: bounds,
@@ -39,7 +40,7 @@ fn ElementNode::render_with_environment(
     Some(render) => !render.animating
     None => false
   }
-  if !enter_fading &&
+  if !enter_animating &&
     cache_key_matches &&
     cached_render_is_static &&
     !self.has_dirty_paint() &&
@@ -61,7 +62,7 @@ fn ElementNode::render_with_environment(
     Some(plan) => !plan.animating
     None => false
   }
-  let plan = if !enter_fading &&
+  let plan = if !enter_animating &&
     cache_key_matches &&
     cached_plan_is_static &&
     !self.dirty.needs_paint {
@@ -140,7 +141,7 @@ fn ElementNode::render_with_environment(
   // sample or any rendered child did. Folded up so the runtime only needs to
   // check the root to keep redraws ticking.
   let child_animating = children.iter().any(child => child.animating)
-  let animating = plan.animating || child_animating || enter_fading
+  let animating = plan.animating || child_animating || enter_animating
   let render = {
     element_id: self.id,
     frame: bounds,
@@ -150,12 +151,19 @@ fn ElementNode::render_with_environment(
     is_overlay_child: false,
     is_paint_layer: false,
     paint_bounds,
-    render_opacity: overlay_enter_opacity(
-      overlay_enter,
-      self.id,
-      environment.now_ms,
-      overlay_fade_duration_ms(environment),
-    ),
+    render_opacity: match enter_transition {
+      Some((style, _)) =>
+        if style.opacity < 1.0 {
+          Some(style.opacity)
+        } else {
+          None
+        }
+      None => None
+    },
+    render_transition: match enter_transition {
+      Some((style, _)) => Some(style)
+      None => None
+    },
     content_revision: self.render_cache.content_revision,
     sample_opacity,
     sample_transform,
@@ -209,14 +217,14 @@ fn ElementNode::render_with_environment(
   }
   // A fading node must not persist into the cache: its opacity changes every
   // frame while its frame/key stays identical.
-  if !enter_fading && !plan.animating {
+  if !enter_animating && !plan.animating {
     self.render_cache.cached_key = Some(cache_key)
     self.render_cache.cached_plan = Some(plan)
   } else {
     self.render_cache.cached_key = None
     self.render_cache.cached_plan = None
   }
-  if !enter_fading && !animating {
+  if !enter_animating && !animating {
     self.render_cache.cached_render = Some(render)
   } else {
     self.render_cache.cached_render = None
@@ -287,6 +295,7 @@ fn view_paint_layer_render_node(
     is_paint_layer: true,
     paint_bounds,
     render_opacity: None,
+    render_transition: None,
     content_revision: layer.content_revision,
     sample_opacity: 1.0,
     sample_transform: Transform2D::identity(),
@@ -389,41 +398,30 @@ fn render_node_paint_bounds_with_sample(
 }
 
 ///|
-/// Overlay enter/exit fade duration resolved from the paint environment:
-/// reduced-motion completes immediately, otherwise the resolved theme's
-/// normal motion tier (same source as `RuntimeState::overlay_transition_duration_ms`).
-fn overlay_fade_duration_ms(environment : RenderEnvironment) -> Double {
-  if environment.reduced_motion {
-    return 0.0
-  }
-  environment.environment.theme.motion.normal_ms
-}
-
-///|
-/// Enter-fade opacity for an overlay surface: 1.0 once the fade completed (or
-/// when the surface is not tracked). A zero duration (reduced motion) always
-/// takes the terminal branch.
-fn overlay_enter_opacity(
-  overlay_enter : Array[(ElementId, Double)],
+/// Sample an active overlay enter transition for `element_id`. Returns the
+/// style and normalized progress while the transition is in flight, or `None`
+/// once it has settled (and immediately under reduced motion).
+fn overlay_enter_transition_sample(
+  overlay_enter : Array[OverlayEnterTransition],
   element_id : ElementId,
   now_ms : Double,
-  duration_ms : Double,
-) -> Double? {
-  let mut started_ms : Double? = None
+  reduced_motion~ : Bool,
+) -> (TransitionStyle, Double)? {
   for entry in overlay_enter {
-    if entry.0 == element_id {
-      started_ms = Some(entry.1)
-    }
-  }
-  match started_ms {
-    Some(started) => {
-      let elapsed = now_ms - started
-      if elapsed >= duration_ms {
-        None
-      } else {
-        Some((elapsed / duration_ms).clamp(min=0.0, max=1.0))
+    if entry.element_id == element_id {
+      if reduced_motion {
+        return None
       }
+      let elapsed = now_ms - entry.started_ms
+      if elapsed < 0.0 {
+        return None
+      }
+      let sample = entry.spec.sample_elapsed(elapsed, reduced_motion~)
+      if sample.progress >= 1.0 {
+        return None
+      }
+      return Some((sample.style, sample.progress))
     }
-    None => None
   }
+  None
 }

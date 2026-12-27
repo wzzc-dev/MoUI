@@ -592,9 +592,14 @@ fn package_budgets() -> Array[PackageBudget] {
       // Overlay motion opt-out adds View::overlay_child_fades and
       // View::with_overlay_child_fades so PresentationTransition::None skips
       // the runtime enter/exit fade; neutral protocol, no control vocabulary.
-      // Measured 3302 / 1376 / 180.
-      max_lines: 3302,
-      max_pub_lines: 1376,
+      // Overlay transition support replaces the fade-only policy with
+      // View::overlay_child_transition / View::with_overlay_child_transitions
+      // and adds TransitionSpec::sample_exit and TransitionSpec::with_duration_ms
+      // for interrupted exits and retiming; neutral protocol, no control
+      // vocabulary.
+      // Measured 3306 / 1380 / 180.
+      max_lines: 3306,
+      max_pub_lines: 1380,
       max_pub_all_lines: 180,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",

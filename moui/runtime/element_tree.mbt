@@ -252,9 +252,14 @@ priv struct RenderNode {
   /// placement offset.
   is_paint_layer : Bool
   paint_bounds : Rect
-  /// Enter-fade opacity for hoisted overlay subtrees. `None` or 1.0 renders
-  /// normally; values below 1.0 wrap the subtree in a fading opacity layer.
+  /// Enter-transition opacity for hoisted overlay subtrees. `None` or 1.0
+  /// renders normally; values below 1.0 wrap the subtree in a fading opacity
+  /// layer.
   render_opacity : Double?
+  /// Sampled enter-transition style for hoisted overlay subtrees. The frame
+  /// command collector turns its scale/offset into a transform around the
+  /// surface center; opacity is carried separately by `render_opacity`.
+  render_transition : TransitionStyle?
   /// Structural revision of the retained payload; renderers key caches on
   /// this. See `ElementRenderCache::content_revision`.
   content_revision : Int32
@@ -357,6 +362,7 @@ fn RenderNode::empty() -> RenderNode {
     is_paint_layer: false,
     paint_bounds: Rect::new(x=0.0, y=0.0, width=0.0, height=0.0),
     render_opacity: None,
+    render_transition: None,
     content_revision: 0,
     sample_opacity: 1.0,
     sample_transform: Transform2D::identity(),

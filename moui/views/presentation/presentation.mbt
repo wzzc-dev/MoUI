@@ -171,17 +171,27 @@ pub extend PresentationTransition with Eq::{not_equal, equal}
 
 ///|
 /// Convert the presentation-level vocabulary to the shared motion primitive.
-/// Runtime hosts can sample the same spec with their frame clock and reduced
-/// motion preference; view-only composition uses the terminal sample.
+/// Runtime hosts sample this with their frame clock and reduced-motion
+/// preference. Scale and slide also fade: a surface that only shrinks or
+/// moves would pop out at the end of the exit transition.
 pub fn PresentationTransition::spec(
   self : PresentationTransition,
 ) -> @core.TransitionSpec {
   match self {
     Fade => @core.TransitionSpec::fade()
-    Scale => @core.TransitionSpec::scale(from_scale=0.96)
+    Scale =>
+      @core.TransitionSpec::new(
+        from=@core.TransitionStyle::identity()
+          .with_opacity(0.0)
+          .with_scale(sx=0.96, sy=0.96),
+      )
     Slide =>
-      @core.TransitionSpec::slide(from_offset=@core.Point::new(x=0.0, y=12.0))
-    None => @core.TransitionSpec::new()
+      @core.TransitionSpec::new(
+        from=@core.TransitionStyle::identity()
+          .with_opacity(0.0)
+          .with_offset(dx=0.0, dy=12.0),
+      )
+    None => @core.TransitionSpec::new(duration_ms=0.0)
   }
 }
 
@@ -588,36 +598,37 @@ fn[Msg] presentation_needs_barrier(
 }
 
 ///|
-/// Map an overlay host child position back to its presentation so a
-/// `PresentationTransition::None` declaration also opts out of the runtime
-/// enter/exit fade. Barriers share the presentation's policy. The mapping
+/// Map an overlay host child position back to its presentation so the runtime
+/// receives the declared transition instead of a fade-only flag. A modal
+/// barrier shares the presentation's transition so its scrim fades with the
+/// surface; an invisible outside-tap barrier opts out of motion. The mapping
 /// mirrors `overlay_host_with_sizing` child order, `OverlayHostNode::layout`,
 /// and `place_overlays`: base at 0, then for each presented spec its optional
 /// barrier and content.
-fn[Msg] overlay_host_child_fades(
+fn[Msg] overlay_host_child_transition(
   presentations : Array[PresentationSpec[Msg]],
   child_index : Int32,
-) -> Bool {
+) -> @core.TransitionSpec? {
   let mut index = 1
   for presentation in presentations {
     if presentation.presented {
-      let fades = match presentation.transition {
-        None => false
-        _ => true
-      }
       if presentation_needs_barrier(presentation) {
         if index == child_index {
-          return fades
+          return if presentation.modality is Modal {
+            Some(presentation.transition.spec())
+          } else {
+            Some(@core.TransitionSpec::new(duration_ms=0.0))
+          }
         }
         index = index + 1
       }
       if index == child_index {
-        return fades
+        return Some(presentation.transition.spec())
       }
       index = index + 1
     }
   }
-  true
+  None
 }
 
 ///|
@@ -652,8 +663,8 @@ fn[Msg] overlay_host_with_sizing(
     children=_node => children,
     event=(node, context) => node.event_result(context),
   )
-  host.with_overlay_child_fades(fades=child_index => {
-    overlay_host_child_fades(host_presentations, child_index)
+  host.with_overlay_child_transitions(transitions=child_index => {
+    overlay_host_child_transition(host_presentations, child_index)
   })
 }
 
@@ -1101,14 +1112,6 @@ fn[Msg] presentation_surface(
         .semantics_state(modal=presentation.modality is Modal)
         .focus_trap()
     _ => ()
-  }
-  match presentation.transition {
-    None => ()
-    _ =>
-      content = content.transition(
-        spec=presentation.transition.spec(),
-        progress=1.0,
-      )
   }
   if !visible_semantics {
     content = content.hide_semantics()

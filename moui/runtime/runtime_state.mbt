@@ -51,15 +51,14 @@ priv struct RuntimeState {
   /// receives Escape/Back before in-flow content (ADR 0033).
   mut layer_stack : Array[ElementId]
   /// Exiting overlay subtrees (ADR 0033): removed presentations/popups are
-  /// replayed as fading command snapshots until their transition completes.
+  /// replayed as transitioned command snapshots until their exit completes.
   exiting_overlays : Array[ExitingOverlay]
-  /// Overlay-positioned surfaces active in the last placement pass with
-  /// whether their declaration enables the runtime fade; drives exit-retention
-  /// detection and filters enter fade bookkeeping.
-  mut active_surfaces : Array[(ElementId, Bool)]
-  /// First-seen frame-clock time per active overlay surface id; drives enter
-  /// fades.
-  overlay_enter_times : Array[(ElementId, Double)]
+  /// Overlay-positioned surfaces active in the last placement pass with their
+  /// resolved transition; drives exit retention and enter bookkeeping.
+  mut active_surfaces : Array[(ElementId, TransitionSpec)]
+  /// First-seen frame-clock time and transition per active overlay surface;
+  /// drives enter transitions.
+  overlay_enter_transitions : Array[OverlayEnterTransition]
   /// Overlay placement input generation (C3). Bumped by every entry point
   /// that can change what `place_overlays` observes: dispatched events,
   /// delivered messages, rebuilds, layout passes, semantics actions, and
@@ -169,7 +168,7 @@ fn RuntimeState::new_runtime_view_node(
     layer_stack: [],
     exiting_overlays: [],
     active_surfaces: [],
-    overlay_enter_times: [],
+    overlay_enter_transitions: [],
     overlay_input_generation: 0,
     overlay_collected_at_generation: -1,
     closed: false,
@@ -949,17 +948,33 @@ fn SemanticsSubsystem::new() -> SemanticsSubsystem {
 ///   Constructors above produce correct initial values for the subsystem fields.
 
 ///|
-/// A removed overlay subtree replayed as a fading command snapshot while its
-/// exit transition runs.
+/// An overlay surface's active enter transition. The start time is recorded
+/// once per surface; a completed entry stays registered until the surface
+/// disappears so a placement pass cannot restart the animation.
+priv struct OverlayEnterTransition {
+  element_id : ElementId
+  spec : TransitionSpec
+  started_ms : Double
+}
+
+///|
+/// A removed overlay subtree replayed as a transitioned command snapshot while
+/// its exit runs. `from_style` is the value visible when the surface was
+/// removed, so an interrupted enter closes from the current frame rather than
+/// jumping to the fully-entered style.
 priv struct ExitingOverlay {
   commands : Array[DrawCommand]
+  frame : Rect
+  transition : TransitionSpec
+  from_style : TransitionStyle
   started_ms : Double
   duration_ms : Double
 }
 
 ///|
-/// Fade and replay exiting overlay snapshots; prune completed ones. While any
-/// snapshot remains, the runtime keeps ticking frames so the fade animates.
+/// Replay exiting overlay snapshots; prune completed ones. Each snapshot is
+/// interpolated from the style visible at removal toward the transition's
+/// hidden endpoint, so an interrupted enter reverses from the current frame.
 fn RuntimeState::append_exiting_overlay_commands(
   self : RuntimeState,
   commands : Array[DrawCommand],
@@ -980,11 +995,35 @@ fn RuntimeState::append_exiting_overlay_commands(
       } else {
         1.0
       }
-      commands.push(PushOpacity(1.0 - progress))
+      let style = ghost.transition.sample_exit(
+        from_style=ghost.from_style,
+        progress~,
+      )
+      let fades = style.opacity < 1.0
+      if fades {
+        commands.push(PushOpacity(style.opacity))
+      }
+      let transform = overlay_transition_transform(
+        style,
+        center=Point::new(
+          x=ghost.frame.origin.x + ghost.frame.size.width / 2.0,
+          y=ghost.frame.origin.y + ghost.frame.size.height / 2.0,
+        ),
+      )
+      match transform {
+        Some(value) => RenderNode::push_transform(commands, value)
+        None => ()
+      }
       for command in ghost.commands {
         commands.push(command)
       }
-      commands.push(PopOpacity)
+      match transform {
+        Some(value) => RenderNode::pop_transform(commands, value)
+        None => ()
+      }
+      if fades {
+        commands.push(PopOpacity)
+      }
       index = index + 1
     }
   }

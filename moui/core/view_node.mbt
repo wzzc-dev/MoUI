@@ -220,10 +220,10 @@ priv struct ViewAdapter[Msg] {
   text_command_fn : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ]
-  /// Runtime overlay-fade policy for this view's overlay-positioned children.
-  /// Defaults to fading every overlay child; presentation hosts whose
-  /// declarations opt out of motion pass a child-index predicate instead.
-  overlay_child_fades_fn : (Int32) -> Bool
+  /// Runtime overlay-transition policy for this view's overlay-positioned
+  /// children. `None` keeps the framework default fade; `Some(spec)` supplies
+  /// an explicit transition, including a zero-duration spec for no motion.
+  overlay_child_transitions_fn : (Int32) -> TransitionSpec?
 }
 
 ///|
@@ -243,7 +243,7 @@ fn[Msg] ViewAdapter::new(
   text_command~ : (ViewEventContext, CommandIntent, String?) -> ViewTextCommandResult[
     Msg,
   ],
-  overlay_child_fades~ : (Int32) -> Bool = _child_index => true,
+  overlay_child_transitions~ : (Int32) -> TransitionSpec? = _child_index => None,
 ) -> ViewAdapter[Msg] {
   {
     node,
@@ -263,7 +263,7 @@ fn[Msg] ViewAdapter::new(
     capture_event_fn: capture_event,
     drag_fn: drag,
     text_command_fn: text_command,
-    overlay_child_fades_fn: overlay_child_fades,
+    overlay_child_transitions_fn: overlay_child_transitions,
   }
 }
 
@@ -273,17 +273,17 @@ fn[Msg] ViewAdapter::children(self : ViewAdapter[Msg]) -> Array[View[Msg]] {
 }
 
 ///|
-fn[Msg] ViewAdapter::overlay_child_fades(
+fn[Msg] ViewAdapter::overlay_child_transition(
   self : ViewAdapter[Msg],
   child_index : Int32,
-) -> Bool {
-  (self.overlay_child_fades_fn)(child_index)
+) -> TransitionSpec? {
+  (self.overlay_child_transitions_fn)(child_index)
 }
 
 ///|
-fn[Msg] ViewAdapter::with_overlay_child_fades(
+fn[Msg] ViewAdapter::with_overlay_child_transitions(
   self : ViewAdapter[Msg],
-  fades : (Int32) -> Bool,
+  transitions : (Int32) -> TransitionSpec?,
 ) -> ViewAdapter[Msg] {
   ViewAdapter::new(
     node=self.node,
@@ -299,7 +299,7 @@ fn[Msg] ViewAdapter::with_overlay_child_fades(
     capture_event=self.capture_event_fn,
     drag=self.drag_fn,
     text_command=self.text_command_fn,
-    overlay_child_fades=fades,
+    overlay_child_transitions=transitions,
   )
 }
 
@@ -400,7 +400,7 @@ fn[Msg, NextMsg] ViewAdapter::map(
         messages: result.messages.map(message => map(message)),
       }
     },
-    overlay_child_fades=self.overlay_child_fades_fn,
+    overlay_child_transitions=self.overlay_child_transitions_fn,
     text_command=(context, intent, paste_text) => {
       let result = self.text_command_result(context, intent, paste_text~)
       {

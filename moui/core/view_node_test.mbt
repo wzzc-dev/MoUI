@@ -245,19 +245,34 @@ test "View::from_node snapshots producer-owned child and action arrays" {
 }
 
 ///|
-test "View overlay fade policy defaults true and survives mapping" {
+test "View overlay transition policy defaults to the framework fade" {
   let base : @core.View[String] = @core.View::from_node(DownstreamViewNode::{
-    kind: "fade-policy",
-    message: "fade",
+    kind: "transition-policy",
+    message: "transition",
     size: @core.Size::new(width=8.0, height=8.0),
   })
-  inspect(base.overlay_child_fades(0), content="true")
-  let policy = base.with_overlay_child_fades(fades=index => index != 2)
-  inspect(policy.overlay_child_fades(1), content="true")
-  inspect(policy.overlay_child_fades(2), content="false")
+  inspect(base.overlay_child_transition(0) is None, content="true")
+  let policy = base.with_overlay_child_transitions(transitions=index => {
+    if index == 2 {
+      Some(@core.TransitionSpec::new(duration_ms=0.0))
+    } else {
+      None
+    }
+  })
+  inspect(policy.overlay_child_transition(1) is None, content="true")
+  match policy.overlay_child_transition(2) {
+    Some(spec) => inspect(spec.duration_ms, content="0")
+    None => fail("expected an explicit zero-duration transition")
+  }
   let mapped = policy.map(message => message.length())
-  inspect(mapped.overlay_child_fades(1), content="true")
-  inspect(mapped.overlay_child_fades(2), content="false")
+  inspect(mapped.overlay_child_transition(1) is None, content="true")
+  match mapped.overlay_child_transition(2) {
+    Some(spec) => inspect(spec.duration_ms, content="0")
+    None => fail("expected mapping to preserve the transition policy")
+  }
+  let fade_policy = base.with_overlay_child_fades(fades=index => index != 2)
+  inspect(fade_policy.overlay_child_fades(1), content="true")
+  inspect(fade_policy.overlay_child_fades(2), content="false")
 }
 
 ///|

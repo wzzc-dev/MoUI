@@ -1134,10 +1134,12 @@
         "pub fn TransitionSpec::presence_elapsed(Self, present~ : Bool, Double, reduced_motion? : Bool) -> TransitionSample",
         "pub fn TransitionSpec::sample(Self, Double, reduced_motion? : Bool) -> TransitionSample",
         "pub fn TransitionSpec::sample_elapsed(Self, Double, reduced_motion? : Bool) -> TransitionSample",
+        "pub fn TransitionSpec::sample_exit(Self, from_style~ : TransitionStyle, progress~ : Double, reduced_motion? : Bool) -> TransitionStyle",
         "pub fn TransitionSpec::scale(from_scale? : Double, to_scale? : Double, duration_ms? : Double, easing? : Easing) -> Self",
         "pub fn TransitionSpec::slide(from_offset~ : Point, to_offset? : Point, duration_ms? : Double, easing? : Easing) -> Self",
         "pub fn TransitionSpec::to_json(Self) -> @json.Json",
         "pub fn TransitionSpec::to_repr(Self) -> @debug.Repr",
+        "pub fn TransitionSpec::with_duration_ms(Self, duration_ms~ : Double) -> Self",
         "pub fn TransitionSpec::with_spring(Self, spring~ : SpringSpec) -> Self",
         "pub fn TransitionStyle::equal(Self, Self) -> Bool",
         "pub fn TransitionStyle::identity() -> Self",
@@ -1219,6 +1221,8 @@
         "pub fn[Msg] View::on_tap(Self[Msg], Msg) -> Self[Msg]",
         "pub fn[Msg] View::on_tap_with_frame(Self[Msg], (Point, Rect) -> Msg) -> Self[Msg]",
         "pub fn[Msg] View::opacity(Self[Msg], Double) -> Self[Msg]",
+        "pub fn[Msg] View::overlay_child_fades(Self[Msg], Int32) -> Bool",
+        "pub fn[Msg] View::overlay_child_transition(Self[Msg], Int32) -> TransitionSpec?",
         "pub fn[Msg] View::padding(Self[Msg], Double) -> Self[Msg]",
         "pub fn[Msg] View::paint(Self[Msg], ViewPaintContext) -> ViewPaintPlan",
         "pub fn[Msg] View::place_overlays(Self[Msg], OverlayPlacementContext) -> Array[(Int32, Rect)]?",
@@ -1259,6 +1263,8 @@
         "pub fn[Msg] View::title(Self[Msg]) -> Self[Msg]",
         "pub fn[Msg] View::transition(Self[Msg], spec? : TransitionSpec, progress? : Double, elapsed_ms? : Double, reduced_motion? : Bool) -> Self[Msg]",
         "pub fn[Msg] View::traps_focus(Self[Msg]) -> Bool",
+        "pub fn[Msg] View::with_overlay_child_fades(Self[Msg], fades~ : (Int32) -> Bool) -> Self[Msg]",
+        "pub fn[Msg] View::with_overlay_child_transitions(Self[Msg], transitions~ : (Int32) -> TransitionSpec?) -> Self[Msg]",
         "pub fn[Msg] ViewBuilderCache::clear(Self[Msg]) -> Unit",
         "pub fn[Msg] ViewBuilderCache::new() -> Self[Msg]",
         "pub fn[Msg] ViewBuilderCache::remove(Self[Msg], DeclarationKey) -> Unit",
@@ -6836,6 +6842,40 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3206
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.3.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [
+        "moui/core!fn:TransitionSpec::sample_exit",
+        "moui/core!fn:View::overlay_child_transition",
+        "moui/core!fn:View::with_overlay_child_transitions"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3209
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/releases/0.11.3.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [
+        "moui/core!fn:TransitionSpec::with_duration_ms"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3210
     }
   ]
 }

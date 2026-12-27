@@ -116,8 +116,13 @@ fn api_surface_classification_budgets() -> Array[ApiSurfaceCategoryBudget] {
       // Overlay motion opt-out adds View::overlay_child_fades and
       // View::with_overlay_child_fades (+2) as neutral protocol accessors, so
       // declared transitions can opt out of the runtime enter/exit fade.
-      // Measured 1388.
-      max_count: 1388,
+      // Overlay transition support replaces the fade-only policy with
+      // View::overlay_child_transition / View::with_overlay_child_transitions
+      // and adds TransitionSpec::sample_exit and TransitionSpec::with_duration_ms
+      // as neutral protocol, so declared transitions can animate and reverse in
+      // the runtime.
+      // Measured 1392.
+      max_count: 1392,
     },
     {
       path: "moui/core/pkg.generated.mbti",
