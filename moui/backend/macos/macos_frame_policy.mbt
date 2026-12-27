@@ -56,6 +56,30 @@ priv enum MacosFrameClock {
 }
 
 ///|
+/// Refresh rate reported by whichever clock the loop uses. Pure so the frame
+/// diagnostics can prove the TickWake clock, not the legacy vsync query, is
+/// read once the external loop runs.
+fn macos_frame_clock_refresh_millihz_for(
+  tick_wake~ : Bool,
+  tick_refresh_millihz~ : Int32,
+  vsync_refresh_millihz~ : Int32,
+) -> Int32 {
+  match macos_frame_clock(tick_wake~) {
+    TickWake => tick_refresh_millihz
+    VsyncWait => vsync_refresh_millihz
+  }
+}
+
+///|
+fn macos_frame_clock_refresh_millihz() -> Int32 {
+  macos_frame_clock_refresh_millihz_for(
+    tick_wake=macos_frame_clock_tick_wake.val,
+    tick_refresh_millihz=macos_async_frame_clock_refresh_millihz(),
+    vsync_refresh_millihz=@window_macos.host_vsync_refresh_millihz(),
+  )
+}
+
+///|
 /// Select the clock from the loop mode. Pure, so the branch is testable
 /// without a display link.
 fn macos_frame_clock(tick_wake~ : Bool) -> MacosFrameClock {

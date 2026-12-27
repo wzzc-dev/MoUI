@@ -62,7 +62,7 @@ fn macos_frame_log_record(now_ms : Double) -> Unit {
     return ()
   }
   let refresh_ms = macos_frame_log_refresh_ms(
-    @window_macos.host_vsync_refresh_millihz(),
+    macos_frame_clock_refresh_millihz(),
   )
   let since = macos_frame_log_since_ms.val
   if since == 0.0 {
