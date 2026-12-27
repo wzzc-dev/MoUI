@@ -115,14 +115,13 @@ Phase 2 per-platform promotion may flip a platform's `gpu_promoted` value only
 after worker-owned presentation and its matching-hardware manifest pass
 `--require-passed`.
 
-`feature-proof-summary.yml` runs after `ci.yml` or
-`moui-renderer-real-skia-ci.yml` completes (via
-`workflow_run`). It collects all job statuses from `ci.yml` and
-`moui-renderer-real-skia-ci.yml`, generates a proof report, and verifies
-coverage:
+`feature-proof-summary.yml` runs after `ci.yml` completes (via
+`workflow_run`; the only automatic trigger). It collects all job statuses
+from `ci.yml`, polls `moui-renderer-real-skia-ci.yml` by head SHA with a
+bounded wait, generates a proof report, and verifies coverage:
 
 - L1 jobs must pass (ci.yml), except the by-design skips above.
-- L2 jobs must pass on all three platforms (moui-renderer-real-skia-ci.yml).
+- L2 jobs must pass on all three platforms (moui-renderer-real-skia-ci.yml), when a completed successful run exists.
 
 ## Artifact Paths
 
@@ -160,4 +159,5 @@ coverage:
 | `moui-skia-provider-linux-real-skia-nightly.yml` | weekly + manual | none |
 | `moui-skia-provider-windows-real-skia-manual.yml` | manual | none |
 | `moui-skia-provider-real-skia-acceptance.yml` | push-to-main + weekly + manual | `moui_skia/**` on push; none on schedule/manual |
-| `feature-proof-summary.yml` | `workflow_run` on `ci.yml` or `moui-renderer-real-skia-ci.yml` completed | none |
+| `moui-linux-riscv64-cross-build.yml` | push to main (non-blocking) + weekly schedule + manual | docs, memories, website docs and `*.md` paths-ignore on push; not pull_request |
+| `feature-proof-summary.yml` | `workflow_run` on `ci.yml` completed + manual | none |
