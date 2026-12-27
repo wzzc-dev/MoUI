@@ -38,7 +38,8 @@ fn matrix_controls() -> Array[MatrixControl] {
     {
       id: "button",
       transition_key: "button",
-      expected_transitions: ["hover", "pressed"],
+      // Pressed feedback is immediate; only hover animates.
+      expected_transitions: ["hover"],
       width: 160.0,
       height: 32.0,
       expected: ["hover", "pressed", "focused", "disabled"],

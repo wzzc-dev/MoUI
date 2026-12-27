@@ -249,7 +249,7 @@ fn RuntimeState::apply_overlay_placements(self : RuntimeState) -> Unit {
   let overrides : Array[(Int32, Array[(Int32, Rect)])] = []
   let spines : Array[ElementId] = []
   let layers : Array[ElementId] = []
-  let active_surfaces : Array[ElementId] = []
+  let active_surfaces : Array[(ElementId, TransitionSpec?)] = []
   self.stats.overlay_collect_count = self.stats.overlay_collect_count + 1
   collect_overlay_overrides(
     self.element_tree.root,
@@ -319,7 +319,7 @@ fn collect_overlay_overrides(
   out : Array[(Int32, Array[(Int32, Rect)])],
   spines : Array[ElementId],
   layers : Array[ElementId],
-  active_surfaces : Array[ElementId],
+  active_surfaces : Array[(ElementId, TransitionSpec?)],
 ) -> Unit {
   path.push(element.id)
   match
@@ -351,7 +351,12 @@ fn collect_overlay_overrides(
       }
       for pair in pairs {
         if pair.0 < element.children.length() {
-          active_surfaces.push(element.children[pair.0].id)
+          active_surfaces.push(
+            (
+              element.children[pair.0].id,
+              element.view_node.overlay_child_transition(pair.0),
+            ),
+          )
         }
       }
     }
@@ -407,8 +412,17 @@ fn RuntimeState::render_current_tree(self : RuntimeState) -> Unit {
       environment=self.environment,
       text_system=self.text_system,
       now_ms=self.animfocus.now_ms,
-      overlay_enter=self.overlay_enter_times,
+      overlay_enter=self.overlay_enter_transitions,
     ),
+  }
+  // An in-flight enter transition changes scale/offset as well as opacity;
+  // the transformed bounds can extend past the surface's static paint bounds.
+  let enter_transition_active = self.overlay_enter_transitions.any(entry => {
+    let elapsed = self.animfocus.now_ms - entry.started_ms
+    entry.spec.sample_elapsed(elapsed).progress < 1.0
+  })
+  if enter_transition_active {
+    self.ensure_full_surface_damage(Absolute("overlay transition"))
   }
   // Fold the per-subtree animation flag up to the root: if any painted node
   // reported a mid-animation sample, keep the host ticking redraws until the
@@ -768,28 +782,62 @@ fn RuntimeState::refresh_dirty_element_queue(self : RuntimeState) -> Unit {
 
 ///|
 /// Overlay surface lifecycle (ADR 0033): surfaces that disappeared since the
-/// previous pass are retained as fading command snapshots (exit); surfaces
-/// that just appeared get an enter fade driven by the frame clock through the
-/// render pass (see `RenderNode.render_opacity`).
+/// previous pass are retained as transitioned command snapshots (exit);
+/// surfaces that just appeared get an enter transition driven by the frame
+/// clock through the render pass.
 fn RuntimeState::track_overlay_surface_lifecycle(
   self : RuntimeState,
-  active_surfaces : Array[ElementId],
+  active_surfaces : Array[(ElementId, TransitionSpec?)],
 ) -> Unit {
   let now_ms = self.animfocus.now_ms
-  // Exit retention: capture removed surfaces from the previous render tree.
-  for id in self.active_surface_ids {
-    let still_active = active_surfaces.any(active => active == id)
+  // Resolve the framework default once: a view without an explicit policy
+  // keeps the theme's normal fade, while a declared transition supplies its
+  // own spec (including zero duration for no motion).
+  let resolved : Array[(ElementId, TransitionSpec)] = []
+  for active in active_surfaces {
+    let spec = match active.1 {
+      Some(spec) => spec
+      None =>
+        TransitionSpec::fade(duration_ms=self.overlay_transition_duration_ms())
+    }
+    resolved.push((active.0, spec))
+  }
+  // Exit retention: capture removed surfaces from the previous render tree as
+  // transitioned snapshots. A zero-duration transition still requests damage
+  // so its old pixels are cleared immediately.
+  for previous in self.active_surfaces {
+    let id = previous.0
+    let still_active = resolved.any(active => active.0 == id)
     if !still_active {
       match self.render_tree.root.find_render_node(id) {
         Some(node) => {
           let commands : Array[DrawCommand] = []
-          node.collect_legacy_draw_commands_at(node.frame.origin, commands)
+          // The exit interpolates from the currently visible style; capture a
+          // clean command snapshot so opacity/transform are applied once by
+          // the exit replay instead of compounding with the enter sample.
+          let clean = { ..node, render_opacity: None, render_transition: None, }
+          clean.collect_legacy_draw_commands_at(node.frame.origin, commands)
           if commands.length() > 0 {
-            self.exiting_overlays.push({
-              commands,
-              started_ms: now_ms,
-              duration_ms: self.overlay_transition_duration_ms(),
-            })
+            let duration_ms = previous.1.duration_ms
+            if duration_ms > 0.0 && !self.environment.reduced_motion {
+              let from_style = match node.render_transition {
+                Some(style) => style
+                None =>
+                  match node.render_opacity {
+                    Some(opacity) =>
+                      TransitionStyle::identity().with_opacity(opacity)
+                    None => TransitionStyle::identity()
+                  }
+              }
+              self.exiting_overlays.push({
+                commands,
+                frame: node.frame,
+                transition: previous.1,
+                from_style,
+                started_ms: now_ms,
+                duration_ms,
+              })
+            }
             self.ensure_full_surface_damage(Absolute("overlay exited"))
           }
         }
@@ -797,29 +845,43 @@ fn RuntimeState::track_overlay_surface_lifecycle(
       }
     }
   }
-  self.active_surface_ids = active_surfaces.copy()
-  // Enter fade bookkeeping: record first-seen time. Completed entries stay
-  // registered so an active surface is never re-recorded (which would restart
-  // its fade every placement pass and make it flicker); entries are dropped
-  // only when their surface disappears.
+  self.active_surfaces = resolved.copy()
+  // Enter bookkeeping: record first-seen time only for active surfaces with a
+  // non-zero transition. Completed entries stay registered so an active
+  // surface is never re-recorded (which would restart its transition every
+  // placement pass and make it flicker); entries are dropped when the surface
+  // disappears or its declared spec changes.
   let mut index = 0
-  while index < self.overlay_enter_times.length() {
-    let entry = self.overlay_enter_times[index]
-    let still_active = active_surfaces.any(active => active == entry.0)
+  while index < self.overlay_enter_transitions.length() {
+    let entry = self.overlay_enter_transitions[index]
+    let still_active = resolved.any(active => {
+      active.0 == entry.element_id && active.1 == entry.spec
+    })
     if !still_active {
-      ignore(self.overlay_enter_times.remove(index))
+      ignore(self.overlay_enter_transitions.remove(index))
     } else {
       index = index + 1
     }
   }
-  for id in active_surfaces {
-    let known = self.overlay_enter_times.any(entry => entry.0 == id)
-    if !known {
-      self.overlay_enter_times.push((id, now_ms))
+  if !self.environment.reduced_motion {
+    for active in resolved {
+      if active.1.duration_ms > 0.0 {
+        let known = self.overlay_enter_transitions.any(entry => {
+          entry.element_id == active.0
+        })
+        if !known {
+          self.overlay_enter_transitions.push({
+            element_id: active.0,
+            spec: active.1,
+            started_ms: now_ms,
+          })
+        }
+      }
     }
   }
-  let any_fading = self.overlay_enter_times.any(entry => {
-    now_ms - entry.1 < self.overlay_transition_duration_ms()
+  let any_fading = self.overlay_enter_transitions.any(entry => {
+    let elapsed = now_ms - entry.started_ms
+    entry.spec.sample_elapsed(elapsed).progress < 1.0
   })
   if any_fading {
     self.animfocus.active_animations = true

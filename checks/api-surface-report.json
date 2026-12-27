@@ -60,8 +60,8 @@
     {
       "label": "core",
       "path": "moui/core/pkg.generated.mbti",
-      "lines": 3300,
-      "public_declarations": 1374,
+      "lines": 3306,
+      "public_declarations": 1380,
       "pub_all_declarations": 180
     },
     {

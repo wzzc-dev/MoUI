@@ -44,6 +44,8 @@ using @core {
   type TextRange,
   type TextSystem,
   type Transform2D,
+  type TransitionSpec,
+  type TransitionStyle,
   type ViewDirtyHint,
   type ViewPaintPlan,
   type ViewSemanticsInfo,

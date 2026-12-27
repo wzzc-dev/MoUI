@@ -51,6 +51,7 @@ priv trait RuntimeViewNode {
   fn place_overlays(Self, @core.OverlayPlacementContext) -> Array[
     (Int32, @core.Rect),
   ]?
+  fn overlay_child_transition(Self, Int32) -> @core.TransitionSpec?
   fn paint(Self, @core.ViewPaintContext) -> @core.ViewPaintPlan
   fn platform_views(Self, @core.ViewPlatformContext) -> Array[
     PlatformViewPlacement,
@@ -243,6 +244,14 @@ impl[Msg] RuntimeViewNode for RuntimeViewAdapter[Msg] with fn place_overlays(
   context,
 ) {
   self.view.place_overlays(context)
+}
+
+///|
+impl[Msg] RuntimeViewNode for RuntimeViewAdapter[Msg] with fn overlay_child_transition(
+  self,
+  child_index,
+) {
+  self.view.overlay_child_transition(child_index)
 }
 
 ///|

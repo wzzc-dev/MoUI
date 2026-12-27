@@ -174,9 +174,6 @@ impl @core.ViewNode for Button with fn paint(self, ctx) {
     Some(_) => icon_size + icon_gap
     None => 0.0
   }
-  // Design contract: hover/press transitions stay at or below 150 ms.
-  let transition_duration_ms = resolved_theme.motion.fast_ms.min(150.0)
-  let transition_easing = resolved_theme.motion.easing
   let current_state = if disabled_mode {
     @core.PressableState::Normal
   } else if ctx.state.pressed {
@@ -186,6 +183,15 @@ impl @core.ViewNode for Button with fn paint(self, ctx) {
   } else {
     @core.PressableState::Normal
   }
+  // Pressed feedback is immediate; hover/release transitions stay at or below
+  // 150 ms. A menu trigger must not spend the press interval fading toward a
+  // color while its popup is already waiting to open.
+  let transition_duration_ms = if current_state is Pressed {
+    0.0
+  } else {
+    resolved_theme.motion.fast_ms.min(150.0)
+  }
+  let transition_easing = resolved_theme.motion.easing
   let transition = @common.pressable_transition(ctx.state, control="button")
   let (background_brush, animating) = match transition {
     Some((from_state, start_ms)) =>

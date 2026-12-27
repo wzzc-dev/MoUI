@@ -49,3 +49,23 @@ test "animated_color snaps to endpoints at progress bounds" {
   assert_true(start.a == 0.0)
   assert_true(end == to)
 }
+
+///|
+test "TransitionSpec with_duration_ms preserves endpoints and easing" {
+  let base = @core.TransitionSpec::fade(duration_ms=180.0)
+  let faster = base.with_duration_ms(duration_ms=90.0)
+  assert_eq(faster.duration_ms, 90.0)
+  assert_true(faster.from == base.from)
+  assert_true(faster.to == base.to)
+  assert_true(faster.easing == base.easing)
+}
+
+///|
+test "TransitionSpec sample_exit reverses from an interrupted style" {
+  let spec = @core.TransitionSpec::fade()
+  let from = @core.TransitionStyle::identity().with_opacity(0.25)
+  let early = spec.sample_exit(from_style=from, progress=0.0)
+  let late = spec.sample_exit(from_style=from, progress=1.0)
+  assert_eq(early.opacity, 0.25)
+  assert_eq(late.opacity, 0.0)
+}

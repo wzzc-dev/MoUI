@@ -76,7 +76,7 @@ test "button latches a clock-zero transition for the first real tick" {
   let state = @common.pressable_state_with_transition(
     button_test_rest_state(),
     @core.PressableState::Normal,
-    @core.PressableState::Pressed,
+    @core.PressableState::Hovered,
     0.0,
     control="button",
   )
@@ -86,6 +86,26 @@ test "button latches a clock-zero transition for the first real tick" {
   assert_true(btn.paint(button_test_paint_context(state, 0.0)).animating)
   assert_true(btn.paint(button_test_paint_context(state, 16.0)).animating)
   assert_false(btn.paint(button_test_paint_context(state, 1000.0)).animating)
+}
+
+///|
+test "button pressed feedback is immediate" {
+  let btn : @core.View[Unit] = @button.button("Submit", on_click=())
+  let state = @common.pressable_state_with_transition(
+    button_test_rest_state(),
+    @core.PressableState::Normal,
+    @core.PressableState::Pressed,
+    0.0,
+    control="button",
+  )
+  let pressed = btn.paint(button_test_paint_context(state, 16.0))
+  assert_false(pressed.animating)
+  let pressed_color = button_test_first_background_color(pressed)
+  let settled = { ..button_test_rest_state(), pressed: true, }
+  let settled_color = button_test_first_background_color(
+    btn.paint(button_test_paint_context(settled, 16.0)),
+  )
+  assert_true(pressed_color == settled_color)
 }
 
 ///|

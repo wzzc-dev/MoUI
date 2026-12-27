@@ -656,6 +656,35 @@ pub fn TransitionSpec::presence(
 }
 
 ///|
+/// Replace the duration while preserving the endpoints, easing, and spring.
+/// Presentation presets use this to keep one transition vocabulary while
+/// giving tooltips and popovers a faster tier than dialogs.
+pub fn TransitionSpec::with_duration_ms(
+  self : TransitionSpec,
+  duration_ms~ : Double,
+) -> TransitionSpec {
+  { ..self, duration_ms: max_double(0.0, duration_ms), }
+}
+
+///|
+/// Sample an exit transition starting from an arbitrary in-flight enter
+/// style. A surface interrupted mid-enter closes from the value currently on
+/// screen instead of jumping to the fully-entered style first.
+pub fn TransitionSpec::sample_exit(
+  self : TransitionSpec,
+  from_style~ : TransitionStyle,
+  progress~ : Double,
+  reduced_motion~ : Bool = false,
+) -> TransitionStyle {
+  from_style.interpolate(
+    self.from,
+    progress~,
+    easing=self.easing,
+    reduced_motion~,
+  )
+}
+
+///|
 fn option_interpolate_color(
   from : Color?,
   to : Color?,

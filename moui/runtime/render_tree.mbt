@@ -72,6 +72,21 @@ fn RenderNode::collect_legacy_draw_commands_with_overlays(
       ),
     )
   }
+  let transition_transform = match self.render_transition {
+    Some(style) =>
+      overlay_transition_transform(
+        style,
+        center=Point::new(
+          x=offset.x + self.frame.size.width / 2.0,
+          y=offset.y + self.frame.size.height / 2.0,
+        ),
+      )
+    None => None
+  }
+  match transition_transform {
+    Some(transform) => RenderNode::push_transform(commands, transform)
+    None => ()
+  }
   RenderNode::append_translated_commands(commands, self.paint_commands, offset)
   for child in self.children {
     if child.is_overlay_child {
@@ -104,6 +119,10 @@ fn RenderNode::collect_legacy_draw_commands_with_overlays(
     self.overlay_paint_commands,
     offset,
   )
+  match transition_transform {
+    Some(transform) => RenderNode::pop_transform(commands, transform)
+    None => ()
+  }
 }
 
 ///|
@@ -419,6 +438,21 @@ fn RenderNode::collect_frame_commands_with_overlays(
       ),
     )
   }
+  let transition_transform = match self.render_transition {
+    Some(style) =>
+      overlay_transition_transform(
+        style,
+        center=Point::new(
+          x=self.frame.size.width / 2.0,
+          y=self.frame.size.height / 2.0,
+        ),
+      )
+    None => None
+  }
+  match transition_transform {
+    Some(transform) => RenderNode::push_transform(commands, transform)
+    None => ()
+  }
   if self.is_repaint_boundary {
     match self.cached_layer_spec() {
       Some(spec) => {
@@ -437,6 +471,37 @@ fn RenderNode::collect_frame_commands_with_overlays(
     self.collect_uncached_frame_commands_with_overlays(
       node_to_screen, commands, overlays, deferred,
     )
+  }
+  match transition_transform {
+    Some(transform) => RenderNode::pop_transform(commands, transform)
+    None => ()
+  }
+}
+
+///|
+/// Affine transform for a sampled overlay transition. Scale is centered on
+/// the surface; offset is applied after scaling so slide and scale compose in
+/// the same order as the view-level transition modifiers.
+fn overlay_transition_transform(
+  style : TransitionStyle,
+  center~ : Point,
+) -> Transform2D? {
+  let scale = Transform2D::scale(sx=style.scale.x, sy=style.scale.y)
+  let centered = runtime_transform_compose(
+    Transform2D::translation(dx=center.x, dy=center.y),
+    runtime_transform_compose(
+      scale,
+      Transform2D::translation(dx=-center.x, dy=-center.y),
+    ),
+  )
+  let transform = runtime_transform_compose(
+    Transform2D::translation(dx=style.offset.x, dy=style.offset.y),
+    centered,
+  )
+  if runtime_transform_is_identity(transform) {
+    None
+  } else {
+    Some(transform)
   }
 }
 
@@ -966,7 +1031,7 @@ fn ElementNode::render_focused_with_text_system(
   environment~ : Environment = Environment::neutral(),
   text_system~ : TextSystem,
   now_ms~ : Double,
-  overlay_enter~ : Array[(ElementId, Double)] = [],
+  overlay_enter~ : Array[OverlayEnterTransition] = [],
 ) -> RenderNode {
   self.render_with_environment(
     placed,

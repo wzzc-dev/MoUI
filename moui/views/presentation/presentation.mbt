@@ -171,17 +171,27 @@ pub extend PresentationTransition with Eq::{not_equal, equal}
 
 ///|
 /// Convert the presentation-level vocabulary to the shared motion primitive.
-/// Runtime hosts can sample the same spec with their frame clock and reduced
-/// motion preference; view-only composition uses the terminal sample.
+/// Runtime hosts sample this with their frame clock and reduced-motion
+/// preference. Scale and slide also fade: a surface that only shrinks or
+/// moves would pop out at the end of the exit transition.
 pub fn PresentationTransition::spec(
   self : PresentationTransition,
 ) -> @core.TransitionSpec {
   match self {
     Fade => @core.TransitionSpec::fade()
-    Scale => @core.TransitionSpec::scale(from_scale=0.96)
+    Scale =>
+      @core.TransitionSpec::new(
+        from=@core.TransitionStyle::identity()
+          .with_opacity(0.0)
+          .with_scale(sx=0.96, sy=0.96),
+      )
     Slide =>
-      @core.TransitionSpec::slide(from_offset=@core.Point::new(x=0.0, y=12.0))
-    None => @core.TransitionSpec::new()
+      @core.TransitionSpec::new(
+        from=@core.TransitionStyle::identity()
+          .with_opacity(0.0)
+          .with_offset(dx=0.0, dy=12.0),
+      )
+    None => @core.TransitionSpec::new(duration_ms=0.0)
   }
 }
 
@@ -613,11 +623,15 @@ fn[Msg] overlay_host_with_sizing(
       )
     }
   }
-  @core.View::from_node(
-    OverlayHostNode::{ presentations: presentations.copy(), sizing, },
+  let host_presentations = presentations.copy()
+  let host = @core.View::from_node(
+    OverlayHostNode::{ presentations: host_presentations, sizing, },
     children=_node => children,
     event=(node, context) => node.event_result(context),
   )
+  host.with_overlay_child_transitions(transitions=child_index => {
+    overlay_host_child_transition(host_presentations, child_index)
+  })
 }
 
 ///|
@@ -1064,14 +1078,6 @@ fn[Msg] presentation_surface(
         .semantics_state(modal=presentation.modality is Modal)
         .focus_trap()
     _ => ()
-  }
-  match presentation.transition {
-    None => ()
-    _ =>
-      content = content.transition(
-        spec=presentation.transition.spec(),
-        progress=1.0,
-      )
   }
   if !visible_semantics {
     content = content.hide_semantics()

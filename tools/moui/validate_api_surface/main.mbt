@@ -589,8 +589,17 @@ fn package_budgets() -> Array[PackageBudget] {
       // lines, so no new pub declaration). Measured 3299 / 1374 / 180.
       // ADR 0088: RetainedLayerSpec.sample_transform (+1 line, +0 pub, same
       // additive widening). Measured 3300 / 1374 / 180.
-      max_lines: 3300,
-      max_pub_lines: 1374,
+      // Overlay motion opt-out adds View::overlay_child_fades and
+      // View::with_overlay_child_fades so PresentationTransition::None skips
+      // the runtime enter/exit fade; neutral protocol, no control vocabulary.
+      // Overlay transition support replaces the fade-only policy with
+      // View::overlay_child_transition / View::with_overlay_child_transitions
+      // and adds TransitionSpec::sample_exit and TransitionSpec::with_duration_ms
+      // for interrupted exits and retiming; neutral protocol, no control
+      // vocabulary.
+      // Measured 3306 / 1380 / 180.
+      max_lines: 3306,
+      max_pub_lines: 1380,
       max_pub_all_lines: 180,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",
