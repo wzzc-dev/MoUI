@@ -323,7 +323,18 @@ async fn launch_macos_app_async_pump(
             // No display clock (headless, or the escape hatch is off): keep the
             // previous tight poll so animations still advance.
             @async.sleep(1)
-          SleepIdle => @async.sleep(frame_interval_ms)
+          SleepIdle =>
+            // Wait inside AppKit instead of sleeping outside it: a pointer or
+            // keyboard event wakes this immediately, so input latency is not
+            // bounded by the idle interval. The timeout only returns control
+            // so background async workers and timers keep making progress.
+            match event_loop.pump_app_events(Some(frame_interval_ms), app) {
+              Exit(_) => {
+                macos_stop_frame_clock()
+                return ()
+              }
+              Continue => ()
+            }
         }
       }
       macos_stop_frame_clock()
