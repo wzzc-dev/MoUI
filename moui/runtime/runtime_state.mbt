@@ -769,6 +769,14 @@ priv struct AnimFocusState {
   /// `active_animations`, which describes the painted view tree and drives
   /// `FrameTick` delivery into animating subtrees.
   mut timeline_active : Bool
+  /// Caller-declared animation bindings: element key -> element key.
+  /// A consumer that reads a timeline sample during layout or state
+  /// updates without reporting `ViewPaintPlan.animating` registers the
+  /// key of the element whose pixels it moves, so timeline ticks can
+  /// damage that element instead of falling back to the full root.
+  /// Keys are view identity keys (`ViewIdentity.key`); a key that
+  /// resolves to no element is ignored and never fails the tick.
+  animation_bindings : Map[String, String]
   mut focused_element : ElementId?
   mut semantic_focused : SemanticsNodeId?
   /// Pointer capture, keyed by `PointerEvent.id`. One slot per stream: a second
@@ -813,6 +821,14 @@ priv struct RenderStats {
   /// tests pin that shape without depending on wall-clock timing.
   mut cursor_resolve_visit_count : Int32
   mut cursor_overlay_scan_count : Int32
+  /// Element-granular damage counters, updated once per paint pass in
+  /// `render_current_tree`. `element_damage_frames` counts passes whose
+  /// damage localized to rects; `element_damage_full_frames` counts passes
+  /// that fell back to the full surface. The pair is the deterministic
+  /// evidence that an animation or layout tick damaged only the elements it
+  /// touched instead of the whole root.
+  mut element_damage_frames : Int32
+  mut element_damage_full_frames : Int32
   /// Element nodes visited by dirty marking: the bulk collect-and-lift pass
   /// plus any single-id root-to-node search. Marking runs on every rebuild and
   /// on changed input dispatches, so it must stay one pass over the tree no
@@ -881,6 +897,8 @@ fn RenderStats::new() -> RenderStats {
     cursor_resolve_visit_count: 0,
     cursor_overlay_scan_count: 0,
     dirty_mark_visit_count: 0,
+    element_damage_frames: 0,
+    element_damage_full_frames: 0,
   }
 }
 
@@ -891,6 +909,7 @@ fn AnimFocusState::new() -> AnimFocusState {
     active_animations: false,
     timeline_driver: None,
     timeline_active: false,
+    animation_bindings: Map([]),
     focused_element: None,
     semantic_focused: None,
     pointer_captures: Map([]),

@@ -252,6 +252,7 @@
         "pub fn CursorStyle::not_equal(Self, Self) -> Bool",
         "pub fn CursorStyle::to_repr(Self) -> @debug.Repr",
         "pub fn CustomPlacementContext::mirror_x(Self, x~ : Double, width~ : Double) -> Double",
+        "pub fn DamageRegion::area(Self) -> Double",
         "pub fn DamageRegion::empty() -> Self",
         "pub fn DamageRegion::equal(Self, Self) -> Bool",
         "pub fn DamageRegion::from_rects(Array[Rect], Rect) -> Self",
@@ -686,7 +687,7 @@
         "pub fn RedrawReason::to_json(Self) -> @json.Json",
         "pub fn RedrawReason::to_repr(Self) -> @debug.Repr",
         "pub fn RetainedLayerSpec::equal(Self, Self) -> Bool",
-        "pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double) -> Self",
+        "pub fn RetainedLayerSpec::new(key~ : String, frame~ : Rect, content_revision~ : Int32, scale_factor? : Double, sample_opacity? : Double, sample_transform? : Transform2D) -> Self",
         "pub fn RetainedLayerSpec::not_equal(Self, Self) -> Bool",
         "pub fn RetainedLayerSpec::to_json(Self) -> @json.Json",
         "pub fn RetainedLayerSpec::to_repr(Self) -> @debug.Repr",
@@ -1498,7 +1499,7 @@
         "pub(all) struct RadialGradientSpec { center : Point radius : Double center_color : Color edge_color : Color }",
         "pub(all) struct RadiusScale { sm : Double md : Double lg : Double pill : Double }",
         "pub(all) struct Rect { origin : Point size : Size }",
-        "pub(all) struct RetainedLayerSpec { key : String frame : Rect content_revision : Int32 scale_factor : Double }",
+        "pub(all) struct RetainedLayerSpec { key : String frame : Rect content_revision : Int32 scale_factor : Double sample_opacity : Double sample_transform : Transform2D }",
         "pub(all) struct RgbaBuffer { width : Int32 height : Int32 pixels : FixedArray[Byte] }",
         "pub(all) struct RoundedRect { rect : Rect radius : Double }",
         "pub(all) struct ScalarTrack { key : String keyframes : Array[Keyframe[Double]] }",
@@ -2692,6 +2693,7 @@
         "pub fn AppRuntime::advance_time(Self, Double) -> Unit",
         "pub fn AppRuntime::anchor_frame(Self, String) -> @core.Rect?",
         "pub fn AppRuntime::anchor_keys(Self) -> Array[String]",
+        "pub fn AppRuntime::bind_animation_element(Self, consumer_key~ : String, element_key~ : String) -> Unit",
         "pub fn AppRuntime::capture_dev_transient(Self) -> String",
         "pub fn AppRuntime::clear_timeline_driver(Self) -> Unit",
         "pub fn AppRuntime::destroy(Self) -> Unit",
@@ -2748,6 +2750,7 @@
         "pub fn AppRuntime::set_timeline_driver(Self, (@core.Frame) -> TimelineTick) -> Unit",
         "pub fn AppRuntime::size(Self) -> @core.Size",
         "pub fn AppRuntime::text_system(Self) -> @core.TextSystem",
+        "pub fn AppRuntime::unbind_animation_element(Self, consumer_key~ : String) -> Unit",
         "pub fn EffectPlanKind::equal(Self, Self) -> Bool",
         "pub fn EffectPlanKind::not_equal(Self, Self) -> Bool",
         "pub fn EffectPlanKind::to_json(Self) -> @json.Json",
@@ -2937,6 +2940,7 @@
         "pub fn RendererRecoveryState::not_equal(Self, Self) -> Bool",
         "pub fn RendererRecoveryState::to_json(Self) -> @json.Json",
         "pub fn RendererRecoveryState::to_repr(Self) -> @debug.Repr",
+        "pub fn RuntimeDirtyStateSummary::damage_area(Self) -> Double",
         "pub fn RuntimeDirtyStateSummary::damage_full_reason(Self) -> String",
         "pub fn RuntimeDirtyStateSummary::damage_kind(Self) -> String",
         "pub fn RuntimeDirtyStateSummary::damage_rect_count(Self) -> Int32",
@@ -6746,6 +6750,75 @@
       "changed": [],
       "removed": [],
       "declarationCount": 3200
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/decisions/0085-element-granular-animation-damage.md",
+      "exception": "",
+      "packages": [
+        "moui/core",
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/core!fn:DamageRegion::area",
+        "moui/runtime!fn:RuntimeDirtyStateSummary::damage_area"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3202
+    },
+    {
+      "kind": "additive",
+      "lineAtApproval": "0.11.x",
+      "release": "",
+      "releaseNote": "docs/decisions/0086-animation-element-bindings.md",
+      "exception": "",
+      "packages": [
+        "moui/runtime"
+      ],
+      "added": [
+        "moui/runtime!fn:AppRuntime::bind_animation_element",
+        "moui/runtime!fn:AppRuntime::unbind_animation_element"
+      ],
+      "changed": [],
+      "removed": [],
+      "declarationCount": 3204
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.11.x",
+      "release": "0.12.0",
+      "releaseNote": "docs/decisions/0087-structural-vs-sample-revisions.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [],
+      "changed": [
+        "moui/core!struct:RetainedLayerSpec",
+        "moui/core!fn:RetainedLayerSpec::new"
+      ],
+      "removed": [],
+      "declarationCount": 3204
+    },
+    {
+      "kind": "breaking",
+      "lineAtApproval": "0.11.x",
+      "release": "0.12.0",
+      "releaseNote": "docs/decisions/0088-transform-samples-and-nested-boundary-propagation.md",
+      "exception": "",
+      "packages": [
+        "moui/core"
+      ],
+      "added": [],
+      "changed": [
+        "moui/core!struct:RetainedLayerSpec",
+        "moui/core!fn:RetainedLayerSpec::new"
+      ],
+      "removed": [],
+      "declarationCount": 3204
     }
   ]
 }

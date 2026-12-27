@@ -1,0 +1,14 @@
+# 0085: Timeline frames damage only the elements that consume the clock
+
+- **Date**: 2026-12-25
+- **Status**: Accepted
+- **Deciders**: wzzc-dev (owner)
+- **Related**: ADR 0048, ADR 0050, ADR 0079
+
+## Context
+
+ADR 0050 keeps animation frames full-surface "until motion is tracked precisely". The machinery exists (`DamageIndex` bounds, `compute_damage_region` prev/current union, render-cache bypass for `ViewPaintPlan.animating`), but `dispatch_event` marked the root dirty on every timeline `Active`/`Completed` tick. Without a track-to-element mapping, paint-time `animating` reports are the only concrete, fail-closed evidence of which elements sample the clock.
+
+## Decision
+
+Timeline ticks damage only elements that reported an animating sample in the previous render tree. `RenderNode` records `paint_animating` (own paint or enter fade) separately from the subtree-folded `animating` flag; `animating_element_ids` collects every `paint_animating` node, so a parent whose own paint animates is no longer shadowed by an animating child (subtrees with only descendant animation keep the leaf-most rule). A timeline `Active`/`Completed` tick marks only those ids paint-dirty; previous and current bounds become the damage. With no animating owner, the tick falls back to the full root with reason `"timeline driver has no animating elements"` — every existing timeline behaves exactly as before. The general `active_animations` branch uses the same collection. `DamageRegion::area`, `RenderStats` element-damage counters (`element_damage_frames` / `element_damage_full_frames`, per paint pass), and `RuntimeDirtyStateSummary::damage_area` expose localized frames through the existing diagnostics sink; no new bus or code. This amends ADR 0050's animation row. `PartialPresentCapability` is unchanged: `Rects` damage never grants partial presentation on a route that did not opt in, and full-root fallback always works. Track-to-element bindings would be exact even without `animating`, but add a second source of truth with lifecycle/ordering rules and a large API for a first slice; keeping full-root contradicts the partial-repaint goal. The chosen approach reuses paint evidence with a fail-closed fallback (two additive accessors). Cost: clock sampling without `animating` still damages the root — the same contract ADR 0048 imposes. Animations repaint only their owners; static siblings hit their render caches; DevTools shows `rects` damage with summed area. Follow-ups: track-to-element bindings; renderer-owned retained-layer raster reuse (P6); partial-present opt-in per route; `damage_area` in `DevtoolsFrameTrace`; tighter `PushFilter(Blur)` bounds before clip-based partial present trusts them. Public API additive only, approved through the api-freeze manifest with this ADR as the release note.

@@ -590,6 +590,13 @@ pub fn RuntimeDirtyStateSummary::damage_rect_count(
 }
 
 ///|
+pub fn RuntimeDirtyStateSummary::damage_area(
+  self : RuntimeDirtyStateSummary,
+) -> Double {
+  self.damage_area
+}
+
+///|
 pub fn RuntimeDirtyStateSummary::damage_full_reason(
   self : RuntimeDirtyStateSummary,
 ) -> String {

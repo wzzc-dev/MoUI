@@ -156,24 +156,59 @@ fn RuntimeState::dispatch_event(self : RuntimeState, event : AppEvent) -> Unit {
         None => (false, false)
       }
       self.animfocus.timeline_active = timeline_active
+      // Collect every element this tick must damage into one deduplicated
+      // set, then mark each once. The timeline path and the active-animation
+      // path below both name the previous render tree's `paint_animating`
+      // owners, so marking each path separately ran the root-to-node search
+      // twice per animating element per tick; the second mark was a pure
+      // re-walk because `mark_dirty` is idempotent (the queues deduplicate
+      // and the node flags are already set). Unioning first keeps both
+      // damage sources: a timeline may name binding targets the animation
+      // path does not know, and an active animation may exist with no
+      // timeline at all.
+      let damage_targets = DirtyIdSet::new()
       if timeline_dirty {
-        // Timeline samples can be read by any painted node, and the runtime
-        // does not own the track-to-element mapping. Mark the root so the
-        // paint pass has concrete damage bounds without requiring every
-        // consumer to report `ViewPaintPlan.animating`.
-        self.mark_dirty(self.element_tree.id())
+        // Timeline samples are read by painted nodes, but the runtime does
+        // not own the track-to-element mapping. Prefer the previous render
+        // tree's `paint_animating` owners: their previous and current
+        // bounds become the frame's damage. Consumers that sample the
+        // clock without reporting `animating` can declare an
+        // `AppRuntime::bind_animation_element` mapping; resolved binding
+        // targets damage the same way. When neither source names an
+        // element (a first tick, or a consumer that never reports or
+        // binds), fall back to the full root, which keeps every existing
+        // timeline working exactly as before.
+        let mut timeline_ids = self.render_tree.animating_element_ids()
+        if timeline_ids.is_empty() {
+          timeline_ids = self.animation_binding_targets()
+        }
+        if timeline_ids.is_empty() {
+          self.ensure_full_surface_damage(
+            Absolute("timeline driver has no animating elements"),
+          )
+          damage_targets.push(self.element_tree.id())
+        } else {
+          for id in timeline_ids {
+            damage_targets.push(id)
+          }
+        }
       }
       if self.animfocus.active_animations {
         self.dirty.needs_paint = true
         self.dirty.needs_redraw = true
         let animating_ids = self.render_tree.animating_element_ids()
         if animating_ids.length() == 0 {
-          self.mark_dirty(self.element_tree.id())
+          damage_targets.push(self.element_tree.id())
         } else {
           for id in animating_ids {
-            self.mark_dirty(id)
+            damage_targets.push(id)
           }
         }
+      }
+      for id in damage_targets.items {
+        self.mark_dirty(id)
+      }
+      if self.animfocus.active_animations {
         // A hold produces no pointer sample of its own, so a recognizer that
         // completes on elapsed time would have nothing to re-evaluate. Re-emit
         // the pressed position as a `Move` while the frame latch is held and a

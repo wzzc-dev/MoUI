@@ -338,8 +338,14 @@ fn package_budgets() -> Array[PackageBudget] {
       // release the redraw latch; TimelineTick's enum and derived trait lines
       // account for the pub(all) growth. Measured 837 / 545 / 22 after also
       // merging the render error boundary.
-      max_lines: 837,
-      max_pub_lines: 545,
+      // ADR 0085: RuntimeDirtyStateSummary::damage_area (+1 line, +1 pub)
+      // exposes the summed rect area of the last damage region beside the
+      // existing damage_kind/damage_rect_count accessors. Measured 838 / 546 / 22.
+      // ADR 0086: AppRuntime::bind_animation_element / unbind_animation_element
+      // (+2 lines, +2 pub) declare keyed clock-consumer -> element bindings
+      // for consumers that never report `animating`. Measured 840 / 548 / 22.
+      max_lines: 840,
+      max_pub_lines: 548,
       max_pub_all_lines: 22,
       required_tokens: [
         "\"wzzc-dev/moui/core\"", "pub struct AppRuntime", "pub fn[Model, Msg] new_program(",
@@ -576,8 +582,15 @@ fn package_budgets() -> Array[PackageBudget] {
       // app-facing control vocabulary.
       // Event propagation adds EventPhase plus the explicit result controls:
       // measured 3297 / 1373 / 180.
-      max_lines: 3297,
-      max_pub_lines: 1373,
+      // ADR 0085: DamageRegion::area (+1 line, +1 pub) reports the summed
+      // sub-rect area of a damage region. Measured 3298 / 1374 / 180.
+      // ADR 0087: RetainedLayerSpec.sample_opacity (+1 line, +0 pub: the
+      // field and the defaulted constructor parameter widen existing
+      // lines, so no new pub declaration). Measured 3299 / 1374 / 180.
+      // ADR 0088: RetainedLayerSpec.sample_transform (+1 line, +0 pub, same
+      // additive widening). Measured 3300 / 1374 / 180.
+      max_lines: 3300,
+      max_pub_lines: 1374,
       max_pub_all_lines: 180,
       required_tokens: [
         "pub struct View[Msg]", "View::map", "pub(all) struct Theme", "type Program[Model, Msg]",

@@ -116,14 +116,25 @@ fn ElementNode::render_with_environment(
   }
   self.dirty.needs_paint = false
   self.refresh_descendant_dirty_flags()
-  self.render_cache.content_revision = self.render_cache.content_revision + 1
-  let paint_bounds = render_node_paint_bounds(
+  // Every paint pass is a new sample; the structural revision advances only
+  // when the retained payload a repaint boundary would cache actually
+  // changes. `with_repaint_boundary_cache` recomputes the flattened payload
+  // below and records the comparison; here the sample counter always moves.
+  self.render_cache.sample_revision = self.render_cache.sample_revision + 1
+  // Extract this node's own scope pairs before folding bounds: a sample
+  // transform moves the node's own paint, so the paint bounds must fold
+  // it or damage would under-cover the moved content.
+  let (sample_opacity, sample_transform, _, _) = extract_boundary_samples(
+    commands, post_commands,
+  )
+  let paint_bounds = render_node_paint_bounds_with_sample(
     Rect::new(x=0.0, y=0.0, width=bounds.size.width, height=bounds.size.height),
     placed.child_transform,
     commands,
     children,
     post_commands,
     overlay_commands,
+    sample_transform,
   )
   // A subtree is animating if this node's own paint reported a mid-animation
   // sample or any rendered child did. Folded up so the runtime only needs to
@@ -146,6 +157,8 @@ fn ElementNode::render_with_environment(
       overlay_fade_duration_ms(environment),
     ),
     content_revision: self.render_cache.content_revision,
+    sample_opacity,
+    sample_transform,
     is_repaint_boundary: false,
     layer_cache_key: None,
     paint_commands: commands,
@@ -154,6 +167,7 @@ fn ElementNode::render_with_environment(
     cached_draw_commands: None,
     cached_overlay_draw_commands: None,
     animating,
+    paint_animating: plan.animating || enter_fading,
     has_overlay_descendant: children
     .iter()
     .any(child => child.is_overlay_child || child.has_overlay_descendant),
@@ -162,7 +176,33 @@ fn ElementNode::render_with_environment(
     if render.contains_overlay_subtree() {
       { ..render, is_repaint_boundary: true, }
     } else {
-      render.with_repaint_boundary_cache()
+      let cached = render.with_repaint_boundary_cache()
+      // Structural revision: advance only when the flattened payload the
+      // boundary caches actually changed. A paint-only sample (opacity via
+      // the declaration delta, or a color-only change a view reports as
+      // `animating`) leaves the payload byte-identical, so the revision —
+      // and every renderer cache keyed on it — stays put.
+      let payload_changed = match
+        (
+          self.render_cache.cached_payload,
+          cached.cached_draw_commands,
+          cached.cached_overlay_draw_commands,
+        ) {
+        (Some(previous), Some(current), Some(current_overlay)) =>
+          previous.0 != current || previous.1 != current_overlay
+        _ => true
+      }
+      if payload_changed {
+        self.render_cache.content_revision = self.render_cache.content_revision +
+          1
+        self.render_cache.cached_payload = match
+          (cached.cached_draw_commands, cached.cached_overlay_draw_commands) {
+          (Some(current), Some(current_overlay)) =>
+            Some((current.copy(), current_overlay.copy()))
+          _ => None
+        }
+      }
+      { ..cached, content_revision: self.render_cache.content_revision, }
     }
   } else {
     render
@@ -248,6 +288,8 @@ fn view_paint_layer_render_node(
     paint_bounds,
     render_opacity: None,
     content_revision: layer.content_revision,
+    sample_opacity: 1.0,
+    sample_transform: Transform2D::identity(),
     is_repaint_boundary: true,
     // An empty cache key opts the layer out of the retained-layer cache: its
     // commands are painted fresh every frame (e.g. a viewport-culled block
@@ -264,6 +306,7 @@ fn view_paint_layer_render_node(
     cached_draw_commands: Some(layer.commands),
     cached_overlay_draw_commands: Some(layer.overlay_commands),
     animating: false,
+    paint_animating: false,
     has_overlay_descendant: false,
   }
 }
@@ -276,6 +319,31 @@ fn render_node_paint_bounds(
   children : Array[RenderNode],
   post_commands : Array[DrawCommand],
   overlay_commands : Array[DrawCommand],
+) -> Rect {
+  render_node_paint_bounds_with_sample(
+    frame,
+    child_transform,
+    commands,
+    children,
+    post_commands,
+    overlay_commands,
+    Transform2D::identity(),
+  )
+}
+
+///|
+/// Paint bounds folded through the node's own sample transform (identity
+/// for static nodes). The transform applies in the node's local
+/// coordinates around the local origin, matching how `PushTransform`
+/// composes with the node's own commands at draw time.
+fn render_node_paint_bounds_with_sample(
+  frame : Rect,
+  child_transform : Transform2D,
+  commands : Array[DrawCommand],
+  children : Array[RenderNode],
+  post_commands : Array[DrawCommand],
+  overlay_commands : Array[DrawCommand],
+  sample_transform : Transform2D,
 ) -> Rect {
   let mut bounds : Rect? = Some(frame)
   for command in commands {
@@ -303,6 +371,16 @@ fn render_node_paint_bounds(
   }
   for command in overlay_commands {
     bounds = optional_rect_union(bounds, command.bounds())
+  }
+  // The sample transform wraps this node's own paint (commands, children,
+  // post commands) in local coordinates, so the union must be folded
+  // through it — replacing the untransformed union, which would re-admit
+  // the pre-transform edges and under-cover the moved content.
+  if !runtime_transform_is_identity(sample_transform) {
+    bounds = match bounds {
+      Some(rect) => Some(runtime_transform_rect(sample_transform, rect))
+      None => None
+    }
   }
   match bounds {
     Some(rect) => rect

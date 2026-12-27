@@ -5,10 +5,10 @@
 /// advancing clock during paint and needs no event. Authoritative-offset
 /// motion — scroll fling inertia is the first consumer — can only advance
 /// through the normal event -> state -> layout -> `on_scroll` path, so the
-/// runtime hands the `FrameTick` event itself to the deepest subtrees whose
-/// last paint reported a live animation. Handlers that own no frame motion
-/// ignore it; a tick that moves nothing costs one targeted walk and keeps no
-/// runtime state.
+/// runtime hands the `FrameTick` event itself to every subtree whose own
+/// paint reported a live animation. Handlers that own no frame motion
+/// ignore it; a tick that moves nothing costs one targeted walk and keeps
+/// no runtime state.
 ///
 /// No public API is added: `AppEvent::FrameTick` already exists and view
 /// event handlers already receive `AppEvent`s; the runtime simply stopped
@@ -22,8 +22,11 @@ fn RuntimeState::dispatch_frame_ticks_to_animating(
   if !self.animfocus.active_animations {
     return
   }
-  let targets : Array[ElementId] = []
-  collect_animating_frame_targets(self.render_tree.root, targets)
+  // Deliver to the same owners the damage path marks: every node whose
+  // own paint reported `animating` (`animating_element_ids`), not just
+  // the deepest one. A parent whose own paint animates while a child
+  // animates too still consumes the clock and must receive the tick.
+  let targets = self.render_tree.animating_element_ids()
   for target in targets {
     match
       self.element_tree.root.dispatch_app_event_to_target(
@@ -42,29 +45,6 @@ fn RuntimeState::dispatch_frame_ticks_to_animating(
         )
       None => ()
     }
-  }
-}
-
-///|
-/// Deepest render nodes that reported a live animation. `animating` folds up
-/// the render tree, so an owner is a node whose own flag is set while none of
-/// its children claims the frame; its element id is the dispatch target.
-fn collect_animating_frame_targets(
-  node : RenderNode,
-  targets : Array[ElementId],
-) -> Unit {
-  if !node.animating {
-    return
-  }
-  let child_owns = node.children.iter().any(child => child.animating)
-  if child_owns {
-    for child in node.children {
-      if child.animating {
-        collect_animating_frame_targets(child, targets)
-      }
-    }
-  } else {
-    targets.push(node.element_id)
   }
 }
 

@@ -156,6 +156,7 @@ pub(all) struct DevtoolsFrameTrace {
   total_ms : Double
   damage_kind : String
   damage_rect_count : Int32
+  damage_area : Double
 }
 
 ///|
@@ -571,6 +572,7 @@ fn frame_trace_between(
     total_ms,
     damage_kind: dirty.damage_kind(),
     damage_rect_count: dirty.damage_rect_count(),
+    damage_area: dirty.damage_area(),
   }
 }
 
@@ -842,7 +844,7 @@ fn trace_entry_text(entry : DevtoolsTraceEntry) -> String {
   } else {
     ""
   }
-  "#\{entry.sequence} messages(dispatch/update/enqueue/drain/pending)=\{messages.dispatched_delta}/\{messages.updated_delta}/\{messages.enqueued_delta}/\{messages.drained_delta}/\{messages.pending_after}; effects(plan/run/send/start/complete/cancel/active)=\{effects.planned_delta}/\{effects.run_delta}/\{effects.send_delta}/\{effects.started_delta}/\{effects.completed_delta}/\{effects.cancelled_delta}/\{effects.active_after}; frame(rebuild/layout/paint/draw)=\{frame.rebuild_passes}/\{frame.layout_passes}/\{frame.paint_passes}/\{frame.draw_builds}\{timing_text}; damage=\{frame.damage_kind}/\{frame.damage_rect_count}; cache(layout/render)=\{caches.layout_hits_delta}/\{caches.layout_misses_delta},\{caches.render_hits_delta}/\{caches.render_misses_delta}; memo=\{memo_text}; semantics=\{semantics_text}"
+  "#\{entry.sequence} messages(dispatch/update/enqueue/drain/pending)=\{messages.dispatched_delta}/\{messages.updated_delta}/\{messages.enqueued_delta}/\{messages.drained_delta}/\{messages.pending_after}; effects(plan/run/send/start/complete/cancel/active)=\{effects.planned_delta}/\{effects.run_delta}/\{effects.send_delta}/\{effects.started_delta}/\{effects.completed_delta}/\{effects.cancelled_delta}/\{effects.active_after}; frame(rebuild/layout/paint/draw)=\{frame.rebuild_passes}/\{frame.layout_passes}/\{frame.paint_passes}/\{frame.draw_builds}\{timing_text}; damage=\{frame.damage_kind}/\{frame.damage_rect_count}/\{frame.damage_area.to_string()}; cache(layout/render)=\{caches.layout_hits_delta}/\{caches.layout_misses_delta},\{caches.render_hits_delta}/\{caches.render_misses_delta}; memo=\{memo_text}; semantics=\{semantics_text}"
 }
 
 ///|

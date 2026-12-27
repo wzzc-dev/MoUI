@@ -19,6 +19,7 @@ fn frame_test_trace(
     total_ms: build_ms + layout_ms + paint_ms + draw_ms,
     damage_kind: "partial",
     damage_rect_count: 1,
+    damage_area: 100.0,
   }
 }
 

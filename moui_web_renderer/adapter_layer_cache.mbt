@@ -24,6 +24,24 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
             match self.lookup(spec) {
               Some(cached) => {
                 hits = hits + 1
+                // Sample deltas wrap the replayed payload so the cached
+                // commands stay sample-free; the structural match above
+                // already ignores `sample_opacity` and `sample_transform`.
+                // The transform is emitted in the layer's local
+                // coordinates, before the origin offset, exactly as the
+                // runtime stripped it from the flatten.
+                let has_transform = !webgpu_transform_is_identity(
+                  spec.sample_transform,
+                )
+                let has_opacity = spec.sample_opacity < 1.0
+                if has_transform {
+                  // Output only: the delta must not enter an enclosing
+                  // capture, whose stored payload stays sample-free.
+                  output.push(PushTransform(spec.sample_transform))
+                }
+                if has_opacity {
+                  output.push(PushOpacity(spec.sample_opacity))
+                }
                 let origin = spec.frame.origin
                 for cached_command in cached {
                   append_webgpu_layer_cache_command(
@@ -36,6 +54,12 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
                     ),
                   )
                 }
+                if has_opacity {
+                  output.push(PopOpacity)
+                }
+                if has_transform {
+                  output.push(PopTransform)
+                }
                 index = layer_end + 1
               }
               None => {
@@ -47,6 +71,15 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
                   ),
                 )
                 append_webgpu_layer_cache_command(output, captures, layer)
+                // The sample deltas wrap the capture in the output stream
+                // only; the capture itself (created below) stays sample-free
+                // so the stored payload stays reusable across samples.
+                if !webgpu_transform_is_identity(spec.sample_transform) {
+                  output.push(PushTransform(spec.sample_transform))
+                }
+                if spec.sample_opacity < 1.0 {
+                  output.push(PushOpacity(spec.sample_opacity))
+                }
                 captures.push({ spec, commands: [layer], })
                 index = index + 1
               }
@@ -61,6 +94,20 @@ fn WebGpuLayerCommandCache::expand_frame_commands(
           }
         }
       EndRetainedLayer(key) => {
+        // Close sample deltas opened at capture time (output only),
+        // in reverse of their opening order (transform outermost).
+        match captures.last() {
+          Some(capture) =>
+            if capture.spec.key == key {
+              if capture.spec.sample_opacity < 1.0 {
+                output.push(PopOpacity)
+              }
+              if !webgpu_transform_is_identity(capture.spec.sample_transform) {
+                output.push(PopTransform)
+              }
+            }
+          None => ()
+        }
         append_webgpu_layer_cache_command(output, captures, PopLayer)
         match captures.pop() {
           Some(capture) =>
@@ -158,6 +205,16 @@ fn WebGpuLayerCommandCache::store(
     }
   }
   self.entries.push({ spec, commands, })
+}
+
+///|
+fn webgpu_transform_is_identity(transform : @core.Transform2D) -> Bool {
+  transform.a == 1.0 &&
+  transform.b == 0.0 &&
+  transform.c == 0.0 &&
+  transform.d == 1.0 &&
+  transform.tx == 0.0 &&
+  transform.ty == 0.0
 }
 
 ///|

@@ -50,6 +50,7 @@ fn timeline_test_entry(
       total_ms,
       damage_kind: "",
       damage_rect_count: 0,
+      damage_area: 0.0,
     },
     caches: {
       layout_hits_delta: layout_hits,

@@ -498,6 +498,38 @@ pub fn AppRuntime::clear_timeline_driver(self : AppRuntime) -> Unit {
 }
 
 ///|
+/// Declare that the element identified by `consumer_key` samples an
+/// animation clock without reporting `ViewPaintPlan.animating`, and that
+/// the pixels of the element identified by `element_key` move as a
+/// result. Timeline ticks then damage `element_key` instead of falling
+/// back to the full root when no element reported an animating sample.
+///
+/// Keys are view identity keys (`ViewIdentity.key`). The binding is
+/// advisory: a key that resolves to no element is ignored, a consumer
+/// that also reports `animating` needs no binding, and unbinding an
+/// unknown key is a no-op. Bindings survive rebuilds because they are
+/// keyed, not id-keyed. Registering the same consumer key again
+/// replaces its target.
+pub fn AppRuntime::bind_animation_element(
+  self : AppRuntime,
+  consumer_key~ : String,
+  element_key~ : String,
+) -> Unit {
+  self.state.animfocus.animation_bindings[consumer_key] = element_key
+}
+
+///|
+/// Remove the animation binding registered for `consumer_key`, if any.
+/// A later timeline tick falls back to the previous render tree's
+/// animating owners, then to the full root.
+pub fn AppRuntime::unbind_animation_element(
+  self : AppRuntime,
+  consumer_key~ : String,
+) -> Unit {
+  self.state.animfocus.animation_bindings.remove(consumer_key)
+}
+
+///|
 /// Installs an observer invoked with every `AppEvent` before it is processed.
 /// Replaces any previously installed observer. Passing a no-op effectively
 /// disables observation. This is the additive hook the agent layer consumes;

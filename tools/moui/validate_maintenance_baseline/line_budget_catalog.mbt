@@ -447,15 +447,19 @@ fn file_budgets() -> Array[FileBudget] {
     // 586 -> 612 (2026-12-13, animation timeline): the caller-owned driver
     // install/clear pair and its tri-state frame-budget contract live beside
     // the redraw callback and advance_time hooks they cooperate with.
-    { path: "moui/runtime/runtime.mbt", max_lines: 612, },
+    // 612 -> 644 (2026-12-25, ADR 0086): bind/unbind_animation_element sit
+    // beside the timeline driver hooks they localize.
+    { path: "moui/runtime/runtime.mbt", max_lines: 644, },
     { path: "moui/runtime/diagnostics.mbt", max_lines: 587, },
     {
       // 316 -> 318 (2026-12-02, agent describe): the inspector DTO carries the
       // app-authored semantic id and description already present on the
       // committed node, so the offline report can address targets without a
       // second tree.
+      // 318 -> 322 (2026-12-25, ADR 0085): RuntimeDirtyStateSummary gains
+      // `damage_area`, the summed rect area of the last damage region.
       path: "moui/runtime/diagnostics_inspector_types.mbt",
-      max_lines: 318,
+      max_lines: 322,
     },
     {
       // 1113 -> 1116 (2026-10-23, §4): `last_event_hit_path` documents that the
@@ -464,8 +468,10 @@ fn file_budgets() -> Array[FileBudget] {
       // the same public accessors every other SemanticsInspectorEntry field
       // already has; the offline report stays a projection of the committed
       // snapshot.
+      // 1130 -> 1137 (2026-12-25, ADR 0085): the `damage_area` accessor
+      // joins the other damage accessors on the same DTO.
       path: "moui/runtime/diagnostics_inspector_accessors.mbt",
-      max_lines: 1130,
+      max_lines: 1137,
     },
     { path: "moui/runtime/program_runtime_diagnostics.mbt", max_lines: 292, },
     { path: "moui/runtime/program_runtime_effect_tasks.mbt", max_lines: 130, },

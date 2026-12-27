@@ -1011,6 +1011,8 @@ fn retained_layer_spec_json(spec : @core.RetainedLayerSpec) -> Json {
   fields["rect"] = rect_json(spec.frame)
   fields["content_revision"] = int_json(spec.content_revision)
   fields["scale_factor"] = number_json(spec.scale_factor)
+  fields["sample_opacity"] = number_json(spec.sample_opacity)
+  fields["sample_transform"] = transform_json(spec.sample_transform)
   Json::object(fields)
 }
 
@@ -1033,7 +1035,20 @@ fn retained_layer_spec_from_json(value : Json?) -> @core.RetainedLayerSpec? {
     None => return None
   }
   let scale_factor = wire_number(fields.get("scale_factor")).unwrap_or(1.0)
-  Some(@core.RetainedLayerSpec::{ key, frame, content_revision, scale_factor, })
+  let sample_opacity = wire_number(fields.get("sample_opacity")).unwrap_or(1.0)
+  let sample_transform = match
+    transform_from_json(fields.get("sample_transform")) {
+    Some(transform) => transform
+    None => @core.Transform2D::identity()
+  }
+  Some(@core.RetainedLayerSpec::{
+    key,
+    frame,
+    content_revision,
+    scale_factor,
+    sample_opacity,
+    sample_transform,
+  })
 }
 
 ///|
