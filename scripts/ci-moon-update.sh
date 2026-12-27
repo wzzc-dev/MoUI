@@ -5,11 +5,12 @@ max_attempts="${MOON_UPDATE_MAX_ATTEMPTS:-3}"
 attempt=1
 
 while [ "$attempt" -le "$max_attempts" ]; do
-  if moon update; then
+  status=0
+  moon update || status="$?"
+  if [ "$status" -eq 0 ]; then
     exit 0
   fi
 
-  status="$?"
   if [ "$attempt" -ge "$max_attempts" ]; then
     printf 'moon update failed after %s attempts\n' "$attempt" >&2
     exit "$status"

@@ -8,11 +8,12 @@ inputs:
     default: .moonbit-toolchain
   submodules:
     description: >-
-      Initialize git submodules. The `window` submodule is a 356 MB checkout that
-      only the window-hosted evidence workflows need; workspace builds resolve
-      `wzzc-dev/window` from the registry, so most jobs pass "false".
+      Initialize git submodules. Default is "false": the `window` submodule is
+      a 356 MB checkout, and workspace builds resolve `wzzc-dev/window` from
+      the registry. Opt in with submodules: "true" only for jobs that truly
+      need the local `window` submodule checkout.
     required: false
-    default: "true"
+    default: "false"
   cache:
     description: >-
       Restore and save the MoonBit toolchain (~/.moon) and the workspace
@@ -39,18 +40,18 @@ runs:
       uses: actions/cache@v5
       with:
         path: ~/.moon
-        key: ${{ runner.os }}-moon-toolchain-${{ hashFiles(inputs.toolchain-file) }}
+        key: ${{ runner.os }}-${{ runner.arch }}-moon-toolchain-${{ hashFiles(inputs.toolchain-file) }}
         restore-keys: |
-          ${{ runner.os }}-moon-toolchain-
+          ${{ runner.os }}-${{ runner.arch }}-moon-toolchain-
 
     - name: Cache workspace dependencies
       if: inputs.cache == 'true'
       uses: actions/cache@v5
       with:
         path: .mooncakes
-        key: ${{ runner.os }}-mooncakes-${{ hashFiles('moon.work', '**/moon.mod', '**/moon.mod.json') }}
+        key: ${{ runner.os }}-${{ runner.arch }}-mooncakes-${{ hashFiles('moon.work', '**/moon.mod', '**/moon.mod.json') }}
         restore-keys: |
-          ${{ runner.os }}-mooncakes-
+          ${{ runner.os }}-${{ runner.arch }}-mooncakes-
 
     - name: Set up MoonBit on Unix
       if: runner.os != 'Windows'

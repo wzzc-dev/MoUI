@@ -60,19 +60,25 @@ jobs:
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
 
       - name: Update MoonBit registry
         shell: bash
         run: ../scripts/ci-moon-update.sh
 
+      # Keyed on the requested link mode so a dynamic/auto run never restores
+      # a static archive. When the provider is not `release` the fetch step
+      # ignores this cache; a stale entry is harmless and only a restore
+      # (never a save from an unreleased fetch) can occur on a miss.
       - name: Cache release Skia
         uses: actions/cache@v5
         with:
           path: moui_skia/.skia-cache/release
-          key: release-skia-macos-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
+          key: release-skia-macos-${{ inputs.link_mode || 'static' }}-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            release-skia-macos-static-${{ runner.arch }}-
-            release-skia-macos-static-
+            release-skia-macos-${{ inputs.link_mode || 'static' }}-${{ runner.arch }}-
+            release-skia-macos-${{ inputs.link_mode || 'static' }}-
             release-skia-macos-
 
       - name: Preflight and build Showcase
