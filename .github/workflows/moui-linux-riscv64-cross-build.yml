@@ -3,13 +3,13 @@ name: MoUI Linux RISC-V64 Cross Build
 permissions:
   contents: read
 
-# One in-flight run per ref. A superseded pull-request run is cancelled so a
-# pushed fix does not wait behind a 90-minute cross-build; push runs on main are
-# never cancelled, so landing evidence for a commit is not dropped. Same shape
-# as the ci.yml concurrency block.
+# One in-flight run per ref. This is a non-blocking evidence producer (push to
+# main, weekly schedule, manual dispatch; never on pull requests), so runs are
+# never cancelled mid-flight: a superseding push or re-dispatch must not drop
+# evidence for a commit that already landed.
 concurrency:
   group: riscv64-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 on:
   push:
@@ -25,14 +25,12 @@ on:
       - "website/web_wasm/docs/**"
       - "*.md"
       - "**/*.md"
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "memories/**"
-      - "website/web_wasm/docs/**"
-      - "*.md"
-      - "**/*.md"
+  # Weekly evidence refresh, Wednesdays 04:47 UTC: the other weekly platform
+  # evidence workflows cluster on Mondays/Tuesdays, so a Wednesday slot keeps
+  # the long cross-build off their runners.
+  schedule:
+    - cron: "47 4 * * 3"
+  workflow_dispatch:
 
 jobs:
   linux-riscv64-l0-l2:
@@ -99,6 +97,8 @@ jobs:
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
 
       - name: Update MoonBit registry
         shell: bash
