@@ -140,17 +140,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-macos-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-macos-static-${{ runner.arch }}-{
+            release-skia-macos-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-macos-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-macos-${{ runner.arch }}-
 
       # One compile graph for the whole PR. The old split ran `moon check` in
       # the baseline job, then a second full compile in the PR profile job, then
@@ -194,17 +208,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-linux-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-linux-static-${{ runner.arch }}-{
+            release-skia-linux-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-linux-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-linux-${{ runner.arch }}-
 
       - name: Run Linux platform profile
         run: sh scripts/check.sh --profile platform --skip-submodule-init
@@ -247,17 +275,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-linux-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-linux-static-${{ runner.arch }}-{
+            release-skia-linux-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-linux-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-linux-${{ runner.arch }}-
 
       # Covers views/backend subpackages, the native Skia renderer, the rest of
       # the key package matrix, and the Web wasm-gc renderer/backend build.
@@ -275,6 +317,7 @@ jobs:
   visual-profile:
     name: Skia visual profile
     needs: changes
+    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -286,6 +329,11 @@ jobs:
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
+        with:
+          # Workspace builds take wzzc-dev/window from the registry; the
+          # visual profile still lazy-inits the window submodule via
+          # check.mjs when a step needs the local checkout.
+          submodules: "false"
 
       - name: Install dependencies
         run: |
@@ -342,17 +390,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-macos-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-macos-static-${{ runner.arch }}-{
+            release-skia-macos-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-macos-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-macos-${{ runner.arch }}-
 
       - name: Package Showcase app bundle
         run: |
@@ -399,17 +461,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-macos-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-macos-static-${{ runner.arch }}-{
+            release-skia-macos-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-macos-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-macos-${{ runner.arch }}-
 
       - name: Build benchmark targets
         run: node scripts/conformance-capture-scaffold.mjs --mode benchmark
@@ -441,11 +517,20 @@ jobs:
     name: Agent MCP protocol smoke
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    # Cold apt on a shared mirror plus the first native build of
+    # examples/agent_counter (which resolves the locked Skia release through
+    # the moui_skia prebuild) does not fit the old 15 minute macOS budget.
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # Building examples/agent_counter/main resolves the moui_skia prebuild,
+      # so the full Linux dependency set (fontconfig/FreeType/HarfBuzz,
+      # Vulkan loader) is required, not just the MoonBit toolchain.
+      - name: Install native Linux dependencies
+        run: bash scripts/set_linux_deps.sh
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
@@ -457,8 +542,38 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/release
+          key: release-skia-linux-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
+          restore-keys: |
+            release-skia-linux-static-${{ runner.arch }}-
+            release-skia-linux-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-linux-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-linux-${{ runner.arch }}-
+
+      # Fail closed: if pip cannot install Pillow, fall back to the distro
+      # python3-pil package; if that fails too, the job fails instead of
+      # running the frame renderer without its dependency.
       - name: Install Pillow
-        run: python3 -m pip install --quiet --break-system-packages --upgrade Pillow
+        run: |
+          python3 -m pip install --quiet --break-system-packages --upgrade Pillow || sudo apt-get install -y python3-pil
 
       # Runs the gate declared in smoke/gates.json rather than the script
       # directly, so the catalog stays the single source of truth for what CI
@@ -560,17 +675,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      # The prebuild downloads the locked Skia release into moui_skia/.skia-cache
-      # and reuses compiled stub archives there. Keying it on the provider lock,
-      # the prebuild script and the stub sources keeps a hit warm for exactly the
-      # inputs that regenerate it.
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-windows-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-windows-static-${{ runner.arch }}-{
+            release-skia-windows-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-windows-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-windows-${{ runner.arch }}-
 
       - name: Assert the Skia stub boundary stays out of mbt
         shell: pwsh
@@ -667,13 +796,31 @@ jobs:
           moon version --all
           sh scripts/ci-moon-update.sh
 
-      - name: Cache Skia release and stub archives
+      # Release vs stub caches have different inputs, so they are cached
+      # separately. The release cache holds the locked Skia download under
+      # .skia-cache/release; every job links it static (the build.mbtx
+      # default, no job overrides MOUI_SKIA_LINK_MODE), so the key carries
+      # the platform, link mode, runner arch and the provider lock only.
+      # The stub cache holds locally compiled stub archives under
+      # .skia-cache/stub-build; those are compiled from build.mbtx and
+      # native/*.cpp|*.h, so their key carries exactly those inputs plus
+      # platform and arch, never the provider lock, and restore keys stay
+      # arch-pinned: an archive compiled for another arch cannot link here.
+      - name: Cache release Skia
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache
-          key: ${{ runner.os }}-skia-${{ hashFiles('moui_skia/skia-provider-lock.json', 'moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          path: moui_skia/.skia-cache/release
+          key: release-skia-windows-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-skia-
+            release-skia-windows-static-${{ runner.arch }}-{
+            release-skia-windows-static-
+      - name: Cache stub archives
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/stub-build
+          key: stub-skia-windows-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          restore-keys: |
+            stub-skia-windows-${{ runner.arch }}-
 
       - name: Run offscreen hot-reload smoke
         shell: pwsh

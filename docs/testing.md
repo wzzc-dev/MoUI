@@ -604,7 +604,7 @@ Three cost rules in `ci.yml` are easy to undo by accident:
   capability consistency tool) in `pr-native`; that step's
   `"host": "darwin"` makes a local Linux/Windows `pr` run print it as skipped.
 - docs-only pull requests (`docs/`, `memories/`, `website/web_wasm/docs/`, `*.md`)
-  skip compile jobs; the static guards still run because they validate docs.
+  skip compile and visual jobs; the static guards still run because they validate docs.
 - `macos-packaging` and `benchmark-scaffold` are push/dispatch-only landing
   checks whose failure modes (bundle layout, structural build counters) do not
   change in a review.
@@ -775,8 +775,8 @@ validator runs in the `pr` profile, so a stale entry or a renamed artifact path
 fails the pull request rather than the gate quietly telling nobody.
 
 The `Agent MCP protocol smoke` job of `.github/workflows/ci.yml` runs the suite
-on every push, pull request, and manual dispatch, and uploads the two frames
-as the `moui-agent-mcp-protocol-smoke` artifact.
+on `ubuntu-24.04` for every push, pull request, and manual dispatch, and uploads
+the two frames as the `moui-agent-mcp-protocol-smoke` artifact.
 
 ### TUI output stack (external)
 
