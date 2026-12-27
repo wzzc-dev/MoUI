@@ -89,7 +89,7 @@ test "skia emoji glyph key records source script count and format metadata" {
 
 ///|
 test "skia text visual order diagnostic records rtl glyph layout observation" {
-  guard skia_available() else { return () }
+  require_skia_available()
   guard skia_text_visual_order_diagnostic("ABC \u{05D0}\u{05D1}\u{05D2} 123")
     is Some(diagnostic) else {
     fail("expected Skia visual order diagnostic")
@@ -155,7 +155,7 @@ test "skia text descriptor preflight keeps empty text cacheable" {
 
 ///|
 test "skia text maturity preflight separates covered baseline from gaps" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let preflight = skia_text_maturity_preflight()
   assert_true(preflight.descriptor_ready)
   assert_true(preflight.fallback_request_ready)
@@ -282,7 +282,7 @@ test "skia empty typeface resolution avoids system font manager" {
 
 ///|
 test "skia empty typeface drawing falls back when the glyph run is blank" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -310,7 +310,7 @@ test "skia empty typeface drawing falls back when the glyph run is blank" {
 
 ///|
 test "skia text drawing clips glyphs to the TextRun frame" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(

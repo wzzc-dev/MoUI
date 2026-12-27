@@ -315,7 +315,7 @@ test "skia grapheme clustering follows core IME boundary contract" {
 
 ///|
 test "skia resolved mixed text layout accumulates segment carets" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let text = "A你\u{1F642}B"
   let font = @core.FontSpec::new(
     families=@core.FontFamilyStack::system_ui().with_fallback(Emoji),
@@ -379,7 +379,7 @@ test "skia text drawing builds best available glyph runs" {
 
 ///|
 test "skia draw payload keeps shaped width and carets together" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let text = "TaTaTaTaTaTaTaTa"
   let font_spec = @core.FontSpec::new(size=18.0, weight=400)
   match skia_draw_text_payload_for_resolution(font_spec, text, SystemFontMgr) {
@@ -416,7 +416,7 @@ test "skia draw payload keeps shaped width and carets together" {
 
 ///|
 test "skia text segment draws shaped glyph pixels and falls back visibly" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let text = "TaTaTaTaTaTaTaTa"
   let font_spec = @core.FontSpec::new(size=24.0, weight=400)
   match skia_draw_text_payload_for_resolution(font_spec, text, SystemFontMgr) {
@@ -1374,7 +1374,7 @@ fn skia_test_carets_are_monotonic(carets : Array[Double]) -> Bool {
 
 ///|
 test "skia cjk text payload draws with a typeface covering that text" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let font_spec = @core.FontSpec::new(size=16.0, weight=400)
   let text = "应用逻辑。原生宿主"
   match skia_draw_text_payload_for_resolution(font_spec, text, SystemFontMgr) {

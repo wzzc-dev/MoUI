@@ -3,7 +3,7 @@
 /// `FullSurfaceOnly` capability fully overwrites every presented surface;
 /// `SubRect` is an explicit opt-in whose output must match that reference.
 test "skia render_frame full damage clears entire surface" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -56,7 +56,7 @@ test "skia render_frame full damage clears entire surface" {
 
 ///|
 test "skia preserves transparent modal scrim pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -95,7 +95,7 @@ test "skia preserves transparent modal scrim pixels" {
 
 ///|
 test "skia frame contract fully overwrites despite rect damage" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -175,7 +175,7 @@ test "skia frame contract fully overwrites despite rect damage" {
 
 ///|
 test "skia render_frame empty damage falls back to full clear" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -216,7 +216,7 @@ test "skia render_frame empty damage falls back to full clear" {
 
 ///|
 test "skia redraws retained layer outside damage rects instead of retaining" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -280,7 +280,7 @@ test "skia redraws retained layer outside damage rects instead of retaining" {
 
 ///|
 test "skia frame contract clears hidpi surface despite rect damage" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -326,7 +326,7 @@ test "skia frame contract clears hidpi surface despite rect damage" {
 
 ///|
 test "skia scope commands never rely on partial damage" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -390,7 +390,7 @@ fn skia_test_pixel_frames_equal(
 
 ///|
 test "skia subrect capability preserves pixels outside damage" {
-  guard skia_available() else { return }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=16.0, height=16.0),
@@ -435,7 +435,7 @@ test "skia subrect capability preserves pixels outside damage" {
 
 ///|
 test "skia subrect empty damage skips presentation" {
-  guard skia_available() else { return }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=16.0, height=16.0),
@@ -476,7 +476,7 @@ test "skia subrect empty damage skips presentation" {
 
 ///|
 test "skia subrect scope commands fall back to full damage" {
-  guard skia_available() else { return }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=16.0, height=16.0),
@@ -519,7 +519,7 @@ test "skia subrect scope commands fall back to full damage" {
 
 ///|
 test "skia subrect damage union matches a hidpi full-surface reference" {
-  guard skia_available() else { return }
+  require_skia_available()
   let metrics = @core.SurfaceMetrics::from_logical(
     size=@core.Size::new(width=32.0, height=16.0),
     scale_factor=2.0,

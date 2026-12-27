@@ -283,18 +283,39 @@ async fn run_sweep(options : CliOptions) -> Int32 {
     return 1
   }
   let golden_package = "moui_tests/golden"
+  // Packages whose assertions require a linked real Skia provider. They
+  // fail closed on the no-Skia stub (`require_*` helpers in the test
+  // sources), so the sweep must never run them in its generic pass: it
+  // routes them to `scripts/run-real-skia-tests.mjs`, which strips the stub
+  // override and requires the declared (`--outline`) vs executed
+  // (`Total tests: N`) counts to match. Keep this list in sync with the
+  // groups in that script.
+  let real_skia_packages = [
+    "moui_skia_renderer", "moui_skia/native", "moui_tests/text_conformance/native",
+    // Linux-only (fontconfig provider + fonts-dejavu-core); the host-tag
+    // selection keeps it out of non-Linux sweeps, and the runner only
+    // declares its group on Linux.
+     "moui_tests/text_conformance/linux_fontconfig",
+  ]
+  let run_real_skia_separately = selection.selected.any(package_path => {
+    real_skia_packages.contains(package_path)
+  })
+  let separate_packages = real_skia_packages + [golden_package]
   let run_golden_separately = selection.selected.contains(golden_package)
-  let sweep_packages = if run_golden_separately {
-    selection.selected.filter(package_path => package_path != golden_package)
-  } else {
-    selection.selected
-  }
+  let sweep_packages = selection.selected.filter(package_path => {
+    !separate_packages.contains(package_path)
+  })
   if sweep_packages.is_empty() {
-    eprintln("no packages remain after separating the golden package")
+    eprintln("no packages remain after separating real-Skia packages")
     return 1
   }
   let golden_note = if run_golden_separately {
     " (golden runs separately with real Skia)"
+  } else {
+    ""
+  }
+  let real_skia_note = if run_real_skia_separately {
+    " (real-Skia packages run separately with the locked provider)"
   } else {
     ""
   }
@@ -305,6 +326,7 @@ async fn run_sweep(options : CliOptions) -> Int32 {
     members.length().to_string() +
     " members" +
     golden_note +
+    real_skia_note +
     "; skipped " +
     selection.skipped.length().to_string() +
     " host-mismatched packages for " +
@@ -340,6 +362,24 @@ async fn run_sweep(options : CliOptions) -> Int32 {
   }
   if result.exit_code != 0 {
     return result.exit_code
+  }
+  if run_real_skia_separately {
+    write_stdout_line(
+      "workspace real-Skia packages: running serially with the locked provider",
+    )
+    let real_skia = @process.run(
+      "node",
+      ["scripts/run-real-skia-tests.mjs"],
+      cwd=repo_root,
+    ) catch {
+      err => {
+        eprintln("failed to spawn real-Skia test runner: " + err.to_string())
+        return 1
+      }
+    }
+    if real_skia.exit_code != 0 {
+      return real_skia.exit_code
+    }
   }
   if run_golden_separately {
     write_stdout_line("workspace golden: running serially with real Skia")

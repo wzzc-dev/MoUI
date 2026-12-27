@@ -25,7 +25,7 @@ fn skia_test_shaping_layout(text : String) -> SkiaResolvedTextLayout? {
 
 ///|
 test "skia shaping cache replays identical font/text/resolution keys" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let cache = SkiaTextShapingCache::new()
   let font = @core.FontSpec::new(size=10.0, weight=400)
   let other_font = @core.FontSpec::new(size=11.0, weight=400)
@@ -67,7 +67,7 @@ test "skia shaping cache replays identical font/text/resolution keys" {
 
 ///|
 test "skia shaping cache bounds entries with LRU eviction" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let cache = SkiaTextShapingCache::new()
   let font = @core.FontSpec::new(size=10.0, weight=400)
   for index in 0..<=(skia_text_shaping_cache_capacity + 8) {
@@ -103,7 +103,7 @@ test "skia shaping cache bounds entries with LRU eviction" {
 /// never collide. Hits also share the cached layout by reference instead of
 /// deep-copying it.
 test "skia shaping cache keys are structural and hits share the layout" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let cache = SkiaTextShapingCache::new()
   let base = @core.FontSpec::new(
     families=@core.FontFamilyStack::new([Name("Test")]),
@@ -291,7 +291,7 @@ test "skia shaping cache keys are structural and hits share the layout" {
 
 ///|
 test "skia render_frame reports shaping cache hits across identical frames" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -342,7 +342,7 @@ test "skia render_frame reports shaping cache hits across identical frames" {
 /// collide `liga=0` with `liga=1`, and call order must not create duplicate
 /// cache slots. `FontSpec` canonicalizes the list before it reaches this key.
 test "skia shaping cache keys include canonical feature tag and value" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let cache = SkiaTextShapingCache::new()
   let plain = @core.FontSpec::new(size=12.0)
   let liga_off = plain.with_feature(tag="liga", value=0)

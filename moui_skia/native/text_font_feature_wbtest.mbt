@@ -5,7 +5,11 @@
 /// difference. A stale prebuilt stub ignores the trailing ABI arguments, so it
 /// must be observed as an explicit no-effect fallback rather than a pass.
 test "native shaping consumes OpenType features on the source-built path" {
-  guard skia_available() else { return () }
+  if !skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   let typeface = match
     Typeface::from_file(
       b".mooncakes/Milky2018/moon_swash/docs/assets/NotoSans-Latin-wght.ttf",

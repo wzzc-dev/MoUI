@@ -1,6 +1,6 @@
 ///|
 test "skia renderer paints blend and saturation filter pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let saturation_available = @skia_native.ColorFilter::saturation(0.0)
     is Some(_)
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
@@ -78,7 +78,7 @@ test "skia renderer paints blend and saturation filter pixels" {
 
 ///|
 test "skia renderer paints path fill and stroke pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -136,7 +136,7 @@ test "skia renderer paints path fill and stroke pixels" {
 
 ///|
 test "skia renderer paints path linear gradient pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -192,7 +192,7 @@ test "skia renderer paints path linear gradient pixels" {
 
 ///|
 test "skia renderer paints radial gradient brush pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -267,7 +267,7 @@ test "skia renderer paints radial gradient brush pixels" {
 
 ///|
 test "skia renderer paints built-in shader effect pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -317,7 +317,7 @@ test "skia renderer paints built-in shader effect pixels" {
 
 ///|
 test "skia renderer paints shader gradient and vignette pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -388,7 +388,7 @@ test "skia renderer paints shader gradient and vignette pixels" {
 
 ///|
 test "skia renderer paints multi-stop linear gradient pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -455,7 +455,7 @@ test "skia renderer paints multi-stop linear gradient pixels" {
 
 ///|
 test "skia renderer paints conic gradient pixels" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -512,7 +512,7 @@ test "skia renderer paints conic gradient pixels" {
 
 ///|
 test "skia renderer blurs the backdrop inside a material frame" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -554,7 +554,7 @@ test "skia renderer blurs the backdrop inside a material frame" {
 
 ///|
 test "skia renderer clips to a path, not its bounding box" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -611,7 +611,7 @@ test "skia renderer clips to a path, not its bounding box" {
 
 ///|
 test "skia renderer strokes text under the fill" {
-  guard skia_test_native_text_available() else { return () }
+  require_skia_native_text_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -680,7 +680,7 @@ test "skia renderer strokes text under the fill" {
 
 ///|
 test "skia renderer blends layers with difference" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -723,7 +723,7 @@ test "skia renderer blends layers with difference" {
 
 ///|
 test "skia renderer source layer replaces color and alpha" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(

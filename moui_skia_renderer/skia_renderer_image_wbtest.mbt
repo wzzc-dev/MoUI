@@ -18,7 +18,7 @@ fn skia_test_bmp_data_uri() -> String {
 
 ///|
 test "skia renderer decodes jpeg and bmp data uris through encoded image api" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=4.0, height=4.0),
@@ -58,7 +58,7 @@ test "skia renderer decodes jpeg and bmp data uris through encoded image api" {
 
 ///|
 test "skia renderer decodes host-provided jpeg and bmp file bytes" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let jpeg_path = skia_test_temp_path("moui-skia-local-image-fixture.jpg")
   let bmp_path = skia_test_temp_path("moui-skia-local-image-fixture.bmp")
   @fs.remove_file(jpeg_path) catch {
@@ -230,7 +230,7 @@ test "skia image decoder rasterizes svg ahead of the raster codec" {
 
 ///|
 test "skia renderer dispose clears cached image resources and records disposal" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = skia_test_png_data_uri()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -268,7 +268,7 @@ test "skia renderer dispose clears cached image resources and records disposal" 
 
 ///|
 test "skia renderer owns image lifecycle for ready and disposed resources" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = skia_test_png_data_uri()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -316,7 +316,7 @@ test "skia renderer owns image lifecycle for ready and disposed resources" {
 
 ///|
 test "skia renderer applies image load completions and rejects stale results" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -364,7 +364,7 @@ test "skia renderer applies image load completions and rejects stale results" {
 /// hitting the old layer image and the newly decoded pixels never reach the
 /// surface (especially visible while scrolling a repaint-boundary editor).
 test "skia renderer retained layer refreshes after async image completion" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = "moui-skia-retained-async://red"
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
@@ -444,7 +444,7 @@ test "skia renderer retained layer refreshes after async image completion" {
 /// image survives every completion, so a gallery completing several images
 /// back-to-back no longer drops unrelated retained layers.
 test "skia image completion invalidates only layers referencing the image" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = "moui-skia-targeted-image://red"
   let unrelated = "moui-skia-targeted-image://unrelated"
   let renderer = create_with_present_target(
@@ -529,7 +529,7 @@ test "skia image completion invalidates only layers referencing the image" {
 
 ///|
 test "skia renderer async image loading waits for explicit decoded completion before caching" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = skia_test_png_data_uri()
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -580,7 +580,7 @@ test "skia renderer async image loading waits for explicit decoded completion be
 
 ///|
 test "skia renderer caches decoded async image completion without source decode" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = "moui-skia-decoded-async://cache-ready"
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -640,7 +640,7 @@ test "skia renderer caches decoded async image completion without source decode"
 
 ///|
 test "skia renderer records failed image resources and reuses failed cache" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let missing_source = "moui-skia-missing-image-resource://not-a-file"
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -689,7 +689,7 @@ test "skia renderer records failed image resources and reuses failed cache" {
 
 ///|
 test "skia renderer keeps unchanged failed image cache stable" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let missing_source = "moui-skia-missing-image-resource://not-a-file"
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(
@@ -735,7 +735,7 @@ test "skia renderer keeps unchanged failed image cache stable" {
 
 ///|
 test "skia renderer retries local image failures when the file appears" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let source = skia_test_temp_path("moui-skia-local-image-retry.png")
   @fs.remove_file(source) catch {
     _ => ()
@@ -984,7 +984,7 @@ test "skia image placement records contain and cover sampling geometry" {
 
 ///|
 test "skia renderer image placeholder is a neutral card with a border and glyph" {
-  guard skia_available() else { return }
+  require_skia_available()
   let missing = "moui-skia-placeholder-style://not-a-file"
   let target = SkiaPresentTarget::new(description="test", present=_ => true)
   let renderer = create_with_present_target(

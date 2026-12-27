@@ -4,7 +4,7 @@
 /// observable as two glyphs for `fi` instead of one; a prebuilt stub that
 /// ignores trailing ABI arguments reports no support and must stay identical.
 test "skia normal glyph run forwards FontSpec features to the shaper" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let typeface = match
     @skia_native.Typeface::from_file(
       b".mooncakes/Milky2018/moon_swash/docs/assets/NotoSans-Latin-wght.ttf",

@@ -1,4 +1,20 @@
 ///|
+/// Fail closed when the real Skia provider is not linked, instead of
+/// returning early and letting the test pass without asserting anything.
+/// The generic check profiles run against the
+/// `MOUI_SKIA_DISABLE_PREBUILD_SKIA=1` stub, so Skia-backed conformance
+/// assertions only count in a real-Skia run
+/// (`scripts/run-real-skia-tests.mjs`, the Skia test matrix, or the
+/// workspace test sweep on a host with the provider fetched).
+fn require_conformance_skia_available() -> Unit raise {
+  if !@skia_renderer.skia_available() {
+    fail(
+      "Skia provider is unavailable: this conformance test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
+}
+
+///|
 fn diagnostic_native_carets_are_monotonic(carets : Array[Double]) -> Bool {
   if carets.length() <= 1 {
     return true
@@ -188,13 +204,13 @@ test "diagnostic native cosmic engine matrix conforms" {
 
 ///|
 test "diagnostic native skia text system matrix conforms" {
-  guard @skia_renderer.skia_available() else { return }
+  require_conformance_skia_available()
   assert_diagnostic_native_text_matrix(@skia_renderer.skia_text_system())
 }
 
 ///|
 test "diagnostic native skia bidi sample keeps logical carets and marks reordering ready" {
-  guard @skia_renderer.skia_available() else { return }
+  require_conformance_skia_available()
   let system = @skia_renderer.skia_text_system()
   let sample = "abc אבג def"
   assert_diagnostic_native_text_layout(system, sample)
@@ -297,7 +313,7 @@ test "diagnostic native engine-backed paragraph layout keeps the shared contract
 
 ///|
 test "diagnostic native skia paragraph layout exposes line metrics and gates readiness" {
-  guard @skia_renderer.skia_available() else { return }
+  require_conformance_skia_available()
   let system = @skia_renderer.skia_text_system()
   let sample = "alpha beta gamma delta epsilon"
   let font = diagnostic_native_text_font()
@@ -329,7 +345,7 @@ test "diagnostic native skia paragraph layout exposes line metrics and gates rea
 
 ///|
 test "diagnostic native skia zwj and color emoji samples keep caret coverage and maturity signals" {
-  guard @skia_renderer.skia_available() else { return }
+  require_conformance_skia_available()
   let system = @skia_renderer.skia_text_system()
   assert_diagnostic_native_text_layout(system, "A👩‍💻B")
   assert_diagnostic_native_cluster_carets(system, "A👩‍💻B", 1, 4)
@@ -344,7 +360,7 @@ test "diagnostic native skia zwj and color emoji samples keep caret coverage and
 
 ///|
 test "diagnostic native skia text system drives runtime text field geometry" {
-  guard @skia_renderer.skia_available() else { return }
+  require_conformance_skia_available()
   let runtime = diagnostic_native_text_field_runtime()
   let skia_system = @skia_renderer.skia_text_system()
   runtime.set_text_system(skia_system)
@@ -601,56 +617,6 @@ test "diagnostic native fontconfig matrix composes cosmic fallback" {
       ),
     ),
   )
-}
-
-///|
-test "diagnostic native fontconfig shaped layout is safe with Skia FreeType linked" {
-  // This package links `moui_skia_renderer`/`moui_skia/native`, so the process
-  // contains Skia's bundled FreeType. The fontconfig provider must shape with
-  // HarfBuzz-owned font data instead of `hb_ft_font_create`, which would
-  // dereference mismatched FreeType structs from the system libfreetype.
-  let font = @core.FontSpec::new(
-    families=@core.FontFamilyStack::named("DejaVu Sans"),
-    size=24.0,
-    weight=400,
-  )
-  let text = "AVATAR office"
-  let run = @core.TextRun::new(
-    text~,
-    frame=@core.Rect::new(x=0.0, y=0.0, width=1000.0, height=100.0),
-    font~,
-    color=@core.Color::black(),
-    align=@core.TextAlign::TextStart,
-  )
-  let cache = @native_text.NativeTextCache::new_with_engine(
-    @fontconfig.fontconfig_text_engine(),
-  )
-  let layout = match cache.layout_run(run, 1.0) {
-    Some(layout) => layout
-    None => {
-      println(
-        "skip: DejaVu Sans unavailable; install fonts-dejavu-core to run the Skia-linked fontconfig layout regression",
-      )
-      return
-    }
-  }
-  assert_true(layout.size().width > 0.0)
-  assert_true(layout.glyphs().length() > 0)
-  let first_glyph = layout.glyphs()[0]
-  match cache.raster_glyph(first_glyph.key()) {
-    Some(raster) => {
-      assert_true(raster.width() > 0)
-      assert_true(raster.height() > 0)
-      assert_true(raster.pixels().length() > 0)
-    }
-    None => fail("expected the shaped fontconfig glyph to rasterize")
-  }
-  let measured = cache.measure(@core.TextLayoutInput::new(text~, font~))
-  let delta = (measured.size.width - layout.size().width).abs()
-  println(
-    "fontconfig Skia-linked layout: measure=\{measured.size.width} layout=\{layout.size().width} delta=\{delta}",
-  )
-  assert_true(delta <= 0.01)
 }
 
 ///|

@@ -48,6 +48,36 @@ fn skia_test_native_text_available() -> Bool {
 }
 
 ///|
+/// Fail closed when the real Skia provider is not linked.
+///
+/// The stub build used by the generic check profiles
+/// (`MOUI_SKIA_DISABLE_PREBUILD_SKIA=1`) reports `skia_available() == false`
+/// and every render assertion behind the old `guard ... else { return }`
+/// pattern passed without asserting anything. Tests that need a real Skia
+/// raster/GPU provider must call this instead of returning early, so a stub
+/// run fails loudly and the assertions only count when a real-Skia job
+/// (test matrix, `scripts/run-real-skia-tests.mjs`) actually executes them.
+fn require_skia_available() -> Unit raise {
+  if !skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
+}
+
+///|
+/// Fail closed when native text shaping is unavailable. Same contract as
+/// `require_skia_available`, for tests whose prerequisite is a font with
+/// visible glyphs rather than the provider link alone.
+fn require_skia_native_text_available() -> Unit raise {
+  if !skia_test_native_text_available() {
+    fail(
+      "native text shaping is unavailable: this test requires a real Skia build with a usable system font. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
+}
+
+///|
 fn skia_test_font_has_visible_text(
   font : @skia_native.Font,
   text : String,

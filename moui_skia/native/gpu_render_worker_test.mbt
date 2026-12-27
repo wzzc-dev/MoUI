@@ -29,7 +29,11 @@ test "native gpu picture worker preserves control fifo" {
 
 ///|
 test "native gpu worker runs on an independent thread and acknowledges detach" {
-  guard @native.skia_available() else { return () }
+  if !@native.skia_available() {
+    fail(
+      "Skia provider is unavailable: this test requires the real Skia build, not the MOUI_SKIA_DISABLE_PREBUILD_SKIA stub. Run it through scripts/run-real-skia-tests.mjs or the Skia test matrix.",
+    )
+  }
   let worker = match @native.NativeGpuRenderWorker::new() {
     Some(worker) => worker
     None =>

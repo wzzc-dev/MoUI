@@ -6,7 +6,7 @@ fn shadow_probe_luma(frame : SkiaPixelFrame, x : Int32, y : Int32) -> Int32 {
 
 ///|
 test "skia renderer draws a soft shadow falloff outside the source rect" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let captured : Ref[SkiaPixelFrame?] = Ref(None)
   let target = SkiaPresentTarget::new(description="shadow-falloff", present=frame => {
     captured.val = Some(frame)

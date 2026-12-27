@@ -27,7 +27,7 @@ fn skia_test_diagnostic(
 
 ///|
 test "skia frame diagnostics report decode failure once and do not duplicate" {
-  guard skia_available() else { return }
+  require_skia_available()
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(
       size=@core.Size::new(width=4.0, height=4.0),
@@ -68,7 +68,7 @@ test "skia frame diagnostics report decode failure once and do not duplicate" {
 
 ///|
 test "skia frame diagnostics distinguish missing local sources and clear after retry" {
-  guard skia_available() else { return }
+  require_skia_available()
   let source = skia_test_temp_path("moui-skia-frame-missing-image.png")
   @fs.remove_file(source) catch {
     _ => ()

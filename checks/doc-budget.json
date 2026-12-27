@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "description": "Documentation line budget for the main repository. Counts Markdown lines under docs/ only; the generated website mirror (website/web_wasm/docs) and memories/repo are outside the roots, so they never inflate the number a contributor has to cut.",
-  "maxLines": 42625,
-  "note": "Raised from 42575 to 42625 for the Sun ADR/PRD registry-flow correction: main measured 42606 lines before this change, already above the old ceiling, and this wording change trims the total to 42602, so the ceiling moves to the next 25-line quantum; the edit adds no documentation lines.",
+  "maxLines": 42650,
+  "note": "Raised from 42625 to 42650 (owner-approved, PR #188): the honest Skia test-gate change adds 16 lines of fail-closed real-Skia documentation to docs/testing.md. Measured on the merged state against main f5ed3b855, the total is 42641 lines, within the next 25-line quantum; no other documentation is added.",
   "roots": [
     "docs"
   ],

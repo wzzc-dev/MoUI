@@ -1,0 +1,12 @@
+import {
+  "wzzc-dev/moui/core",
+  "wzzc-dev/moui/render/native_text",
+  "wzzc-dev/moui_text_providers/fontconfig" @fontconfig_provider,
+} for "test"
+
+supported_targets = "native"
+
+options(
+  link: { "native": { "cc-link-flags": "" } },
+  targets: { },
+)

@@ -1016,6 +1016,16 @@
             "--target",
             "wasm-gc"
           ]
+        },
+        {
+          "name": "Web text conformance",
+          "argv": [
+            "moon",
+            "test",
+            "moui_tests/text_conformance/web",
+            "--target",
+            "wasm-gc"
+          ]
         }
       ]
     },
@@ -1161,13 +1171,10 @@
           ]
         },
         {
-          "name": "Skia renderer tests",
+          "name": "real-Skia tests: moui_skia_renderer, moui_skia/native, text_conformance/native",
           "argv": [
-            "moon",
-            "test",
-            "moui_skia_renderer",
-            "--target",
-            "native"
+            "node",
+            "scripts/run-real-skia-tests.mjs"
           ]
         },
         {
@@ -1446,26 +1453,6 @@
             "--",
             "--scope",
             "full"
-          ]
-        },
-        {
-          "name": "stable text conformance",
-          "argv": [
-            "moon",
-            "test",
-            "moui_tests/text_conformance/native",
-            "--target",
-            "native"
-          ]
-        },
-        {
-          "name": "Web text conformance",
-          "argv": [
-            "moon",
-            "test",
-            "moui_tests/text_conformance/web",
-            "--target",
-            "wasm-gc"
           ]
         },
         {

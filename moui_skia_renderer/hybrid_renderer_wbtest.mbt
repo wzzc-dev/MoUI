@@ -1,6 +1,6 @@
 ///|
 test "skia hybrid renderer presents next frame through raster after terminal recovery" {
-  guard skia_available() else { return () }
+  require_skia_available()
   let presents = Ref(0)
   let renderer = create_with_present_target(
     @core.SurfaceMetrics::from_logical(

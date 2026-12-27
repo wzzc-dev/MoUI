@@ -272,6 +272,22 @@ jobs:
           path: artifacts/test-matrix/
           if-no-files-found: warn
 
+      # The matrix runs `moui_skia_renderer` under the same real-provider env,
+      # but the render-asserting tests now fail closed on the stub instead of
+      # silently returning, so this dedicated step makes the declared-vs-
+      # executed count an explicit gate for the renderer, the native binding
+      # subpackage, and the Skia-backed text conformance engines.
+      - name: Run real-Skia renderer and text conformance tests
+        run: node scripts/run-real-skia-tests.mjs
+
+      - name: Upload real-Skia test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: real-skia-tests
+          path: artifacts/real-skia-tests/
+          if-no-files-found: warn
+
   visual-profile:
     name: Skia visual profile
     needs: changes
