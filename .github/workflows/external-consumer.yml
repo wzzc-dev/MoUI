@@ -36,6 +36,8 @@ jobs:
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
 
       - name: Install native Linux dependencies
         if: runner.os == 'Linux'

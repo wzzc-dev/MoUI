@@ -137,6 +137,8 @@ jobs:
       - name: Set up MoonBit
         if: ${{ !inputs.dry_run_config }}
         uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
 
       - name: Update MoonBit registry
         if: ${{ !inputs.dry_run_config }}
