@@ -335,19 +335,53 @@ fn MacosNativeHostBackend::current_scale_factor(
 fn MacosNativeHostBackend::request_redraw(
   self : MacosNativeHostBackend,
 ) -> Unit {
+  if self.frame_tick_pacing {
+    if macos_any_runtime_slot_needs_redraw(self.core.lifecycle) {
+      macos_async_frame_owed_mark()
+    }
+    return
+  }
   @window_host.request_redraw(self.core.lifecycle, self.core.images)
 }
 
 ///|
+/// The runtime's redraw scheduler. Under tick pacing a frame is only marked
+/// owed: the display link wakes the loop at the next refresh and
+/// `redraw_frame_tick_windows` turns that tick into AppKit redraw requests.
+/// Without the deferral a frame that still needs a follow-up would redraw as
+/// fast as it renders.
 fn MacosNativeHostBackend::request_redraw_window_if_needed(
   self : MacosNativeHostBackend,
   window_id : @host.WindowId,
 ) -> Unit {
+  if self.frame_tick_pacing {
+    let owed = match self.core.lifecycle.runtime_slot_lookup(window_id) {
+      Some(slot) => @window_host.runtime_slot_needs_redraw(slot)
+      None => false
+    }
+    if owed {
+      macos_async_frame_owed_mark()
+    }
+    return
+  }
   @window_host.request_redraw_window_if_needed(
     self.core.lifecycle,
     self.core.images,
     window_id,
   )
+}
+
+///|
+/// Turn a display tick into AppKit redraw requests for every runtime slot that
+/// still owes a frame. A slot whose need retired in between requests nothing.
+fn MacosNativeHostBackend::redraw_frame_tick_windows(
+  self : MacosNativeHostBackend,
+) -> Unit {
+  for slot in self.core.lifecycle.runtime_slots().open_slots() {
+    if @window_host.runtime_slot_needs_redraw(slot) {
+      self.request_platform_redraw(slot.id)
+    }
+  }
 }
 
 ///|

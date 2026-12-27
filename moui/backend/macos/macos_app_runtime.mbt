@@ -36,6 +36,7 @@ pub fn entry(
         frame_interval_ms~,
       )
     }),
+    install_external_event_loop=Some(macos_install_external_event_loop),
   )
 }
 
@@ -285,6 +286,17 @@ async fn launch_macos_app_async_pump(
         macos_stop_frame_clock()
         return ()
       }
+      if macos_external_event_loop_installed() {
+        // The async runtime pumps AppKit through `MacosAsyncLoop::poll`, so
+        // this task only owns the app's lifetime: it returns when the loop
+        // exits (or the task is cancelled), which is the app's exit signal.
+        app.frame_tick_pacing = macos_frame_pacing_enabled()
+        macos_frame_clock_tick_wake.val = true
+        macos_async_loop_attach(event_loop, app)
+        defer macos_async_loop_release(event_loop)
+        macos_async_loop_wait_for_exit()
+        return ()
+      }
       // A bounded wait on the display clock. The wait normally ends on the next
       // refresh (8.3 ms at 120 Hz, 16.7 ms at 60 Hz); the timeout only keeps a
       // stopped or occluded display from stalling the host.
@@ -415,6 +427,7 @@ fn create_macos_app(
     window_background: options.window_background,
     window_drag_applied: None,
     window_drag_window: None,
+    frame_tick_pacing: false,
     native_ime_runtime_smoke: smoke_options.native_ime_runtime_smoke,
     native_ime_runtime_smoke_in_present: false,
     native_ime_runtime_smoke_done: false,

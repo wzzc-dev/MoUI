@@ -1,5 +1,7 @@
 import {
   "moonbitlang/async",
+  "moonbitlang/async/cond_var",
+  "moonbitlang/async/external_loop_integration",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
@@ -58,6 +60,7 @@ options(
     "macos_display_info.m",
     "macos_power_management.m",
     "macos_timer_host.m",
+    "macos_async_loop.m",
     "macos_perf_clock.c",
     "macos_present.mm",
     "macos_accessibility_host.m",

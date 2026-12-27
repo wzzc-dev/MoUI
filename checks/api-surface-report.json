@@ -53,8 +53,8 @@
     {
       "label": "apphost facade",
       "path": "moui/apphost/pkg.generated.mbti",
-      "lines": 229,
-      "public_declarations": 111,
+      "lines": 231,
+      "public_declarations": 112,
       "pub_all_declarations": 8
     },
     {

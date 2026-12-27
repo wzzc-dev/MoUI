@@ -47,6 +47,50 @@ fn macos_any_runtime_slot_needs_redraw(
 }
 
 ///|
+/// Which display-refresh clock serves the host loop.
+priv enum MacosFrameClock {
+  /// The cooperative pump blocks in `host_wait_for_vsync` between frames.
+  VsyncWait
+  /// The external async loop is woken by a display tick for owed frames.
+  TickWake
+}
+
+///|
+/// Refresh rate reported by whichever clock the loop uses. Pure so the frame
+/// diagnostics can prove the TickWake clock, not the legacy vsync query, is
+/// read once the external loop runs.
+fn macos_frame_clock_refresh_millihz_for(
+  tick_wake~ : Bool,
+  tick_refresh_millihz~ : Int32,
+  vsync_refresh_millihz~ : Int32,
+) -> Int32 {
+  match macos_frame_clock(tick_wake~) {
+    TickWake => tick_refresh_millihz
+    VsyncWait => vsync_refresh_millihz
+  }
+}
+
+///|
+fn macos_frame_clock_refresh_millihz() -> Int32 {
+  macos_frame_clock_refresh_millihz_for(
+    tick_wake=macos_frame_clock_tick_wake.val,
+    tick_refresh_millihz=macos_async_frame_clock_refresh_millihz(),
+    vsync_refresh_millihz=@window_macos.host_vsync_refresh_millihz(),
+  )
+}
+
+///|
+/// Select the clock from the loop mode. Pure, so the branch is testable
+/// without a display link.
+fn macos_frame_clock(tick_wake~ : Bool) -> MacosFrameClock {
+  if tick_wake {
+    TickWake
+  } else {
+    VsyncWait
+  }
+}
+
+///|
 /// Process-wide request flag for the display clock. The async pump opts in;
 /// the synchronous `run_app` path does not, so a host that never consumes
 /// ticks does not leave a CVDisplayLink running.
@@ -54,6 +98,11 @@ let macos_frame_clock_requested : Ref[Bool] = Ref(false)
 
 ///|
 let macos_frame_clock_running : Ref[Bool] = Ref(false)
+
+///|
+/// Set while the external async loop drives AppKit: the clock then wakes the
+/// loop for owed frames instead of being blocked on.
+let macos_frame_clock_tick_wake : Ref[Bool] = Ref(false)
 
 ///|
 fn macos_request_frame_clock() -> Unit {
@@ -75,12 +124,28 @@ fn macos_start_frame_clock(window : @window_macos.Window) -> Bool {
   if macos_frame_clock_running.val {
     return true
   }
-  let started = @window_macos.host_vsync_init(window)
+  let clock = macos_frame_clock(tick_wake=macos_frame_clock_tick_wake.val)
+  let started = match clock {
+    TickWake => macos_async_frame_clock_start(window)
+    VsyncWait => @window_macos.host_vsync_init(window)
+  }
   macos_frame_clock_running.val = started
   if @env.get_env_var("MOUI_FRAME_LOG") == Some("1") {
     if started {
+      let (display_id, refresh_millihz) = match clock {
+        TickWake =>
+          (
+            macos_async_frame_clock_display_id(),
+            macos_async_frame_clock_refresh_millihz(),
+          )
+        VsyncWait =>
+          (
+            @window_macos.host_vsync_display_id(),
+            @window_macos.host_vsync_refresh_millihz(),
+          )
+      }
       println(
-        "MoUI macOS display clock started display_id=\{@window_macos.host_vsync_display_id()} refresh_millihz=\{@window_macos.host_vsync_refresh_millihz()}",
+        "MoUI macOS display clock started display_id=\{display_id} refresh_millihz=\{refresh_millihz}",
       )
     } else {
       println("MoUI macOS display clock unavailable; using timed pacing")
@@ -90,9 +155,13 @@ fn macos_start_frame_clock(window : @window_macos.Window) -> Bool {
 }
 
 ///|
-/// Stop the clock and clear both the running and request flags.
+/// Stop the clock and clear the running, request, and loop-mode flags.
 fn macos_stop_frame_clock() -> Unit {
-  @window_macos.host_vsync_shutdown()
+  match macos_frame_clock(tick_wake=macos_frame_clock_tick_wake.val) {
+    TickWake => macos_async_frame_clock_stop()
+    VsyncWait => @window_macos.host_vsync_shutdown()
+  }
   macos_frame_clock_running.val = false
   macos_frame_clock_requested.val = false
+  macos_frame_clock_tick_wake.val = false
 }
