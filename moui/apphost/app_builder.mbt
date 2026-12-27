@@ -46,6 +46,7 @@ pub struct PlatformEntry {
   id : String
   launch_fn : (AppLaunchRequest) -> Unit
   launch_async_fn : (async (AppLaunchRequest, Int32) -> Unit)?
+  install_external_event_loop_fn : (() -> Bool)?
 }
 
 ///|
@@ -53,13 +54,36 @@ pub fn PlatformEntry::new(
   id~ : String,
   launch~ : (AppLaunchRequest) -> Unit,
   launch_async~ : (async (AppLaunchRequest, Int32) -> Unit)? = None,
+  install_external_event_loop~ : (() -> Bool)? = None,
 ) -> PlatformEntry {
-  { id, launch_fn: launch, launch_async_fn: launch_async, }
+  {
+    id,
+    launch_fn: launch,
+    launch_async_fn: launch_async,
+    install_external_event_loop_fn: install_external_event_loop,
+  }
 }
 
 ///|
 pub fn PlatformEntry::id(self : PlatformEntry) -> String {
   self.id
+}
+
+///|
+/// Make the platform's native event loop the MoonBit async runtime's external
+/// loop, so input, timers, display ticks and background I/O all end the same
+/// wait and no source waits for a polling quantum.
+///
+/// Call once per process, before the async runtime starts: at the top of
+/// `async fn main`, ahead of the first await. `run_async_pump` then drives
+/// the native loop from the runtime instead of polling it on
+/// `frame_interval_ms`. Returns `false` on a platform without this support;
+/// `run_async_pump` keeps its cooperative pump there.
+pub fn PlatformEntry::install_external_event_loop(self : PlatformEntry) -> Bool {
+  match self.install_external_event_loop_fn {
+    Some(install) => install()
+    None => false
+  }
 }
 
 ///|
@@ -279,6 +303,12 @@ fn validate_renderer_provider_ids(
 ///|
 /// Run through a platform's cooperative async event pump. Platforms without
 /// a dedicated pump fall back to their normal synchronous launch closure.
+///
+/// On a platform whose external event loop is installed
+/// (`PlatformEntry::install_external_event_loop`), the async runtime drives
+/// the native loop directly and `frame_interval_ms` is unused: the window
+/// sleeps inside the native loop until input, a timer, a display tick or
+/// background I/O wakes it.
 pub async fn AppBuilder::run_async_pump(
   self : AppBuilder,
   frame_interval_ms~ : Int32 = 8,

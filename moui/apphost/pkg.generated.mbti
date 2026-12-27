@@ -177,11 +177,13 @@ pub struct PlatformEntry {
   id : String
   launch_fn : (AppLaunchRequest) -> Unit
   launch_async_fn : (async (AppLaunchRequest, Int32) -> Unit)?
+  install_external_event_loop_fn : (() -> Bool)?
 }
 pub fn PlatformEntry::id(Self) -> String
+pub fn PlatformEntry::install_external_event_loop(Self) -> Bool
 pub fn PlatformEntry::launch(Self, AppLaunchRequest) -> Unit
 pub async fn PlatformEntry::launch_async_pump(Self, AppLaunchRequest, Int32) -> Unit
-pub fn PlatformEntry::new(id~ : String, launch~ : (AppLaunchRequest) -> Unit, launch_async? : (async (AppLaunchRequest, Int32) -> Unit)?) -> Self
+pub fn PlatformEntry::new(id~ : String, launch~ : (AppLaunchRequest) -> Unit, launch_async? : (async (AppLaunchRequest, Int32) -> Unit)?, install_external_event_loop? : (() -> Bool)?) -> Self
 
 pub(all) struct RedrawScheduler {
   mut state : RedrawSchedulerState

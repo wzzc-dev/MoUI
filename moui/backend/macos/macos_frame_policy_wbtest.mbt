@@ -1,4 +1,10 @@
 ///|
+test "external loop wakes on display ticks instead of blocking on vsync" {
+  assert_true(macos_frame_clock(tick_wake=true) is TickWake)
+  assert_true(macos_frame_clock(tick_wake=false) is VsyncWait)
+}
+
+///|
 test "frame pacing waits for vsync only when a frame is owed and the clock is live" {
   assert_true(
     macos_frame_wait_action(

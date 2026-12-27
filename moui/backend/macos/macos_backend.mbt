@@ -131,6 +131,10 @@ struct MacosNativeHostBackend {
   /// a different target window must receive its own push even when the
   /// declared revision has not changed.
   mut window_drag_window : @host.WindowId?
+  /// Set while the external async loop drives AppKit: the runtime's redraw
+  /// scheduler then defers frames to the next display tick instead of
+  /// requesting them at once. Platform-initiated redraws stay immediate.
+  mut frame_tick_pacing : Bool
   native_ime_runtime_smoke : Bool
   /// Re-entrancy guard: the smoke presents frames of its own, and every
   /// present re-enters `finish_presented_window`; without this guard a smoke
