@@ -7,7 +7,6 @@
 /// the workspace sweep tags it `linux` and never selects it on macOS or
 /// Windows. The `None` branch fails closed: a Linux host without DejaVu
 /// must report the missing font instead of passing without asserting.
-
 test "diagnostic native fontconfig shaped layout is safe with Skia FreeType linked" {
   // This package links `moui_skia_renderer`/`moui_skia/native`, so the process
   // contains Skia's bundled FreeType. The fontconfig provider must shape with
@@ -54,4 +53,3 @@ test "diagnostic native fontconfig shaped layout is safe with Skia FreeType link
   )
   assert_true(delta <= 0.01)
 }
-
