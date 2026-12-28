@@ -456,16 +456,23 @@ jobs:
   benchmark-scaffold:
     name: Benchmark scaffold
     needs: changes
-    runs-on: macos-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    # Cold Linux runs add an apt install (set_linux_deps.sh) to the measured
+    # 421s macOS structural-gate baseline, so the cap moves 20 -> 25 minutes.
     # 421s measured for a structural gate that cannot regress from a code review
     # alone. It stays on main/dev landings and dispatch runs; pull requests get
     # the structural budgets through scripts/run-performance-budgets.mjs only
     # when a reviewer asks for it.
+    timeout-minutes: 25
     if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # The benchmark binary links real Skia (raster CPU route), so the
+      # Skia/font/Vulkan native set is required before the MoonBit build.
+      - name: Install native Linux dependencies
+        run: bash scripts/set_linux_deps.sh
 
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
@@ -491,17 +498,17 @@ jobs:
         uses: actions/cache@v5
         with:
           path: moui_skia/.skia-cache/release
-          key: release-skia-macos-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
+          key: release-skia-linux-static-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            release-skia-macos-static-${{ runner.arch }}-{
-            release-skia-macos-static-
+            release-skia-linux-static-${{ runner.arch }}-
+            release-skia-linux-static-
       - name: Cache stub archives
         uses: actions/cache@v5
         with:
           path: moui_skia/.skia-cache/stub-build
-          key: stub-skia-macos-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
+          key: stub-skia-linux-${{ runner.arch }}-${{ hashFiles('moui_skia/build.mbtx', 'moui_skia/native/*.cpp', 'moui_skia/native/*.h') }}
           restore-keys: |
-            stub-skia-macos-${{ runner.arch }}-
+            stub-skia-linux-${{ runner.arch }}-
 
       - name: Build benchmark targets
         run: node scripts/conformance-capture-scaffold.mjs --mode benchmark
