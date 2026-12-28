@@ -117,16 +117,12 @@ jobs:
           if-no-files-found: warn
 
   macos:
-    name: macOS release Skia acceptance (${{ matrix.link_mode }})
+    name: macOS release Skia acceptance (static + dynamic)
     runs-on: macos-latest
     defaults:
       run:
         working-directory: moui_skia
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        link_mode: [ static, dynamic ]
+    timeout-minutes: 180
 
     steps:
       - name: Checkout code
@@ -149,59 +145,159 @@ jobs:
         shell: bash
         run: brew install ninja
 
-      - name: Cache release Skia
+      - name: Cache release Skia (static)
         uses: actions/cache@v5
         with:
-          path: moui_skia/.skia-cache/release
-          key: release-skia-macos-${{ matrix.link_mode }}-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
+          path: moui_skia/.skia-cache/release-static
+          key: release-skia-macos-static-release-cache-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
           restore-keys: |
-            release-skia-macos-${{ matrix.link_mode }}-${{ runner.arch }}-
-            release-skia-macos-${{ matrix.link_mode }}-
-            release-skia-macos-
+            release-skia-macos-static-release-cache-${{ runner.arch }}-
+            release-skia-macos-static-release-cache-
 
-      - name: Run real Skia acceptance
+      - name: Cache release Skia (dynamic)
+        uses: actions/cache@v5
+        with:
+          path: moui_skia/.skia-cache/release-dynamic
+          key: release-skia-macos-dynamic-release-cache-${{ runner.arch }}-${{ hashFiles('moui_skia/skia-provider-lock.json') }}
+          restore-keys: |
+            release-skia-macos-dynamic-release-cache-${{ runner.arch }}-
+            release-skia-macos-dynamic-release-cache-
+
+      - name: Run real Skia acceptance (static)
+        id: static_accept
+        continue-on-error: true
         shell: bash
         run: |
           bash scripts/macos-accept-real-skia-smoke.sh \
-            --log-dir logs \
+            --log-dir logs/static \
+            --work-dir .skia-cache/macos-static \
+            --release-cache-dir .skia-cache/release-static \
             --skia-provider release \
-            --link-mode "${{ matrix.link_mode }}"
+            --link-mode static
 
-      - name: Verify real Skia artifact bundle
+      - name: Verify real Skia artifact bundle (static)
+        id: static_verify
+        if: ${{ always() }}
+        continue-on-error: true
         shell: bash
-        run: bash scripts/verify-real-skia-artifact.sh --platform macos --log-dir logs
+        run: bash scripts/verify-real-skia-artifact.sh --platform macos --log-dir logs/static
 
-      - name: Verify platform status can be accepted
+      - name: Verify platform status can be accepted (static)
+        id: static_status
+        if: ${{ always() }}
+        continue-on-error: true
         shell: bash
         run: |
+          mkdir -p logs/static
           before_status="$(mktemp)"
           cp skia-platform-status.json "$before_status"
+          accept_status=0
           bash scripts/accept-platform-status.sh \
             --platform macos \
-            --log-dir logs \
-            --artifact-label "github-actions:${GITHUB_RUN_ID}:macos-real-skia-acceptance:${{ matrix.link_mode }}"
-          git diff -- skia-platform-status.json > logs/macos-platform-acceptance.patch
+            --log-dir logs/static \
+            --artifact-label "github-actions:${GITHUB_RUN_ID}:macos-real-skia-acceptance:static" || accept_status=$?
+          git diff -- skia-platform-status.json > logs/static/macos-platform-acceptance.patch
           cp "$before_status" skia-platform-status.json
           rm -f "$before_status"
-          test -s logs/macos-platform-acceptance.patch
+          if [[ $accept_status -ne 0 ]]; then
+            exit "$accept_status"
+          fi
+          test -s logs/static/macos-platform-acceptance.patch
+
+      - name: Run real Skia acceptance (dynamic)
+        id: dynamic_accept
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          bash scripts/macos-accept-real-skia-smoke.sh \
+            --log-dir logs/dynamic \
+            --work-dir .skia-cache/macos-dynamic \
+            --release-cache-dir .skia-cache/release-dynamic \
+            --skia-provider release \
+            --link-mode dynamic
+
+      - name: Verify real Skia artifact bundle (dynamic)
+        id: dynamic_verify
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/verify-real-skia-artifact.sh --platform macos --log-dir logs/dynamic
+
+      - name: Verify platform status can be accepted (dynamic)
+        id: dynamic_status
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p logs/dynamic
+          before_status="$(mktemp)"
+          cp skia-platform-status.json "$before_status"
+          accept_status=0
+          bash scripts/accept-platform-status.sh \
+            --platform macos \
+            --log-dir logs/dynamic \
+            --artifact-label "github-actions:${GITHUB_RUN_ID}:macos-real-skia-acceptance:dynamic" || accept_status=$?
+          git diff -- skia-platform-status.json > logs/dynamic/macos-platform-acceptance.patch
+          cp "$before_status" skia-platform-status.json
+          rm -f "$before_status"
+          if [[ $accept_status -ne 0 ]]; then
+            exit "$accept_status"
+          fi
+          test -s logs/dynamic/macos-platform-acceptance.patch
 
       - name: Verify package files restored
         if: ${{ always() }}
         shell: bash
         run: git diff --exit-code -- native/moon.pkg scripts/native_smoke/moon.pkg
 
-      - name: Upload macOS acceptance logs
+      - name: Fail if either macOS link mode failed
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          failed=""
+          for outcome in \
+            "${{ steps.static_accept.outcome }}" \
+            "${{ steps.static_verify.outcome }}" \
+            "${{ steps.static_status.outcome }}" \
+            "${{ steps.dynamic_accept.outcome }}" \
+            "${{ steps.dynamic_verify.outcome }}" \
+            "${{ steps.dynamic_status.outcome }}"; do
+            if [[ "$outcome" != "success" ]]; then
+              failed="$failed $outcome"
+            fi
+          done
+          if [[ -n "$failed" ]]; then
+            echo "macOS acceptance failed for one or more link modes:$failed" >&2
+            exit 1
+          fi
+
+      - name: Upload macOS acceptance logs (static)
         if: ${{ always() }}
         uses: actions/upload-artifact@v6
         with:
-          name: macos-real-skia-acceptance-log-${{ matrix.link_mode }}
+          name: macos-real-skia-acceptance-log-static
           path: |
-            moui_skia/logs/macos-real-skia-smoke-preflight.log
-            moui_skia/logs/macos-skia-build.log
-            moui_skia/logs/macos-real-skia-smoke.log
-            moui_skia/logs/macos-native-smoke-output.log
-            moui_skia/logs/macos-real-skia-acceptance.log
-            moui_skia/logs/macos-platform-acceptance.patch
+            moui_skia/logs/static/macos-real-skia-smoke-preflight.log
+            moui_skia/logs/static/macos-skia-build.log
+            moui_skia/logs/static/macos-real-skia-smoke.log
+            moui_skia/logs/static/macos-native-smoke-output.log
+            moui_skia/logs/static/macos-real-skia-acceptance.log
+            moui_skia/logs/static/macos-platform-acceptance.patch
+          if-no-files-found: warn
+
+      - name: Upload macOS acceptance logs (dynamic)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-real-skia-acceptance-log-dynamic
+          path: |
+            moui_skia/logs/dynamic/macos-real-skia-smoke-preflight.log
+            moui_skia/logs/dynamic/macos-skia-build.log
+            moui_skia/logs/dynamic/macos-real-skia-smoke.log
+            moui_skia/logs/dynamic/macos-native-smoke-output.log
+            moui_skia/logs/dynamic/macos-real-skia-acceptance.log
+            moui_skia/logs/dynamic/macos-platform-acceptance.patch
           if-no-files-found: warn
 
   windows:
