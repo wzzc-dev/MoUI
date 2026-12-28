@@ -33,7 +33,7 @@ rendering behavior, so L2 real Skia smoke runs on every PR.
 | Linux backend contracts | `linux-platform` | ubuntu-24.04 | `sh scripts/check.sh --profile platform` passes; the separate scheduled evidence gate fails closed without a matching GPU/Wayland host |
 | Windows backend contracts | `windows-native` | windows-2022 | Windows backend MSVC tests pass |
 | macOS packaging | `macos-packaging` | macOS-14 | Showcase app bundle packages successfully |
-| Benchmark scaffold | `benchmark-scaffold` | macOS-14 | Benchmark targets build successfully |
+| Benchmark scaffold | `benchmark-scaffold` | ubuntu-24.04 | Benchmark targets build successfully |
 
 `macos-packaging` and `benchmark-scaffold` are push/dispatch-only landing checks,
 so on a pull request their L1 rows are by-design skips rather than gaps. The same

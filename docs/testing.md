@@ -656,18 +656,19 @@ native example builds. `matrix` is the explicit native-Skia plus Web wasm-gc
 execution matrix described in "Declared vs executed test matrix".
 
 The PR profile validates the checked-in performance budget catalog and its
-MoonBit validator without downloading a renderer. The macOS `benchmark-scaffold`
-job is the canonical measured producer: it runs the native Skia Raster workloads
-for Showcase, a 100k-row virtual list, and four runtime
+MoonBit validator without downloading a renderer. The `benchmark-scaffold` job
+on Ubuntu is the canonical measured producer: it runs the native Skia Raster
+workloads for Showcase, a 100k-row virtual list, and four runtime
 windows, then uploads `artifacts/performance/result.json`. Structural update and
 scroll-cache counters block that job. The Showcase scroll budget pairs cache
 hit-rate floors with absolute layout/render misses per frame, so a change that
 removes root rebuilds cannot lower the hit rate while increasing missed work.
 Wall-clock budgets remain report-only:
-shared GitHub-hosted macOS runs drift 1.3-1.5x on p50 for identical code, so a timing
+shared GitHub-hosted runs drift 1.3-1.5x on p50 for identical code (measured on
+the previous macOS producer), so a timing
 line that goes red is reviewed by hand instead of blocking the PR. The
 renderer-free `moui/runtime` structural regression runs in the `pr` profile and
-blocks a whole-tree builder regression even when the macOS benchmark is
+blocks a whole-tree builder regression even when the benchmark job is
 unavailable. Run the same gates locally when the locked real Skia provider is
 available:
 
