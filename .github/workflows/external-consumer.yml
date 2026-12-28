@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-2022]
+        os: [ubuntu-24.04, windows-2022]
         source: [registry, package]
         profile: [base, skia, web]
         exclude:
@@ -52,3 +52,71 @@ jobs:
         run: |
           node scripts/validate-ecosystem-metadata.mjs
           node scripts/external-consumer-ci.mjs --source "${{ matrix.source }}" --profile "${{ matrix.profile }}"
+
+  # macOS hosted runners are scarce enough that four parallel legs routinely
+  # queued for hours (see run 52146365761). Run the four macOS combinations
+  # sequentially in one job so a push/PR needs one macOS runner slot instead
+  # of four. Coverage is unchanged: registry/base, package/base, package/skia
+  # and package/web all still run; `continue-on-error` + the final aggregate
+  # step preserve the matrix job's `fail-fast: false` semantics (one failing
+  # combination never skips the rest, but the job still fails overall).
+  macos-all-profiles:
+    name: macos-latest / all profiles
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+        with:
+          submodules: "false"
+
+      - name: Validate ecosystem metadata
+        id: metadata
+        if: always()
+        continue-on-error: true
+        run: node scripts/validate-ecosystem-metadata.mjs
+
+      - name: Validate external consumer (registry/base)
+        id: registry-base
+        if: always()
+        continue-on-error: true
+        run: node scripts/external-consumer-ci.mjs --source registry --profile base
+
+      - name: Validate external consumer (package/base)
+        id: package-base
+        if: always()
+        continue-on-error: true
+        run: node scripts/external-consumer-ci.mjs --source package --profile base
+
+      - name: Validate external consumer (package/skia)
+        id: package-skia
+        if: always()
+        continue-on-error: true
+        run: node scripts/external-consumer-ci.mjs --source package --profile skia
+
+      - name: Validate external consumer (package/web)
+        id: package-web
+        if: always()
+        continue-on-error: true
+        run: node scripts/external-consumer-ci.mjs --source package --profile web
+
+      # Aggregate: every combination above ran (continue-on-error), so fail
+      # the job if any of them did not succeed, naming the failed ones.
+      - name: Aggregate macOS external consumer results
+        if: always()
+        shell: bash
+        run: |
+          failed=""
+          if [ "${{ steps.metadata.outcome }}" != "success" ]; then failed="$failed ecosystem-metadata"; fi
+          if [ "${{ steps.registry-base.outcome }}" != "success" ]; then failed="$failed registry/base"; fi
+          if [ "${{ steps.package-base.outcome }}" != "success" ]; then failed="$failed package/base"; fi
+          if [ "${{ steps.package-skia.outcome }}" != "success" ]; then failed="$failed package/skia"; fi
+          if [ "${{ steps.package-web.outcome }}" != "success" ]; then failed="$failed package/web"; fi
+          if [ -n "$failed" ]; then
+            echo "::error::macOS external consumer failed for:$failed"
+            exit 1
+          fi
+          echo "All macOS external consumer combinations passed."
