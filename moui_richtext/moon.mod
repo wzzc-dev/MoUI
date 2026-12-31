@@ -1,9 +1,9 @@
 name = "wzzc-dev/moui_richtext"
 
-version = "0.11.4"
+version = "0.11.5"
 
 import {
-  "wzzc-dev/moui@0.11.4",
+  "wzzc-dev/moui@0.11.5",
   "mizchi/markdown@0.8.4",
 }
 
