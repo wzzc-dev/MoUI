@@ -99,6 +99,38 @@ test "generated project includes a local dev entrypoint" {
 }
 
 ///|
+test "generated dev runner sends Content-Type for static assets" {
+  let files = match
+    build_project_file_plan(test_project_options(["web"]), "0.0.0-test") {
+    Ok(files) => files
+    Err(message) => fail(message)
+  }
+  let dev = test_planned_text(files, ".moui/dev.mjs")
+  // The static-file branch must send a JavaScript MIME type for .js/.mjs
+  // (browsers refuse to execute ES modules without one), application/wasm
+  // for .wasm, and text/css / application/json for the other asset types,
+  // falling back to application/octet-stream for unknown extensions.
+  assert_true(dev.contains("const types = { \".wasm\": \"application/wasm\""))
+  assert_true(
+    dev.contains("types[path.extname(file)] || \"application/octet-stream\""),
+  )
+  assert_true(dev.contains("\".wasm\": \"application/wasm\""))
+  assert_true(dev.contains("\".js\": \"text/javascript\""))
+  assert_true(dev.contains("\".mjs\": \"text/javascript\""))
+  assert_true(dev.contains("\".css\": \"text/css\""))
+  assert_true(dev.contains("\".json\": \"application/json\""))
+  assert_true(dev.contains("\"application/octet-stream\""))
+  assert_true(dev.contains("\"cache-control\", \"no-store\""))
+  // HTML behavior is unchanged: client.js injection and the HTML MIME type.
+  assert_true(dev.contains("<head><script src=\"/__moui/client.js\"></script>"))
+  assert_true(dev.contains("\"text/html; charset=utf-8\""))
+  // Special routes keep their own headers.
+  assert_true(dev.contains("\"/__moui/client.js\""))
+  assert_true(dev.contains("\"/__moui/status\""))
+  assert_true(dev.contains("\"/__moui/devtools.json\""))
+}
+
+///|
 test "project names and validation reject unsafe identifiers" {
   inspect(
     project_id_from_path("/tmp/123 Hello-app"),
