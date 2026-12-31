@@ -196,9 +196,12 @@ samples. `StopsGradientSpec::color_at(t)` samples the gradient in app code, and
 
 `@views.material(width, height, blur_radius=16, corner_radius=12, tint?)`
 paints a frosted backdrop panel. It emits the `backdrop-blur` shader effect:
-renderers that can read their own pixels (Skia raster and the external Sun CPU
-lab) blur what was already painted and tone it; the others paint the tint alone
-as the documented degradation. `tint` defaults to the theme surface at 65%.
+renderers that can read their own pixels (Skia raster and the external Sun CPU lab)
+blur what was already painted and tone it — Skia in a rounded clip, the Sun CPU
+lab behind a rounded mask with a rounded tint fill when `corner_radius > 0`
+(rectangular path at zero radius,
+[moui_sun#128](https://github.com/moui-mbt/moui_sun/pull/128)). The others paint
+the tint alone as the documented degradation; `tint` defaults to theme surface at 65%.
 
 ```moonbit
 // A floating glass toolbar over a scrolling list.
@@ -207,14 +210,10 @@ as the documented degradation. `tint` defaults to the theme surface at 65%.
 
 `@views.scroll_edge(child, width, height, fade_height=24, color?)` fades the
 content under the top/bottom edge with linear gradients — the renderer-neutral
-way to make a toolbar-over-content scroll affordance.
-
-Native macOS `NSVisualEffectView` vibrancy is declared as a host capability but
-not implemented yet; see
-[platform-readiness-declaration.md](platform-readiness-declaration.md#visual-material--host-vibrancy).
-
-Renderer capability status (gradients, filters, text shaping, …) lives in
-`docs/renderer-capability-report.md`, not in the view catalog.
+way to make a toolbar-over-content scroll affordance. Native macOS `NSVisualEffectView`
+vibrancy is declared but not implemented yet
+([platform-readiness-declaration.md](platform-readiness-declaration.md#visual-material--host-vibrancy));
+renderer capability status lives in `docs/renderer-capability-report.md`.
 
 ## Related docs
 
