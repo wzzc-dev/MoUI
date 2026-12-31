@@ -1,7 +1,7 @@
 # Plan: WebView Controller And Bridge
 
 - **Status**: active
-- **Last reviewed**: 2026-09-29
+- **Last reviewed**: 2026-12-31
 - **Goal**: Replace the mutable command queue and ad-hoc event fields with one
   controller-owned navigation, JSON bridge, security, and host-patch contract
   across macOS, Windows, and Linux.
