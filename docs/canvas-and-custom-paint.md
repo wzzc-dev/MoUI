@@ -14,8 +14,7 @@ and the `PaintContext` helpers (`fill_rounded_rect`, `push_clip`,
 | `custom_children_layout(...)` | Multi-child custom layout + paint |
 | Ordinary controls + modifiers | Theme tokens, padding, opacity, transition samples |
 
-Prefer ordinary controls and theme tokens first. Reach for canvas when you need
-procedural shapes, charts, HUD overlays, or pointer-driven sketches.
+Prefer ordinary controls and theme tokens first. Reach for canvas when you need procedural shapes, charts, HUD overlays, or pointer-driven sketches.
 
 ## Minimal canvas
 
@@ -39,9 +38,7 @@ fn swatch() -> @moui.View[Msg] {
 }
 ```
 
-`PaintContext` is package-local to `views`; app code only sees it as the first
-argument of the `draw` / `paint` callbacks. Build colors/brushes/paths with
-`@moui/graphics` (or `@core` equivalents re-exported there).
+`PaintContext` is package-local to `views`; app code only sees it as the first argument of the `draw` / `paint` callbacks. Build colors/brushes/paths with `@moui/graphics` (or `@core` equivalents re-exported there).
 
 ## Pointer-driven paint
 
@@ -138,19 +135,17 @@ MoUI animation for apps is mostly **app-sampled**:
   moving target with velocity handoff — retargeting mid-flight keeps the
   current speed instead of restarting from rest.
 - `@moui/animation` re-exports easing, transition, and spring types.
-- `@core.Timeline` / `@core.TimelinePlayer` add keyframe tracks
-  (scalar/point/color), sequence/parallel/stagger composition, and
-  pause/resume/cancel/seek playback. A runtime driver advances caller-owned
-  players and releases the redraw latch when they settle; see
-  [Animation timelines](animation-timeline.md).
-- `@views.animated_canvas` is for looping canvas motion: the draw callback
-  receives `now_ms` from the runtime paint clock and the paint plan is marked
-  animating so the host keeps requesting frames without a `TimerSource`.
-- Drive model-level ticks with `@services.TimerSource`; keep paint-only looping
-  motion on `animated_canvas` so it does not enter the business model.
+- `@core.Timeline` / `@core.TimelinePlayer` add keyframe tracks (scalar/point/color),
+  sequence/parallel/stagger composition, and pause/resume/cancel/seek playback. A
+  runtime driver advances caller-owned players and releases the redraw latch when
+  they settle; see [Animation timelines](animation-timeline.md).
+- `@views.animated_canvas` is for looping canvas motion: the draw callback receives
+  `now_ms` from the runtime paint clock and the paint plan is marked animating so
+  the host keeps requesting frames without a `TimerSource`. Drive model-level ticks
+  with `@services.TimerSource`; keep paint-only looping motion on `animated_canvas`
+  so it does not enter the business model.
 
-Reduced-motion should be respected when sampling transitions (see core
-transition helpers and Showcase motion cards).
+Reduced-motion should be respected when sampling transitions (see core transition helpers and Showcase motion cards).
 
 ## Deeper examples
 
@@ -197,11 +192,16 @@ samples. `StopsGradientSpec::color_at(t)` samples the gradient in app code, and
 `@views.material(width, height, blur_radius=16, corner_radius=12, tint?)`
 paints a frosted backdrop panel. It emits the `backdrop-blur` shader effect:
 renderers that can read their own pixels (Skia raster and the external Sun CPU lab)
-blur what was already painted and tone it — Skia in a rounded clip, the Sun CPU
-lab behind a rounded mask with a rounded tint fill when `corner_radius > 0`
-(rectangular path at zero radius,
-[moui_sun#128](https://github.com/moui-mbt/moui_sun/pull/128)). The others paint
-the tint alone as the documented degradation; `tint` defaults to theme surface at 65%.
+blur what was already painted and tone it — Skia in a rounded clip, the Sun CPU lab
+behind a rounded mask with a rounded tint fill when `corner_radius > 0` (rectangular
+path at zero radius, [moui_sun#128](https://github.com/moui-mbt/moui_sun/pull/128)).
+Sun Metal has no native backdrop read: it gates exact-name `backdrop-blur` frames
+before Metal submission to a one-shot pre-bound CPU companion with a full-surface
+repaint and stays on CPU afterward (builtin effects stay GPU; unknown names keep
+the fallback brush, [moui_sun#130](https://github.com/moui-mbt/moui_sun/pull/130)) —
+macOS hardware proof of the hybrid bind, CPU-presenter/Metal-layer coexistence in a
+real window, and an actual CPU-companion `backdrop-blur` frame is still missing.
+Web, WGPU, and TUI paint the tint alone as the documented degradation; `tint` defaults to theme surface at 65%.
 
 ```moonbit
 // A floating glass toolbar over a scrolling list.
@@ -210,8 +210,8 @@ the tint alone as the documented degradation; `tint` defaults to theme surface a
 
 `@views.scroll_edge(child, width, height, fade_height=24, color?)` fades the
 content under the top/bottom edge with linear gradients — the renderer-neutral
-way to make a toolbar-over-content scroll affordance. Native macOS `NSVisualEffectView`
-vibrancy is declared but not implemented yet
+way to make a toolbar-over-content scroll affordance. Native macOS
+`NSVisualEffectView` vibrancy is declared but not implemented yet
 ([platform-readiness-declaration.md](platform-readiness-declaration.md#visual-material--host-vibrancy));
 renderer capability status lives in `docs/renderer-capability-report.md`.
 
