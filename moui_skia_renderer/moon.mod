@@ -1,14 +1,14 @@
 name = "wzzc-dev/moui_skia_renderer"
 
-version = "0.11.4"
+version = "0.11.5"
 
 preferred_target = "native"
 
 supported_targets = "native"
 
 import {
-  "wzzc-dev/moui@0.11.4",
-  "wzzc-dev/moui_skia@0.11.4",
+  "wzzc-dev/moui@0.11.5",
+  "wzzc-dev/moui_skia@0.11.5",
   "moonbitlang/x@0.5.6",
 }
 
