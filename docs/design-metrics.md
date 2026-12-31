@@ -227,10 +227,11 @@ node scripts/generate-icon-set.mjs --check
 
 `material(width, height)` defaults: `blur_radius` 16, `corner_radius` 12,
 `tint` = theme `surface` at 65% alpha. Skia blurs the painted backdrop inside
-the rounded clip; Sun blurs through a rectangular clip; renderers without a
-backdrop read paint the tint. `scroll_edge` defaults to a 24 DIP fade from the
-theme background to transparent. Native macOS `NSVisualEffectView` is declared
-in the platform readiness declaration but not implemented yet.
+the rounded clip; the external Sun CPU raster lab blurs it through a rounded
+mask with a rounded tint fill (rectangular path at `corner_radius <= 0`); Sun Metal
+has no native backdrop read and hands exact-name `backdrop-blur` frames to a one-shot CPU
+companion; Web/WGPU/TUI paint the tint. Native macOS `NSVisualEffectView` is declared in
+the platform readiness declaration but not implemented yet. `scroll_edge` defaults to a 24 DIP fade from the theme background to transparent.
 
 ## Known gaps
 
